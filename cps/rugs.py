@@ -3567,11 +3567,13 @@ def install(app, DATA, D_WORK):
                     u, k = prev[v]; out.setdefault(k, {"names": sorted({n0, next(iter(nm[hit]))})}); v = u
         return out
 
-    def _xs_queue(me, rows):
-        try:
-            import element_embed as EE
-            if not EE.available(): return []
-        except Exception: return []
+    def _xs_kick(rows, EE=None):
+        """v12.64: только запуск (в фоне) построения индекса элементов — без расчёта очереди и конфликтов (раньше «похожие» после деплоя ждали их полминуты)"""
+        if EE is None:
+            try:
+                import element_embed as EE
+                if not EE.available(): return
+            except Exception: return
         if not _xu["run"] and (time.time() - _xu["t"] > 1800 or _xu.get("v") != EE.version("match")):                        # единицы пересчитываются раз в 30 минут
             units = []
             for x in rows:
@@ -3583,6 +3585,13 @@ def install(app, DATA, D_WORK):
                     ms.sort(key=lambda m: (m["mach"], -m["box"][2] * m["box"][3]))
                     units.append({"rid": x["id"], "g": g, "box": ms[0]["box"], "key": x["id"] + "|" + g, "title": x["title"], "n": len(ms)})
             _xu["run"] = True; threading.Thread(target=_xs_build, args=(units,), daemon=True, name="xsame-units").start()
+
+    def _xs_queue(me, rows):
+        try:
+            import element_embed as EE
+            if not EE.available(): return []
+        except Exception: return []
+        _xs_kick(rows, EE)
         V = _xs_votes(); out = []; ct = {x["id"]: x.get("comp") or "" for x in rows}
         re_ = []; UK = {u["key"]: u for u in _xu["U"]}
         try: CF = _xs_conflicts(rows)
@@ -3623,7 +3632,7 @@ def install(app, DATA, D_WORK):
         """v12.48: «🔍 похожие» — ближайшие по форме подтверждённые элементы на других коврах (та же сеть и сравнение в 8 положениях, что у «между коврами»)"""
         if _xu.get("A8") is None:
             if not _xu["run"]:
-                try: _xs_queue(user(request), _mrows())                                   # запускает построение индекса (раз в 30 минут)
+                try: _xs_kick(_mrows())                                                   # запускает построение индекса (раз в 30 минут)
                 except Exception: pass
             return {"wait": True, "items": []}
         U = _xu["U"]; i = next((j for j, u in enumerate(U) if u["key"] == key), None)
