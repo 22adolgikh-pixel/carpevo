@@ -1867,6 +1867,15 @@ def t43_rug_names_v1185(pg, ctx):
     pg.click('.rgcard[data-type="pirebedil"]'); pg.wait_for_timeout(1200)
     assert pg.evaluate("()=>R.view") == 'types' and pg.evaluate("()=>TY.cur") == 'pirebedil'
     pg.evaluate("()=>{R.view='grid';rugView();rugList();}")
+    # v12.68: ♥ избранное — кнопка на плитке, фильтр «♥ избранное», хранится на сервере у пользователя
+    pg.evaluate("()=>{R.vw.bytype=false;R.fuse='';R.q='';rugList();}"); pg.wait_for_timeout(500)
+    pg.hover('.rgcard[data-id="nm_ok"]'); pg.click('.rgcard[data-id="nm_ok"] .rgfav'); pg.wait_for_timeout(500)
+    assert pg.evaluate("()=>R.view") == 'grid', 'клик по ♥ открыл ковёр'
+    assert 'nm_ok' in get(u + 'api/favs')['ids']
+    pg.click('#rgFavF'); pg.wait_for_timeout(400)
+    assert pg.evaluate("()=>R.shown") == ['nm_ok'], pg.evaluate("()=>R.shown")
+    pg.click('.rgcard[data-id="nm_ok"] .rgfav'); pg.wait_for_timeout(500); assert 'nm_ok' not in get(u + 'api/favs')['ids']
+    pg.evaluate("()=>{R.ffav=false;R.vw.bytype=true;rugList();}")
     errors_ok(ctx, 'названия ковров')
 
 

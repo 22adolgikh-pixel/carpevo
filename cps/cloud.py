@@ -27,7 +27,7 @@ INITIAL = (("dolgikh", "admin"), ("lika", "editor"), ("guest1", "viewer"))
 NAME_RE = re.compile(r"^[a-z0-9_.\-]{3,24}$")
 ITER = 200_000
 # изменяющие запросы, которые журналировать не нужно / которые разрешены наблюдателю
-VIEWER_OK = ("/api/dashboard/seen", "/api/logout", "/api/login", "/api/register", "/api/me/password", "/api/micro/answer", "/api/open/xfind_upload", "/api/open/cluster_upload")   # v11.39: микрозадачи — любой вошедший; v12.37: + итог ночного поиска по ключу
+VIEWER_OK = ("/api/dashboard/seen", "/api/logout", "/api/login", "/api/register", "/api/me/password", "/api/micro/answer", "/api/favs", "/api/open/xfind_upload", "/api/open/cluster_upload")   # v11.39: микрозадачи — любой вошедший; v12.37: + итог ночного поиска по ключу
 NO_LOG = VIEWER_OK + ("/api/users/role", "/api/users/reset")
 _lock = threading.Lock()
 _fails = {}      # ip → [время неудачных входов]

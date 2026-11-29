@@ -4306,6 +4306,33 @@ def install(app, DATA, D_WORK):
                 out[r["id"]] = {"error": str(e)[:80]}
         return {"n": len(out), "eval": out}
 
+    # ---- v12.68: избранное (♥) — у каждого пользователя свой список ковров; файл favs.json {имя: {id: время}}
+    F_FAVS = os.path.join(DATA, "favs.json"); _fav_lock = threading.Lock()
+
+    def _favs():
+        try: return json.load(open(F_FAVS, encoding="utf-8"))
+        except (OSError, ValueError): return {}
+
+    @app.get("/api/favs")
+    def api_favs(request: Request):
+        u = getattr(request.state, "user", None) or "local"; F = _favs()
+        mine = F.get(u) or {}; cnt = {}
+        for v in F.values():
+            for k in v: cnt[k] = cnt.get(k, 0) + 1
+        return {"ids": sorted(mine, key=lambda k: -mine[k]), "all": cnt}
+
+    @app.post("/api/favs")
+    async def api_favs_set(request: Request):
+        b = await request.json(); rid = str(b.get("id") or ""); on = bool(b.get("on", True))
+        if not rid or not os.path.exists(os.path.join(D_RUGS, rid + ".json")): return JSONResponse({"error": "нет такого ковра"}, status_code=404)
+        u = getattr(request.state, "user", None) or "local"
+        with _fav_lock:
+            F = _favs(); m = F.setdefault(u, {})
+            if on: m[rid] = int(time.time())
+            else: m.pop(rid, None)
+            tmp = F_FAVS + ".part"; json.dump(F, open(tmp, "w", encoding="utf-8"), ensure_ascii=False); os.replace(tmp, F_FAVS)
+        return {"ok": True, "on": on, "n": len(m)}
+
     _ctta = {"run": False, "done": 0, "total": 0, "t0": 0, "err": "", "res": None, "part": {}, "stop": False}
 
     def _ctta_run(ids):
