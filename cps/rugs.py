@@ -4306,13 +4306,14 @@ def install(app, DATA, D_WORK):
                 out[r["id"]] = {"error": str(e)[:80]}
         return {"n": len(out), "eval": out}
 
-    _ctta = {"run": False, "done": 0, "total": 0, "t0": 0, "err": "", "res": None}
+    _ctta = {"run": False, "done": 0, "total": 0, "t0": 0, "err": "", "res": None, "part": {}, "stop": False}
 
     def _ctta_run(ids):
         import corner_refine
-        out = {}
+        out = _ctta["part"] = {}
         try:
             for rid in ids:
+                if _ctta["stop"]: break
                 _ctta["done"] += 1
                 try:
                     r = load(rid) or {}; L = r.get("layout") or {}; a = r.get("auto") or {}
@@ -4349,10 +4350,11 @@ def install(app, DATA, D_WORK):
         return {"n": len(R), "bad1_pct_all": round(float(y.mean()) * 100, 1), "auc_spread_vs_bad1": auc(y, s), "by_threshold": rows}
 
     @app.get("/api/open/corner_tta")
-    def api_corner_tta(run: int = 0, n: int = 400, full: int = 0):
+    def api_corner_tta(run: int = 0, n: int = 400, full: int = 0, stop: int = 0):
         """v12.65: согласие сети углов при вариантах фото (зеркала, сдвиг старта, уменьшение) против углов, подтверждённых человеком.
         run=1 — запустить в фоне на n случайных коврах (n=0 — на всех); без run — состояние и итог (full=1 — по каждому ковру).
         «bad1» — худший угол сети дальше 1 % меньшей стороны от человека. Нужен для решения: можно ли принимать углы без вопроса."""
+        if stop and _ctta["run"]: _ctta["stop"] = True                     # v12.66: остановить (итог — по посчитанным)
         if run and not _ctta["run"]:
             ids = []
             for f in os.listdir(D_RUGS):
@@ -4361,13 +4363,14 @@ def install(app, DATA, D_WORK):
                 if r and (r.get("layout") or {}).get("quad_status") == "confirmed" and (r.get("layout") or {}).get("quad") and (r.get("auto") or {}).get("quad"):
                     ids.append(r["id"])
             import random; random.Random(12).shuffle(ids); ids = ids[:n] if n > 0 else ids
-            _ctta.update(run=True, done=0, total=len(ids), t0=int(time.time()), err="")
+            _ctta.update(run=True, done=0, total=len(ids), t0=int(time.time()), err="", stop=False)
             threading.Thread(target=_ctta_run, args=(ids,), daemon=True).start()
         res = _ctta["res"]
         if res is None:
             try: res = _ctta["res"] = json.load(open(os.path.join(DATA, "corner_tta.json")))
             except (OSError, ValueError): res = None
         st = {k: _ctta[k] for k in ("run", "done", "total", "t0", "err")}
+        if _ctta["run"] and _ctta["part"]: st["partial"] = _ctta_sum(dict(_ctta["part"]))   # v12.66: промежуточный итог
         if not res: return {**st, "result": None}
         return {**st, "ver": res.get("ver"), "t": res.get("t"), "summary": res.get("summary"), **({"rugs": res.get("rugs")} if full else {})}
 
