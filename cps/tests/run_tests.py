@@ -1856,8 +1856,17 @@ def t43_rug_names_v1185(pg, ctx):
     assert {"nm_w3", "nm_w4"} in pairs, ("контроль: пара одного типа спрашивается", pairs)
     # студия: в плитке название — тип, подпись — во всплывающей подсказке
     pg.goto(u); pg.wait_for_timeout(1500); pg.click('#tab-rugs'); pg.wait_for_timeout(2500)
-    pg.evaluate("()=>{R.fuse='';R.q='pirəbədil carpet';rugList();}"); pg.wait_for_timeout(600)
+    pg.evaluate("()=>{R.fuse='';R.q='pirəbədil carpet';R.vw.bytype=false;rugList();}"); pg.wait_for_timeout(600)
     t = pg.inner_text('.rgcard[data-id="nm_ok"] .t'); assert t.startswith("Pirəbədil") and "инв. 1234" in t, t
+    # v12.67: «один сюжет — одна плитка» — ковры типа pirebedil в одной плитке, клик — лист типа
+    pg.evaluate("()=>{R.q='';const i=document.querySelector('#rgQ');if(i)i.value='';R.vw.bytype=true;rugList();}"); pg.wait_for_timeout(600)
+    n = pg.evaluate("()=>[...document.querySelectorAll('.rgcard[data-type=\"pirebedil\"]')].length")
+    ids = pg.evaluate("()=>{const e=document.querySelector('.rgcard[data-type=\"pirebedil\"]');return e?R.cardIds[e.dataset.id]:[]}")
+    assert n == 1 and {"nm_ok", "nm_w1", "nm_w3", "nm_w4"} <= set(ids), (n, ids)
+    assert not pg.evaluate("()=>!!document.querySelector('.rgcard[data-id=\"nm_q\"][data-type]')"), 'предположенный тип склеился'
+    pg.click('.rgcard[data-type="pirebedil"]'); pg.wait_for_timeout(1200)
+    assert pg.evaluate("()=>R.view") == 'types' and pg.evaluate("()=>TY.cur") == 'pirebedil'
+    pg.evaluate("()=>{R.view='grid';rugView();rugList();}")
     errors_ok(ctx, 'названия ковров')
 
 
