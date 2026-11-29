@@ -1856,8 +1856,26 @@ def t43_rug_names_v1185(pg, ctx):
     assert {"nm_w3", "nm_w4"} in pairs, ("контроль: пара одного типа спрашивается", pairs)
     # студия: в плитке название — тип, подпись — во всплывающей подсказке
     pg.goto(u); pg.wait_for_timeout(1500); pg.click('#tab-rugs'); pg.wait_for_timeout(2500)
-    pg.evaluate("()=>{R.fuse='';R.q='pirəbədil carpet';rugList();}"); pg.wait_for_timeout(600)
+    pg.evaluate("()=>{R.fuse='';R.q='pirəbədil carpet';R.vw.bytype=false;rugList();}"); pg.wait_for_timeout(600)
     t = pg.inner_text('.rgcard[data-id="nm_ok"] .t'); assert t.startswith("Pirəbədil") and "инв. 1234" in t, t
+    # v12.67: «один сюжет — одна плитка» — ковры типа pirebedil в одной плитке, клик — лист типа
+    pg.evaluate("()=>{R.q='';const i=document.querySelector('#rgQ');if(i)i.value='';R.vw.bytype=true;rugList();}"); pg.wait_for_timeout(600)
+    n = pg.evaluate("()=>[...document.querySelectorAll('.rgcard[data-type=\"pirebedil\"]')].length")
+    ids = pg.evaluate("()=>{const e=document.querySelector('.rgcard[data-type=\"pirebedil\"]');return e?R.cardIds[e.dataset.id]:[]}")
+    assert n == 1 and {"nm_ok", "nm_w1", "nm_w3", "nm_w4"} <= set(ids), (n, ids)
+    assert not pg.evaluate("()=>!!document.querySelector('.rgcard[data-id=\"nm_q\"][data-type]')"), 'предположенный тип склеился'
+    pg.click('.rgcard[data-type="pirebedil"]'); pg.wait_for_timeout(1200)
+    assert pg.evaluate("()=>R.view") == 'types' and pg.evaluate("()=>TY.cur") == 'pirebedil'
+    pg.evaluate("()=>{R.view='grid';rugView();rugList();}")
+    # v12.68: ♥ избранное — кнопка на плитке, фильтр «♥ избранное», хранится на сервере у пользователя
+    pg.evaluate("()=>{R.vw.bytype=false;R.fuse='';R.q='';rugList();}"); pg.wait_for_timeout(500)
+    pg.hover('.rgcard[data-id="nm_ok"]'); pg.click('.rgcard[data-id="nm_ok"] .rgfav'); pg.wait_for_timeout(500)
+    assert pg.evaluate("()=>R.view") == 'grid', 'клик по ♥ открыл ковёр'
+    assert 'nm_ok' in get(u + 'api/favs')['ids']
+    pg.click('#rgFavF'); pg.wait_for_timeout(400)
+    assert pg.evaluate("()=>R.shown") == ['nm_ok'], pg.evaluate("()=>R.shown")
+    pg.click('.rgcard[data-id="nm_ok"] .rgfav'); pg.wait_for_timeout(500); assert 'nm_ok' not in get(u + 'api/favs')['ids']
+    pg.evaluate("()=>{R.ffav=false;R.vw.bytype=true;rugList();}")
     errors_ok(ctx, 'названия ковров')
 
 
@@ -2185,7 +2203,16 @@ def t50_open_palette_v1198(pg, ctx):
     assert rq('api/open/palette/pal_a.json?key=' + k) == 200
     assert rq('api/open/palette/pal_a.json') == 401 and rq('api/open/palette/pal_a.json', 'x' * 32) == 401
     assert rq('api/rugs', k) == 401 and rq('api/rugs/pal_a', k, "POST") == 401
-    assert rq('api/open/xfind_upload', k, "POST") == 400 and rq('api/open/xfind_upload', None, "POST") == 401   # v12.37: единственная запись по ключу (пустое тело → 400)
+    # v12.65: ключ наблюдателя загрузку не пускает; отдельный ключ загрузки — только редактору/админу, пускает GET и загрузку
+    assert rq('api/open/xfind_upload', k, "POST") == 401 and rq('api/open/xfind_upload', None, "POST") == 401
+    try: post(u + 'api/users/key', {"name": "maks", "kind": "up"}); assert False, 'ключ загрузки наблюдателю'
+    except urllib.error.HTTPError as e: assert e.code == 400
+    post(u + 'api/users/role', {"name": "maks", "role": "editor"}); ku = post(u + 'api/users/key', {"name": "maks", "kind": "up"})["key"]
+    assert rq('api/open/xfind_upload', ku, "POST") == 400 and rq('api/open/cluster_upload', ku, "POST") in (400, 422)   # пустое тело
+    assert rq('api/open/palette/pal_a.json', ku) == 200 and rq('api/rugs/pal_a', ku, "POST") == 401 and rq('api/open/rep_eval', ku, "POST") == 401
+    post(u + 'api/users/key', {"name": "maks", "kind": "up", "off": True}); assert rq('api/open/xfind_upload', ku, "POST") == 401
+    post(u + 'api/users/role', {"name": "maks", "role": "viewer"})
+    assert rq('api/open/corner_tta', k) == 200   # v12.65: замер согласия углов (запуск — run=1)
     assert rq('api/open/rep_eval', k, "POST") == 401
     post(u + 'api/users/key', {"name": "maks", "off": True}); assert rq('api/open/palette/pal_a.json', k) == 401
 
@@ -2496,6 +2523,7 @@ def t59_edge_card_v1236(pg, ctx):
         if pg.evaluate("S.tasks[S.i]&&S.tasks[S.i].rid") == 'edgerug': break
         pg.evaluate("S.i++;show()"); pg.wait_for_timeout(300)
     pg.wait_for_selector('.kxh', timeout=15000); pg.wait_for_timeout(800)
+    if pg.evaluate("$('kx_eg').checked"): pg.click('#kx_eg'); pg.wait_for_timeout(300)   # v12.55: край машины ставится сразу; снятая галочка — только углы
     n = pg.evaluate("document.querySelectorAll('.kxh').length"); assert n == 4, f'ручек {n}, ожидалось 4 (сначала только углы)'
     im = pg.query_selector('#kx_ew img').bounding_box()
     hs = [pg.query_selector(f'.kxh[data-k="c"][data-i="{i}"]').bounding_box() for i in range(4)]
@@ -2543,7 +2571,7 @@ def t59_edge_card_v1236(pg, ctx):
     pg.keyboard.down('Space'); pg.wait_for_function("__kxsp()", timeout=20000); pg.screenshot(path=os.path.join(OUT, 't59_edge_space.png')); pg.keyboard.up('Space'); pg.wait_for_timeout(200)
     assert not pg.evaluate("__kxsp()") and pg.inner_text('.kxzv').strip() == zv, 'после пробела не вернулся редактор с тем же масштабом'
     pg.click('.kxz button[data-z="0"]')
-    pg.click('#kx_ep'); pg.wait_for_selector('#kx_ebody img[src^="data:"]', timeout=20000)
+    pg.click('#kx_etabs button[data-t="res"]'); pg.wait_for_selector('#kx_ebody img[src^="data:"]', timeout=20000)
     pg.click('#kx_ed'); pg.wait_for_timeout(1500)
     f = get('api/rugs/edgerug').get('edge_fix') or {}
     assert f.get('v') == 2 and len(f.get('top') or []) == 1 and f['top'][0][1] > 0.01 and not f.get('bot') and f['c'][1][0] > 1.01 and f['c'][0][0] < -0.15, f'правка края не записалась: {f}'

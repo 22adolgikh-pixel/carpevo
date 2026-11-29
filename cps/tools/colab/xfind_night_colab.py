@@ -10,13 +10,13 @@
 #
 # Запуск:
 #   !rm -rf /content/carpevo && git clone --depth 1 -b cps-v5 https://github.com/22adolgikh-pixel/carpevo.git /content/carpevo
-#   %env CPS_KEY=<ключ из студии: пользователи → «ключ»> (можно и всю ссылку с ?key=…)
+#   %env CPS_KEY=<ключ ЗАГРУЗКИ из студии: Люди → «⬆ ключ загрузки» (v12.65; ключ наблюдателя загрузку не пускает)> (можно и всю ссылку с ?key=…)
 #   %run /content/carpevo/cps/tools/colab/xfind_night_colab.py
 # Фото кэшируются в Drive (carpet-dna/cps_xfind/raw): следующий запуск качает только новые и изменённые.
 import os, sys, io, json, time, zipfile, math, urllib.request, urllib.parse
 import numpy as np, cv2
 
-URL = os.environ.get("CPS_URL", "https://cps.jeyran.az").rstrip("/")
+URL = os.environ.get("CPS_URL", "https://studio.carpets.wiki").rstrip("/")
 KEY = os.environ.get("CPS_KEY", "").strip()
 if "key=" in KEY: KEY = urllib.parse.parse_qs(urllib.parse.urlparse(KEY).query).get("key", [""])[0] or KEY.split("key=")[-1]   # вставили всю ссылку — берём ключ
 XF_FILE = os.environ.get("XF_FILE", "1RE74rNCMa4Y9HwcsA3PtR9psH7TuPGtL")

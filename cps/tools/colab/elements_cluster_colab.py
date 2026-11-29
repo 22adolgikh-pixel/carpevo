@@ -11,9 +11,9 @@
 #
 # Запуск (Colab, T4):
 #   !rm -rf /content/carpevo && git clone --depth 1 -b cps-v5 https://github.com/22adolgikh-pixel/carpevo.git /content/carpevo
-#   %env CPS_KEY=<ключ из студии: пользователи → «ключ»> (можно всю ссылку с ?key=…)
+#   %env CPS_KEY=<ключ ЗАГРУЗКИ из студии: Люди → «⬆ ключ загрузки» (v12.65; ключ наблюдателя загрузку не пускает)> (можно всю ссылку с ?key=…)
 #   %run /content/carpevo/cps/tools/colab/elements_cluster_colab.py
-# Настройки (env): EC_N=400 ковров в пробе · EC_SEED=1 · EC_EXCL=kerimov (префиксы id, которые пропустить — схемы на бумаге) · EC_TAU=0.70 · EC_MINREP=3 ·
+# Настройки (env): EC_FIELD=0.2 (только поле, отступ от углов ковра; 0 — всё фото) · EC_ALGO=hdbscan|agg · EC_MCS=6 · EC_MS=4 · EC_REUSE=1 — не считать заново, взять ec_cands.npz с Drive (только кластеризация, секунды) · EC_MAXC=120 макс. размер кучи · EC_N=400 ковров в пробе · EC_SEED=1 · EC_EXCL=kerimov (префиксы id, которые пропустить — схемы на бумаге) · EC_TAU=0.70 · EC_MINREP=3 ·
 #   EC_PER=14 · EC_THR=0.22 (расстояние в кластере; меньше — чище и мельче) · EC_MINRUGS=3 · EC_APPEND=0.
 import os, sys, io, json, time, zipfile, math, random, urllib.request, urllib.parse
 import numpy as np, cv2
@@ -25,7 +25,7 @@ N = int(os.environ.get("EC_N", "400")); SEED = int(os.environ.get("EC_SEED", "1"
 MINREP = int(os.environ.get("EC_MINREP", "3")); PER = int(os.environ.get("EC_PER", "14")); THR = float(os.environ.get("EC_THR", "0.22"))
 MINRUGS = int(os.environ.get("EC_MINRUGS", "3")); EXCL = tuple(x for x in os.environ.get("EC_EXCL", "kerimov").split(",") if x)
 APPEND = os.environ.get("EC_APPEND", "0") == "1"; LONG = 640
-SIZES = ((3, 3), (4, 4), (6, 6), (8, 8), (3, 8), (8, 3))              # окна в клетках сетки 16 px при длинной стороне 640
+SIZES = ((3, 3), (4, 4), (6, 6), (8, 8))                                  # v12.51: только квадратные окна (полосы 3×8 давали куски каймы, а не узоры)
 assert KEY, "задайте ключ: %env CPS_KEY=…"
 T0 = time.time()
 def log(*a): print(f"[{time.time() - T0:6.0f} c]", *a, flush=True)
@@ -58,6 +58,20 @@ pool = [rid for rid, r in R.items() if rid in mt and r.get("frame") == "whole" a
 random.Random(SEED).shuffle(pool)
 live = sorted(pool[:N]) if N > 0 else sorted(pool)
 log(f"целых ковров {len(pool)}, берём {len(live)}")
+FIELD = float(os.environ.get("EC_FIELD", "0.2"))                       # v12.53: только поле — кандидаты внутри углов ковра, отступив FIELD от края (кайма); 0 — всё фото
+def _quad(r):
+    L = r.get("layout") or {}; q = L.get("quad") if L.get("quad_status") in ("confirmed", "accepted") else None
+    return q or (r.get("auto") or {}).get("quad")
+INNER = {}
+for rid in live:
+    q = _quad(R[rid])
+    if not q or len(q) != 4 or FIELD <= 0: continue
+    q = np.array(q, np.float32); m = FIELD
+    bl = lambda u, v: (1 - u) * (1 - v) * q[0] + u * (1 - v) * q[1] + u * v * q[2] + (1 - u) * v * q[3]
+    INNER[rid] = np.array([bl(m, m), bl(1 - m, m), bl(1 - m, 1 - m), bl(m, 1 - m)], np.float32)
+def in_field(rid, b):
+    P = INNER.get(rid)
+    return P is None and FIELD <= 0 or (P is not None and cv2.pointPolygonTest(P, (b[0] + b[2] / 2, b[1] + b[3] / 2), False) >= 0)
 idx_f = os.path.join(RAW, "_index.json")
 try: IDX = json.load(open(idx_f))
 except Exception: IDX = {}
@@ -143,17 +157,22 @@ def descr(crops):
     return np.stack(outs) if outs else np.zeros((0, 768), np.float32)
 
 # ---------- шаги 1–2: кандидаты и векторы ----------
-rows = []; vecs = []; skipped = 0
-for i, rid in enumerate(live):
+CF = os.path.join(DRV if os.path.isdir(DRV) else ".", "ec_cands.npz")
+rows = []; vecs = []; skipped = 0; REUSE = os.environ.get("EC_REUSE") == "1" and os.path.exists(CF)
+if REUSE:
+    z = np.load(CF, allow_pickle=True); rows = json.loads(str(z["rows"])); vecs = list(z["V"]); live = sorted({r["rid"] for r in rows}); log(f"взяты сохранённые кандидаты: {len(rows)}")
+for i, rid in enumerate([] if REUSE else live):
     a = img(rid, 1400)
     if a is None: skipped += 1; continue
     try: cs = candidates(a)
     except Exception as e: log("ковёр", rid, "пропущен:", e); skipped += 1; continue
+    cs = [c for c in cs if in_field(rid, c[0])]
     if not cs: continue
     v = descr([EE._crop(a, b, 112, 0.15, False, "ellipse") for b, s, n in cs])
     for (b, s, n), e in zip(cs, v): rows.append({"rid": rid, "box": [round(float(t), 5) for t in b], "s": round(float(s), 3), "rep": n}); vecs.append(e)
     if i % 25 == 0: log(f"  {i + 1}/{len(live)} ковров, кандидатов {len(rows)}")
 V = np.stack(vecs) if vecs else np.zeros((0, 768), np.float32)
+if not REUSE and len(rows): np.savez(CF, rows=json.dumps(rows), V=V)
 log(f"кандидатов {len(rows)} на {len({r['rid'] for r in rows})} коврах (без фото/с ошибкой: {skipped})")
 assert len(rows) >= 20, "слишком мало кандидатов — понизьте EC_TAU (например 0.6) или проверьте ковры"
 
@@ -163,9 +182,25 @@ MAXN = 15000
 if len(rows) > MAXN:
     pick = np.random.RandomState(SEED).choice(len(rows), MAXN, replace=False); pick.sort(); rows = [rows[i] for i in pick]; V = V[pick]; log("кандидатов больше", MAXN, "— взята выборка")
 log("кластеры…")
-lab = AgglomerativeClustering(n_clusters=None, metric="cosine", linkage="average", distance_threshold=THR).fit_predict(V)
+ALGO = os.environ.get("EC_ALGO", "hdbscan")                              # v12.53: hdbscan — шум не впихивается в кучи (агломеративная склеивала цепочками)
+def agg(ix, thr): return AgglomerativeClustering(n_clusters=None, metric="cosine", linkage="average", distance_threshold=thr).fit_predict(V[ix])
+MAXC = int(os.environ.get("EC_MAXC", "120"))                              # куча больше этого — смесь форм: делим строже, пока не станет меньше
+lab = np.full(len(rows), -1); nxt = 0; stack = [] if ALGO == "hdbscan" else [(np.arange(len(rows)), THR, 0)]
+if ALGO == "hdbscan":
+    from sklearn.cluster import HDBSCAN
+    from sklearn.decomposition import PCA
+    Xh = PCA(n_components=min(64, len(rows) - 1), random_state=SEED).fit_transform(V); Xh /= np.linalg.norm(Xh, axis=1, keepdims=True) + 1e-9
+    lab = HDBSCAN(min_cluster_size=int(os.environ.get("EC_MCS", "6")), min_samples=int(os.environ.get("EC_MS", "4")), cluster_selection_method="leaf").fit_predict(Xh)
+    log(f"hdbscan: кластеров {lab.max() + 1}, шум {(lab < 0).mean():.0%}")
+while stack:
+    ix, thr, dep = stack.pop(); l = agg(ix, thr) if len(ix) > 1 else np.zeros(len(ix), int)
+    for c in np.unique(l):
+        sub = ix[l == c]
+        if len(sub) > MAXC and dep < 4 and thr > 0.04: stack.append((sub, thr * 0.7, dep + 1))
+        else: lab[sub] = nxt; nxt += 1
 cl = []
 for c in np.unique(lab):
+    if c < 0: continue
     ix = np.where(lab == c)[0]; rugs = {rows[i]["rid"] for i in ix}
     if len(ix) < 4 or len(rugs) < MINRUGS: continue
     cen = V[ix].mean(0); cen /= np.linalg.norm(cen) + 1e-9; d = V[ix] @ cen; order = ix[np.argsort(-d)]
@@ -177,7 +212,7 @@ for c in np.unique(lab):
     more = [rows[i] for i in order if rows[i] not in reps][:200]
     cl.append({"id": f"c{int(time.time()) % 100000}_{int(c)}", "n": int(len(ix)), "rugs": len(rugs), "coh": round(float(d.mean()), 3),
                "reps": [{"rid": r["rid"], "box": r["box"], "s": r["s"]} for r in reps], "more": [{"rid": r["rid"], "box": r["box"]} for r in more]})
-cl.sort(key=lambda c: (-c["rugs"], -c["n"]))
+cl.sort(key=lambda c: (-c["coh"], -c["rugs"]))      # сначала самые плотные (вероятнее одна форма)
 log(f"куч {len(cl)} (из {len(np.unique(lab))} кластеров); крупнейшие: {[(c['n'], c['rugs']) for c in cl[:8]]}")
 out = {"v": 1, "t": int(time.time()), "append": APPEND, "params": {"n": len(live), "tau": TAU, "minrep": MINREP, "per": PER, "thr": THR, "minrugs": MINRUGS, "cands": len(rows)}, "clusters": cl}
 json.dump(out, open(os.path.join(DRV if os.path.isdir(DRV) else ".", "ec_clusters.json"), "w"), ensure_ascii=False)

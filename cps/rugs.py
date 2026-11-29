@@ -1206,6 +1206,8 @@ def install(app, DATA, D_WORK):
         with _lock:
             r = load(rid)
             if not r: return JSONResponse({"error": "нет такого ковра"}, 404)
+            try: rot0 = rug_rot(r)                                               # v12.57: поворот не должен меняться от первой рамки
+            except Exception: rot0 = None
             for k in ("title", "museum", "inv", "url", "license", "place", "date", "school", "composition", "technique", "size", "notes", "status"):
                 if k in b:
                     v = str(b[k] or "")[:2000]
@@ -1255,6 +1257,10 @@ def install(app, DATA, D_WORK):
                     if nm["status"] == "proposed": nm["confirmed_by"], nm["confirmed_at"] = "", 0
                     marks.append(nm)
                 r["marks"] = marks
+            try:
+                L = r.get("layout")
+                if rot0 is not None and isinstance(L, dict) and "rot" not in L and rug_rot(r) != rot0: L["rot"] = rot0; L["rot_by"] = "auto"
+            except Exception: pass
             r["updated"], r["updated_by"] = now, who
             save(r)
         if "marks" in b: _ty["t"] = 0          # элементы/эталоны пересчитаются по свежей разметке
@@ -1660,10 +1666,25 @@ def install(app, DATA, D_WORK):
     try: ROT_KEEP = set(json.load(open(os.path.join(HERE, "models", "rot_keep_v1.json"), encoding="utf-8")).get("ids") or [])
     except Exception: ROT_KEEP = set()
 
+    T_ROT = 1795521600                                                           # v12.57: 24.11.2026 — с v12.30 широкие ковры показываются повёрнутыми
+
+    def _rot_old(r):
+        """рамки или линия поля, поставленные до поворота (v12.30) — ковёр остаётся как был; новые рамки поворот не отменяют (раньше первая же
+        рамка разворачивала ковёр обратно — 28.11 «нашёл элементы Керимова — ковёр перевернулся»)"""
+        L = r.get("layout") or {}
+        if L.get("field"): return True                                      # линия поля — в координатах той картинки, на которой её поставили
+        for m in r.get("marks") or []:
+            t = m.get("at") or m.get("confirmed_at") or 0
+            if not t:
+                d = "".join(ch for ch in str(m.get("id") or "")[1:14] if ch.isdigit())
+                t = int(d[:10]) if len(d) >= 10 else 0
+            if t < T_ROT: return True
+        return False
+
     def rug_rot(r, q=None):
         L = (r or {}).get("layout") or {}
         if "rot" in L: return int(L.get("rot") or 0) % 360
-        if r.get("id") in ROT_KEEP or r.get("marks") or L.get("field"): return 0
+        if r.get("id") in ROT_KEEP or _rot_old(r): return 0
         q = q or L.get("quad"); w, h = r.get("w") or 0, r.get("h") or 0
         if not q or not w or not h: return 0
         import rug_rect
@@ -1713,6 +1734,12 @@ def install(app, DATA, D_WORK):
             src = img_path(rid); a = cv2.imread(src) if src else None
             if a is None: return None
             _rect_write(rid, a, q); return p
+
+    def _mark_quad(r, rq):
+        """v12.60: рамки хранятся в долях «фото» через ПОВОРОТ-НЕЗАВИСИМЫЙ четырёхугольник (так их ставит студия на выпрямленном ковре); повёрнутый rect_quad
+        годится только для самой картинки выпрямленного ковра. Для повёрнутых ковров (rot 90) прежнее отображение превращало образец в узкую полосу между элементами."""
+        q = ((r or {}).get("layout") or {}).get("quad")
+        return q if q and len(q) == 4 else rq
 
     def rect_boxmap(q):
         """доли исходного фото ↔ доли выпрямленного ковра: (fwd, back), каждая — рамка [x,y,w,h] → рамка (описанный прямоугольник)"""
@@ -2396,6 +2423,50 @@ def install(app, DATA, D_WORK):
 
     def marks_boxes(r): return [m["box"] for m in r.get("marks", []) if m.get("status") != "rejected"]
 
+    def _repeats_run(rid, r, a, box, boxes, tpl, rejected, loose, b, dbg=None):
+        import rug_match
+        rq = rect_quad(r); rp = rect_path(rid, r) if rq else None; ra = cv2.imread(rp) if rp else None
+        _d = {}
+        if ra is not None:                                   # v11.72: ищем на выпрямленном ковре (повторы одного размера и наклона), ответ — в долях фото
+            fw, bk = rect_boxmap(_mark_quad(r, rq)); tb = {}
+            def F(b): x = fw(b); tb[tuple(x)] = b; return x
+            c = rug_match.find_repeats(ra, F(box), [fw(b) for b in marks_boxes(r) + rejected], boxes=[F(b) for b in boxes], loose=loose, limit=30 if loose else 60)
+            fb = _field_box(rid, r)                                  # v12.56: образец в поле — повторы только в поле; в кайме — только в кайме
+            _d = {"rect": [int(ra.shape[1]), int(ra.shape[0])], "algo": rug_match.ALGO["repeats"], "excl": len(marks_boxes(r) + rejected), "rej": len(rejected),
+                  "found": len(c), "fb": fb, "sample": [round(v, 3) for v in F(box)], "tpl": len(boxes), "raw": [[round(v, 3) for v in x["box"]] + [round(x["score"], 3)] for x in c[:40]]}
+            if fb and not b.get("anyzone"):
+                tb0 = F(box); inn = lambda q: fb[0] - 0.01 <= q[0] + q[2] / 2 <= fb[2] + 0.01 and fb[1] - 0.01 <= q[1] + q[3] / 2 <= fb[3] + 0.01
+                t_in = inn(tb0); n0 = len(c)
+                if t_in or fb[4]: c = [x for x in c if inn(x["box"]) == t_in]    # по машинной линии — только «образец в поле»
+                drop = n0 - len(c)
+            else: drop = 0
+            for x in c: x["box"] = bk(x["box"]); x["tpl"] = tb.get(tuple(x["tpl"]), x["tpl"])
+        else:
+            c = rug_match.find_repeats(a, box, marks_boxes(r) + rejected, boxes=boxes, loose=loose, limit=30 if loose else 60)
+        best = max([x["score"] for x in c] or [0])
+        byb = {tuple(m["box"]): m["id"] for m in tpl}
+        for x in c:
+            x["sure"] = x["above"] and x["score"] >= max(0.62, best * 0.8)     # «точно такой же» / «похоже (другой цвет или близкий узор)»
+            x["ref"] = byb.get(tuple(x.pop("tpl")), "")                         # по какой рамке-образцу найдено (её поворот — отсчёт)
+        return {"cands": c, "templates": len(boxes), "zone_dropped": drop if ra is not None else 0, "dbg": _d if ra is not None else {"rect": None}}
+
+
+    @app.get("/api/open/repeats_dbg")
+    def api_repeats_dbg(rid: str, mark: str, loose: int = 0):
+        """v12.60: тот же поиск повторов, что и в студии, но только чтение (ничего не сохраняет): что реально считает сервер на этом ковре."""
+        r = load(rid); p = img_path(rid); a = cv2.imread(p) if p else None
+        if not r or a is None: return JSONResponse({"error": "нет такого ковра"}, 404)
+        me = next((m for m in r.get("marks", []) if m["id"] == mark), None)
+        if not me: return JSONResponse({"error": "нет такой рамки"}, 404)
+        rejected = [m["box"] for m in r.get("marks", []) if m.get("status") == "rejected"]
+        g = me.get("group") or me["id"]
+        tpl = [m for m in r.get("marks", []) if (m.get("group") or m["id"]) == g and m.get("status") != "rejected"]
+        tpl.sort(key=lambda m: (m["id"] != me["id"], m.get("status") != "confirmed", m.get("machine") and m.get("status") != "confirmed"))
+        boxes = [m["box"] for m in tpl[:8]] or [me["box"]]
+        out = _repeats_run(rid, r, a, me["box"], boxes, tpl, rejected, bool(loose), {})
+        out["rot"] = rug_rot(r); out["marks"] = [[m["id"][-5:], m.get("status"), [round(v, 3) for v in m["box"]]] for m in r.get("marks", [])]
+        return out
+
     @app.post("/api/rugs/{rid}/repeats")
     async def api_rug_repeats(rid: str, request: Request):
         """Человек обвёл элемент → ищем такие же на этом фото (с поворотами и отражениями). Ответ — кандидаты, сохраняет клиент."""
@@ -2418,22 +2489,23 @@ def install(app, DATA, D_WORK):
         boxes = [m["box"] for m in tpl[:8]] or [box]
         loose = bool(b.get("loose"))
         # тяжёлый расчёт — в отдельном потоке: иначе, пока он идёт, сервер не отвечает никому (пропадают миниатюры и т. п.)
-        def work():
-            rq = rect_quad(r); rp = rect_path(rid, r) if rq else None; ra = cv2.imread(rp) if rp else None
-            if ra is not None:                                   # v11.72: ищем на выпрямленном ковре (повторы одного размера и наклона), ответ — в долях фото
-                fw, bk = rect_boxmap(rq); tb = {}
-                def F(b): x = fw(b); tb[tuple(x)] = b; return x
-                c = rug_match.find_repeats(ra, F(box), [fw(b) for b in marks_boxes(r) + rejected], boxes=[F(b) for b in boxes], loose=loose, limit=30 if loose else 60)
-                for x in c: x["box"] = bk(x["box"]); x["tpl"] = tb.get(tuple(x["tpl"]), x["tpl"])
-            else:
-                c = rug_match.find_repeats(a, box, marks_boxes(r) + rejected, boxes=boxes, loose=loose, limit=30 if loose else 60)
-            best = max([x["score"] for x in c] or [0])
-            byb = {tuple(m["box"]): m["id"] for m in tpl}
-            for x in c:
-                x["sure"] = x["above"] and x["score"] >= max(0.62, best * 0.8)     # «точно такой же» / «похоже (другой цвет или близкий узор)»
-                x["ref"] = byb.get(tuple(x.pop("tpl")), "")                         # по какой рамке-образцу найдено (её поворот — отсчёт)
-            return {"cands": c, "templates": len(boxes)}
+        def work(): return _repeats_run(rid, r, a, box, boxes, tpl, rejected, loose, b)
         return await job_wait(work, "поиск повторов")
+
+    def _field_box(rid, r):
+        """v12.56: прямоугольник поля в долях выпрямленного ковра [л, в, п, н]: линия поля человека, иначе уверенный кандидат машины"""
+        L = (r.get("layout") or {}).get("field"); cv = W = H = None
+        if L and L.get("curves"): cv, W, H = L["curves"], L["w"], L["h"]
+        else:
+            try: m = mesh_info(rid, r)
+            except Exception: m = None
+            cs = sorted((m or {}).get("cands") or [], key=lambda c: c.get("depth") or 0)
+            if cs: cv, W, H = cs[0]["curves"], m["w"], m["h"]                   # машина: самая наружная линия — поле не урезается (верная граница глубже или там же)
+        if not cv: return None
+        av = lambda k: sum(cv[k]) / max(1, len(cv[k]))
+        fb = [av("left") / W, av("top") / H, 1 - av("right") / W, 1 - av("bot") / H]
+        fb.append(bool(L and L.get("curves")))
+        return fb if 0 < fb[0] < 0.4 and 0 < fb[1] < 0.4 and 0.6 < fb[2] < 1 and 0.6 < fb[3] < 1 else None
 
     # ---------- v12.31: быстрый поиск повторов (rug_match.find_repeats_v2) и замер «v1 против v2» на подтверждённых группах ----------
     F_REP_ALGO = os.path.join(DATA, "rep_algo.json"); F_REP_EVAL = os.path.join(DATA, "rep_eval.json")
@@ -2476,7 +2548,7 @@ def install(app, DATA, D_WORK):
                     r = load(rid); p = img_path(rid); a = cv2.imread(p) if p else None
                     if not r or a is None: return None
                     rq = rect_quad(r); rp = rect_path(rid, r) if rq else None; ra = cv2.imread(rp) if rp else None
-                    if ra is not None: fw, _ = rect_boxmap(rq); img = ra
+                    if ra is not None: fw, _ = rect_boxmap(_mark_quad(r, rq)); img = ra
                     else: fw = lambda b: b; img = a
                     B = [fw(m["box"]) for m in ms]; hand = [not m.get("machine") for m in ms]
                     row = {"rug": rid, "n": len(ms), "size_px": round(float(np.sqrt(B[0][2] * img.shape[1] * B[0][3] * img.shape[0])), 1)}
@@ -2917,8 +2989,8 @@ def install(app, DATA, D_WORK):
     EDGE_FL = ("wavy", "skew", "damaged")
     # v11.52: ещё четыре вида карточек. Голоса: r.micro[вид][ключ][человек] = {a, w, t}; ключ — рамка / группа рамок / тип / второй ковёр пары.
     MORE = ("marks", "name", "comp", "same", "split")
-    KINDS = ("quad", "frame") + MORE + ("cdup", "xsame", "rsame", "field", "tw", "sch", "rcmp", "edge", "xfind", "ecl")
-    KINDS_OFF = ("same", "rsame", "rcmp")             # v11.86: пары по одной заменены карточкой «двойники ковра» (tw); старые виды — только по выбору
+    KINDS = ("quad", "frame") + MORE + ("cdup", "xsame", "rsame", "field", "tw", "sch", "rcmp", "edge", "xfind", "ecl", "fra")
+    KINDS_OFF = ("same", "rsame", "rcmp", "ecl")             # v11.86: пары по одной заменены карточкой «двойники ковра» (tw); старые виды — только по выбору
 
     # v11.56: «дубли» — пары понятий Carpet DNA с почти одинаковым названием (cps/concept_dups.json). Это вопрос о словах, не о фото:
     # ответы лежат отдельно от ковров, в DATA/concept_dups_votes.json; решение (вес ≥2) читает /api/concept_dups, слияние делается в модели вручную.
@@ -2997,7 +3069,7 @@ def install(app, DATA, D_WORK):
         # v11.52: карточки «элементы», «имена», «тип», «двойники» — всё нужное для очередей берём здесь же, чтобы не читать ковры заново
         dead = bool(r.get("dup_of") or r.get("hidden") or r.get("split_into") or r.get("multi") or r.get("frame") == "multi")
         mk = [{"id": x["id"], "g": x.get("group") or x["id"], "st": x.get("status"), "box": x["box"], "sc": x.get("scheme") or "",
-               "nm": bool(x.get("motif") or x.get("motif_text")), "mach": bool(x.get("machine")), "nw": bool(x.get("near_wait")),
+               "nm": bool(x.get("motif") or x.get("motif_text")), "mo": x.get("motif") or "", "mach": bool(x.get("machine")), "nw": bool(x.get("near_wait")),
                "et": str(x.get("note") or "")[8:].split(" ·")[0].strip() if x.get("machine") and str(x.get("note") or "").startswith("эталон: ") else ""}
               for x in r.get("marks") or [] if x.get("id") and isinstance(x.get("box"), list) and len(x["box"]) == 4]
         cg = None
@@ -3428,14 +3500,18 @@ def install(app, DATA, D_WORK):
     def _xs_verdict(d): return next((v for v in ("same", "similar", "diff") if sum(x["w"] for x in d.values() if x["a"] == v) >= 2), None)
 
     def _xs_build(units):
-        import element_embed as EE
+        import element_embed as EE, shape_feats
         try:
             V8, V0, keep = [], [], []
             for rid in sorted({u["rid"] for u in units}):
                 src = img_path(rid); a = read_small(src, 1400) if src else None
                 if a is None: continue
+                us = [u for u in units if u["rid"] == rid]
+                for u in us:                                                     # v12.54: форма (круглый / ромб / симметричный …)
+                    try: f = shape_feats.feats(a, u["box"]); u["sh"] = shape_feats.tags(f); u["shf"] = f
+                    except Exception: u["sh"] = []
                 a = EE.small(a)
-                for u in [u for u in units if u["rid"] == rid]:
+                for u in us:
                     e = EE.emb_rot(a, u["box"]); V8.append(e); V0.append(e[0]); keep.append(u)
             P = {}; A8 = A0 = None
             if keep:
@@ -3454,11 +3530,50 @@ def install(app, DATA, D_WORK):
         finally:
             _xu["run"] = False
 
-    def _xs_queue(me, rows):
-        try:
-            import element_embed as EE
-            if not EE.available(): return []
-        except Exception: return []
+    def _xs_conflicts(rows):
+        """v12.52: ответы «тот же» связывают элементы в группы между коврами; если в одной группе оказались разные имена — ответы
+        на пути между ними возвращаются на перепроверку. → {ключ пары: {"names": [имя1, имя2]}}"""
+        V = _xs_votes(); nm = {}; adj = {}
+        for x in rows:
+            for m in x["mk"]:
+                if m["st"] == "confirmed" and m.get("mo"): nm.setdefault(x["id"] + "|" + m["g"], set()).add(m["mo"])
+        for k, d in V.items():
+            if "~" not in k or _xs_verdict(d) != "same": continue
+            a, b = k.split("~", 1); adj.setdefault(a, []).append((b, k)); adj.setdefault(b, []).append((a, k))
+        out, seen = {}, set()
+        for s0 in adj:
+            if s0 in seen: continue
+            comp, st = [], [s0]; seen.add(s0)
+            while st:
+                u = st.pop(); comp.append(u)
+                for v, _ in adj[u]:
+                    if v not in seen: seen.add(v); st.append(v)
+            named = [u for u in comp if len(nm.get(u, ())) == 1]
+            if len({next(iter(nm[u])) for u in named}) < 2: continue
+            for src in named:                                                    # кратчайший путь до ближайшего элемента с другим именем
+                n0 = next(iter(nm[src])); prev = {src: None}; q = [src]; hit = None
+                while q and not hit:
+                    nq = []
+                    for u in q:
+                        for v, k in adj[u]:
+                            if v in prev: continue
+                            prev[v] = (u, k)
+                            if len(nm.get(v, ())) == 1 and next(iter(nm[v])) != n0: hit = v; break
+                            nq.append(v)
+                        if hit: break
+                    q = nq
+                v = hit
+                while v and prev[v]:
+                    u, k = prev[v]; out.setdefault(k, {"names": sorted({n0, next(iter(nm[hit]))})}); v = u
+        return out
+
+    def _xs_kick(rows, EE=None):
+        """v12.64: только запуск (в фоне) построения индекса элементов — без расчёта очереди и конфликтов (раньше «похожие» после деплоя ждали их полминуты)"""
+        if EE is None:
+            try:
+                import element_embed as EE
+                if not EE.available(): return
+            except Exception: return
         if not _xu["run"] and (time.time() - _xu["t"] > 1800 or _xu.get("v") != EE.version("match")):                        # единицы пересчитываются раз в 30 минут
             units = []
             for x in rows:
@@ -3470,7 +3585,23 @@ def install(app, DATA, D_WORK):
                     ms.sort(key=lambda m: (m["mach"], -m["box"][2] * m["box"][3]))
                     units.append({"rid": x["id"], "g": g, "box": ms[0]["box"], "key": x["id"] + "|" + g, "title": x["title"], "n": len(ms)})
             _xu["run"] = True; threading.Thread(target=_xs_build, args=(units,), daemon=True, name="xsame-units").start()
+
+    def _xs_queue(me, rows):
+        try:
+            import element_embed as EE
+            if not EE.available(): return []
+        except Exception: return []
+        _xs_kick(rows, EE)
         V = _xs_votes(); out = []; ct = {x["id"]: x.get("comp") or "" for x in rows}
+        re_ = []; UK = {u["key"]: u for u in _xu["U"]}
+        try: CF = _xs_conflicts(rows)
+        except Exception: CF = {}
+        for k, c in CF.items():                                                  # v12.52: конфликты имён — первыми, пока владелец не ответит заново
+            if (V.get(k, {}).get(me) or {}).get("re"): continue
+            a, b = k.split("~", 1)
+            if a not in UK or b not in UK: continue
+            re_.append({"type": "xsame", "rid": UK[a]["rid"], "key": k, "sim": None, "p": 1.0, "re": c["names"],
+                        "a": {q: UK[a][q] for q in ("rid", "g", "box", "title", "n")}, "b": {q: UK[b][q] for q in ("rid", "g", "box", "title", "n")}})
         for p in _xu["P"]:
             d = V.get(p["key"], {})
             if me in d or _xs_verdict(d): continue
@@ -3488,29 +3619,47 @@ def install(app, DATA, D_WORK):
                 mixed += hi[:3]; hi = hi[3:]
                 if lo: mixed.append(lo.pop(random.randrange(len(lo))))
             out = mixed
-        return out
+        return re_ + out
+
+    @app.get("/api/open/xsame_conflicts")
+    def api_xsame_conflicts():
+        """v12.52: пары «тот же», которые связывают элементы с разными именами (на перепроверку)"""
+        cf = _xs_conflicts(_mrows()); V = _xs_votes()
+        return {"n": len(cf), "pairs": [{"key": k, "names": c["names"], "rechecked": any(x.get("re") for x in V.get(k, {}).values())} for k, c in cf.items()]}
 
     @app.get("/api/xsame/similar")
-    def api_xsame_similar(request: Request, key: str = "", k: int = 36):
+    def api_xsame_similar(request: Request, key: str = "", k: int = 36, tag: str = ""):
         """v12.48: «🔍 похожие» — ближайшие по форме подтверждённые элементы на других коврах (та же сеть и сравнение в 8 положениях, что у «между коврами»)"""
         if _xu.get("A8") is None:
             if not _xu["run"]:
-                try: _xs_queue(user(request), _mrows())                                   # запускает построение индекса (раз в 30 минут)
+                try: _xs_kick(_mrows())                                                   # запускает построение индекса (раз в 30 минут)
                 except Exception: pass
             return {"wait": True, "items": []}
         U = _xu["U"]; i = next((j for j, u in enumerate(U) if u["key"] == key), None)
-        if i is None: return {"items": [], "error": "этого элемента нет среди подтверждённых (рамка не подтверждена или группа новее индекса)"}
+        import shape_feats; tg = [{"k": a_, "n": n_, "c": sum(1 for u in U if a_ in (u.get("sh") or []))} for a_, n_ in shape_feats.TAGS]
+        it = lambda u, sim: {"key": u["key"], "rid": u["rid"], "g": u["g"], "box": u["box"], "title": u["title"], "n": u["n"], "sim": sim, "sh": u.get("sh") or []}
+        if not key and tag:                                                      # v12.54: все подтверждённые элементы с этой формой
+            sc = {"round": "circ", "sharp": "circ", "rhomb": "diag", "square": "diag", "sym": "sym4", "asym": "sym", "simple": "reg", "complex": "reg"}.get(tag, "circ")
+            hi = tag in ("round", "rhomb", "sym", "complex")
+            L = sorted([u for u in U if tag in (u.get("sh") or [])], key=lambda u: -(u.get("shf") or {}).get(sc, 0) * (1 if hi else -1))
+            per = {}; items = []
+            for u in L:
+                if per.get(u["rid"], 0) >= 2: continue
+                per[u["rid"]] = per.get(u["rid"], 0) + 1; items.append(it(u, None))
+                if len(items) >= max(4, min(120, k)): break
+            return {"q": None, "tag": tag, "tags": tg, "items": items, "total": len(L)}
+        if i is None: return {"items": [], "tags": tg, "error": "этого элемента нет среди подтверждённых (рамка не подтверждена или группа новее индекса)"}
         A8, A0 = _xu["A8"], _xu["A0"]
         sm = np.maximum(np.einsum("rk,jk->jr", A8[i], A0).max(1), np.einsum("jrk,k->jr", A8, A0[i]).max(1))
         items = []; per = {}
         for j in np.argsort(-sm):
             u = U[int(j)]
-            if int(j) == i or u["rid"] == U[i]["rid"] or per.get(u["rid"], 0) >= 2: continue
+            if int(j) == i or u["rid"] == U[i]["rid"] or per.get(u["rid"], 0) >= 2 or (tag and tag not in (u.get("sh") or [])): continue
             per[u["rid"]] = per.get(u["rid"], 0) + 1
-            items.append({"key": u["key"], "rid": u["rid"], "g": u["g"], "box": u["box"], "title": u["title"], "n": u["n"], "sim": round(float(sm[int(j)]), 3)})
+            items.append(it(u, round(float(sm[int(j)]), 3)))
             if len(items) >= max(4, min(60, k)): break
         q = U[i]
-        return {"q": {"key": q["key"], "rid": q["rid"], "box": q["box"], "title": q["title"], "n": q["n"]}, "items": items, "total": len(U)}
+        return {"q": {"key": q["key"], "rid": q["rid"], "box": q["box"], "title": q["title"], "n": q["n"], "sh": q.get("sh") or []}, "tag": tag, "tags": tg, "items": items, "total": len(U)}
 
     def _xs_answer(me, role, a, body, rec):
         k = str(body.get("key", ""))
@@ -3518,7 +3667,7 @@ def install(app, DATA, D_WORK):
         p = next((p for p in _xu["P"] if p["key"] == k), None)
         with _lock:
             V = _xs_votes(); d = V.setdefault(k, {}); d[me] = {"a": a, "w": 0 if a == "skip" else _wt(role), "t": rec["t"], **({"sim": p["sim"]} if p else {}),
-                     **({"var": True} if a == "same" and body.get("var") else {})}   # v12.00: тот же элемент, другое заполнение
+                     **({"var": True} if a == "same" and body.get("var") else {}), **({"re": True} if body.get("re") else {})}   # v12.00: тот же элемент, другое заполнение
             if a == "same" and body.get("var"): rec["var"] = True
             tmp = F_XS + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f: json.dump(V, f, ensure_ascii=False, indent=1)
@@ -4041,6 +4190,9 @@ def install(app, DATA, D_WORK):
             if me in d or sum(x.get("w", 1) for x in d.values() if x.get("a") in ("ok", "mixed", "junk")) >= 2: continue
             reps = [x for x in c["reps"] if by.get(x["rid"]) and not by[x["rid"]]["dead"]][:12]
             if len(reps) < 4: continue
+            def _asp(x): b = x["box"]; r = by[x["rid"]]; return (b[2] * float(r.get("w") or 1)) / max(1e-6, b[3] * float(r.get("h") or 1))
+            asp = sorted(_asp(x) for x in reps)[len(reps) // 2]
+            if not 0.6 <= asp <= 1.7 or sorted(x["box"][2] * x["box"][3] for x in reps)[len(reps) // 2] > 0.06: continue    # v12.51: полосы (кайма) и «пол-ковра» — не элементы
             out.append({"type": "ecl", "rid": reps[0]["rid"], "key": c["id"], "n": c["n"], "rugs": c["rugs"],
                         "items": [{"rid": x["rid"], "box": x["box"], "title": by[x["rid"]]["title"]} for x in reps]})
         out.sort(key=lambda t: (-t["rugs"], -t["n"]))
@@ -4153,6 +4305,134 @@ def install(app, DATA, D_WORK):
             except Exception as e:
                 out[r["id"]] = {"error": str(e)[:80]}
         return {"n": len(out), "eval": out}
+
+    # ---- v12.68: избранное (♥) — у каждого пользователя свой список ковров; файл favs.json {имя: {id: время}}
+    F_FAVS = os.path.join(DATA, "favs.json"); _fav_lock = threading.Lock()
+
+    def _favs():
+        try: return json.load(open(F_FAVS, encoding="utf-8"))
+        except (OSError, ValueError): return {}
+
+    @app.get("/api/favs")
+    def api_favs(request: Request):
+        u = getattr(request.state, "user", None) or "local"; F = _favs()
+        mine = F.get(u) or {}; cnt = {}
+        for v in F.values():
+            for k in v: cnt[k] = cnt.get(k, 0) + 1
+        return {"ids": sorted(mine, key=lambda k: -mine[k]), "all": cnt}
+
+    @app.post("/api/favs")
+    async def api_favs_set(request: Request):
+        b = await request.json(); rid = str(b.get("id") or ""); on = bool(b.get("on", True))
+        if not rid or not os.path.exists(os.path.join(D_RUGS, rid + ".json")): return JSONResponse({"error": "нет такого ковра"}, status_code=404)
+        u = getattr(request.state, "user", None) or "local"
+        with _fav_lock:
+            F = _favs(); m = F.setdefault(u, {})
+            if on: m[rid] = int(time.time())
+            else: m.pop(rid, None)
+            tmp = F_FAVS + ".part"; json.dump(F, open(tmp, "w", encoding="utf-8"), ensure_ascii=False); os.replace(tmp, F_FAVS)
+        return {"ok": True, "on": on, "n": len(m)}
+
+    _ctta = {"run": False, "done": 0, "total": 0, "t0": 0, "err": "", "res": None, "part": {}, "stop": False}
+
+    def _ctta_run(ids):
+        import corner_refine
+        out = _ctta["part"] = {}
+        try:
+            for rid in ids:
+                if _ctta["stop"]: break
+                _ctta["done"] += 1
+                try:
+                    r = load(rid) or {}; L = r.get("layout") or {}; a = r.get("auto") or {}
+                    hq = L.get("quad"); q0 = (a.get("vlm_quad") or {}).get("quad") or a.get("quad")
+                    src = img_path(rid); im = read_small(src, 1400) if src else None
+                    t = corner_refine.tta(im, q0) if im is not None and hq and q0 else None
+                    if not t: continue
+                    h, w = im.shape[:2]; B = np.array([[x * w, y * h] for x, y in t["base"]]); H = np.array([[x * w, y * h] for x, y in hq])
+                    e = np.linalg.norm(B - H, axis=1) / t["short_px"]
+                    out[rid] = {"err": [round(float(x), 5) for x in e], "emax": round(float(e.max()), 5), "spread": t["spread"], "smax": t["smax"],
+                                "nv": len(t["vars"]), "by": (r.get("micro") or {}).get("quad") and "micro" or r.get("tri", "")}
+                except Exception as ex:
+                    _ctta["err"] = f"{rid}: {str(ex)[:100]}"
+            _ctta["res"] = {"rugs": out, "summary": _ctta_sum(out), "ver": corner_refine.VERSION, "t": int(time.time())}
+            try: json.dump(_ctta["res"], open(os.path.join(DATA, "corner_tta.json"), "w"), ensure_ascii=False)
+            except OSError: pass
+        finally:
+            _ctta["run"] = False
+
+    def _ctta_sum(out):
+        R = [v for v in out.values()]
+        if not R: return {}
+        y = np.array([v["emax"] > 0.01 for v in R]); s = np.array([v["smax"] for v in R])
+        def auc(y, s):
+            pos, neg = s[y], s[~y]
+            if not len(pos) or not len(neg): return None
+            return round(float(((pos[:, None] > neg[None, :]).sum() + 0.5 * (pos[:, None] == neg[None, :]).sum()) / (len(pos) * len(neg))), 3)
+        rows = []
+        for th in (0.002, 0.003, 0.005, 0.0075, 0.01, 0.015, 0.02):
+            m = s <= th; k = int(m.sum())
+            rows.append({"spread_le_pct": th * 100, "accepted": k, "share": round(k / len(R), 3),
+                         "bad1_pct": round(float(y[m].mean()) * 100, 1) if k else None,
+                         "bad2_pct": round(float((np.array([v["emax"] for v in R])[m] > 0.02).mean()) * 100, 1) if k else None})
+        return {"n": len(R), "bad1_pct_all": round(float(y.mean()) * 100, 1), "auc_spread_vs_bad1": auc(y, s), "by_threshold": rows}
+
+    @app.get("/api/open/corner_tta")
+    def api_corner_tta(run: int = 0, n: int = 400, full: int = 0, stop: int = 0):
+        """v12.65: согласие сети углов при вариантах фото (зеркала, сдвиг старта, уменьшение) против углов, подтверждённых человеком.
+        run=1 — запустить в фоне на n случайных коврах (n=0 — на всех); без run — состояние и итог (full=1 — по каждому ковру).
+        «bad1» — худший угол сети дальше 1 % меньшей стороны от человека. Нужен для решения: можно ли принимать углы без вопроса."""
+        if stop and _ctta["run"]: _ctta["stop"] = True                     # v12.66: остановить (итог — по посчитанным)
+        if run and not _ctta["run"]:
+            ids = []
+            for f in os.listdir(D_RUGS):
+                if not f.endswith(".json"): continue
+                r = load(f[:-5])
+                if r and (r.get("layout") or {}).get("quad_status") == "confirmed" and (r.get("layout") or {}).get("quad") and (r.get("auto") or {}).get("quad"):
+                    ids.append(r["id"])
+            import random; random.Random(12).shuffle(ids); ids = ids[:n] if n > 0 else ids
+            _ctta.update(run=True, done=0, total=len(ids), t0=int(time.time()), err="", stop=False)
+            threading.Thread(target=_ctta_run, args=(ids,), daemon=True).start()
+        res = _ctta["res"]
+        if res is None:
+            try: res = _ctta["res"] = json.load(open(os.path.join(DATA, "corner_tta.json")))
+            except (OSError, ValueError): res = None
+        st = {k: _ctta[k] for k in ("run", "done", "total", "t0", "err")}
+        if _ctta["run"] and _ctta["part"]: st["partial"] = _ctta_sum(dict(_ctta["part"]))   # v12.66: промежуточный итог
+        if not res: return {**st, "result": None}
+        return {**st, "ver": res.get("ver"), "t": res.get("t"), "summary": res.get("summary"), **({"rugs": res.get("rugs")} if full else {})}
+
+    @app.get("/api/open/edge_pack.zip")
+    def api_edge_pack(queue: int = 0, limit: int = 2000):
+        """v12.59: для проверки «края» в Colab. Ковры с правкой края человеком (queue=1 — ещё и очередь «край» без правки):
+        edge/<id>.jpg — фото, выпрямленное по 4 углам с запасом 15 % (ковёр W×H лежит со смещением px,py);
+        edge/<id>.json — geo, hum (правка человека) и mach (край машины, edge_full): смещения края внутрь от линии углов, px, 64 станции по стороне."""
+        import zipfile, rug_mesh
+        ids = []
+        for f in sorted(os.listdir(D_RUGS)):
+            if f.endswith(".json"):
+                r = load(f[:-5])
+                if r and edge_fix_of(r): ids.append(r["id"])
+        if queue:
+            try: ids += [t["rid"] for t in _edge_queue("~pack~", _mrows()) if t["rid"] not in ids]
+            except Exception: pass
+        buf = io.BytesIO(); n = 0
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            for rid in ids[:max(1, limit)]:
+                try:
+                    r = load(rid); q = rect_quad(r); src = img_path(rid); a = cv2.imread(src) if src else None
+                    if not q or a is None: continue
+                    canvas, valid, geo = rug_mesh.rectify_padded(a, q, 1200, pad=0.15)
+                    fix = edge_fix_of(r); d = {"id": rid, "geo": geo, "quad": q}
+                    if fix: d["hum"] = {k: [round(float(x), 2) for x in v] for k, v in rug_mesh.curves_from_fix(fix, geo, 64).items()}
+                    m = mesh_info(rid, r, build=True) or {}
+                    full = m.get("edge_full") or {}; g0 = m.get("geo") or geo
+                    if full:
+                        d["mach"] = {k: [round(float(x) * (geo["H"] / g0["H"] if k in ("top", "bot") else geo["W"] / g0["W"]), 2) for x in np.interp(np.linspace(0, 1, 64), np.linspace(0, 1, len(v)), v)] for k, v in full.items()}
+                    ok, jb = cv2.imencode(".jpg", canvas, [cv2.IMWRITE_JPEG_QUALITY, 90])
+                    z.writestr(f"edge/{rid}.jpg", jb.tobytes()); z.writestr(f"edge/{rid}.json", json.dumps(d)); n += 1
+                except Exception as e:
+                    z.writestr(f"edge/{rid}.err", str(e)[:200])
+        return Response(buf.getvalue(), media_type="application/zip", headers={"Content-Disposition": 'attachment; filename="edge_pack.zip"', "X-N": str(n)})
 
     @app.get("/api/open/rcmp_votes")
     def api_rcmp_votes():
@@ -4556,6 +4836,41 @@ def install(app, DATA, D_WORK):
         except Exception: pass
         return out
 
+    # ---- v12.58: разовая проверка автоприёма «целый» — случайные 100 ковров, которые модель кадра приняла сама (человек их не видел).
+    # Карточка та же «кадр», но без подсказки модели (вслепую). Ответ — обычный голос «кадр» плюс пометка aud=1 в журнале;
+    # итог — /api/open/frame_audit: сколько из проверенных люди назвали не «целый».
+    FRA_N = int(os.environ.get("CPS_FRA_N", "100"))
+
+    def _fra_pick(rows, fst):
+        z = [x for x in rows if not x["dead"] and fr_auto(x, fst) and not fr_ctl(x["id"]) and not is_bw(x["id"])]
+        z.sort(key=lambda x: hashlib.md5(("fra:" + x["id"]).encode()).hexdigest())
+        return z[:FRA_N]
+
+    def _fra_queue(me, rows, fst):
+        done = _fra_done()
+        return [{"type": "frame", "rid": x["id"], "aud": 1} for x in _fra_pick(rows, fst) if (me, x["id"]) not in done]
+
+    def _fra_done():
+        out = {}
+        try:
+            with open(D_MICRO, encoding="utf-8") as f:
+                for ln in f:
+                    if '"aud"' not in ln: continue
+                    try: e = json.loads(ln)
+                    except Exception: continue
+                    if e.get("type") == "frame" and e.get("aud"): out[(e["u"], e["rid"])] = e
+        except OSError: pass
+        return out
+
+    @app.get("/api/open/frame_audit")
+    def api_frame_audit():
+        E = list(_fra_done().values()); ans = [e for e in E if e.get("a") not in ("skip", "unk", "")]
+        from collections import Counter
+        c = Counter(e["a"] for e in ans); bad = [e for e in ans if e["a"] != "whole"]
+        return {"answered": len(ans), "skipped": len(E) - len(ans), "by_answer": dict(c), "not_whole": len(bad),
+                "not_whole_share": round(len(bad) / len(ans), 3) if ans else None,
+                "bad": [{"rid": e["rid"], "a": e["a"], "p": e.get("p")} for e in bad]}
+
     @app.get("/api/micro/next")
     def micro_next(request: Request, n: int = 6, k: str = ""):
         import random
@@ -4602,6 +4917,7 @@ def install(app, DATA, D_WORK):
         clq = _cl_queue(me, by) if "ecl" in want else []; Q["ecl"] = clq[:n]
         twq = _tw_queue(me, by) if "tw" in want else []; Q["tw"] = twq[:n]
         schq = [t for t in _sch_queue(me) if t["rid"] in by] if "sch" in want else []; Q["sch"] = schq[:n]
+        faq = _fra_queue(me, rows, fst) if "fra" in want else []; Q["fra"] = faq[:n]
         tasks = []; order = [t for t in want if Q[t]]
         while len(tasks) < n and order:                                           # по кругу: по одной карточке каждого вида
             for t in list(order):
@@ -4624,7 +4940,7 @@ def install(app, DATA, D_WORK):
             if t["type"] == "tw":
                 for it in t["items"]: it.update(w=by[it["id"]]["w"], h=by[it["id"]]["h"])
             x = by[t["rid"]]; t.update(title=x["title"], w=x["w"], h=x["h"])
-        left = {"frame": len(fr), "quad": len(qd) + n_wait, "hidden": len(H), **{t: len(more[t]) for t in MORE}, "cdup": len(cdq), "xsame": len(xsq), "rsame": len(rsq), "field": len(fdq), "rcmp": len(rcq), "edge": len(edq), "xfind": len(xfq), "ecl": len(clq), "tw": len(twq), "sch": len(schq), "name_wait": more["name_wait"], "frame_auto": sum(1 for x in rows if fr_auto(x, fst) and not fr_ctl(x["id"])), "frame_auto_on": fst["on"]}
+        left = {"frame": len(fr), "quad": len(qd) + n_wait, "hidden": len(H), **{t: len(more[t]) for t in MORE}, "cdup": len(cdq), "xsame": len(xsq), "rsame": len(rsq), "field": len(fdq), "rcmp": len(rcq), "edge": len(edq), "xfind": len(xfq), "ecl": len(clq), "tw": len(twq), "sch": len(schq), "fra": len(faq), "name_wait": more["name_wait"], "frame_auto": sum(1 for x in rows if fr_auto(x, fst) and not fr_ctl(x["id"])), "frame_auto_on": fst["on"]}
         if "xsame" in want: _last_cnt[(me, "xsame")] = left["xsame"]
         off = [t for t in KINDS if t not in want and t not in KINDS_OFF]       # старые виды (same / rsame / rcmp) на кнопках не показываются
         if off: left.update(_idle_counts(me, rows, by, off))                  # v12.44: у выключенных кнопок тоже настоящее число, а не 0
@@ -4686,6 +5002,9 @@ def install(app, DATA, D_WORK):
                 _v = _vf_of(r)
                 if _v and _v["frame"] == "whole" and _v["conf"] >= VF_THR and not r.get("frame") and (rec["pw"] is None or rec["pw"] >= 0.25): rec["vfa"] = 1
                 if _rc(r): rec["rc"] = 1
+                if body.get("aud"):                                              # v12.58: разовая проверка автоприёма
+                    rec["aud"] = 1; _v2 = _f2_of(rid)
+                    if _v2: rec["p"] = _v2["p"]; rec["mv"] = _v2.get("model")
                 for u in [u for u, v in M.items() if (v or {}).get("a") in FR_OLD]: M.pop(u)
             M[me] = {"a": a, "w": _wt(role), "t": rec["t"], **({"q": q} if q else {}), **({"s": qsrc} if qsrc else {})}
             votes = list(M.values())

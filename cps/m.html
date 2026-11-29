@@ -93,12 +93,13 @@ function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt
 function head(){const m=S.me||{};$('me').textContent=`сегодня ${m.today||0}`+(m.acc!=null?` · точность ${m.acc}%`:'')+(S.ver?` · ${S.ver}`:'');
   $('dots').innerHTML=S.tasks.map((t,k)=>`<i class="${k<S.i?'d':k===S.i?'c':''}"></i>`).join('');}
 // v11.52: виды карточек. Кнопки вверху включают и выключают вид; выбор помнится на этом телефоне. /m?k=quad,frame — задать выбор ссылкой.
-const KINDS=[['quad','углы'],['frame','кадр'],['marks','элементы'],['name','имена'],['comp','тип'],['tw','двойники'],['sch','школа'],['split','развороты'],['cdup','дубли слов'],['xsame','между коврами'],['field','поле'],['edge','край'],['xfind','на других коврах'],['ecl','кучи']];
-const KOLD=[['same','пары (старое)'],['rsame','дубли по углам (старое)'],['rcmp','выпрямление (старое)']];   /* v12.04: старые виды — только по ссылке ?k=same / ?k=rsame */
+const KINDS=[['quad','углы'],['frame','кадр'],['marks','элементы'],['name','имена'],['comp','тип'],['tw','двойники'],['sch','школа'],['split','развороты'],['cdup','дубли слов'],['xsame','между коврами'],['field','поле'],['edge','край'],['xfind','на других коврах'],['fra','проверка «целый»']];
+const KOLD=[['same','пары (старое)'],['rsame','дубли по углам (старое)'],['rcmp','выпрямление (старое)'],['ecl','кучи (пилот)']];   /* v12.04: старые виды — только по ссылке ?k=same / ?k=rsame */
 function kindsInit(){let k=new URLSearchParams(location.search).get('k');const fromUrl=!!k;
   if(!k){try{k=localStorage.getItem('cps_m_k');}catch(e){}}
   try{if(!fromUrl&&k&&!localStorage.getItem('cps_m_edge')){k=k.split(',').filter(x=>x!=='rcmp').concat(k.includes('edge')?[]:['edge']).join(',');localStorage.setItem('cps_m_k',k);localStorage.setItem('cps_m_edge','1');}}catch(e){}   /* v12.33: «выпрямление» (сравнение) заменено карточкой «край» */
-  try{if(!fromUrl&&k&&!localStorage.getItem('cps_m_xf')){if(!k.split(',').includes('xfind'))k+=',xfind';localStorage.setItem('cps_m_k',k);localStorage.setItem('cps_m_xf','1');}}catch(e){}   /* v12.36: новый вид «на других коврах» */
+  try{if(!fromUrl&&k&&!localStorage.getItem('cps_m_xf')){if(!k.split(',').includes('xfind'))k+=',xfind';localStorage.setItem('cps_m_k',k);localStorage.setItem('cps_m_xf','1');}}catch(e){}
+  try{if(!fromUrl&&k&&!localStorage.getItem('cps_m_fra')){if(!k.split(',').includes('fra'))k+=',fra';localStorage.setItem('cps_m_k',k);localStorage.setItem('cps_m_fra','1');}}catch(e){}   /* v12.58: разовая проверка «целый» */   /* v12.36: новый вид «на других коврах» */
   S.k=(k||'').split(',').filter(x=>KINDS.concat(KOLD).some(a=>a[0]===x));if(!S.k.length)S.k=KINDS.map(a=>a[0]).filter(x=>x!=='same'&&x!=='rsame');
   // v11.86: пары по одной заменены карточкой «двойники ковра»: у сохранённого выбора старые виды меняются на новый (один раз)
   try{if(!fromUrl&&!localStorage.getItem('cps_m_tw')){if(S.k.includes('same')||S.k.includes('rsame')||!S.k.includes('tw')){S.k=S.k.filter(x=>x!=='same'&&x!=='rsame');if(!S.k.includes('tw'))S.k.push('tw');localStorage.setItem('cps_m_k',S.k.join(','));}localStorage.setItem('cps_m_tw','1');}}catch(e){}}
@@ -153,14 +154,14 @@ function undoBtn(){const b=$('undo');if(b)b.style.display=(S.hist||[]).length?''
 function undo(){const h=S.hist||[];if(!h.length)return;const t=Object.assign({},h.pop());t._again=1;S.tasks.splice(S.i,0,t);S.done=Math.max(0,S.done-1);undoBtn();show();
   toast('прошлая карточка — ответьте заново, прежний ответ заменится');}
 async function answer(t,a,q,x){rdFlags(t);const k=S.i;S.i++;S.done++;(S.hist=S.hist||[]).push(t);if(S.hist.length>20)S.hist.shift();undoBtn();show();
-  try{const j=await api('/api/micro/answer',{type:t.type,rid:t.rid,a,q,c:t.c,flags:t.fl,s:t.qsrc,...(x||{})});S.me.total=(S.me.total||0)+1;if(a!=='skip'){S.me.today=(S.me.today||0)+1;bump(t);}
+  try{const j=await api('/api/micro/answer',{type:t.type,rid:t.rid,a,q,c:t.c,flags:t.fl,s:t.qsrc,...(t.aud?{aud:1}:{}),...(x||{})});S.me.total=(S.me.total||0)+1;if(a!=='skip'){S.me.today=(S.me.today||0)+1;bump(t);}
     if(j.ctl===false)toast('контрольная карточка: тут была ошибка — смотрите внимательнее');else if(j.applied)toast('принято ✓');head();}
   catch(e){toast('не сохранилось: '+e.message);S.i=k;S.done--;S.hist.pop();undoBtn();show();}}
 // v11.45: кадр — три ответа (целый / обрезан / деталь) плюс «не ковёр»; порог «чуть вылез» — 3 % по одному краю.
 // Рваные края и перспектива — отдельные галочки: такой ковёр остаётся целым и в работе.
 function showFrame(t){document.documentElement.style.setProperty('--imh','40dvh');
   const FA=(S.left||{}).frame_auto;
-  $('main').innerHTML=`${qhead('Это целый ковёр?',(FA?`Очевидно целые (${FA}) машина решила сама (вероятностная модель и модель по картинке) — здесь только сомнительные и изредка контрольные. `:'')+'Целиком в кадре; срезано меньше ~3 % одного края — тоже целый. «Деталь» — снят кусок ковра, целого не видно. «Несколько ковров» — разворот книги или коллаж: потом такое фото разделим на ковры. Два пальца — увеличить, двойной тап — сбросить.')}${stage(t)}
+  $('main').innerHTML=`${qhead('Это целый ковёр?',t.aud?'Разовая проверка: эти фото машина приняла как «целый» сама. Ответьте честно, как видите — так узнаем, сколько она ошибается. Целиком в кадре; срезано меньше ~3 % одного края — тоже целый.':(FA?`Очевидно целые (${FA}) машина решила сама (вероятностная модель и модель по картинке) — здесь только сомнительные и изредка контрольные. `:'')+'Целиком в кадре; срезано меньше ~3 % одного края — тоже целый. «Деталь» — снят кусок ковра, целого не видно. «Несколько ковров» — разворот книги или коллаж: потом такое фото разделим на ковры. Два пальца — увеличить, двойной тап — сбросить.')}${stage(t)}
    ${t.rc?`<div class="rcnote" style="margin:4px 0;padding:6px 8px;border-radius:8px;background:#3a3420;color:#ffe9a8;font-size:13px">Перепроверка: раньше ответили «${({whole:'целый',cropped:'обрезан',detail:'деталь',not_rug:'не ковёр',multi:'несколько ковров',fragment:'фрагмент'})[t.was]||t.was}», модель по картинке считает «${({whole:'целый',cropped:'обрезан',detail:'деталь',not_rug:'не ковёр',multi:'несколько ковров'})[t.vf]||t.vf}». Впритык к краю, но все каймы видны — это целый.</div>`:''}
    ${t.guess&&!t.rc&&t.gconf<0.7?`<div class="mut" style="text-align:center;margin:2px 0">модель по картинке не уверена</div>`:''}${t.guess&&!t.rc&&t.gconf>=0.7?`<div class="mut" style="text-align:center;margin:2px 0">модель по картинке: <b>${({whole:'целый',cropped:'обрезан',detail:'деталь',not_rug:'не ковёр',multi:'несколько ковров'})[t.guess]||t.guess}</b> (${Math.round(t.gconf*100)} %)${t.gmulti>=0.98?' · <b>похоже на несколько ковров</b>':''}</div>`:''}
    <div class="flags"><label><input type="checkbox" id="fs">снят в перспективе</label><label><input type="checkbox" id="fd">рваные края / дыры</label></div>
@@ -444,11 +445,42 @@ function nodeEd(o){const SD=['top','bot','left','right'],V=o.V,pad=o.pad||0,f0=p
     if((V[best.k]||[]).length>=8){toast('на стороне уже 8 узлов');return;}
     const p=[clamp(q[0]),clamp(q[1])];V[best.k]=[...(V[best.k]||[]),p];paint();changed();const i=V[best.k].indexOf(p),h=hs.querySelector(`.kxh[data-k="${best.k}"][data-i="${i}"]`);if(h)drag(e,best.k,i,h,true);};
   paint();return {paint,vp};}
+// v12.48 «🔍 похожие»: ближайшие по форме подтверждённые элементы на других коврах; тап по плитке — «провалиться» в неё (кнопка «← назад» возвращает)
+function simOvl(key,hist,tag){hist=hist||[];tag=tag||'';document.querySelectorAll('.ovl.sim').forEach(e=>e.remove());const o=document.createElement('div');o.className='ovl sim';o.style.cssText='justify-content:flex-start;overflow:auto';
+  o.innerHTML='<span class="mut">ищу похожие…</span>';document.body.appendChild(o);
+  const bar=(back)=>`<div style="display:flex;gap:8px">${back?'<button class="sm" id="sm_b">← назад</button>':''}<button class="sm" id="sm_x">закрыть</button></div>`;
+  const wire=()=>{const x=o.querySelector('#sm_x');if(x)x.onclick=()=>o.remove();const b=o.querySelector('#sm_b');if(b)b.onclick=()=>{const h=hist[hist.length-1];simOvl(h[0],hist.slice(0,-1),h[1]);};};
+  // v12.54: фильтр по форме — чипы; без образца («все такие») — все подтверждённые элементы этой формы
+  const chipsH=j=>`<div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0">${key?`<button class="sm${tag?'':' yes'}" data-tg="">любая форма</button>`:''}${(j.tags||[]).map(g=>`<button class="sm${g.k===tag?' yes':''}" data-tg="${g.k}">${esc(g.n)} <span class="mut">${g.c}</span></button>`).join('')}</div>`;
+  api('/api/xsame/similar?key='+encodeURIComponent(key)+'&k='+(key?36:90)+(tag?'&tag='+tag:'')).then(j=>{
+    if(j.wait){o.innerHTML=`<span class="mut">индекс элементов строится (до минуты) — нажмите «🔍 похожие» ещё раз</span>${bar(0)}`;wire();return;}
+    if(j.error||(!j.q&&!j.tag)){o.innerHTML=`<span class="mut">${esc(j.error||'не нашлось')}</span>${bar(hist.length)}`;wire();return;}
+    const nm=k=>((j.tags||[]).find(g=>g.k===k)||{}).n||k;
+    const head=j.q?`<span class="mut">похожие на · ${esc((j.q.title||j.q.rid).slice(0,50))}${(j.q.sh||[]).length?' · форма: '+j.q.sh.map(nm).join(', '):''}</span><img src="${crop(j.q.rid,j.q.box,260,0.35,1)}" alt="" style="max-height:22dvh">`
+      :`<span class="mut">все подтверждённые элементы: ${esc(nm(tag))} — ${j.total}</span>`;
+    o.innerHTML=`${bar(hist.length)}${head}${chipsH(j)}
+      <div class="mut" style="font-size:12px">${j.q?`среди ${j.total} подтверждённых элементов`:'сначала самые выраженные'}; тап по плитке — искать похожие уже на неё. Форма определена машиной приблизительно.</div>
+      ${key&&tag?'<button class="sm" id="sm_all">все такие на всех коврах →</button>':''}
+      ${j.items.length?'':'<span class="mut">такой формы среди похожих нет</span>'}
+      <div class="grid tw" style="grid-template-columns:repeat(auto-fill,minmax(110px,1fr));width:100%">${j.items.map((x,i)=>`<div class="tl" data-i="${i}"><img loading="lazy" src="${crop(x.rid,x.box,200,0.35,1)}" alt="" style="width:100%;aspect-ratio:1;object-fit:contain;background:#000"><b>${esc((x.title||x.rid).slice(0,26))}${x.sim!=null?' · '+x.sim:''}</b></div>`).join('')}</div>`;
+    wire();o.querySelectorAll('.tl').forEach(el=>el.onclick=()=>simOvl(j.items[+el.dataset.i].key,hist.concat([[key,tag]]),''));
+    o.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>simOvl(key,hist,b.dataset.tg));const al=o.querySelector('#sm_all');if(al)al.onclick=()=>simOvl('',hist.concat([[key,tag]]),tag);
+  }).catch(e=>{o.innerHTML=`<span class="mut">не вышло: ${esc(e.message)}</span>${bar(0)}`;wire();});}
+// v12.49 «кучи»: Colab собрал похожие по форме элементы с разных ковров в кластер. Тап по плитке — ✗ (лишнее); «одна форма» — остальные плитки получают
+// подтверждённые рамки; «разные формы» — в куче смесь (ничего не создаётся); «не элементы» — мусор (фон, кусок ковра).
+function showEcl(t){document.documentElement.style.setProperty('--imh','26dvh');const bad=new Set();
+  const tile=(x,i)=>`<div class="tl${bad.has(i)?' sel':''}" data-i="${i}" style="${bad.has(i)?'outline:3px solid #c0392b;opacity:.4;':''}height:auto;padding:0;min-height:0"><img loading="lazy" src="${crop(x.rid,x.box,420,0.12,1)}" alt="" style="width:100%;aspect-ratio:1;object-fit:contain;background:#111;display:block"><b style="display:block;font-size:11px;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc((x.title||x.rid).slice(0,28))}</b></div>`;
+  $('main').innerHTML=`${qhead('Это один и тот же узор?','Машина сложила в одну кучу места, которые выглядят одинаково (кучу собрали '+t.n+' мест на '+t.rugs+' коврах; ниже — '+t.items.length+' примеров, жёлтая рамка — сам узор). Если почти все — один и тот же узор, нажмите «один узор» (лишние плитки сначала отметьте тапом). Если разные узоры — «разные». Если не узор (кусок фона, кайма, пустое место) — «не узор».')}
+   <div class="grid tw" id="ecg" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px"></div>
+   <div class="btns"><button class="yes" id="a1">✓ один узор</button><button id="a2">разные узоры</button><button class="no" id="a3">не узор</button><button class="sm unk" id="a4">пропустить</button></div>`;qtip();
+  const g=$('ecg'),upd=()=>{g.innerHTML=t.items.map(tile).join('');g.querySelectorAll('.tl').forEach(el=>el.onclick=()=>{const i=+el.dataset.i;bad.has(i)?bad.delete(i):bad.add(i);upd();});$('a1').textContent=bad.size?`✓ один узор, кроме ${bad.size}`:'✓ один узор';};upd();
+  const x=()=>({key:t.key,bad:[...bad]});
+  $('a1').onclick=()=>answer(t,'ok',null,x());$('a2').onclick=()=>answer(t,'mixed',null,x());$('a3').onclick=()=>answer(t,'junk',null,x());$('a4').onclick=()=>answer(t,'skip',null,{key:t.key});}
 function showEdge(t){if(t.ask&&!t._ok){return rcWhy(t,()=>{t._ok=1;showEdge(t);});}document.documentElement.style.setProperty('--imh','54dvh');
   const id=encodeURIComponent(t.rid);let tab='edit',D=null,V=null,prev=null;const SD=['top','bot','left','right'];window.__kx=()=>({D,V});
   $('main').innerHTML=`${qhead('Где настоящий край ковра?','Жёлтая рамка — ковёр по вашим углам. Тяните углы (квадратики) и узлы (кружки) на край ворса (колесо мыши или «＋» — крупнее, пробел — результат) — туда, где кончается узор; узел можно двигать в любую сторону. Сначала только 4 угла; нужен узел — тапните по оранжевой линии, лишний — тапните по нему и «✕ убрать». Бахрому, килимную полосу без узора и тени не включайте. «плавно / прямо» — линия между узлами кривой или отрезками. Пунктир — где край нашла машина. «посмотреть результат» — как выпрямится.')}
    <div id="kx_etabs" style="display:flex;gap:6px;justify-content:center;margin:4px 0"></div><div id="kx_ebody" style="flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:4px"><span class="mut">загружаю…</span></div>
-   <div class="btns"><button class="sm" id="kx_eg" title="поставить узлы по голубому пунктиру машины на боках (верх и низ — прямо по углам); потом можно поправить">⤓ как у машины</button><button class="yes" id="kx_ed">✓ готово</button><button id="kx_ep">посмотреть результат</button><button class="sm" id="kx_em">плавно</button><button class="sm" id="kx_er">сбросить</button><button class="sm unk" id="kx_es">пропустить</button><button id="kx_eq">что-то не так…</button><button class="sm" id="kx_erot" title="повернуть ковёр на 90° по часовой">↻ повернуть</button></div>`;qtip();
+   <div class="btns"><label class="sm" id="kx_egl" style="display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer" title="поставить узлы по голубому пунктиру машины на все четыре стороны; снять галочку — вернуть как было"><input type="checkbox" id="kx_eg" style="width:20px;height:20px"> как у машины</label><button class="yes" id="kx_ed">✓ готово</button><button class="sm" id="kx_em">плавно</button><button class="sm" id="kx_er">сбросить</button><button class="sm unk" id="kx_es">пропустить</button><button id="kx_eq">что-то не так…</button><button class="sm" id="kx_erot" title="повернуть ковёр на 90° по часовой">↻ повернуть</button></div>`;qtip();
   const gpt=(dsp,k,j)=>{const n=D.guide[k].length,tt=j/(n-1),v=D.guide[k][j];return dsp(k==='top'?[tt,v]:k==='bot'?[tt,1-v]:k==='left'?[v,tt]:[1-v,tt]);};
   const guide=dsp=>SD.map(k=>`<polyline fill="none" stroke="#6bd6ff" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke" opacity=".8" points="${D.guide[k].map((_,j)=>gpt(dsp,k,j).join(',')).join(' ')}"/>`).join('');
   let ed=null;const mode=()=>{$('kx_em').textContent=V&&V.mode==='line'?'прямо':'плавно';};
@@ -459,14 +491,17 @@ function showEdge(t){if(t.ask&&!t._ok){return rcWhy(t,()=>{t._ok=1;showEdge(t);}
     $('kx_etabs').innerHTML=[['edit','править'],['orig','оригинал'],['res','результат']].map(([k,n])=>`<button class="sm${k===tab?' yes':''}" data-t="${k}">${n}</button>`).join('');
     $('kx_etabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;if(tab==='res')preview();else draw();});mode();};
   const preview=async()=>{tab='res';prev=null;draw();try{const j=await api('/api/rugs/'+id+'/edgefix_preview',{fix:V});prev=j.img;}catch(e){toast('не вышло: '+e.message);}if(tab==='res')draw();};
-  const init=async()=>{try{D=await api('/api/rugs/'+id+'/edgefix');V=JSON.parse(JSON.stringify(D.fix||D.init));draw();}catch(e){$('kx_ebody').innerHTML=`<span class="mut">не загрузилось: ${esc(e.message)}</span>`;}};
+  const init=async()=>{try{D=await api('/api/rugs/'+id+'/edgefix');V=JSON.parse(JSON.stringify(D.fix||D.init));draw();if(!D.fix&&D.guide&&$('kx_eg')){$('kx_eg').checked=true;$('kx_eg').onchange(1);}}catch(e){$('kx_ebody').innerHTML=`<span class="mut">не загрузилось: ${esc(e.message)}</span>`;}};
   $('kx_ed').onclick=()=>{if(!V)return;answer(t,'fix',undefined,{fix:V});};
-  $('kx_eg').onclick=()=>{if(!D||!V)return;const nodes=k=>{const g=D.guide[k],n=g.length,at=t=>{const j=Math.round(t*(n-1)),a=g.slice(Math.max(0,j-1),j+2);return a.reduce((x,y)=>x+y,0)/a.length;};
-    return [0.1,0.3,0.5,0.7,0.9].map(t=>{const v=+at(t).toFixed(4);return k==='left'?[v,t]:[+(1-v).toFixed(4),t];});};
-    const n={v:2,c:[[0,0],[1,0],[1,1],[0,1]],top:[],bot:[],left:nodes('left'),right:nodes('right'),mode:V.mode||'smooth'};Object.keys(V).forEach(k=>delete V[k]);Object.assign(V,n);prev=null;tab='edit';draw();toast('край машины поставлен — поправьте узлы или «посмотреть результат», потом «✓ готово»');};
-  $('kx_ep').onclick=()=>{if(V)preview();};
+  let vbk=null;const egOff=()=>{const c=$('kx_eg');if(c)c.checked=false;vbk=null;};
+  $('kx_eg').onchange=(auto)=>{if(!D||!V){$('kx_eg').checked=false;return;}
+    if(!$('kx_eg').checked){if(vbk){Object.keys(V).forEach(k=>delete V[k]);Object.assign(V,vbk);vbk=null;prev=null;tab='edit';draw();toast('вернул как было');}return;}
+    vbk=JSON.parse(JSON.stringify(V));
+    const nodes=k=>{const g=D.guide[k],n=g.length,at=t=>{const j=Math.round(t*(n-1)),a=g.slice(Math.max(0,j-1),j+2);return a.reduce((x,y)=>x+y,0)/a.length;};
+      return [0.1,0.3,0.5,0.7,0.9].map(t=>{const v=+at(t).toFixed(4);return k==='top'?[t,v]:k==='bot'?[t,+(1-v).toFixed(4)]:k==='left'?[v,t]:[+(1-v).toFixed(4),t];});};
+    const n={v:2,c:[[0,0],[1,0],[1,1],[0,1]],top:nodes('top'),bot:nodes('bot'),left:nodes('left'),right:nodes('right'),mode:V.mode||'smooth'};Object.keys(V).forEach(k=>delete V[k]);Object.assign(V,n);prev=null;tab='edit';draw();if(auto!==1)toast('край машины поставлен на все 4 стороны — поправьте узлы, результат — вкладка или пробел');};
   $('kx_em').onclick=()=>{if(!V)return;V.mode=V.mode==='line'?'smooth':'line';prev=null;if(ed)ed.paint();mode();};
-  $('kx_er').onclick=()=>{if(D){const n=JSON.parse(JSON.stringify(D.init));Object.keys(V).forEach(k=>delete V[k]);Object.assign(V,n);prev=null;tab='edit';draw();}};
+  $('kx_er').onclick=()=>{if(D){egOff();const n=JSON.parse(JSON.stringify(D.init));Object.keys(V).forEach(k=>delete V[k]);Object.assign(V,n);prev=null;tab='edit';draw();}};
   $('kx_es').onclick=()=>answer(t,'skip');$('kx_eq').onclick=()=>rcWhy(t,()=>showEdge(t));
   $('kx_erot').onclick=async()=>{try{await api('/api/rugs/'+id+'/rot',{d:90});toast('повёрнуто — картинка пересчитывается');D=null;V=null;prev=null;$('kx_ebody').innerHTML='<span class="mut">пересчитываю…</span>';setTimeout(init,1200);}catch(e){toast('не вышло: '+e.message);}};
   // v12.45: пробел (держать) — результат поверх редактора, отпустить — назад; масштаб и узлы не сбиваются
@@ -479,34 +514,11 @@ function showEdge(t){if(t.ask&&!t._ok){return rcWhy(t,()=>{t._ok=1;showEdge(t);}
   const ku=e=>{if(e.code==='Space'){sp=false;hideSp();}};
   document.addEventListener('keydown',kd);document.addEventListener('keyup',ku);window.__kxsp=()=>!!(ed&&ed.vp.querySelector('.kxsp img'));
   init();}
-// v12.48 «🔍 похожие»: ближайшие по форме подтверждённые элементы на других коврах; тап по плитке — «провалиться» в неё (кнопка «← назад» возвращает)
-function simOvl(key,hist){hist=hist||[];document.querySelectorAll('.ovl.sim').forEach(e=>e.remove());const o=document.createElement('div');o.className='ovl sim';o.style.cssText='justify-content:flex-start;overflow:auto';
-  o.innerHTML='<span class="mut">ищу похожие…</span>';document.body.appendChild(o);
-  const bar=(back)=>`<div style="display:flex;gap:8px">${back?'<button class="sm" id="sm_b">← назад</button>':''}<button class="sm" id="sm_x">закрыть</button></div>`;
-  const wire=()=>{const x=o.querySelector('#sm_x');if(x)x.onclick=()=>o.remove();const b=o.querySelector('#sm_b');if(b)b.onclick=()=>simOvl(hist[hist.length-1],hist.slice(0,-1));};
-  api('/api/xsame/similar?key='+encodeURIComponent(key)+'&k=36').then(j=>{
-    if(j.wait){o.innerHTML=`<span class="mut">индекс элементов строится (до минуты) — нажмите «🔍 похожие» ещё раз</span>${bar(0)}`;wire();return;}
-    if(j.error||!j.q){o.innerHTML=`<span class="mut">${esc(j.error||'не нашлось')}</span>${bar(hist.length)}`;wire();return;}
-    o.innerHTML=`${bar(hist.length)}<span class="mut">похожие на · ${esc((j.q.title||j.q.rid).slice(0,50))}</span><img src="${crop(j.q.rid,j.q.box,260,0.35,1)}" alt="" style="max-height:22dvh">
-      <div class="mut" style="font-size:12px">среди ${j.total} подтверждённых элементов; тап по плитке — искать похожие уже на неё</div>
-      <div class="grid tw" style="grid-template-columns:repeat(auto-fill,minmax(110px,1fr));width:100%">${j.items.map((x,i)=>`<div class="tl" data-i="${i}"><img loading="lazy" src="${crop(x.rid,x.box,200,0.35,1)}" alt="" style="width:100%;aspect-ratio:1;object-fit:contain;background:#000"><b>${esc((x.title||x.rid).slice(0,26))} · ${x.sim}</b></div>`).join('')}</div>`;
-    wire();o.querySelectorAll('.tl').forEach(el=>el.onclick=()=>simOvl(j.items[+el.dataset.i].key,hist.concat(key)));
-  }).catch(e=>{o.innerHTML=`<span class="mut">не вышло: ${esc(e.message)}</span>${bar(0)}`;wire();});}
-// v12.49 «кучи»: Colab собрал похожие по форме элементы с разных ковров в кластер. Тап по плитке — ✗ (лишнее); «одна форма» — остальные плитки получают
-// подтверждённые рамки; «разные формы» — в куче смесь (ничего не создаётся); «не элементы» — мусор (фон, кусок ковра).
-function showEcl(t){document.documentElement.style.setProperty('--imh','26dvh');const bad=new Set();
-  const tile=(x,i)=>`<div class="tl${bad.has(i)?' sel':''}" data-i="${i}" style="${bad.has(i)?'outline:3px solid #c0392b;opacity:.45':''}"><img loading="lazy" src="${crop(x.rid,x.box,220,0.3,1)}" alt="" style="width:100%;aspect-ratio:1;object-fit:contain;background:#000"><b>${esc((x.title||x.rid).slice(0,30))}</b></div>`;
-  $('main').innerHTML=`${qhead('Одна и та же форма?','Машина собрала похожие по форме места с разных ковров (всего '+t.n+' на '+t.rugs+' коврах). Тап по плитке — лишняя, убрать. «Одна форма» — остальные плитки станут подтверждёнными рамками (имя — потом, на карточке «имена»). Если форм несколько — «разные формы». Фон, кусок рисунка без повтора — «не элементы».')}
-   <div class="grid tw" id="ecg" style="grid-template-columns:repeat(auto-fill,minmax(112px,1fr))"></div>
-   <div class="btns"><button class="yes" id="a1">✓ одна форма</button><button id="a2">разные формы</button><button class="no" id="a3">не элементы</button><button class="sm unk" id="a4">пропустить</button></div>`;qtip();
-  const g=$('ecg'),upd=()=>{g.innerHTML=t.items.map(tile).join('');g.querySelectorAll('.tl').forEach(el=>el.onclick=()=>{const i=+el.dataset.i;bad.has(i)?bad.delete(i):bad.add(i);upd();});$('a1').textContent=bad.size?`✓ одна форма, без ${bad.size}`:'✓ одна форма';};upd();
-  const x=()=>({key:t.key,bad:[...bad]});
-  $('a1').onclick=()=>answer(t,'ok',null,x());$('a2').onclick=()=>answer(t,'mixed',null,x());$('a3').onclick=()=>answer(t,'junk',null,x());$('a4').onclick=()=>answer(t,'skip',null,{key:t.key});}
 function showXsame(t){const f=(x)=>`<figure><img src="${crop(x.rid,x.box,300,0.3,1)}" alt=""><figcaption>${esc(x.title||x.rid)}${x.n>1?' · повторов '+x.n:''}</figcaption><button class="sm" data-sim="${esc(x.rid+'|'+x.g)}">🔍 похожие</button></figure>`;
-  $('main').innerHTML=`${qhead('Это один и тот же элемент узора?','Элементы с двух разных ковров (жёлтая рамка). Поворот, зеркало, цвет и размер не важны — важна форма. «Тот же» — один и тот же элемент (как одно слово у Керимова). «Тот же, другое заполнение» — внешний контур тот же, а внутри другое (другой узор, 4 квадрата вместо одного). «Похож» — родственные, но сам контур другой. Сомневаетесь между «тот же» и «похож» — выбирайте «похож». Ответы собирают элементы в группы между коврами; потом группе дадим имя один раз.')}
+  $('main').innerHTML=`${t.re?`<div class="mut" style="color:#ffb74a;margin:2px 0">⚠ перепроверка: этот ответ «тот же» связал элементы с разными именами (${esc(t.re.join(' ↔ '))}). Ответьте ещё раз.</div>`:''}${qhead('Это один и тот же элемент узора?','Элементы с двух разных ковров (жёлтая рамка). Поворот, зеркало, цвет и размер не важны — важна форма. «Тот же» — один и тот же элемент (как одно слово у Керимова). «Тот же, другое заполнение» — внешний контур тот же, а внутри другое (другой узор, 4 квадрата вместо одного). «Похож» — родственные, но сам контур другой. Сомневаетесь между «тот же» и «похож» — выбирайте «похож». Ответы собирают элементы в группы между коврами; потом группе дадим имя один раз.')}
    <div class="pair">${f(t.a)}${f(t.b)}</div>
    <div class="btns"><button class="yes" id="a1">✓ тот же</button><button id="a5">тот же, другое заполнение</button><button id="a2">похож, но другой</button><button class="no" id="a3">✗ разные</button><button class="sm unk" id="a4">не знаю</button></div>`;qtip();
-  $('main').querySelectorAll('[data-sim]').forEach(b=>b.onclick=e=>{e.stopPropagation();simOvl(b.dataset.sim);});const x={key:t.key};$('a1').onclick=()=>answer(t,'same',null,x);$('a5').onclick=()=>answer(t,'same',null,{...x,var:1});$('a2').onclick=()=>answer(t,'similar',null,x);$('a3').onclick=()=>answer(t,'diff',null,x);$('a4').onclick=()=>answer(t,'skip',null,x);}
+  $('main').querySelectorAll('[data-sim]').forEach(b=>b.onclick=e=>{e.stopPropagation();simOvl(b.dataset.sim);});const x={key:t.key,...(t.re?{re:1}:{})};$('a1').onclick=()=>answer(t,'same',null,x);$('a5').onclick=()=>answer(t,'same',null,{...x,var:1});$('a2').onclick=()=>answer(t,'similar',null,x);$('a3').onclick=()=>answer(t,'diff',null,x);$('a4').onclick=()=>answer(t,'skip',null,x);}
 // v12.36 «на других коврах»: ночной поиск (Colab) нашёл места, похожие на элемент-образец. Тап по плитке — ✓ это он (на тот ковёр ставится
 // подтверждённая рамка с названием образца), неотмеченные — «не он». ⤢ — крупно с соседями.
 function showXfind(t){document.documentElement.style.setProperty('--imh','26dvh');const sel=new Set();
