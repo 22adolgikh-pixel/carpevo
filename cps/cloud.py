@@ -110,14 +110,19 @@ def _ip(request):
             or (request.client.host if request.client else ""))
 
 
+UPLOAD_PATHS = ("/api/open/xfind_upload", "/api/open/cluster_upload")
+
+
 def key_user(request: Request):
     """v11.98: ключ для внешних программ (?key=… или заголовок X-CPS-Key) — только GET /api/open/…, всегда как наблюдатель"""
     k = request.query_params.get("key") or request.headers.get("x-cps-key") or ""
-    # v12.37: единственная запись по ключу — POST /api/open/xfind_upload (итог ночного поиска из Colab: только очередь подсказок /m, карточки не меняет)
-    post_ok = request.method == "POST" and request.url.path in ("/api/open/xfind_upload", "/api/open/cluster_upload")
+    # v12.65: ключ наблюдателя (api_key) — только GET; загрузка итогов из Colab (xfind_upload, cluster_upload) — только отдельным
+    # ключом загрузки (up_key), он же годится на GET. Раньше POST принимал и ключ наблюдателя (v12.37).
+    post_ok = request.method == "POST" and request.url.path in UPLOAD_PATHS
     if len(k) < 16 or (request.method != "GET" and not post_ok) or not request.url.path.startswith("/api/open"): return None
     for n, r in _load().items():
-        if r.get("api_key") and hmac.compare_digest(r["api_key"], k): return (n, "viewer")
+        if r.get("up_key") and hmac.compare_digest(r["up_key"], k): return (n, "viewer")
+        if not post_ok and r.get("api_key") and hmac.compare_digest(r["api_key"], k): return (n, "viewer")
     return None
 
 
@@ -278,7 +283,7 @@ def install(app):
                     if e.get("do") == "edit": a = act.setdefault(e["user"], {"n": 0, "last": 0}); a["n"] += 1; a["last"] = e["t"]
         except Exception: pass
         return [{"name": k, "role": v["role"], "role_ru": ROLE_RU[v["role"]], "created": v.get("created"),
-                 "last_seen": v.get("last_seen"), "has_key": bool(v.get("api_key")), "edits": act.get(k, {}).get("n", 0), "last_edit": act.get(k, {}).get("last")}
+                 "last_seen": v.get("last_seen"), "has_key": bool(v.get("api_key")), "has_up": bool(v.get("up_key")), "edits": act.get(k, {}).get("n", 0), "last_edit": act.get(k, {}).get("last")}
                 for k, v in sorted(_load().items())]
 
     @app.post("/api/users/role")
@@ -301,8 +306,10 @@ def install(app):
         if not _admin(request): return JSONResponse({"error": "Только для администратора"}, status_code=403)
         b = await request.json(); name = b.get("name"); u = _load()
         if name not in u: return JSONResponse({"error": "Нет такого пользователя"}, status_code=404)
-        if b.get("off"): u[name].pop("api_key", None); _save(u); log(request.state.user, "key_off", name); return {"ok": True}
-        k = secrets.token_urlsafe(24); u[name]["api_key"] = k; _save(u); log(request.state.user, "key", name)
+        f = "up_key" if b.get("kind") == "up" else "api_key"   # v12.65: up — ключ загрузки итогов из Colab
+        if f == "up_key" and u[name]["role"] == "viewer": return JSONResponse({"error": "Ключ загрузки — только редактору или админу"}, status_code=400)
+        if b.get("off"): u[name].pop(f, None); _save(u); log(request.state.user, f + "_off", name); return {"ok": True}
+        k = secrets.token_urlsafe(24); u[name][f] = k; _save(u); log(request.state.user, f, name)
         return {"ok": True, "key": k}
 
     @app.post("/api/users/reset")

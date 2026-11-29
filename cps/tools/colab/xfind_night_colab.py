@@ -10,7 +10,7 @@
 #
 # Запуск:
 #   !rm -rf /content/carpevo && git clone --depth 1 -b cps-v5 https://github.com/22adolgikh-pixel/carpevo.git /content/carpevo
-#   %env CPS_KEY=<ключ из студии: пользователи → «ключ»> (можно и всю ссылку с ?key=…)
+#   %env CPS_KEY=<ключ ЗАГРУЗКИ из студии: Люди → «⬆ ключ загрузки» (v12.65; ключ наблюдателя загрузку не пускает)> (можно и всю ссылку с ?key=…)
 #   %run /content/carpevo/cps/tools/colab/xfind_night_colab.py
 # Фото кэшируются в Drive (carpet-dna/cps_xfind/raw): следующий запуск качает только новые и изменённые.
 import os, sys, io, json, time, zipfile, math, urllib.request, urllib.parse

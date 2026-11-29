@@ -115,3 +115,40 @@ def install(pt_bytes, meta):
     json.dump(meta, open(dst[:-3] + ".json", "w", encoding="utf-8"), ensure_ascii=False)
     with _lock: _S["tried"] = False; _S["net"] = None; _S["err"] = ""
     _load(); return info()
+
+
+# v12.65: согласие при вариантах (TTA) — признак надёжности углов для автоприёма. Фото зеркалится (по ширине, высоте, обоим),
+# чуть уменьшается и стартует со сдвинутых углов; если все варианты сходятся в одну точку — сеть уверена.
+_PERM = {"h": [1, 0, 3, 2], "v": [3, 2, 1, 0], "hv": [2, 3, 0, 1]}
+
+
+def _mir(q, f):
+    p = _PERM[f]; return [[1 - q[i][0] if "h" in f else q[i][0], 1 - q[i][1] if "v" in f else q[i][1]] for i in p]
+
+
+def tta(img, quad, jit=0.015):
+    """→ {"base": углы, "vars": {имя: углы}, "spread": [по углам, доля меньшей стороны], "smax"} или None"""
+    if img is None or not quad or len(quad) != 4: return None
+    base = refine(img, quad)
+    if not base: return None
+    h, w = img.shape[:2]; V = {}
+    for f in ("h", "v", "hv"):
+        a = img[:, ::-1] if f == "h" else img[::-1] if f == "v" else img[::-1, ::-1]
+        r = refine(np.ascontiguousarray(a), _mir(quad, f))
+        if r: V[f] = _mir(r, f)                       # та же перестановка и отражение возвращают углы на место
+    cx = sum(p[0] for p in quad) / 4; cy = sum(p[1] for p in quad) / 4
+    for nm, s in (("in", -1), ("out", 1)):            # старт со сдвинутых углов (внутрь / наружу от центра)
+        q = [[x + s * jit * np.sign(x - cx), y + s * jit * np.sign(y - cy)] for x, y in quad]
+        r = refine(img, q)
+        if r: V[nm] = r
+    sm = cv2.resize(img, None, fx=0.7, fy=0.7, interpolation=cv2.INTER_AREA)
+    if max(img.shape[:2]) * 0.7 < (_S["meta"] or {}).get("long", 1024):  # уменьшение меняет картинку только если фото меньше 1024/0,7
+        r = refine(sm, quad)
+        if r: V["small"] = r
+    P = lambda q: np.array([[x * w, y * h] for x, y in q], float)
+    B = P(base); sides = [np.linalg.norm(B[i] - B[(i + 1) % 4]) for i in range(4)]; sh = max(1.0, min(sides))
+    sp = [0.0] * 4
+    for q in V.values():
+        d = np.linalg.norm(P(q) - B, axis=1) / sh
+        sp = [max(a, float(b)) for a, b in zip(sp, d)]
+    return {"base": base, "vars": V, "spread": [round(x, 5) for x in sp], "smax": round(max(sp), 5), "short_px": round(sh, 1)}

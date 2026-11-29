@@ -11,7 +11,7 @@
 #
 # Запуск (Colab, T4):
 #   !rm -rf /content/carpevo && git clone --depth 1 -b cps-v5 https://github.com/22adolgikh-pixel/carpevo.git /content/carpevo
-#   %env CPS_KEY=<ключ из студии: пользователи → «ключ»> (можно всю ссылку с ?key=…)
+#   %env CPS_KEY=<ключ ЗАГРУЗКИ из студии: Люди → «⬆ ключ загрузки» (v12.65; ключ наблюдателя загрузку не пускает)> (можно всю ссылку с ?key=…)
 #   %run /content/carpevo/cps/tools/colab/elements_cluster_colab.py
 # Настройки (env): EC_FIELD=0.2 (только поле, отступ от углов ковра; 0 — всё фото) · EC_ALGO=hdbscan|agg · EC_MCS=6 · EC_MS=4 · EC_REUSE=1 — не считать заново, взять ec_cands.npz с Drive (только кластеризация, секунды) · EC_MAXC=120 макс. размер кучи · EC_N=400 ковров в пробе · EC_SEED=1 · EC_EXCL=kerimov (префиксы id, которые пропустить — схемы на бумаге) · EC_TAU=0.70 · EC_MINREP=3 ·
 #   EC_PER=14 · EC_THR=0.22 (расстояние в кластере; меньше — чище и мельче) · EC_MINRUGS=3 · EC_APPEND=0.

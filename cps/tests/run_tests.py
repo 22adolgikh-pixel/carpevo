@@ -2185,7 +2185,16 @@ def t50_open_palette_v1198(pg, ctx):
     assert rq('api/open/palette/pal_a.json?key=' + k) == 200
     assert rq('api/open/palette/pal_a.json') == 401 and rq('api/open/palette/pal_a.json', 'x' * 32) == 401
     assert rq('api/rugs', k) == 401 and rq('api/rugs/pal_a', k, "POST") == 401
-    assert rq('api/open/xfind_upload', k, "POST") == 400 and rq('api/open/xfind_upload', None, "POST") == 401   # v12.37: единственная запись по ключу (пустое тело → 400)
+    # v12.65: ключ наблюдателя загрузку не пускает; отдельный ключ загрузки — только редактору/админу, пускает GET и загрузку
+    assert rq('api/open/xfind_upload', k, "POST") == 401 and rq('api/open/xfind_upload', None, "POST") == 401
+    try: post(u + 'api/users/key', {"name": "maks", "kind": "up"}); assert False, 'ключ загрузки наблюдателю'
+    except urllib.error.HTTPError as e: assert e.code == 400
+    post(u + 'api/users/role', {"name": "maks", "role": "editor"}); ku = post(u + 'api/users/key', {"name": "maks", "kind": "up"})["key"]
+    assert rq('api/open/xfind_upload', ku, "POST") == 400 and rq('api/open/cluster_upload', ku, "POST") in (400, 422)   # пустое тело
+    assert rq('api/open/palette/pal_a.json', ku) == 200 and rq('api/rugs/pal_a', ku, "POST") == 401 and rq('api/open/rep_eval', ku, "POST") == 401
+    post(u + 'api/users/key', {"name": "maks", "kind": "up", "off": True}); assert rq('api/open/xfind_upload', ku, "POST") == 401
+    post(u + 'api/users/role', {"name": "maks", "role": "viewer"})
+    assert rq('api/open/corner_tta', k) == 200   # v12.65: замер согласия углов (запуск — run=1)
     assert rq('api/open/rep_eval', k, "POST") == 401
     post(u + 'api/users/key', {"name": "maks", "off": True}); assert rq('api/open/palette/pal_a.json', k) == 401
 

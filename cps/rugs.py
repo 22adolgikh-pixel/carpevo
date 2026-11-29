@@ -4306,6 +4306,71 @@ def install(app, DATA, D_WORK):
                 out[r["id"]] = {"error": str(e)[:80]}
         return {"n": len(out), "eval": out}
 
+    _ctta = {"run": False, "done": 0, "total": 0, "t0": 0, "err": "", "res": None}
+
+    def _ctta_run(ids):
+        import corner_refine
+        out = {}
+        try:
+            for rid in ids:
+                _ctta["done"] += 1
+                try:
+                    r = load(rid) or {}; L = r.get("layout") or {}; a = r.get("auto") or {}
+                    hq = L.get("quad"); q0 = (a.get("vlm_quad") or {}).get("quad") or a.get("quad")
+                    src = img_path(rid); im = read_small(src, 1400) if src else None
+                    t = corner_refine.tta(im, q0) if im is not None and hq and q0 else None
+                    if not t: continue
+                    h, w = im.shape[:2]; B = np.array([[x * w, y * h] for x, y in t["base"]]); H = np.array([[x * w, y * h] for x, y in hq])
+                    e = np.linalg.norm(B - H, axis=1) / t["short_px"]
+                    out[rid] = {"err": [round(float(x), 5) for x in e], "emax": round(float(e.max()), 5), "spread": t["spread"], "smax": t["smax"],
+                                "nv": len(t["vars"]), "by": (r.get("micro") or {}).get("quad") and "micro" or r.get("tri", "")}
+                except Exception as ex:
+                    _ctta["err"] = f"{rid}: {str(ex)[:100]}"
+            _ctta["res"] = {"rugs": out, "summary": _ctta_sum(out), "ver": corner_refine.VERSION, "t": int(time.time())}
+            try: json.dump(_ctta["res"], open(os.path.join(DATA, "corner_tta.json"), "w"), ensure_ascii=False)
+            except OSError: pass
+        finally:
+            _ctta["run"] = False
+
+    def _ctta_sum(out):
+        R = [v for v in out.values()]
+        if not R: return {}
+        y = np.array([v["emax"] > 0.01 for v in R]); s = np.array([v["smax"] for v in R])
+        def auc(y, s):
+            pos, neg = s[y], s[~y]
+            if not len(pos) or not len(neg): return None
+            return round(float(((pos[:, None] > neg[None, :]).sum() + 0.5 * (pos[:, None] == neg[None, :]).sum()) / (len(pos) * len(neg))), 3)
+        rows = []
+        for th in (0.002, 0.003, 0.005, 0.0075, 0.01, 0.015, 0.02):
+            m = s <= th; k = int(m.sum())
+            rows.append({"spread_le_pct": th * 100, "accepted": k, "share": round(k / len(R), 3),
+                         "bad1_pct": round(float(y[m].mean()) * 100, 1) if k else None,
+                         "bad2_pct": round(float((np.array([v["emax"] for v in R])[m] > 0.02).mean()) * 100, 1) if k else None})
+        return {"n": len(R), "bad1_pct_all": round(float(y.mean()) * 100, 1), "auc_spread_vs_bad1": auc(y, s), "by_threshold": rows}
+
+    @app.get("/api/open/corner_tta")
+    def api_corner_tta(run: int = 0, n: int = 400, full: int = 0):
+        """v12.65: согласие сети углов при вариантах фото (зеркала, сдвиг старта, уменьшение) против углов, подтверждённых человеком.
+        run=1 — запустить в фоне на n случайных коврах (n=0 — на всех); без run — состояние и итог (full=1 — по каждому ковру).
+        «bad1» — худший угол сети дальше 1 % меньшей стороны от человека. Нужен для решения: можно ли принимать углы без вопроса."""
+        if run and not _ctta["run"]:
+            ids = []
+            for f in os.listdir(D_RUGS):
+                if not f.endswith(".json"): continue
+                r = load(f[:-5])
+                if r and (r.get("layout") or {}).get("quad_status") == "confirmed" and (r.get("layout") or {}).get("quad") and (r.get("auto") or {}).get("quad"):
+                    ids.append(r["id"])
+            import random; random.Random(12).shuffle(ids); ids = ids[:n] if n > 0 else ids
+            _ctta.update(run=True, done=0, total=len(ids), t0=int(time.time()), err="")
+            threading.Thread(target=_ctta_run, args=(ids,), daemon=True).start()
+        res = _ctta["res"]
+        if res is None:
+            try: res = _ctta["res"] = json.load(open(os.path.join(DATA, "corner_tta.json")))
+            except (OSError, ValueError): res = None
+        st = {k: _ctta[k] for k in ("run", "done", "total", "t0", "err")}
+        if not res: return {**st, "result": None}
+        return {**st, "ver": res.get("ver"), "t": res.get("t"), "summary": res.get("summary"), **({"rugs": res.get("rugs")} if full else {})}
+
     @app.get("/api/open/edge_pack.zip")
     def api_edge_pack(queue: int = 0, limit: int = 2000):
         """v12.59: для проверки «края» в Colab. Ковры с правкой края человеком (queue=1 — ещё и очередь «край» без правки):
