@@ -4555,7 +4555,7 @@
   }
  ],
  "created": 1791736121,
- "updated": 1795944752,
+ "updated": 1795944865,
  "cat": {
   "title": "Керимов, т. I, 1. «ПИРЕБЕДИЛЬ» (стр. скана 345, печ. ?)",
   "museum": "",
@@ -4610,8 +4610,28 @@
  },
  "src_id": "cat:kerimov_vol1_p345_1",
  "lib_img": "img/kerimov_vol1_p345_1.jpg",
- "same": [],
- "same_ok": {},
+ "same": [
+  {
+   "id": "kerimov_vol2_p134_1_2",
+   "score": 0
+  },
+  {
+   "id": "cm_423a0b4434",
+   "score": 0
+  }
+ ],
+ "same_ok": {
+  "kerimov_vol2_p134_1_2": {
+   "ok": false,
+   "by": "dolgikh · исключён из ковра",
+   "at": 1795944830
+  },
+  "cm_423a0b4434": {
+   "ok": false,
+   "by": "dolgikh · исключён из ковра",
+   "at": 1795944830
+  }
+ },
  "_lib_t": "2026-10-12 22:38",
  "multi": [],
  "people": {
@@ -4807,8 +4827,18 @@
     "at": 1795944724,
     "repl_by": "dolgikh"
    }
+  ],
+  "technique": [
+   {
+    "v": "ворсовый",
+    "by": "",
+    "at": 1795944812,
+    "repl_by": "dolgikh"
+   }
   ]
  },
  "composition_by": "dolgikh",
- "updated_by": "dolgikh"
+ "updated_by": "dolgikh",
+ "from_twin": {},
+ "technique_by": "dolgikh"
 }
