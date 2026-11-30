@@ -428,9 +428,10 @@ def main():
     print("\n=== ИТОГ ТЕСТА «ПОЛЕ + КАЙМЫ + ПАСПОРТ КОВРА» ===", flush=True)
     print(json.dumps(summary, ensure_ascii=False, indent=2), flush=True)
 
-    render_field_sheet(results, IMGS, os.path.join(OUT_DIR, "gemini_field_borders_sheet.jpg"))
-    render_elements_sheet(results, IMGS, os.path.join(OUT_DIR, "gemini_field_elements_sheet.jpg"))
-    with open(os.path.join(OUT_DIR, "gemini_field_borders_results.json"), "w", encoding="utf-8") as f:
+    sfx = os.environ.get("FIELD_SUFFIX", "")
+    render_field_sheet(results, IMGS, os.path.join(OUT_DIR, f"gemini_field_borders_sheet{sfx}.jpg"))
+    render_elements_sheet(results, IMGS, os.path.join(OUT_DIR, f"gemini_field_elements_sheet{sfx}.jpg"))
+    with open(os.path.join(OUT_DIR, f"gemini_field_borders_results{sfx}.json"), "w", encoding="utf-8") as f:
         json.dump({"summary": summary, "rows": results}, f, ensure_ascii=False, indent=1)
     print(f"Готово за {time.time() - t0:.1f}s!", flush=True)
 
