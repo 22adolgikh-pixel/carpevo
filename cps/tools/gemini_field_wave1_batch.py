@@ -17,6 +17,8 @@ from PIL import Image, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ENV_PATH = os.path.join(ROOT, ".env")
 OUT_DIR = os.path.join(ROOT, "eval_out")
+WAVE_TAG = os.environ.get("WAVE_TAG", "wave1")
+EXCLUDE_JSON = os.environ.get("EXCLUDE_JSON", "")
 CACHE_DIR = os.path.join(OUT_DIR, "wave1_rect_cache")
 MODEL = os.environ.get("WAVE1_MODEL", "gemini-3.7-flash")
 N_TARGET = int(os.environ.get("WAVE1_N", "500"))
@@ -102,12 +104,18 @@ def select_wave1_rugs(n_target, t0):
     man = json.loads(api_get("/api/open/manifest?live=1").decode("utf-8"))
     has_rect = {m["id"] for m in (man.get("rugs") or []) if (m.get("t") or {}).get("rect")}
 
+    excl = set()
+    if EXCLUDE_JSON and os.path.exists(EXCLUDE_JSON):
+        ex_d = json.load(open(EXCLUDE_JSON, encoding="utf-8"))
+        excl = {r.get("rid") for r in (ex_d.get("rows") or []) if r.get("rid") and not r.get("error")}
+        print(f"[{time.time()-t0:5.1f}s] Исключаю {len(excl)} ковров из {EXCLUDE_JSON}", flush=True)
+
     pool = []
     for name in cz.namelist():
         if not name.startswith("rugs/"):
             continue
         rid = name[5:-5]
-        if rid not in has_rect:
+        if rid not in has_rect or rid in excl:
             continue
         c = json.loads(cz.read(name))
         if c.get("hidden") or c.get("dup_of") or c.get("split_into"):
@@ -166,7 +174,7 @@ def fetch_rects(rids, t0):
 
 
 def run_batch(rids, t0):
-    jsonl_path = os.path.join(OUT_DIR, "_field_wave1_in.jsonl")
+    jsonl_path = os.path.join(OUT_DIR, f"_field_{WAVE_TAG}_in.jsonl")
     print(f"[{time.time()-t0:5.1f}s] Формирую JSONL ({len(rids)} запросов) для {MODEL} Batch API…", flush=True)
     with open(jsonl_path, "w", encoding="utf-8") as f:
         for rid in rids:
@@ -428,14 +436,14 @@ def main():
         "cost_batch_usd": round(cost_batch, 4),
         "elapsed_sec": round(time.time() - t0, 1),
     }
-    print("\n=== ИТОГ ВОЛНЫ 1 (500 КОВРОВ, BATCH API) ===", flush=True)
+    print(f"\n=== ИТОГ {WAVE_TAG.upper()} ({len(rids)} КОВРОВ, BATCH API) ===", flush=True)
     print(json.dumps(summary, ensure_ascii=False, indent=2), flush=True)
 
-    with open(os.path.join(OUT_DIR, "field_wave1_results.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(OUT_DIR, f"field_{WAVE_TAG}_results.json"), "w", encoding="utf-8") as f:
         json.dump({"summary": summary, "rows": rows}, f, ensure_ascii=False, indent=1)
-    make_sample_sheet(ok_rows, os.path.join(OUT_DIR, "field_wave1_sample_sheet.jpg"))
-    make_html_reviewer(ok_rows, os.path.join(OUT_DIR, "field_wave1_review.html"))
-    print(f"[{time.time()-t0:5.1f}s] Сохранены field_wave1_results.json, sample_sheet.jpg и review.html!", flush=True)
+    make_sample_sheet(ok_rows, os.path.join(OUT_DIR, f"field_{WAVE_TAG}_sample_sheet.jpg"))
+    make_html_reviewer(ok_rows, os.path.join(OUT_DIR, f"field_{WAVE_TAG}_review.html"))
+    print(f"[{time.time()-t0:5.1f}s] Сохранены field_{WAVE_TAG}_results.json, sample_sheet.jpg и review.html!", flush=True)
 
 
 if __name__ == "__main__":
