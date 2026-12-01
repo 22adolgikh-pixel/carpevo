@@ -13,6 +13,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.environ.get("CPS_DATA") or os.path.join(HERE, "data")
+DRIVES = {1: {"pt": "14_Xc_UCjeY_UX-b1E19njRLCL84VaWkS"}}
 IMG_SIZE = 384
 MEAN = np.array([0.485, 0.456, 0.406], np.float32)[:, None, None]
 STD = np.array([0.229, 0.224, 0.225], np.float32)[:, None, None]
@@ -32,6 +33,25 @@ def _find_weights():
     return None
 
 
+def fetch(force=False):
+    """Скачать веса field_net_v1.pt с Google Drive в DATA (нужен доступ «по ссылке»)."""
+    try:
+        from rugs import drive_fetch
+        for v in (1,):
+            dst = os.path.join(DATA, f"field_net_v{v}.pt")
+            if os.path.exists(dst) and not force:
+                return True
+            drive_fetch(DRIVES[v]["pt"], dst + ".part")
+            os.replace(dst + ".part", dst)
+            _S["tried"] = False
+            _S["net"] = None
+            _S["err"] = ""
+            return True
+    except Exception as e:
+        _S["err"] = str(e)[:200]
+    return False
+
+
 def _load():
     if _S["tried"]:
         return _S["net"]
@@ -42,6 +62,8 @@ def _load():
         try:
             import torch
             p = _find_weights()
+            if p is None and fetch():
+                p = _find_weights()
             if p:
                 net = torch.jit.load(p, map_location="cpu")
                 net.eval()
