@@ -1933,7 +1933,20 @@ def install(app, DATA, D_WORK):
         if a is None: return None
         def work():
             img, info = rug_mesh.mesh_rectify_safe(a, q, 1200, fix)
-            return img, info, rug_mesh.field_cands(img)
+            cands = rug_mesh.field_cands(img)
+            try:
+                import field_net
+                if field_net.available():
+                    fn = field_net.predict(img, tta=True, n_pts=48)
+                    if fn and fn.get("has_border") and fn.get("curves"):
+                        sh = min(img.shape[:2])
+                        d_px = int(round(np.mean([fn["curves"][s][0] for s in ("top", "bot", "left", "right")])))
+                        c0 = {"depth": d_px, "depth_pct": round(d_px / max(1, sh) * 100, 1),
+                              "p": fn["prob"], "curves": fn["curves"], "src": "field_net_v1"}
+                        cands = [c0] + list(cands[:2])
+            except Exception:
+                pass
+            return img, info, cands
         img, info, cands = heavy(work, "края и поле")
         os.makedirs(D_MESH, exist_ok=True)
         tmp = os.path.join(D_MESH, "%s.%d.tmp.jpg" % (rid, threading.get_ident())); cv2.imwrite(tmp, img, [cv2.IMWRITE_JPEG_QUALITY, 88]); os.replace(tmp, os.path.join(D_MESH, rid + ".jpg"))
