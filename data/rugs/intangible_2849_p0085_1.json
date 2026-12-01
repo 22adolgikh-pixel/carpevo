@@ -2373,7 +2373,7 @@
    "scheme": "t22_f03",
    "group": "m6af8da93e140639_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: сверху↔снизу",
    "angle": 180,
    "flip": 1,
@@ -2408,7 +2408,7 @@
    "scheme": "t22_f03",
    "group": "m6af8da93e140639_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: напротив (180°)",
    "angle": 180,
    "flip": 0,
@@ -2443,7 +2443,7 @@
    "scheme": "t22_f03",
    "group": "m6af8da93e140639_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -2452,8 +2452,8 @@
    "xfer": "",
    "by": "машина (поиск по образцу, сеть)",
    "at": 1795630016,
-   "confirmed_by": "",
-   "confirmed_at": 0,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1796152276,
    "rf": 1,
    "rf_s": 0.525,
    "box0": [
@@ -2478,7 +2478,7 @@
    "scheme": "t22_f03",
    "group": "m6af8da93e140639_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -2513,7 +2513,7 @@
    "scheme": "t22_f03",
    "group": "m6af8da93e140639_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -2522,8 +2522,8 @@
    "xfer": "",
    "by": "машина (поиск по образцу, сеть)",
    "at": 1795630016,
-   "confirmed_by": "",
-   "confirmed_at": 0,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1796152276,
    "rf": 1,
    "rf_s": 0.586,
    "box0": [
@@ -2548,7 +2548,7 @@
    "scheme": "t22_f03",
    "group": "m6af8da93e140639_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -2557,8 +2557,8 @@
    "xfer": "",
    "by": "машина (поиск по образцу, сеть)",
    "at": 1795630016,
-   "confirmed_by": "",
-   "confirmed_at": 0,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1796152276,
    "rf": 1,
    "rf_s": 1.0,
    "box0": [
@@ -2583,7 +2583,7 @@
    "scheme": "t22_f03",
    "group": "m6af8da93e140639_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -2592,8 +2592,8 @@
    "xfer": "",
    "by": "машина (поиск по образцу, сеть)",
    "at": 1795630016,
-   "confirmed_by": "",
-   "confirmed_at": 0,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1796152276,
    "rf": 1,
    "rf_s": 1.0,
    "box0": [
@@ -2618,7 +2618,7 @@
    "scheme": "t22_f03",
    "group": "m6af8da93e140639_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -2627,8 +2627,8 @@
    "xfer": "",
    "by": "машина (поиск по образцу, сеть)",
    "at": 1795630016,
-   "confirmed_by": "",
-   "confirmed_at": 0,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1796152276,
    "rf": 1,
    "rf_s": 0.471,
    "box0": [
@@ -2653,7 +2653,7 @@
    "scheme": "t22_f03",
    "group": "m6af8da93e140639_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -2677,10 +2677,10 @@
   {
    "id": "m17956300167e",
    "box": [
-    0.48797,
-    0.75711,
-    0.07199,
-    0.02441
+    0.52793,
+    0.75028,
+    0.08108,
+    0.027
    ],
    "zone": "other",
    "motif": "deve",
@@ -2698,15 +2698,24 @@
    "by": "машина (поиск по образцу, сеть)",
    "at": 1795630016,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.82,
+   "box0": [
+    0.48797,
+    0.75711,
+    0.07199,
+    0.02441
+   ],
+   "rf_moved": 0.623
   },
   {
    "id": "m17956300168e",
    "box": [
-    0.50116,
-    0.59071,
-    0.06119,
-    0.02075
+    0.53905,
+    0.59273,
+    0.06738,
+    0.0239
    ],
    "zone": "other",
    "motif": "deve",
@@ -2724,16 +2733,60 @@
    "by": "машина (поиск по образцу, сеть)",
    "at": 1795630016,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.902,
+   "box0": [
+    0.50116,
+    0.59071,
+    0.06119,
+    0.02075
+   ],
+   "rf_moved": 0.672
   },
   {
    "id": "m17956300169e",
    "box": [
+    0.39459,
+    0.47528,
+    0.07207,
+    0.02472
+   ],
+   "zone": "other",
+   "motif": "deve",
+   "motif_text": "",
+   "scheme": "t22_f03",
+   "group": "m6af8da93e140639_0",
+   "certainty": "maybe",
+   "status": "proposed",
+   "note": "",
+   "angle": 0,
+   "flip": 0,
+   "machine": "embed",
+   "score": 0.915,
+   "xfer": "",
+   "by": "машина (поиск по образцу, сеть)",
+   "at": 1795630016,
+   "confirmed_by": "",
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.481,
+   "box0": [
     0.41,
     0.46609,
     0.0391,
     0.04494
    ],
+   "rf_moved": 0.032
+  },
+  {
+   "id": "m179563001610e",
+   "box": [
+    0.39279,
+    0.41461,
+    0.07207,
+    0.02472
+   ],
    "zone": "other",
    "motif": "deve",
    "motif_text": "",
@@ -2750,16 +2803,25 @@
    "by": "машина (поиск по образцу, сеть)",
    "at": 1795630016,
    "confirmed_by": "",
-   "confirmed_at": 0
-  },
-  {
-   "id": "m179563001610e",
-   "box": [
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.563,
+   "box0": [
     0.42304,
     0.40617,
     0.0391,
     0.04494
    ],
+   "rf_moved": 0.308
+  },
+  {
+   "id": "m179563001611e",
+   "box": [
+    0.53139,
+    0.47851,
+    0.06891,
+    0.02292
+   ],
    "zone": "other",
    "motif": "deve",
    "motif_text": "",
@@ -2771,46 +2833,29 @@
    "angle": 0,
    "flip": 0,
    "machine": "embed",
-   "score": 0.915,
+   "score": 0.914,
    "xfer": "",
    "by": "машина (поиск по образцу, сеть)",
    "at": 1795630016,
    "confirmed_by": "",
-   "confirmed_at": 0
-  },
-  {
-   "id": "m179563001611e",
-   "box": [
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.51,
+   "box0": [
     0.54164,
     0.46235,
     0.03324,
     0.0382
    ],
-   "zone": "other",
-   "motif": "deve",
-   "motif_text": "",
-   "scheme": "t22_f03",
-   "group": "m6af8da93e140639_0",
-   "certainty": "maybe",
-   "status": "proposed",
-   "note": "",
-   "angle": 0,
-   "flip": 0,
-   "machine": "embed",
-   "score": 0.914,
-   "xfer": "",
-   "by": "машина (поиск по образцу, сеть)",
-   "at": 1795630016,
-   "confirmed_by": "",
-   "confirmed_at": 0
+   "rf_moved": 0.299
   },
   {
    "id": "m179563001612e",
    "box": [
-    0.37878,
-    0.17574,
-    0.06119,
-    0.02075
+    0.35069,
+    0.17878,
+    0.02603,
+    0.03059
    ],
    "zone": "other",
    "motif": "deve",
@@ -2828,15 +2873,24 @@
    "by": "машина (поиск по образцу, сеть)",
    "at": 1795630016,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.399,
+   "box0": [
+    0.37878,
+    0.17574,
+    0.06119,
+    0.02075
+   ],
+   "rf_moved": 0.758
   },
   {
    "id": "m179563001613e",
    "box": [
-    0.55272,
-    0.74249,
-    0.03324,
-    0.0382
+    0.52986,
+    0.75167,
+    0.07657,
+    0.02579
    ],
    "zone": "other",
    "motif": "deve",
@@ -2854,15 +2908,24 @@
    "by": "машина (поиск по образцу, сеть)",
    "at": 1795630016,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.779,
+   "box0": [
+    0.55272,
+    0.74249,
+    0.03324,
+    0.0382
+   ],
+   "rf_moved": 0.084
   },
   {
    "id": "m179563001614e",
    "box": [
-    0.41,
-    0.57096,
-    0.0391,
-    0.04494
+    0.38739,
+    0.59438,
+    0.07387,
+    0.0236
    ],
    "zone": "other",
    "motif": "deve",
@@ -2880,15 +2943,24 @@
    "by": "машина (поиск по образцу, сеть)",
    "at": 1795630016,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.688,
+   "box0": [
+    0.41,
+    0.57096,
+    0.0391,
+    0.04494
+   ],
+   "rf_moved": 0.307
   },
   {
    "id": "m179563001615e",
    "box": [
-    0.51949,
-    0.15674,
-    0.03324,
-    0.0382
+    0.52067,
+    0.17287,
+    0.02603,
+    0.03056
    ],
    "zone": "other",
    "motif": "deve",
@@ -2906,7 +2978,16 @@
    "by": "машина (поиск по образцу, сеть)",
    "at": 1795630016,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.38,
+   "box0": [
+    0.51949,
+    0.15674,
+    0.03324,
+    0.0382
+   ],
+   "rf_moved": 0.329
   },
   {
    "id": "m179563001616e",
@@ -5972,7 +6053,7 @@
   }
  ],
  "created": 1794547278,
- "updated": 1796076988,
+ "updated": 1796152276,
  "cat": {
   "title": "Ковёр «Pirəbədil» Губа",
   "museum": "",
@@ -6231,6 +6312,69 @@
      "a": "ok",
      "w": 2,
      "t": 1794930616
+    }
+   },
+   "m17956300163e": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1796152276
+    }
+   },
+   "m17956300164e": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1796152276
+    }
+   },
+   "m17956300160e": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1796152276
+    }
+   },
+   "m17956300162e": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1796152276
+    }
+   },
+   "m17956300165e": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1796152276
+    }
+   },
+   "m17956300161e": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796152276
+    }
+   },
+   "m17956300166e": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796152276
+    }
+   },
+   "m17956300161s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796152276
+    }
+   },
+   "m17956300160s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796152276
     }
    }
   },
