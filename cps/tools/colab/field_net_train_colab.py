@@ -26,8 +26,8 @@ CPS_KEY = os.environ["CPS_KEY"]
 WAVE1_JSON = os.environ.get("WAVE1_JSON", "field_wave1_results.json")
 OUT_DIR = os.environ.get("OUT_DIR", "field_net_out")
 IMG_SIZE = 384
-EPOCHS = int(os.environ.get("EPOCHS", "45"))
-BATCH_SIZE = 24
+EPOCHS = int(os.environ.get("EPOCHS", "30"))
+BATCH_SIZE = int(os.environ.get("BATCH_SIZE", "32"))
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 os.makedirs(OUT_DIR, exist_ok=True)
 
@@ -318,7 +318,7 @@ def train_model(name, train_items, holdout, imgs):
             opt.step()
             tot_loss += float(loss.item())
         sched.step()
-        if ep in (15, 25, 35, EPOCHS):
+        if ep in (10, 20, 25, EPOCHS):
             ev, _ = eval_holdout(model, holdout, imgs)
             sc = ev["all_bordered"]["median_iou"] * 0.7 + ev["has_border_acc"] * 0.3
             print(f"  ep {ep:2d}/{EPOCHS} loss={tot_loss/len(dl):.4f} | has_b={ev['has_border_acc']:.3f} "
@@ -425,16 +425,19 @@ def main():
     all_rids = [x["rid"] for x in holdout + human_train + gem_train]
     imgs = fetch_rects_map(all_rids)
 
-    # Модель A: только ручные данные
-    _, ev_a, _ = train_model("Model_A_HumanOnly", human_train, holdout, imgs)
-    # Модель B: гибрид (ручные + 500 Gemini Волны 1)
-    model_b, ev_b, rows_b = train_model("Model_B_Hybrid_Human_Plus_Wave1", human_train + gem_train, holdout, imgs)
+    # Модель A: только ручные данные (можно пропустить при дообучении v2)
+    ev_a = None
+    if not os.environ.get("SKIP_MODEL_A"):
+        _, ev_a, _ = train_model("Model_A_HumanOnly", human_train, holdout, imgs)
+    # Модель B: гибрид (ручные + Gemini паспорта)
+    model_b, ev_b, rows_b = train_model("Model_B_Hybrid", human_train + gem_train, holdout, imgs)
 
-    # Экспорт CPU TorchScript (field_net_v1.pt)
+    # Экспорт CPU TorchScript
+    pt_name = os.environ.get("PT_NAME", "field_net_v1.pt")
     model_b_cpu = model_b.cpu().eval()
     example = torch.randn(1, 3, IMG_SIZE, IMG_SIZE)
     traced = torch.jit.trace(model_b_cpu, example)
-    pt_path = os.path.join(OUT_DIR, "field_net_v1.pt")
+    pt_path = os.path.join(OUT_DIR, pt_name)
     traced.save(pt_path)
     pt_mb = os.path.getsize(pt_path) / 1e6
 

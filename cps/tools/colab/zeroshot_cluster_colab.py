@@ -84,9 +84,13 @@ def main():
             items.append({"rid": rid, "role": role, "box": [x0, y0, x1, y1]})
             need_rids.add(rid)
 
-    print(f"Элементов Волны 1: {len(items)} из {len(need_rids)} ковров. Качаю rect…", flush=True)
+    print(f"Элементов: {len(items)} из {len(need_rids)} ковров. Качаю rect и сразу режу кропы 112x112…", flush=True)
+    by_rid = {}
+    for it in items:
+        by_rid.setdefault(it["rid"], []).append(it)
     rids = sorted(need_rids)
-    imgs = {}
+    valid, crops_rgb, tensors = [], [], []
+    os.makedirs("/tmp/rect_cache", exist_ok=True)
     chunk = 100
     for i in range(0, len(rids), chunk):
         part = rids[i:i + chunk]
@@ -99,7 +103,21 @@ def main():
             rid = os.path.basename(nm)[:-4]
             if rid.endswith("_rect"):
                 rid = rid[:-5]
-            imgs[rid] = Image.open(io.BytesIO(z.read(nm))).convert("RGB")
+            im = Image.open(io.BytesIO(z.read(nm))).convert("RGB")
+            # Кэшируем 384x384 на диск для последующего обучения field_net_v2
+            c_path = f"/tmp/rect_cache/{rid}.jpg"
+            if not os.path.exists(c_path):
+                im.resize((384, 384), Image.BILINEAR).save(c_path, quality=90)
+            for it in by_rid.get(rid) or []:
+                res = prep_oval_crop(im, it["box"])
+                if res is None:
+                    continue
+                arr_norm, crop_im = res
+                valid.append(it)
+                crops_rgb.append(crop_im)
+                tensors.append(arr_norm.transpose(2, 0, 1))
+        if (i // chunk) % 4 == 0:
+            print(f"  обработано {min(i + chunk, len(rids))}/{len(rids)} ковров ({len(valid)} кропов)…", flush=True)
 
     print(f"Загружаю DINOv3-S на {DEVICE}…", flush=True)
     try:
@@ -112,19 +130,6 @@ def main():
         from safetensors.torch import load_file
         model.load_state_dict(load_file(wf), strict=False)
         model = model.to(DEVICE).eval()
-
-    valid, crops_rgb, tensors = [], [], []
-    for it in items:
-        im = imgs.get(it["rid"])
-        if im is None:
-            continue
-        res = prep_oval_crop(im, it["box"])
-        if res is None:
-            continue
-        arr_norm, crop_im = res
-        valid.append(it)
-        crops_rgb.append(crop_im)
-        tensors.append(arr_norm.transpose(2, 0, 1))
 
     print(f"Валидных кропов: {len(valid)}. Считаю неразмытые DINOv3-S эмбеддинги (4 ориентации, max)…", flush=True)
     X = torch.from_numpy(np.stack(tensors, axis=0))

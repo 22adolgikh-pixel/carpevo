@@ -13,7 +13,10 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.environ.get("CPS_DATA") or os.path.join(HERE, "data")
-DRIVES = {1: {"pt": "14_Xc_UCjeY_UX-b1E19njRLCL84VaWkS"}}
+DRIVES = {
+    2: {"pt": "1BmRvVhePcVwWJnf5PK04zD4W7LjvboSS"},
+    1: {"pt": "14_Xc_UCjeY_UX-b1E19njRLCL84VaWkS"},
+}
 IMG_SIZE = 384
 MEAN = np.array([0.485, 0.456, 0.406], np.float32)[:, None, None]
 STD = np.array([0.229, 0.224, 0.225], np.float32)[:, None, None]
@@ -34,19 +37,22 @@ def _find_weights():
 
 
 def fetch(force=False):
-    """Скачать веса field_net_v1.pt с Google Drive в DATA (нужен доступ «по ссылке»)."""
+    """Скачать веса field_net_v2.pt (или v1) с Google Drive в DATA (нужен доступ «по ссылке»)."""
     try:
         from rugs import drive_fetch
-        for v in (1,):
+        for v in (2, 1):
             dst = os.path.join(DATA, f"field_net_v{v}.pt")
             if os.path.exists(dst) and not force:
                 return True
-            drive_fetch(DRIVES[v]["pt"], dst + ".part")
-            os.replace(dst + ".part", dst)
-            _S["tried"] = False
-            _S["net"] = None
-            _S["err"] = ""
-            return True
+            try:
+                drive_fetch(DRIVES[v]["pt"], dst + ".part")
+                os.replace(dst + ".part", dst)
+                _S["tried"] = False
+                _S["net"] = None
+                _S["err"] = ""
+                return True
+            except Exception as e:
+                _S["err"] = f"v{v}: " + str(e)[:180]
     except Exception as e:
         _S["err"] = str(e)[:200]
     return False
@@ -62,7 +68,7 @@ def _load():
         try:
             import torch
             p = _find_weights()
-            if p is None and fetch():
+            if (p is None or "_v2" not in p) and fetch():
                 p = _find_weights()
             if p:
                 net = torch.jit.load(p, map_location="cpu")
@@ -158,5 +164,5 @@ def predict(img_bgr, tta=True, n_pts=24, thr=0.5):
         "curves": curves,
         "w": int(w),
         "h": int(h),
-        "src": "field_net_v1",
+        "src": "field_net_v2" if (_S.get("path") and "_v2" in _S["path"]) else "field_net_v1",
     }
