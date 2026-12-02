@@ -2619,6 +2619,47 @@ def t60_xfind_card_v1236(pg, ctx):
 
 
 @test
+def t62_xfind_append_scheme_v1273(pg, ctx):
+    """v12.73 (T-009): xfind_upload с append=1 дописывает группы к очереди (старые остаются); находки в координатах
+    выпрямленного ковра (rect_box) пересчитываются по подтверждённым углам; образец-схема Керимова → карточка со схемой,
+    ✓ ставит подтверждённую рамку с названием из словаря и ссылкой на схему"""
+    import urllib.request as U, json as _j, shutil as _sh
+    D = os.path.join(ctx['app'], 'data'); base = _j.load(open(f'{D}/rugs/frieze_1.json', encoding='utf-8'))
+    for rid in ('xs_a', 'xs_b'):
+        r = {**base, 'id': rid, 'title': 'XS ' + rid, 'same': [], 'same_ok': {}, 'micro': {}, 'marks': []}
+        for k in ('dup_of', 'hidden', 'split_into', 'split_from', 'multi', 'lib_img', 'same_group'): r.pop(k, None)
+        if rid == 'xs_a': r['layout'] = {**(r.get('layout') or {}), 'quad': [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]], 'quad_status': 'confirmed'}
+        _sh.copy(f'{D}/rug_img/frieze_1.jpg', f'{D}/rug_img/{rid}.jpg'); _j.dump(r, open(f'{D}/rugs/{rid}.json', 'w', encoding='utf-8'), ensure_ascii=False)
+    get = lambda path: _j.load(U.urlopen(ctx['url'] + path))
+    before = get('api/open/xfind')['groups']
+    pack = {'append': 1, 'model': 'test-kerimov', 't': int(time.time()) + 60, 'items': [
+        {'q': {'sc': {'code': 't08_f02', 'table': 8, 'fig': 2}, 'lab': {'motif': 'test-motif', 'name': 'test-motif'}},
+         'c': [{'rid': 'xs_a', 'rect_box': [0.25, 0.25, 0.125, 0.125], 's': 0.95}, {'rid': 'xs_b', 'rect_box': [0.4, 0.4, 0.1, 0.1], 's': 0.9},
+               {'rid': 'xs_b', 'box': [0.6, 0.6, 0.1, 0.1], 's': 0.8}]}]}
+    up = _j.loads(U.urlopen(U.Request(ctx['url'] + 'api/open/xfind_upload', data=_j.dumps(pack).encode(), headers={'Content-Type': 'application/json'}, method='POST')).read())
+    assert up['groups'] == before + 1, f'append не дописал группу к очереди: было {before}, стало {up}'
+    assert up['cands'] >= 2, f'находка без углов должна отброситься, остальные остаться: {up}'
+    ts = [t for t in get('api/micro/next?n=12&k=xfind')['tasks'] if t['type'] == 'xfind' and t['q'].get('sc') == 't08_f02']
+    assert ts and len(ts[0]['items']) == 2, f'нет карточки со схемой Керимова: {ts}'
+    a0 = next(x for x in ts[0]['items'] if x['rid'] == 'xs_a')['box']
+    assert abs(a0[0] - 0.3) < 0.01 and abs(a0[2] - 0.1) < 0.01, f'rect_box не пересчитан по углам: {a0}'
+    assert not [x for x in ts[0]['items'] if x['rid'] == 'xs_b' and abs(x['box'][0] - 0.4) < 0.01], 'находка без подтверждённых углов не отброшена'
+    pg.goto(ctx['url'] + 'm?k=xfind'); pg.wait_for_selector('#xfg .tl', timeout=15000); pg.wait_for_timeout(600)
+    for _ in range(6):
+        if 'схема Керимова' in pg.inner_text('main'): break
+        pg.click('#a4'); pg.wait_for_timeout(800)
+    assert 'схема Керимова' in pg.inner_text('main') and 'табл. 8, рис. 2' in pg.inner_text('main'), 'карточка не показывает схему-образец'
+    pg.screenshot(path=os.path.join(OUT, 't62_xfind_scheme.png'))
+    i = pg.evaluate("[...document.querySelectorAll('#xfg .tl b')].findIndex(b=>b.textContent.includes('xs_a'))")
+    pg.click(f'#xfg .tl[data-i="{i}"]'); pg.click('#a1'); pg.wait_for_timeout(1500)
+    ma = [m for m in get('api/rugs/xs_a')['marks'] if m.get('machine') == 'xfind']
+    assert ma and ma[0]['status'] == 'confirmed' and ma[0]['motif'] == 'test-motif' and ma[0]['scheme'] == 't08_f02' and ma[0]['found_from'] == 'kerimov:t08_f02', f'✓ не поставил рамку со схемой: {ma}'
+    assert not [m for m in get('api/rugs/xs_b')['marks'] if m.get('machine') == 'xfind'], 'неотмеченная находка получила рамку'
+    assert get('api/open/xfind')['groups'] == before + 1
+    errors_ok(ctx, '/m схема Керимова v12.73')
+
+
+@test
 def t61_counts_progress_v1244(pg, ctx):
     """v12.44: у выключенных видов карточек на кнопке настоящее число (раньше 0), с сервера приходят ответы по видам и шкала до
     переобучения; в /m кнопка показывает число и полоску «проверено», шкала рисуется"""
