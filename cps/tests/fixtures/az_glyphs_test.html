@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="az">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Azərbaycan Latın Qrafikası — Şrift və SVG Testi (T-004)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: 'Noto Sans', 'IBM Plex Sans', 'DejaVu Sans', 'Helvetica Neue', Arial, system-ui, -apple-system, sans-serif;
+      --font-serif: 'Noto Serif', 'DejaVu Serif', 'Times New Roman', Georgia, serif;
+    }
+    body {
+      margin: 24px;
+      background: #ffffff;
+      color: #141414;
+      font-family: var(--font-sans);
+      line-height: 1.5;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 24px;
+      margin: 0 0 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      max-width: 960px;
+    }
+    .card {
+      border: 1px solid #d0d7de;
+      border-radius: 8px;
+      padding: 14px 16px;
+      background: #fafbfc;
+    }
+    .label {
+      font-size: 12px;
+      color: #57606a;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .sample {
+      font-size: 22px;
+      margin: 4px 0;
+    }
+    .corpus {
+      font-size: 15px;
+      color: #24292f;
+    }
+    .sans-400 { font-family: var(--font-sans); font-weight: 400; }
+    .sans-500 { font-family: var(--font-sans); font-weight: 500; }
+    .sans-700 { font-family: var(--font-sans); font-weight: 700; }
+    .serif-400 { font-family: var(--font-serif); font-weight: 400; }
+    .serif-700 { font-family: var(--font-serif); font-weight: 700; }
+    svg, canvas {
+      display: block;
+      border: 1px solid #d0d7de;
+      border-radius: 8px;
+      background: #ffffff;
+      margin-top: 12px;
+    }
+    #glyph-status {
+      margin-top: 16px;
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      background: #eef6ee;
+      color: #1a7f37;
+      max-width: 960px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Azərbaycan Latın Qlifləri: Əə Ğğ İi Iı Öö Şş Üü Çç</h1>
+
+  <div class="grid">
+    <div class="card sans-400">
+      <div class="label">Noto Sans — Regular (400)</div>
+      <div class="sample">Əə Ğğ İi Iı Öö Şş Üü Çç</div>
+      <div class="corpus">Azərbaycan xalçası • Qarabağ • Şirvan • Gəncə • İlmə sıxlığı</div>
+    </div>
+    <div class="card sans-500">
+      <div class="label">Noto Sans — Medium (500)</div>
+      <div class="sample">Əə Ğğ İi Iı Öö Şş Üü Çç</div>
+      <div class="corpus">Əjdahalı • Çiçi • Bəndi-rumi • Səkkizguşəli ulduz</div>
+    </div>
+    <div class="card sans-700">
+      <div class="label">Noto Sans — Bold (700)</div>
+      <div class="sample">Əə Ğğ İi Iı Öö Şş Üü Çç</div>
+      <div class="corpus">Xovlu xalça • Xovsuz xalça • Haşiyə • Mədaxil</div>
+    </div>
+    <div class="card serif-400">
+      <div class="label">Noto Serif — Regular (400) &amp; Bold (700)</div>
+      <div class="sample">Əə Ğğ İi Iı Öö Şş Üü Çç</div>
+      <div class="sample serif-700">Əə Ğğ İi Iı Öö Şş Üü Çç</div>
+    </div>
+  </div>
+
+  <svg id="svg-test" width="960" height="110" viewBox="0 0 960 110" xmlns="http://www.w3.org/2000/svg">
+    <rect x="0" y="0" width="960" height="110" fill="#ffffff" />
+    <text x="18" y="42" font-family="'Noto Sans', 'IBM Plex Sans', 'DejaVu Sans', sans-serif" font-size="24" font-weight="600" fill="#141414">
+      SVG Sans: Əə Ğğ İi Iı Öö Şş Üü Çç — Qarabağ / Şirvan / Gəncə
+    </text>
+    <text x="18" y="84" font-family="'Noto Serif', 'DejaVu Serif', Georgia, serif" font-size="24" font-weight="700" fill="#141414">
+      SVG Serif: Əə Ğğ İi Iı Öö Şş Üü Çç — Azərbaycan xalçası
+    </text>
+  </svg>
+
+  <canvas id="canvas-test" width="960" height="60"></canvas>
+  <div id="glyph-status">Yoxlanılır...</div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('canvas-test');
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#141414';
+      ctx.font = "600 22px 'Noto Sans', 'IBM Plex Sans', 'DejaVu Sans', sans-serif";
+      ctx.fillText('Canvas: Əə Ğğ İi Iı Öö Şş Üü Çç — İlmə sıxlığı', 18, 38);
+
+      function renderGlyphHash(ch, font) {
+        const c = document.createElement('canvas');
+        c.width = 48; c.height = 48;
+        const g = c.getContext('2d');
+        g.fillStyle = '#ffffff';
+        g.fillRect(0, 0, 48, 48);
+        g.fillStyle = '#000000';
+        g.font = font;
+        g.fillText(ch, 8, 36);
+        const data = g.getImageData(0, 0, 48, 48).data;
+        let ink = 0;
+        let sig = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          const lum = data[i];
+          if (lum < 245) {
+            ink++;
+            sig = (sig * 31 + (i >> 2)) >>> 0;
+          }
+        }
+        return { ink, sig, width: g.measureText(ch).width };
+      }
+
+      const chars = ['Ə', 'ə', 'Ğ', 'ğ', 'İ', 'i', 'I', 'ı', 'Ö', 'ö', 'Ş', 'ş', 'Ü', 'ü', 'Ç', 'ç'];
+      const fonts = [
+        "400 28px 'Noto Sans', 'IBM Plex Sans', 'DejaVu Sans', sans-serif",
+        "700 28px 'Noto Sans', 'IBM Plex Sans', 'DejaVu Sans', sans-serif",
+        "400 28px 'Noto Serif', 'DejaVu Serif', Georgia, serif",
+        "700 28px 'Noto Serif', 'DejaVu Serif', Georgia, serif"
+      ];
+
+      const failures = [];
+      for (const f of fonts) {
+        const tofu = renderGlyphHash('\uFFFD', f);
+        for (const ch of chars) {
+          const g = renderGlyphHash(ch, f);
+          if (g.ink < 10 || g.width <= 0 || (g.ink === tofu.ink && g.sig === tofu.sig)) {
+            failures.push({ ch, font: f });
+          }
+        }
+      }
+
+      window.__AZ_GLYPH_CHECK__ = { ok: failures.length === 0, failures, checked: chars.length * fonts.length };
+      const el = document.getElementById('glyph-status');
+      if (failures.length === 0) {
+        el.textContent = `OK: ${chars.length * fonts.length} qlif yoxlaması uğurla keçdi (Əə/İı fallback yoxdur).`;
+      } else {
+        el.style.background = '#ffebe9';
+        el.style.color = '#cf222e';
+        el.textContent = `FAIL: ${failures.length} qlifdə problem var.`;
+      }
+    })();
+  </script>
+</body>
+</html>
