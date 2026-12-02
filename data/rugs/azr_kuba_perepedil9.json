@@ -58,7 +58,7 @@
    "scheme": "t22_f03",
    "group": "m6b0b50e2e633300_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "эталон: dəvə",
    "machine": 1,
    "score": 0.636,
@@ -142,7 +142,7 @@
    "scheme": "t61_f01",
    "group": "m6b0b5777e815822_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "эталон: taya",
    "machine": 1,
    "score": 0.709,
@@ -242,7 +242,7 @@
    "scheme": "t61_f01",
    "group": "m6b0b5777e815822_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "эталон: taya",
    "machine": 1,
    "score": 0.709,
@@ -310,7 +310,7 @@
    "scheme": "t61_f01",
    "group": "m6b0b5777e815822_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "эталон: taya",
    "machine": 1,
    "score": 0.686,
@@ -378,7 +378,7 @@
    "scheme": "t61_f01",
    "group": "m6b0b5777e815822_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "эталон: taya",
    "machine": 1,
    "score": 0.683,
@@ -438,7 +438,9 @@
      0.41016
     ]
    ],
-   "sam": 0.942
+   "sam": 0.942,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1796214050
   },
   {
    "id": "m6b0b5777e815822_4",
@@ -454,7 +456,7 @@
    "scheme": "t61_f01",
    "group": "m6b0b5777e815822_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "эталон: taya",
    "machine": 1,
    "score": 0.674,
@@ -522,7 +524,7 @@
    "scheme": "t61_f01",
    "group": "m6b0b5777e815822_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "эталон: taya",
    "machine": 1,
    "score": 0.665,
@@ -606,7 +608,7 @@
    "scheme": "t61_f01",
    "group": "m6b0b5777e815822_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "эталон: taya",
    "machine": 1,
    "score": 0.664,
@@ -698,7 +700,7 @@
    "scheme": "t61_f01",
    "group": "m6b0b5777e815822_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "эталон: taya",
    "machine": 1,
    "score": 0.662,
@@ -770,7 +772,7 @@
    "scheme": "t61_f01",
    "group": "m6b0b5777e815822_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "эталон: taya",
    "machine": 1,
    "score": 0.656,
@@ -823,10 +825,10 @@
   {
    "id": "m6b0b5777e815822_10",
    "box": [
-    0.59813,
-    0.38281,
-    0.03605,
-    0.02344
+    0.59874,
+    0.37599,
+    0.02885,
+    0.02375
    ],
    "zone": "other",
    "motif": "taya",
@@ -886,15 +888,18 @@
      0.38281
     ]
    ],
-   "sam": 0.944
+   "sam": 0.944,
+   "rf": 1,
+   "rf_s": 0.421,
+   "rf_moved": 0.203
   },
   {
    "id": "m6b0b5777e815822_11",
    "box": [
-    0.29773,
-    0.35352,
-    0.04272,
-    0.02051
+    0.33761,
+    0.3448,
+    0.02564,
+    0.02189
    ],
    "zone": "other",
    "motif": "taya",
@@ -942,7 +947,10 @@
      0.35352
     ]
    ],
-   "sam": 0.874
+   "sam": 0.874,
+   "rf": 1,
+   "rf_s": 0.401,
+   "rf_moved": 0.757
   },
   {
    "id": "m6b0ca3bbe12455_8",
@@ -4362,7 +4370,7 @@
   }
  ],
  "created": 1791736134,
- "updated": 1796165278,
+ "updated": 1796214050,
  "cat": {
   "title": "kuba perepedil9",
   "museum": "",
@@ -4442,6 +4450,78 @@
      "a": "diff",
      "w": 2,
      "t": 1794984204
+    }
+   }
+  },
+  "marks": {
+   "m6b0b50e2e633300_0": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796213978
+    }
+   },
+   "m6b0b5777e815822_3": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1796214050
+    }
+   },
+   "m6b0b5777e815822_0": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796214050
+    }
+   },
+   "m6b0b5777e815822_1": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796214050
+    }
+   },
+   "m6b0b5777e815822_2": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796214050
+    }
+   },
+   "m6b0b5777e815822_4": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796214050
+    }
+   },
+   "m6b0b5777e815822_6": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796214050
+    }
+   },
+   "m6b0b5777e815822_7": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796214050
+    }
+   },
+   "m6b0b5777e815822_8": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796214050
+    }
+   },
+   "m6b0b5777e815822_9": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796214050
     }
    }
   }
