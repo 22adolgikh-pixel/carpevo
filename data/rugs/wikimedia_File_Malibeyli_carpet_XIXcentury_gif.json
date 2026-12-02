@@ -31,7 +31,7 @@
    "scheme": "t32_f04",
    "group": "m6b075e9fe790603_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "эталон: bulud",
    "machine": 1,
    "score": 0.799,
@@ -135,7 +135,7 @@
    "scheme": "t32_f04",
    "group": "m6b075e9fe790603_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "эталон: bulud",
    "machine": 1,
    "score": 0.784,
@@ -199,7 +199,7 @@
    "scheme": "t32_f04",
    "group": "m6b075e9fe790603_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "эталон: bulud",
    "machine": 1,
    "score": 0.782,
@@ -292,10 +292,10 @@
   {
    "id": "m6b075e9fe790603_3",
    "box": [
-    0.607,
-    0.44922,
-    0.09339,
-    0.04492
+    0.57845,
+    0.44588,
+    0.12788,
+    0.04978
    ],
    "zone": "other",
    "motif": "bulud-carpet",
@@ -303,7 +303,7 @@
    "scheme": "t32_f04",
    "group": "m6b075e9fe790603_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "эталон: bulud",
    "machine": 1,
    "score": 0.771,
@@ -383,15 +383,19 @@
      0.47852
     ]
    ],
-   "sam": 0.912
+   "sam": 0.912,
+   "fixed_by": "dolgikh",
+   "fixed_at": 1796217178,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1796217178
   },
   {
    "id": "m6b075e9fe790603_4",
    "box": [
     0.28988,
     0.45117,
-    0.08949,
-    0.04492
+    0.12179,
+    0.04624
    ],
    "zone": "other",
    "motif": "bulud-carpet",
@@ -399,7 +403,7 @@
    "scheme": "t32_f04",
    "group": "m6b075e9fe790603_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "эталон: bulud",
    "machine": 1,
    "score": 0.756,
@@ -467,15 +471,19 @@
      0.45117
     ]
    ],
-   "sam": 0.908
+   "sam": 0.908,
+   "fixed_by": "dolgikh",
+   "fixed_at": 1796217178,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1796217178
   },
   {
    "id": "m6b075e9fe790603_6",
    "box": [
-    0.61868,
+    0.58216,
     0.50391,
-    0.08366,
-    0.07422
+    0.12018,
+    0.04878
    ],
    "zone": "other",
    "motif": "bulud-carpet",
@@ -483,7 +491,7 @@
    "scheme": "t32_f04",
    "group": "m6b075e9fe790603_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "эталон: bulud",
    "machine": 1,
    "score": 0.714,
@@ -603,7 +611,11 @@
      0.50391
     ]
    ],
-   "sam": 0.924
+   "sam": 0.924,
+   "fixed_by": "dolgikh",
+   "fixed_at": 1796217178,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1796217178
   },
   {
    "id": "m6b0ca17ce780381_5",
@@ -619,7 +631,7 @@
    "scheme": "t32_f04",
    "group": "m6b0ca17ce780381_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "эталон: bulud",
    "machine": 1,
    "score": 0.694,
@@ -683,7 +695,7 @@
   }
  ],
  "created": 1791736125,
- "updated": 1795989893,
+ "updated": 1796217181,
  "cat": {
   "title": "Malibeyli carpet XIXcentury.gif",
   "museum": "Wikimedia Commons",
@@ -867,6 +879,57 @@
      ]
     ],
     "s": "vlm"
+   }
+  },
+  "marks": {
+   "m6b075e9fe790603_0": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796217178
+    }
+   },
+   "m6b075e9fe790603_1": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796217178
+    }
+   },
+   "m6b075e9fe790603_2": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796217178
+    }
+   },
+   "m6b075e9fe790603_3": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1796217178
+    }
+   },
+   "m6b075e9fe790603_4": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1796217178
+    }
+   },
+   "m6b075e9fe790603_6": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1796217178
+    }
+   },
+   "m6b0ca17ce780381_5": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796217181
+    }
    }
   }
  },
