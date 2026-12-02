@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://carpets.wiki/schemas/entity_v2.schema.json",
+  "title": "Carpevo Data Schema v2 (Carpetpedia + Carpet Studio)",
+  "type": "object",
+  "$defs": {
+    "localizedText": {
+      "type": "object",
+      "required": ["az"],
+      "properties": {
+        "az": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\u0400-\\u04FF]+$",
+          "description": "Azerbaijani strictly in Latin script (no Cyrillic)"
+        },
+        "en": { "type": "string" },
+        "ru": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "mediaItem": {
+      "type": "object",
+      "required": ["url", "role", "publishable", "license"],
+      "properties": {
+        "url": { "type": "string", "minLength": 1 },
+        "local_path": { "type": "string" },
+        "role": { "type": "string", "enum": ["primary", "rectified", "detail", "scheme", "wool_render", "back"] },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "license": { "type": "string", "minLength": 1 },
+        "credit": { "type": "string" },
+        "publishable": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "attribution": {
+      "type": "object",
+      "required": ["source_id", "author", "confidence", "status"],
+      "properties": {
+        "source_id": { "type": "string", "pattern": "^src:[a-z0-9_.-]+$" },
+        "author": { "type": "string", "minLength": 1 },
+        "year": { "type": ["integer", "null"] },
+        "page_or_inv": { "type": "string" },
+        "school_slug": { "type": ["string", "null"] },
+        "region_label": { "$ref": "#/$defs/localizedText" },
+        "date_range": { "type": "string" },
+        "interpretation": { "$ref": "#/$defs/localizedText" },
+        "confidence": { "type": "string", "enum": ["high", "medium", "low"] },
+        "status": { "type": "string", "enum": ["verified", "hypothesis", "disputed"] },
+        "is_primary": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "sourceEntity": {
+      "type": "object",
+      "required": ["schema", "entity_type", "id", "source_type", "tier", "title", "language", "publishable"],
+      "properties": {
+        "schema": { "const": "carpets.wiki/v2" },
+        "entity_type": { "const": "source" },
+        "id": { "type": "string", "pattern": "^src:[a-z0-9_.-]+$" },
+        "source_type": { "type": "string", "enum": ["book", "museum_catalog", "archive", "paper", "fieldwork", "auction", "website"] },
+        "tier": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "title": { "$ref": "#/$defs/localizedText" },
+        "authors": { "type": "array", "items": { "type": "string" } },
+        "year": { "type": ["integer", "null"] },
+        "language": { "type": "string" },
+        "url": { "type": "string" },
+        "isbn_or_doi": { "type": "string" },
+        "license": { "type": "string" },
+        "publishable": { "type": "boolean" },
+        "notes": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "schoolEntity": {
+      "type": "object",
+      "required": ["schema", "entity_type", "id", "slug", "names"],
+      "properties": {
+        "schema": { "const": "carpets.wiki/v2" },
+        "entity_type": { "const": "school" },
+        "id": { "type": "string", "pattern": "^school:[a-z0-9_-]+$" },
+        "slug": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+        "parent_id": { "type": ["string", "null"] },
+        "names": { "$ref": "#/$defs/localizedText" },
+        "aliases": { "type": "array", "items": { "type": "string" } },
+        "description": { "$ref": "#/$defs/localizedText" },
+        "attributions": { "type": "array", "items": { "$ref": "#/$defs/attribution" } }
+      },
+      "additionalProperties": false
+    },
+    "motifEntity": {
+      "type": "object",
+      "required": ["schema", "entity_type", "id", "slug", "kind", "names"],
+      "properties": {
+        "schema": { "const": "carpets.wiki/v2" },
+        "entity_type": { "const": "motif" },
+        "id": { "type": "string", "pattern": "^motif:[a-z0-9_-]+$" },
+        "slug": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+        "kind": { "type": "string", "enum": ["ornament", "composition", "object", "border"] },
+        "role": { "type": "string", "enum": ["field", "border", "medallion", "corner", "filler", "whole", "unknown"] },
+        "names": { "$ref": "#/$defs/localizedText" },
+        "aliases": { "type": "array", "items": { "type": "string" } },
+        "description": { "$ref": "#/$defs/localizedText" },
+        "schools": { "type": "array", "items": { "type": "string" } },
+        "contains_motifs": { "type": "array", "items": { "type": "string" } },
+        "svg_path": { "type": "string" },
+        "json_path": { "type": "string" },
+        "translation_status": { "type": "string", "enum": ["verified", "auto", "draft"] },
+        "attributions": { "type": "array", "items": { "$ref": "#/$defs/attribution" } }
+      },
+      "additionalProperties": false
+    },
+    "carpetPhysical": {
+      "type": "object",
+      "required": ["media", "technique"],
+      "properties": {
+        "media": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/mediaItem" } },
+        "technique": { "type": "string", "enum": ["pile", "kilim", "sumax", "palaz", "zili", "verni", "sedde", "cecim", "flatweave", "unknown"] },
+        "frame": { "type": "string", "enum": ["whole", "cropped", "fragment", "detail", "unknown"] },
+        "dimensions_cm": {
+          "type": "object",
+          "properties": {
+            "width": { "type": ["number", "null"] },
+            "height": { "type": ["number", "null"] }
+          },
+          "additionalProperties": false
+        },
+        "knot_type": { "type": "string" },
+        "knot_density_per_dm2": { "type": ["number", "null"] },
+        "materials": {
+          "type": "object",
+          "properties": {
+            "warp": { "type": "string" },
+            "weft": { "type": "string" },
+            "pile": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        "dyes": { "type": "array", "items": { "type": "string" } },
+        "studio_geometry": {
+          "type": "object",
+          "properties": {
+            "corners": { "type": "array" },
+            "field_bbox": { "type": "array" },
+            "has_border": { "type": ["boolean", "null"] },
+            "svg_path": { "type": "string" },
+            "scheme_json_path": { "type": "string" }
+          },
+          "additionalProperties": true
+        },
+        "holding_institution": { "type": "string" },
+        "inventory_number": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "carpetEntity": {
+      "type": "object",
+      "required": ["schema", "entity_type", "id", "slug", "status", "title", "physical", "attributions"],
+      "properties": {
+        "schema": { "const": "carpets.wiki/v2" },
+        "entity_type": { "const": "carpet" },
+        "id": { "type": "string", "pattern": "^carpet:[a-z0-9_.:-]+$" },
+        "slug": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+        "status": { "type": "string", "enum": ["draft", "review", "published", "archived"] },
+        "title": { "$ref": "#/$defs/localizedText" },
+        "physical": { "$ref": "#/$defs/carpetPhysical" },
+        "attributions": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/attribution" }
+        },
+        "motifs_detected": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["motif_id"],
+            "properties": {
+              "motif_id": { "type": "string", "pattern": "^motif:[a-z0-9_-]+$" },
+              "region": { "type": "string", "enum": ["field", "main_border", "minor_border", "medallion", "corner", "unknown"] },
+              "bbox": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 },
+              "verified": { "type": "boolean" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "legacy_studio_id": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    }
+  },
+  "oneOf": [
+    { "$ref": "#/$defs/sourceEntity" },
+    { "$ref": "#/$defs/schoolEntity" },
+    { "$ref": "#/$defs/motifEntity" },
+    { "$ref": "#/$defs/carpetEntity" },
+    {
+      "type": "object",
+      "required": ["schema", "entity_type"],
+      "properties": {
+        "schema": { "const": "carpets.wiki/v2" },
+        "entity_type": { "const": "bundle" },
+        "sources": { "type": "array", "items": { "$ref": "#/$defs/sourceEntity" } },
+        "schools": { "type": "array", "items": { "$ref": "#/$defs/schoolEntity" } },
+        "motifs": { "type": "array", "items": { "$ref": "#/$defs/motifEntity" } },
+        "carpets": { "type": "array", "items": { "$ref": "#/$defs/carpetEntity" } }
+      },
+      "additionalProperties": false
+    }
+  ]
+}

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>{{t:site.title}}</title>
+  <link rel="canonical" href="https://carpets.wiki{{canonical_prefix}}" />
+  <link rel="alternate" hreflang="az" href="https://carpets.wiki/" />
+  <link rel="alternate" hreflang="en" href="https://carpets.wiki/en/" />
+  <link rel="alternate" hreflang="ru" href="https://carpets.wiki/ru/" />
+  <link rel="alternate" hreflang="x-default" href="https://carpets.wiki/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: 'Noto Sans', 'IBM Plex Sans', 'DejaVu Sans', system-ui, -apple-system, sans-serif;
+      --font-serif: 'Noto Serif', 'DejaVu Serif', Georgia, serif;
+      --bg: #ffffff;
+      --bg-alt: #f8f9fa;
+      --text: #141414;
+      --text-soft: #54595d;
+      --border: #c8ccd1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    header.masthead {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 24px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-alt);
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 700;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .brand small {
+      display: block;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--text-soft);
+    }
+    nav.primary {
+      display: flex;
+      gap: 16px;
+      margin-left: 16px;
+      flex-wrap: wrap;
+    }
+    nav.primary a {
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 14px;
+    }
+    nav.primary a:hover { text-decoration: underline; }
+    .lang-switcher {
+      margin-left: auto;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      font-size: 13px;
+    }
+    .lang-link {
+      padding: 3px 8px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .lang-link.active {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+      font-weight: 600;
+    }
+    main {
+      max-width: 1100px;
+      margin: 24px auto;
+      padding: 0 20px;
+    }
+    .search-box {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+    .search-box input {
+      flex: 1;
+      padding: 10px 12px;
+      font: inherit;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    .search-box button {
+      padding: 10px 18px;
+      font: inherit;
+      font-weight: 600;
+      border: 1px solid var(--text);
+      background: var(--text);
+      color: var(--bg);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .panels {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .panel {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      background: var(--bg);
+    }
+    .panel h2 {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      margin: 0 0 12px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      margin-right: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="{{canonical_prefix}}">
+      {{t:nav.encyclopedia}}
+      <small>{{t:site.subtitle}}</small>
+    </a>
+    <nav class="primary" aria-label="{{t:nav.encyclopedia}}">
+      <a href="{{canonical_prefix}}">{{t:nav.home}}</a>
+      <a href="{{canonical_prefix}}xalca/">{{t:nav.carpets}}</a>
+      <a href="{{canonical_prefix}}naxis/">{{t:nav.patterns}}</a>
+      <a href="{{canonical_prefix}}mekteb/">{{t:nav.schools}}</a>
+      <a href="{{canonical_prefix}}menbe/">{{t:nav.sources}}</a>
+    </nav>
+    <div class="lang-switcher" aria-label="{{t:lang.label}}">
+      {{lang_switcher}}
+    </div>
+  </header>
+
+  <main>
+    <form class="search-box" role="search" onsubmit="return false;">
+      <input type="search" id="publicSearch" placeholder="{{t:nav.search_placeholder}}" aria-label="{{t:nav.search}}" />
+      <button type="submit">{{t:nav.search}}</button>
+    </form>
+
+    <section class="panels">
+      <article class="panel">
+        <h2>{{t:card.physical}}</h2>
+        <p>
+          <span class="badge">{{t:meta.technique}}</span>
+          <span class="badge">{{t:meta.dimensions}}</span>
+          <span class="badge">{{t:meta.knot_density}}</span>
+          <span class="badge">{{t:meta.license}}</span>
+        </p>
+        <div>
+          <button type="button">{{t:action.export_svg}}</button>
+          <button type="button">{{t:action.export_json}}</button>
+        </div>
+      </article>
+
+      <article class="panel">
+        <h2>{{t:card.attributions}}</h2>
+        <p>
+          <span class="badge">{{t:status.verified}}</span>
+          <span class="badge">{{t:status.draft}}</span>
+          <span class="badge">{{t:status.hypothesis}}</span>
+          <span class="badge">{{t:status.disputed}}</span>
+        </p>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

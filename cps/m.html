@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8">
+<html lang="az"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#16171b">
 <title>Проверка ковров</title>
@@ -75,7 +75,9 @@ button:disabled{opacity:.4}
 .zz{position:absolute;left:4px;top:4px;z-index:4;min-height:0;padding:2px 8px;font-size:14px;border-radius:10px;background:#000b}
 .flags{display:flex;gap:8px}.flags label{flex:1;display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--ln);border-radius:10px;font-size:13px;color:var(--mut)}.flags input{width:20px;height:20px;accent-color:var(--acc)}.flags label:has(input:checked){border-color:var(--acc);color:var(--tx)}
 .rpt{position:absolute;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:#e53935;color:#fff;font:700 12px/20px system-ui;text-align:center;border:2px solid #fff;font-style:normal;pointer-events:none}</style></head><body>
-<header><b>Проверка ковров</b><span class="sp"></span><button id="undo" class="sm" style="min-height:30px;padding:2px 10px;margin-right:8px;display:none" title="вернуться к прошлой карточке и ответить заново">↶ назад</button><small id="me"></small><a href="/">студия</a></header>
+<header><b data-i18n="nav.carpets">Xalçalar</b><span class="sp"></span><select id="langSel" aria-label="Language" style="min-height:24px;padding:1px 6px;font-size:11px;border-radius:6px;background:var(--pan);color:var(--tx);border:1px solid var(--ln);margin-right:6px"><option value="az">AZ</option><option value="en">EN</option><option value="ru">RU</option></select><button id="undo" class="sm" style="min-height:30px;padding:2px 10px;margin-right:8px;display:none" title="вернуться к прошлой карточке и ответить заново">↶ назад</button><small id="me"></small><a href="/" data-i18n="nav.studio">Studiya</a></header>
+<script src="/i18n.js"></script>
+<script>(function(){if(!window.CPS_I18N)return;const s=document.getElementById('langSel');const l=window.CPS_I18N.detectLang();if(s){s.value=l;s.onchange=()=>window.CPS_I18N.setLang(s.value);}window.CPS_I18N.setLang(l).catch(()=>{});})();</script>
 <div class="chips" id="chips"></div>
 <div class="rt" id="rt"></div>
 <div class="dots" id="dots"></div>

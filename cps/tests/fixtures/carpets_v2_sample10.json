@@ -1,0 +1,604 @@
+{
+  "schema": "carpets.wiki/v2",
+  "entity_type": "bundle",
+  "sources": [
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "source",
+      "id": "src:met_open_access",
+      "source_type": "museum_catalog",
+      "tier": 1,
+      "title": {
+        "az": "Metropoliten İncəsənət Muzeyi — Açıq Kolleksiya",
+        "en": "The Metropolitan Museum of Art — Open Access Collection",
+        "ru": "Метрополитен-музей — Открытая коллекция"
+      },
+      "authors": ["The Metropolitan Museum of Art"],
+      "year": 2024,
+      "language": "en",
+      "url": "https://www.metmuseum.org/art/collection",
+      "license": "CC0",
+      "publishable": true
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "source",
+      "id": "src:aic_open_access",
+      "source_type": "museum_catalog",
+      "tier": 1,
+      "title": {
+        "az": "Çikaqo İncəsənət İnstitutu — Kolleksiya",
+        "en": "Art Institute of Chicago — Collection",
+        "ru": "Чикагский институт искусств — Коллекция"
+      },
+      "authors": ["Art Institute of Chicago"],
+      "year": 2024,
+      "language": "en",
+      "url": "https://www.artic.edu/collection",
+      "license": "CC0",
+      "publishable": true
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "source",
+      "id": "src:cleveland_open_access",
+      "source_type": "museum_catalog",
+      "tier": 1,
+      "title": {
+        "az": "Klivlend İncəsənət Muzeyi — Açıq Giriş",
+        "en": "Cleveland Museum of Art — Open Access",
+        "ru": "Кливлендский музей искусств — Открытый доступ"
+      },
+      "authors": ["Cleveland Museum of Art"],
+      "year": 2024,
+      "language": "en",
+      "url": "https://www.clevelandart.org/art/collection",
+      "license": "CC0",
+      "publishable": true
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "source",
+      "id": "src:kerimov_1983_vol3",
+      "source_type": "book",
+      "tier": 1,
+      "title": {
+        "az": "Azərbaycan xalçası, III cild",
+        "en": "Azerbaijani Carpet, Vol. III",
+        "ru": "Азербайджанский ковёр, том III"
+      },
+      "authors": ["Lətif Kərimov"],
+      "year": 1983,
+      "language": "ru",
+      "license": "restricted",
+      "publishable": false
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "source",
+      "id": "src:yetkin_caucasian_1974",
+      "source_type": "book",
+      "tier": 2,
+      "title": {
+        "az": "Qafqaz xalçaları (ümumi təsnifat)",
+        "en": "Early Caucasian Carpets in Turkey / Comparative Caucasian Classification",
+        "ru": "Сравнительная кавказская атрибуция в западной историографии"
+      },
+      "authors": ["Şerare Yetkin"],
+      "year": 1978,
+      "language": "en",
+      "license": "restricted",
+      "publishable": false
+    }
+  ],
+  "schools": [
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "school",
+      "id": "school:qarabag",
+      "slug": "qarabag",
+      "parent_id": null,
+      "names": { "az": "Qarabağ", "en": "Karabakh", "ru": "Карабах" },
+      "aliases": ["Karabagh", "Qarabag"]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "school",
+      "id": "school:quba_sirvan",
+      "slug": "quba_sirvan",
+      "parent_id": null,
+      "names": { "az": "Quba-Şirvan", "en": "Guba-Shirvan", "ru": "Губа-Ширван" },
+      "aliases": ["Kuba", "Shirvan", "Sirvan"]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "school",
+      "id": "school:gence_qazax",
+      "slug": "gence_qazax",
+      "parent_id": null,
+      "names": { "az": "Gəncə-Qazax", "en": "Ganja-Gazakh", "ru": "Гянджа-Газах" },
+      "aliases": ["Kazak", "Ganja", "Gazakh"]
+    }
+  ],
+  "motifs": [
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:ejdaha",
+      "slug": "ejdaha",
+      "kind": "ornament",
+      "role": "field",
+      "names": { "az": "Əjdaha", "en": "Dragon", "ru": "Дракон (аждаха)" },
+      "schools": ["qarabag"],
+      "translation_status": "verified",
+      "attributions": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:buta",
+      "slug": "buta",
+      "kind": "ornament",
+      "role": "field",
+      "names": { "az": "Buta", "en": "Buta (Boteh)", "ru": "Бута" },
+      "schools": ["quba_sirvan", "qarabag"],
+      "translation_status": "verified",
+      "attributions": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:qarmaq",
+      "slug": "qarmaq",
+      "kind": "ornament",
+      "role": "border",
+      "names": { "az": "Qarmaq", "en": "Hook (Garmak)", "ru": "Крючок (гармак)" },
+      "schools": ["quba_sirvan", "gence_qazax"],
+      "translation_status": "verified",
+      "attributions": []
+    }
+  ],
+  "carpets": [
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:met-447485",
+      "slug": "met_447485_dragon_carpet",
+      "status": "published",
+      "title": {
+        "az": "Əjdahalı xalça (Metropoliten Muzeyi #447485)",
+        "en": "Dragon Carpet (The Met #447485)",
+        "ru": "Драконовый ковёр (Метрополитен-музей #447485)"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://images.metmuseum.org/CRDImages/is/web-large/DT5442.jpg",
+            "role": "primary",
+            "license": "CC0",
+            "credit": "The Metropolitan Museum of Art",
+            "publishable": true
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "dimensions_cm": { "width": 222.3, "height": 358.1 },
+        "holding_institution": "The Metropolitan Museum of Art",
+        "inventory_number": "447485"
+      },
+      "attributions": [
+        {
+          "source_id": "src:met_open_access",
+          "author": "The Metropolitan Museum of Art",
+          "year": 2024,
+          "page_or_inv": "object/447485",
+          "school_slug": "qarabag",
+          "region_label": {
+            "az": "Qarabağ, müasir Azərbaycan",
+            "en": "Karabakh, present-day Azerbaijan",
+            "ru": "Карабах, современный Азербайджан"
+          },
+          "date_range": "early 19th century",
+          "interpretation": {
+            "az": "Muzey kataloqunda Qarabağ bölgəsinə aid XIX əsrin əvvəlləri əjdahalı xalçası kimi təsnif olunur.",
+            "en": "Catalogued by The Met as an early 19th-century Dragon Carpet attributed to Karabakh.",
+            "ru": "В каталоге Метрополитен-музея атрибутирован как драконовый ковёр начала XIX века из Карабаха."
+          },
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        },
+        {
+          "source_id": "src:kerimov_1983_vol3",
+          "author": "Lətif Kərimov",
+          "year": 1983,
+          "school_slug": "qarabag",
+          "region_label": {
+            "az": "Qarabağ xalçaçılıq məktəbi (Əjdahalı qrupu)",
+            "en": "Karabakh carpet school (Dragon carpet type)",
+            "ru": "Карабахская школа ковроткачества (тип «Аждахалы»)"
+          },
+          "date_range": "18th–early 19th century",
+          "interpretation": {
+            "az": "L. Kərimovun təsnifatında əjdahalı kompozisiyalar Qarabağ qrupunun tarixi xəttinə daxil edilir.",
+            "en": "In L. Kerimov's taxonomy, dragon-lattice carpets are placed within the historical Karabakh school.",
+            "ru": "В классификации Л. Керимова драконовые композиции отнесены к исторической линии карабахской школы."
+          },
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": false
+        },
+        {
+          "source_id": "src:yetkin_caucasian_1974",
+          "author": "Comparative Caucasian Literature",
+          "year": 1978,
+          "school_slug": null,
+          "region_label": {
+            "az": "Cənubi Qafqaz (geniş regional atributsiya)",
+            "en": "South Caucasus (broader regional attribution)",
+            "ru": "Южный Кавказ (широкая региональная атрибуция)"
+          },
+          "date_range": "18th–19th century",
+          "interpretation": {
+            "az": "Bir sıra beynəlxalq tədqiqatlarda əjdahalı xalçalar daha geniş Cənubi Qafqaz mədəni kontekstində nəzərdən keçirilir.",
+            "en": "Several international studies discuss dragon carpets within a broader South Caucasian regional attribution.",
+            "ru": "В ряде международных работ драконовые ковры рассматриваются в более широкой южнокавказской атрибуции."
+          },
+          "confidence": "medium",
+          "status": "disputed",
+          "is_primary": false
+        }
+      ],
+      "motifs_detected": [
+        { "motif_id": "motif:ejdaha", "region": "field", "verified": true }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:aic-21010",
+      "slug": "aic_21010_karabagh_prayer_rug",
+      "status": "published",
+      "title": {
+        "az": "Qarabağ namazlığı (Çikaqo İncəsənət İnstitutu #21010)",
+        "en": "Karabagh Prayer Rug (Art Institute of Chicago #21010)",
+        "ru": "Карабахский молитвенный ковёр (Чикагский институт искусств #21010)"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://www.artic.edu/iiif/2/b91e2e35-bac3-c33e-e943-e6aa657d248b/full/400,/0/default.jpg",
+            "role": "primary",
+            "license": "CC0",
+            "credit": "Art Institute of Chicago",
+            "publishable": true
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "dimensions_cm": { "width": 112.4, "height": 161.3 },
+        "holding_institution": "Art Institute of Chicago",
+        "inventory_number": "21010"
+      },
+      "attributions": [
+        {
+          "source_id": "src:aic_open_access",
+          "author": "Art Institute of Chicago",
+          "year": 2024,
+          "page_or_inv": "artworks/21010",
+          "school_slug": "qarabag",
+          "region_label": { "az": "Qafqaz / Qarabağ", "en": "Caucasus / Karabagh", "ru": "Кавказ / Карабах" },
+          "date_range": "1875/1900",
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        },
+        {
+          "source_id": "src:kerimov_1983_vol3",
+          "author": "Lətif Kərimov",
+          "year": 1983,
+          "school_slug": "qarabag",
+          "region_label": { "az": "Qarabağ məktəbi (Namazlıq)", "en": "Karabakh school (Prayer rug)", "ru": "Карабахская школа (намазлык)" },
+          "date_range": "late 19th century",
+          "confidence": "medium",
+          "status": "hypothesis",
+          "is_primary": false
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:met-14213",
+      "slug": "met_14213_kazak_rug",
+      "status": "published",
+      "title": {
+        "az": "Qazax xalçası (Metropoliten Muzeyi #14213)",
+        "en": "Kazak Rug (The Met #14213)",
+        "ru": "Газахский ковёр (Метрополитен-музей #14213)"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://www.metmuseum.org/art/collection/search/14213",
+            "role": "primary",
+            "license": "CC0",
+            "credit": "The Metropolitan Museum of Art",
+            "publishable": true
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "The Metropolitan Museum of Art",
+        "inventory_number": "14213"
+      },
+      "attributions": [
+        {
+          "source_id": "src:met_open_access",
+          "author": "The Metropolitan Museum of Art",
+          "year": 2024,
+          "page_or_inv": "object/14213",
+          "school_slug": "gence_qazax",
+          "date_range": "mid-19th century",
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": [
+        { "motif_id": "motif:qarmaq", "region": "main_border", "verified": false }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:met-13965",
+      "slug": "met_13965_guba_shirvan",
+      "status": "published",
+      "title": {
+        "az": "Quba-Şirvan xovlu xalçası (Metropoliten Muzeyi #13965)",
+        "en": "Knotted Rug — Guba-Shirvan (The Met #13965)",
+        "ru": "Ворсовый ковёр Губа-Ширван (Метрополитен-музей #13965)"
+      },
+      "physical": {
+        "media": [
+          { "url": "https://www.metmuseum.org/art/collection/search/13965", "role": "primary", "license": "CC0", "publishable": true }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "The Metropolitan Museum of Art",
+        "inventory_number": "13965"
+      },
+      "attributions": [
+        {
+          "source_id": "src:met_open_access",
+          "author": "The Metropolitan Museum of Art",
+          "year": 2024,
+          "school_slug": "quba_sirvan",
+          "date_range": "1800–1900",
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:met-13966",
+      "slug": "met_13966_guba_shirvan",
+      "status": "published",
+      "title": {
+        "az": "Quba-Şirvan xovlu xalçası (Metropoliten Muzeyi #13966)",
+        "en": "Knotted Rug — Guba-Shirvan (The Met #13966)",
+        "ru": "Ворсовый ковёр Губа-Ширван (Метрополитен-музей #13966)"
+      },
+      "physical": {
+        "media": [
+          { "url": "https://www.metmuseum.org/art/collection/search/13966", "role": "primary", "license": "CC0", "publishable": true }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "The Metropolitan Museum of Art",
+        "inventory_number": "13966"
+      },
+      "attributions": [
+        {
+          "source_id": "src:met_open_access",
+          "author": "The Metropolitan Museum of Art",
+          "year": 2024,
+          "school_slug": "quba_sirvan",
+          "date_range": "1800–1900",
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:met-13964",
+      "slug": "met_13964_knotted_rug",
+      "status": "draft",
+      "title": {
+        "az": "Xovlu xalça (Metropoliten Muzeyi #13964)",
+        "en": "Knotted Rug (The Met #13964)",
+        "ru": "Ворсовый ковёр (Метрополитен-музей #13964)"
+      },
+      "physical": {
+        "media": [
+          { "url": "https://www.metmuseum.org/art/collection/search/13964", "role": "primary", "license": "CC0", "publishable": true }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "The Metropolitan Museum of Art",
+        "inventory_number": "13964"
+      },
+      "attributions": [
+        {
+          "source_id": "src:met_open_access",
+          "author": "The Metropolitan Museum of Art",
+          "year": 2024,
+          "school_slug": null,
+          "date_range": "1800–1900",
+          "confidence": "medium",
+          "status": "verified",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:aic-24754",
+      "slug": "aic_24754_carpet",
+      "status": "draft",
+      "title": {
+        "az": "Qafqaz xalçası (Çikaqo İncəsənət İnstitutu #24754)",
+        "en": "Carpet (Art Institute of Chicago #24754)",
+        "ru": "Ковёр (Чикагский институт искусств #24754)"
+      },
+      "physical": {
+        "media": [
+          { "url": "https://www.artic.edu/artworks/24754", "role": "primary", "license": "CC0", "publishable": true }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "Art Institute of Chicago",
+        "inventory_number": "24754"
+      },
+      "attributions": [
+        {
+          "source_id": "src:aic_open_access",
+          "author": "Art Institute of Chicago",
+          "year": 2024,
+          "school_slug": null,
+          "date_range": "1875/1900",
+          "confidence": "medium",
+          "status": "verified",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:aic-32002",
+      "slug": "aic_32002_carpet_18c",
+      "status": "published",
+      "title": {
+        "az": "XVIII əsr xalçası (Çikaqo İncəsənət İnstitutu #32002)",
+        "en": "18th-Century Carpet (Art Institute of Chicago #32002)",
+        "ru": "Ковёр XVIII века (Чикагский институт искусств #32002)"
+      },
+      "physical": {
+        "media": [
+          { "url": "https://www.artic.edu/artworks/32002", "role": "primary", "license": "CC0", "publishable": true }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "Art Institute of Chicago",
+        "inventory_number": "32002"
+      },
+      "attributions": [
+        {
+          "source_id": "src:aic_open_access",
+          "author": "Art Institute of Chicago",
+          "year": 2024,
+          "school_slug": "qarabag",
+          "date_range": "18th century",
+          "confidence": "medium",
+          "status": "verified",
+          "is_primary": true
+        },
+        {
+          "source_id": "src:yetkin_caucasian_1974",
+          "author": "Comparative Caucasian Literature",
+          "year": 1978,
+          "school_slug": null,
+          "date_range": "18th century",
+          "confidence": "low",
+          "status": "disputed",
+          "is_primary": false
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:cleveland-136912",
+      "slug": "cleveland_136912_guba_shirvan",
+      "status": "published",
+      "title": {
+        "az": "Quba-Şirvan xalçası (Klivlend Muzeyi #1961.390)",
+        "en": "Carpet — Guba-Shirvan (Cleveland Museum of Art 1961.390)",
+        "ru": "Ковёр Губа-Ширван (Кливлендский музей искусств 1961.390)"
+      },
+      "physical": {
+        "media": [
+          { "url": "https://clevelandart.org/art/1961.390", "role": "primary", "license": "CC0", "publishable": true }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "Cleveland Museum of Art",
+        "inventory_number": "1961.390"
+      },
+      "attributions": [
+        {
+          "source_id": "src:cleveland_open_access",
+          "author": "Cleveland Museum of Art",
+          "year": 2024,
+          "school_slug": "quba_sirvan",
+          "date_range": "1800s–1960",
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": [
+        { "motif_id": "motif:buta", "region": "field", "verified": false }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:cleveland-136914",
+      "slug": "cleveland_136914_guba_shirvan",
+      "status": "published",
+      "title": {
+        "az": "Quba-Şirvan xalçası (Klivlend Muzeyi #1961.392)",
+        "en": "Carpet — Guba-Shirvan (Cleveland Museum of Art 1961.392)",
+        "ru": "Ковёр Губа-Ширван (Кливлендский музей искусств 1961.392)"
+      },
+      "physical": {
+        "media": [
+          { "url": "https://clevelandart.org/art/1961.392", "role": "primary", "license": "CC0", "publishable": true }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "Cleveland Museum of Art",
+        "inventory_number": "1961.392"
+      },
+      "attributions": [
+        {
+          "source_id": "src:cleveland_open_access",
+          "author": "Cleveland Museum of Art",
+          "year": 2024,
+          "school_slug": "quba_sirvan",
+          "date_range": "1800s–1960",
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": []
+    }
+  ]
+}

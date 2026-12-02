@@ -1875,6 +1875,22 @@ dyes.install(app, DATA, D_WORK, render_outputs, jload, jsave, on_change=autocolo
 @app.get("/")
 def index(): return FileResponse(os.path.join(HERE, "index.html"), headers={"Cache-Control": "no-store"})
 
+@app.get("/i18n/{lang}.json")
+def i18n_bundle(lang: str):
+    code = lang if lang in ("az", "en", "ru") else "az"
+    p = os.path.join(os.path.dirname(HERE), "i18n", f"{code}.json")
+    if not os.path.exists(p):
+        p = os.path.join(HERE, "..", "i18n", f"{code}.json")
+    return FileResponse(p, media_type="application/json", headers={"Cache-Control": "no-store"})
+
+@app.get("/i18n.js")
+def i18n_js():
+    return FileResponse(os.path.join(HERE, "i18n.js"), media_type="application/javascript", headers={"Cache-Control": "no-store"})
+
+@app.get("/az_search.js")
+def az_search_js():
+    return FileResponse(os.path.join(HERE, "az_search.js"), media_type="application/javascript", headers={"Cache-Control": "no-store"})
+
 
 # ---------------- v12.10: недостающие листы Керимова (стр. 183–188) с Google Drive ----------------
 # Файлы открыты «у кого есть ссылка» (папка page_images/kerimov_vol1). Один раз скачиваются в scans/kerimov_vol1_patterns/,

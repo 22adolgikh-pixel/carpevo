@@ -5,8 +5,12 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Ковровое ДНК — вики черновика Pass 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <style>
   :root {
+    --font-sans: 'Noto Sans', 'IBM Plex Sans', 'DejaVu Sans', 'Helvetica Neue', Arial, system-ui, -apple-system, sans-serif;
+    --font-serif: 'Noto Serif', 'DejaVu Serif', 'Times New Roman', Georgia, serif;
     --bg: #ffffff; --bg-alt: #f8f9fa; --text: #141414; --text-soft: #54595d;
     --border: #a2a9b1; --border-light: #c8ccd1; --link: #141414;
     box-sizing: border-box;
@@ -25,13 +29,13 @@
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
-  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.6; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans); font-size: 15px; line-height: 1.6; }
   a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
   a:hover { text-decoration-thickness: 2px; }
 
   header.masthead { border-bottom: 1px solid var(--border); padding: 10px 20px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
-  header.masthead .site-title { font-family: Georgia, "Times New Roman", serif; font-size: 21px; font-weight: 400; white-space: nowrap; }
-  header.masthead .site-title small { display: block; font-family: -apple-system,sans-serif; font-size: 11px; color: var(--text-soft); }
+  header.masthead .site-title { font-family: var(--font-serif); font-size: 21px; font-weight: 400; white-space: nowrap; }
+  header.masthead .site-title small { display: block; font-family: var(--font-sans); font-size: 11px; color: var(--text-soft); }
   header.masthead form { flex: 1; display: flex; max-width: 420px; margin-left: auto; }
   header.masthead input[type="search"] { flex: 1; font: inherit; font-size: 14px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 2px 0 0 2px; background: var(--bg); color: var(--text); }
   header.masthead button.search-btn { font: inherit; font-size: 13px; padding: 6px 12px; border: 1px solid var(--border); border-left: none; border-radius: 0 2px 2px 0; background: var(--bg-alt); color: var(--text); cursor: pointer; }
@@ -55,10 +59,10 @@
   .filters select { font: inherit; font-size: 13px; padding: 4px 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
   .filters label { color: var(--text-soft); }
 
-  h1.page-title { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 30px; border-bottom: 1px solid var(--border-light); padding-bottom: 8px; margin: 0 0 4px; }
+  h1.page-title { font-family: var(--font-serif); font-weight: 400; font-size: 30px; border-bottom: 1px solid var(--border-light); padding-bottom: 8px; margin: 0 0 4px; }
   .subtitle-count { color: var(--text-soft); font-size: 13px; margin-bottom: 18px; }
 
-  .index-letter { font-family: Georgia, serif; font-size: 20px; border-bottom: 1px solid var(--border-light); margin: 22px 0 8px; padding-bottom: 3px; }
+  .index-letter { font-family: var(--font-serif); font-size: 20px; border-bottom: 1px solid var(--border-light); margin: 22px 0 8px; padding-bottom: 3px; }
   .index-letter:first-child { margin-top: 0; }
   ul.index-list { column-width: 260px; column-gap: 30px; list-style: none; margin: 0; padding: 0; }
   ul.index-list li { break-inside: avoid; margin-bottom: 5px; font-size: 14px; display: flex; gap: 8px; align-items: center; min-height: 34px; }
@@ -74,7 +78,7 @@
   .article-wrap { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
   .article-body { flex: 1; min-width: 280px; }
   .infobox { width: 240px; flex-shrink: 0; border: 1px solid var(--border); font-size: 12.5px; background: var(--bg-alt); }
-  .infobox .ib-title { font-family: Georgia, serif; font-size: 16px; text-align: center; padding: 8px; border-bottom: 1px solid var(--border); font-weight: 700; }
+  .infobox .ib-title { font-family: var(--font-serif); font-size: 16px; text-align: center; padding: 8px; border-bottom: 1px solid var(--border); font-weight: 700; }
   .infobox table { width: 100%; border-collapse: collapse; }
   .infobox th, .infobox td { padding: 5px 8px; text-align: left; vertical-align: top; border-top: 1px solid var(--border-light); }
   .infobox th { font-weight: 600; width: 40%; color: var(--text-soft); }

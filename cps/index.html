@@ -1,13 +1,13 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<!doctype html><html lang="az"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Carpet Pattern Studio</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#1e1e1e;--pan:#2c2c2c;--pan2:#383838;--ln:#3e3e3e;--ln2:#4d4d4d;--sel:#444444;--tx:#ffffff;--mut:#b3b3b3;--acc:#ffffff;--acc-tx:#1e1e1e;--zog:#b8323f;--warn:#f0707e;--ok:#7ec96b;--bad:#e06c75;--blue:#6cb6ff;--canvas:#1a1a1a}
+:root{--font-sans:'Noto Sans','IBM Plex Sans','DejaVu Sans','Helvetica Neue',Arial,system-ui,-apple-system,sans-serif;--font-serif:'Noto Serif','DejaVu Serif','Times New Roman',Georgia,serif;--bg:#1e1e1e;--pan:#2c2c2c;--pan2:#383838;--ln:#3e3e3e;--ln2:#4d4d4d;--sel:#444444;--tx:#ffffff;--mut:#b3b3b3;--acc:#ffffff;--acc-tx:#1e1e1e;--zog:#b8323f;--warn:#f0707e;--ok:#7ec96b;--bad:#e06c75;--blue:#6cb6ff;--canvas:#1a1a1a}
 /* v11: тема в стиле Figma — нейтральные серые, белый акцент, кизиловый (--zog / --warn) — только «нужно решение» и «в работе». Токены — cps/DESIGN.md */
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;font:13px/1.4 'Inter',-apple-system,system-ui,sans-serif;font-feature-settings:'cv11','ss01';background:var(--bg);color:var(--tx);display:grid;grid-template-columns:64px 230px 1fr 310px;grid-template-rows:auto 1fr auto;height:100vh;overflow:hidden}
+body{margin:0;font:13px/1.4 var(--font-sans);background:var(--bg);color:var(--tx);display:grid;grid-template-columns:64px 230px 1fr 310px;grid-template-rows:auto 1fr auto;height:100vh;overflow:hidden}
 header{grid-column:1/5;display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:7px 12px;background:var(--pan);border-bottom:1px solid var(--ln)}
 header .hl{display:flex;align-items:center;gap:8px;justify-self:start;min-width:0}header b{color:var(--tx);font-weight:600;white-space:nowrap}header b small{color:var(--mut);font-weight:400;font-size:11px;margin-left:6px;font-variant-numeric:tabular-nums}
 header .tabs{justify-self:center}
@@ -93,7 +93,7 @@ input[type=text]{flex:1;min-width:0}
 textarea{width:100%;min-height:60px;resize:vertical}
 .hint,.info{color:var(--mut);font-size:11.5px;line-height:1.5;margin:6px 0}
 .hint kbd{word-break:break-all;background:var(--pan2);border:1px solid var(--ln);border-radius:3px;padding:0 4px;font:11px ui-monospace,Menlo,monospace;color:var(--tx)}
-.hintbox{font-family:Georgia,serif;font-style:italic;border:1px solid var(--ln2);display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:rgba(255,255,255,.08);color:var(--mut);font-size:10.5px;font-weight:700;cursor:help;position:relative;vertical-align:middle;flex:none;line-height:1}
+.hintbox{font-family:var(--font-serif);font-style:italic;border:1px solid var(--ln2);display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:rgba(255,255,255,.08);color:var(--mut);font-size:10.5px;font-weight:700;cursor:help;position:relative;vertical-align:middle;flex:none;line-height:1}
 .hintbox:hover{background:rgba(255,255,255,.16);color:var(--tx)}
 .hintbox .htxt{display:none;position:absolute;left:0;top:20px;z-index:60;width:260px;max-width:70vw;background:var(--pan2);border:1px solid var(--ln);border-radius:8px;padding:9px 11px;font-size:11.5px;font-weight:400;line-height:1.5;color:var(--tx);white-space:normal;box-shadow:0 10px 28px rgba(0,0,0,.45);text-align:left}
 .hintbox:hover .htxt{display:block}
@@ -286,7 +286,7 @@ aside{min-height:0}
 .rgchk{padding:8px 0;border-bottom:1px solid var(--ln)}.rgchk button{flex:1}.rgchk button.on{background:var(--acc);color:var(--acc-tx)}
 .rgsub{margin-top:6px;font-size:12px;color:var(--mut)}.rgmore{padding:8px 0;border-bottom:1px solid var(--ln)}.rgmore summary{cursor:pointer;color:var(--mut);font-size:12px}.rgmore[open] summary{margin-bottom:6px}.rgnote{margin-top:8px!important}
 /* «i»: пояснения спрятаны, по клику — раскрываются */
-.hint:not(.open){display:none!important}.ib-i{display:inline-grid;place-items:center;width:17px;height:17px;padding:0;margin:0 0 0 4px;border-radius:50%;border:1px solid var(--ln2);background:none;color:var(--mut);font:italic 600 11px/1 Georgia,serif;vertical-align:middle;cursor:pointer;flex:none}.ib-i:hover,.ib-i.on{color:var(--tx);border-color:var(--tx)}
+.hint:not(.open){display:none!important}.ib-i{display:inline-grid;place-items:center;width:17px;height:17px;padding:0;margin:0 0 0 4px;border-radius:50%;border:1px solid var(--ln2);background:none;color:var(--mut);font:italic 600 11px/1 var(--font-serif);vertical-align:middle;cursor:pointer;flex:none}.ib-i:hover,.ib-i.on{color:var(--tx);border-color:var(--tx)}
 .hint.open{display:block;margin:6px 0;padding:8px 10px;background:var(--pan2);border:1px solid var(--ln);border-radius:7px;color:var(--tx);font-size:12px;font-style:normal;text-transform:none;letter-spacing:0;font-weight:400;line-height:1.45}
 
 /* v11.16: правая панель — фото и схема рядом, зона списком, «Верно / Неверно → следующая» внизу; вопрос о двойнике — поверх фото */
@@ -494,14 +494,16 @@ details.svc .flex{background:var(--pan);border:1px solid var(--ln);border-radius
 </style></head><body>
 
 <header>
-  <div class="hl"><b>Carpet Pattern Studio <small id="appVer" data-tip="версия студии (кода на сервере)">v12.72</small></b><span id="userchip"></span><button id="bellBtn" class="bell" aria-label="Центр событий" data-tip="Центр событий: что ждёт вашего решения, что сделала система, кто что правил"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6zm-2.5 15.5a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span id="bellN" hidden></span></button></div>
+  <div class="hl"><b>Carpet Pattern Studio <small id="appVer" data-tip="версия студии (кода на сервере)">v12.68</small></b><span id="userchip"></span><select id="langSel" aria-label="Language" style="padding:2px 6px;font-size:11px;border-radius:4px;background:var(--pan2);color:var(--tx);border:1px solid var(--ln)"><option value="az">AZ</option><option value="en">EN</option><option value="ru">RU</option></select><button id="bellBtn" class="bell" aria-label="Центр событий" data-tip="Центр событий: что ждёт вашего решения, что сделала система, кто что правил"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6zm-2.5 15.5a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span id="bellN" hidden></span></button></div>
   <nav id="crumbs" aria-label="Где вы сейчас"></nav>
-  <span id="ovbar"><button id="rgPassBtn" class="hdpass" hidden data-tip="Паспорт ковра: название, школа, тип, источник, двойники (I)">ⓘ Паспорт ковра</button><button id="tab-edit" data-tip="Вернуться к рисунку, который вы правили последним">↩ К рисунку</button><button id="tab-grid" data-tip="Геометрия и сетка (Tab — переключить с пикселями)">▦ Геометрия</button><button id="tab-pix" data-tip="Пиксели (Tab — переключить с геометрией)">▪ Пиксели</button><button id="tab-close" data-tip="Закрыть редактор и вернуться к списку (Esc)">✕ К списку</button></span>
+  <span id="ovbar"><button id="rgPassBtn" class="hdpass" hidden data-tip="Паспорт ковра: название, школа, тип, источник, двойники (I)">ⓘ Паспорт ковра</button><button id="tab-edit" data-tip="Вернуться к рисунку, который вы правили последним">↩ К рисунку</button><button id="tab-grid" data-i18n="studio.nav.grid" data-tip="Геометрия и сетка (Tab — переключить с пикселями)">▦ Şəbəkə</button><button id="tab-pix" data-i18n="studio.nav.pix" data-tip="Пиксели (Tab — переключить с геометрией)">▪ Piksel</button><button id="tab-close" data-tip="Закрыть редактор и вернуться к списку (Esc)">✕ К списку</button></span>
 </header>
 
 <nav id="rail" aria-label="Разделы">
-  <button id="tab-pipe" data-tip="Обзор: цифры по всем разделам и что ждёт вашего решения">Обзор</button><button id="tab-sheet" data-tip="Листы: сканы страниц и рамки рисунков (1)">Листы</button><button id="tab-queue" data-tip="Узоры: листы (1), очередь проверки (2), все рисунки">Узоры</button>
+  <button id="tab-pipe" data-tip="Обзор: цифры по всем разделам и что ждёт вашего решения">Обзор</button><button id="tab-sheet" data-i18n="studio.nav.sheets" data-tip="Листы: сканы страниц и рамки рисунков (1)">Vərəqlər</button><button id="tab-queue" data-i18n="nav.patterns" data-tip="Узоры: листы (1), очередь проверки (2), все рисунки">Naxışlar</button>
 </nav>
+<script src="/i18n.js"></script>
+<script>(function(){if(!window.CPS_I18N)return;const s=document.getElementById('langSel');const l=window.CPS_I18N.detectLang();if(s){s.value=l;s.onchange=()=>window.CPS_I18N.setLang(s.value);}window.CPS_I18N.setLang(l).catch(()=>{});})();</script>
 <aside id="left"></aside>
 <main>
   <canvas id="cv"></canvas>
