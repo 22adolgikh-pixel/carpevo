@@ -31,7 +31,7 @@
    "scheme": "t106_f01",
    "group": "m6b0a0699e639357_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "эталон: gül",
    "angle": 270,
    "flip": 1,
@@ -199,8 +199,8 @@
    ],
    "by": "машина",
    "at": 1795944873,
-   "confirmed_by": "",
-   "confirmed_at": 0,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1796212445,
    "box0": [
     0.28035,
     0.22059,
@@ -226,7 +226,7 @@
    "scheme": "t106_f01",
    "group": "m6b0a0699e639357_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "эталон: gül",
    "angle": 180,
    "flip": 0,
@@ -405,7 +405,7 @@
    "scheme": "t106_f01",
    "group": "m6b0a0699e639357_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "эталон: gül",
    "angle": 270,
    "flip": 0,
@@ -493,8 +493,8 @@
    ],
    "by": "машина",
    "at": 1795944873,
-   "confirmed_by": "",
-   "confirmed_at": 0,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1796212445,
    "box0": [
     0.18795,
     0.14366,
@@ -509,10 +509,10 @@
   {
    "id": "m6b0a0699e639357_3",
    "box": [
-    0.28253,
-    0.30303,
-    0.0621,
-    0.11186
+    0.22043,
+    0.27679,
+    0.11696,
+    0.08481
    ],
    "zone": "other",
    "motif": "gul",
@@ -520,7 +520,7 @@
    "scheme": "t106_f01",
    "group": "m6b0a0699e639357_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "эталон: gül",
    "angle": 270,
    "flip": 0,
@@ -530,8 +530,8 @@
    "variant": "",
    "by": "машина",
    "at": 1795944873,
-   "confirmed_by": "",
-   "confirmed_at": 0,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1796212445,
    "box0": [
     0.28253,
     0.30303,
@@ -540,7 +540,9 @@
    ],
    "refined": 4,
    "edited_by": "dolgikh",
-   "edited_at": 1795944873
+   "edited_at": 1795944873,
+   "fixed_by": "dolgikh",
+   "fixed_at": 1796212445
   },
   {
    "id": "m6b0b557de158422_0",
@@ -3852,7 +3854,7 @@
   }
  ],
  "created": 1791870039,
- "updated": 1796164937,
+ "updated": 1796212445,
  "cat": {
   "title": "“Qaraqaşlı” («Гарагашлы»), Губа, Азербайджан",
   "museum": "Национальный музей азербайджанского ковра",
@@ -4243,6 +4245,36 @@
     "a": "fix",
     "w": 2,
     "t": 1795805593
+   }
+  },
+  "marks": {
+   "m6b0a0699e639357_0": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1796212445
+    }
+   },
+   "m6b0a0699e639357_2": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1796212445
+    }
+   },
+   "m6b0a0699e639357_1": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796212445
+    }
+   },
+   "m6b0a0699e639357_3": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1796212445
+    }
    }
   }
  },
