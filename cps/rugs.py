@@ -1669,6 +1669,21 @@ def install(app, DATA, D_WORK):
     # в долях исходного фото (их пересчёт — по 4 углам), поэтому старая разметка не ломается, а выпрямление можно пересчитать в любой момент.
     # Файл rug_rect/<id>.jpg строится заново, когда углы изменились (углы, по которым он построен, — в <id>.q.json).
     RECT_OK = ("confirmed", "accepted", "edited")
+    AQ_PATH = os.path.join(HERE, "models", "auto_quad_tier_a.json"); _aqc = {"m": None, "t": 0}
+
+    def _aq_data():
+        try:
+            mt = os.path.getmtime(AQ_PATH)
+            if _aqc["m"] is None or _aqc["t"] != mt: _aqc.update(m=json.load(open(AQ_PATH, encoding="utf-8")).get("items") or {}, t=mt)
+        except (OSError, ValueError): _aqc.update(m={}, t=0)
+        return _aqc["m"]
+
+    def _quad_of(r):
+        L = (r or {}).get("layout") or {}; q = L.get("quad")
+        if q and len(q) == 4 and L.get("quad_status") in RECT_OK: return q, L.get("quad_status")
+        aq = _aq_data().get((r or {}).get("id", ""))
+        if aq and len(aq.get("q") or []) == 4: return aq["q"], "accepted"
+        return None, ""
     _rsig = {}; _rlock = threading.RLock()                   # построение одного и того же выпрямления из двух потоков (фон, страница, телефон) не должно мешать друг другу
 
     # v12.30: ковры — вертикально. Поворот выпрямленного ковра задаётся сдвигом порядка углов (сами углы в карточке не меняются —
@@ -1707,8 +1722,8 @@ def install(app, DATA, D_WORK):
         return [list(p) for p in (q[-k:] + q[:-k] if k else q)]
 
     def rect_quad(r):
-        L = (r or {}).get("layout") or {}; q = L.get("quad")
-        if not (q and len(q) == 4 and L.get("quad_status") in RECT_OK): return None
+        q, _ = _quad_of(r)
+        if not q: return None
         rot = rug_rot(r, q)
         return rot_q(q, rot) if rot else q
 
@@ -3094,8 +3109,9 @@ def install(app, DATA, D_WORK):
         import frame_model
         try: pw = frame_model.p_whole(r)
         except Exception: pw = None
+        _q_eff, _qs_eff = _quad_of(r)
         row = {"id": rid, "use": use_of(r)[0], "seen": bool(a), "pw": pw, "conf": a.get("conf", 0), "aframe": a.get("frame"), "frame": r.get("frame", ""),
-               "frame_by": r.get("frame_by", ""), "qs": L.get("quad_status", ""), "quad": L.get("quad"), "edge": r.get("edge") or {}, "aquad": a.get("quad"),
+               "frame_by": r.get("frame_by", ""), "qs": _qs_eff or L.get("quad_status", ""), "quad": _q_eff or L.get("quad"), "aq": bool(_aq_data().get(rid)), "edge": r.get("edge") or {}, "aquad": a.get("quad"),
                "who": {t: list((m.get(t) or {}).keys()) for t in ("frame", "quad")}, "title": _mtitle(r), "w": r.get("w"), "h": r.get("h"),
                "vquad": ((a.get("vlm_quad") or {}).get("quad")) if ((a.get("vlm_quad") or {}).get("v", 1) >= vlm_corners.VERSION) else None,   # v11.47/v11.50: углы модели (старые v1 — без уточнения — пересчитываются)
                "fr_old": r.get("frame") in FR_OLD,                                # применён снятый ответ — спросить заново
@@ -4930,7 +4946,7 @@ def install(app, DATA, D_WORK):
         for a, b in zip(head, pool): mix += [a, b]
         fr = list({x["id"]: x for x in mix + fr}.values())
         # v11.42: углы спрашиваем только у ковров, которые человек уже признал «целыми» (по данным 124 ответов машинное «целый» верно лишь в 2 из 11)
-        qd = [x for x in rows if x["use"] != "skip" and x["aquad"] and ((x["frame"] == "whole" and x["frame_by"] in ("micro", "hand")) or (fr_auto(x, fst) and not fr_ctl(x["id"]))) and x["qs"] != "confirmed"
+        qd = [x for x in rows if x["use"] != "skip" and x["aquad"] and ((x["frame"] == "whole" and x["frame_by"] in ("micro", "hand")) or (fr_auto(x, fst) and not fr_ctl(x["id"]))) and x["qs"] != "confirmed" and not x.get("aq")
               and me not in x["who"]["quad"] and not is_bw(x["id"])]
         qd.sort(key=lambda x: x["conf"])
         # v11.47: углы модели считаются заранее. Пока модель работает исправно, карточку углов показываем только когда её углы уже готовы
