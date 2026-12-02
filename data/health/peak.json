@@ -1,10 +1,10 @@
 {
- "at": "2026-12-02 15:13:49",
- "rss_mb": 1521,
- "avail_mb": 5056,
- "heavy": "новые двойники",
+ "at": "2026-12-02 15:53:54",
+ "rss_mb": 1644,
+ "avail_mb": 5045,
+ "heavy": "отпечатки DINOv3",
  "ui_heavy": "",
- "up_s": 2803,
+ "up_s": 1981,
  "threads": [
   "MainThread",
   "rect-periodic",
@@ -20,66 +20,57 @@
   "Thread-7 (loop)",
   "cps-backup",
   "Thread-8 (_loop)",
-  "vlm-frame",
+  "AnyIO worker thread",
   "rect-dups",
-  "vlm-corners",
-  "AnyIO worker thread",
-  "AnyIO worker thread",
-  "AnyIO worker thread",
-  "AnyIO worker thread",
-  "AnyIO worker thread",
-  "AnyIO worker thread",
-  "AnyIO worker thread",
-  "AnyIO worker thread",
-  "AnyIO worker thread",
-  "AnyIO worker thread"
+  "vlm-frame",
+  "text-facts"
  ],
  "mem_tail": [
-  "2026-12-02 15:11:39 rss=1375MB avail=5041/11925MB limit=0MB heavy=новые двойники wait=0",
-  "2026-12-02 15:11:49 rss=1295MB avail=5207/11925MB limit=0MB heavy=новые двойники wait=0",
-  "2026-12-02 15:11:59 rss=1474MB avail=5002/11925MB limit=0MB heavy=новые двойники wait=0",
-  "2026-12-02 15:12:09 rss=1231MB avail=5189/11925MB limit=0MB heavy=новые двойники wait=0",
-  "2026-12-02 15:12:19 rss=1434MB avail=5066/11925MB limit=0MB heavy=новые двойники wait=0",
-  "2026-12-02 15:12:29 rss=1218MB avail=5159/11925MB limit=0MB heavy=новые двойники wait=0",
-  "2026-12-02 15:12:39 rss=1347MB avail=5121/11925MB limit=0MB heavy=новые двойники wait=0",
-  "2026-12-02 15:12:49 rss=1258MB avail=5161/11925MB limit=0MB heavy=новые двойники wait=0",
-  "2026-12-02 15:12:59 rss=1309MB avail=5090/11925MB limit=0MB heavy=новые двойники wait=0",
-  "2026-12-02 15:13:09 rss=1233MB avail=5103/11925MB limit=0MB heavy=новые двойники wait=0",
-  "2026-12-02 15:13:19 rss=1221MB avail=5157/11925MB limit=0MB heavy=новые двойники wait=0",
-  "2026-12-02 15:13:29 rss=1233MB avail=5214/11925MB limit=0MB heavy=новые двойники wait=0",
-  "2026-12-02 15:13:39 rss=1232MB avail=5089/11925MB limit=0MB heavy=новые двойники wait=0",
-  "2026-12-02 15:13:49 rss=1520MB avail=5056/11925MB limit=0MB heavy=новые двойники wait=0",
-  "2026-12-02 15:13:49 malloc_trim: rss 1520MB -> 1520MB"
+  "2026-12-02 15:51:43 rss=1362MB avail=5264/11925MB limit=0MB heavy=новые двойники wait=0",
+  "2026-12-02 15:51:53 rss=1450MB avail=5224/11925MB limit=0MB heavy=новые двойники wait=0",
+  "2026-12-02 15:52:03 rss=1206MB avail=5425/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-02 15:52:13 rss=1229MB avail=5399/11925MB limit=0MB heavy=новые двойники wait=0",
+  "2026-12-02 15:52:23 rss=1406MB avail=5249/11925MB limit=0MB heavy=новые двойники wait=0",
+  "2026-12-02 15:52:33 rss=1307MB avail=5344/11925MB limit=0MB heavy=новые двойники wait=0",
+  "2026-12-02 15:52:43 rss=1365MB avail=5278/11925MB limit=0MB heavy=новые двойники wait=0",
+  "2026-12-02 15:52:53 rss=1431MB avail=5247/11925MB limit=0MB heavy=новые двойники wait=0",
+  "2026-12-02 15:53:04 rss=1214MB avail=5392/11925MB limit=0MB heavy=новые двойники wait=0",
+  "2026-12-02 15:53:14 rss=1222MB avail=5405/11925MB limit=0MB heavy=новые двойники wait=0",
+  "2026-12-02 15:53:24 rss=1467MB avail=5195/11925MB limit=0MB heavy=новые двойники wait=0",
+  "2026-12-02 15:53:34 rss=1312MB avail=5331/11925MB limit=0MB heavy=новые двойники wait=0",
+  "2026-12-02 15:53:44 rss=1294MB avail=5354/11925MB limit=0MB heavy=новые двойники wait=0",
+  "2026-12-02 15:53:54 rss=1648MB avail=5045/11925MB limit=0MB heavy=отпечатки DINOv3 wait=1",
+  "2026-12-02 15:53:54 malloc_trim: rss 1648MB -> 1644MB"
  ],
  "stacks": {
-  "AnyIO worker thread": [
-   "threading.py:1002 _bootstrap",
-   "threading.py:1045 _bootstrap_inner",
-   "_asyncio.py:1113 run",
-   "queue.py:171 get",
-   "threading.py:327 wait"
-  ],
-  "vlm-corners": [
+  "text-facts": [
    "threading.py:1002 _bootstrap",
    "threading.py:1045 _bootstrap_inner",
    "threading.py:982 run",
-   "rugs.py:3182 _vlm_worker",
+   "rugs.py:3406 _tf_worker",
+   "queue.py:171 get",
+   "threading.py:327 wait"
+  ],
+  "vlm-frame": [
+   "threading.py:1002 _bootstrap",
+   "threading.py:1045 _bootstrap_inner",
+   "threading.py:982 run",
+   "rugs.py:3327 _vf_worker",
    "queue.py:171 get",
    "threading.py:327 wait"
   ],
   "rect-dups": [
    "threading.py:1045 _bootstrap_inner",
    "threading.py:982 run",
-   "rugs.py:1887 run",
-   "rugs.py:102 heavy",
-   "rugs.py:1887 <lambda>",
-   "rug_match.py:470 align"
+   "rugs.py:1952 run",
+   "rugs.py:96 heavy",
+   "threading.py:479 acquire",
+   "threading.py:327 wait"
   ],
-  "vlm-frame": [
+  "AnyIO worker thread": [
    "threading.py:1002 _bootstrap",
    "threading.py:1045 _bootstrap_inner",
-   "threading.py:982 run",
-   "rugs.py:3262 _vf_worker",
+   "_asyncio.py:1113 run",
    "queue.py:171 get",
    "threading.py:327 wait"
   ],
@@ -106,68 +97,64 @@
    "threading.py:1002 _bootstrap",
    "threading.py:1045 _bootstrap_inner",
    "threading.py:982 run",
-   "rugs.py:6700 _periodic_twins"
+   "rugs.py:6774 _periodic_twins"
   ],
   "dv3": [
-   "threading.py:1002 _bootstrap",
-   "threading.py:1045 _bootstrap_inner",
-   "threading.py:982 run",
-   "rugs.py:5672 _periodic_dv3",
-   "health.py:168 run"
+   "module.py:1787 _wrapped_call_impl",
+   "module.py:1798 _call_impl",
+   "eva.py:276 forward",
+   "pos_embed_sincos.py:490 apply_rot_embed_cat",
+   "pos_embed_sincos.py:468 apply_rot_embed",
+   "pos_embed_sincos.py:443 rope_rotate_half"
   ],
   "comp-nn": [
    "threading.py:1002 _bootstrap",
    "threading.py:1045 _bootstrap_inner",
    "threading.py:982 run",
-   "rugs.py:5566 _periodic_rn",
-   "health.py:168 run"
+   "rugs.py:5642 _periodic_rn"
   ],
   "elem-name": [
-   "rugs.py:5429 _en_build",
-   "elem_name.py:61 build",
-   "element_embed.py:147 emb_rot",
-   "element_embed.py:136 _run",
-   "module.py:1787 _wrapped_call_impl",
-   "module.py:1798 _call_impl"
+   "threading.py:1002 _bootstrap",
+   "threading.py:1045 _bootstrap_inner",
+   "threading.py:982 run",
+   "rugs.py:5568 _periodic_en"
   ],
   "xfind-pull": [
    "threading.py:1002 _bootstrap",
    "threading.py:1045 _bootstrap_inner",
    "threading.py:982 run",
-   "rugs.py:4184 _periodic_xf"
+   "rugs.py:4251 _periodic_xf"
   ],
   "tone": [
    "threading.py:1002 _bootstrap",
    "threading.py:1045 _bootstrap_inner",
    "threading.py:982 run",
-   "rugs.py:3846 _periodic_tone",
+   "rugs.py:3911 _periodic_tone",
    "health.py:168 run"
   ],
   "text-facts-sched": [
    "threading.py:1002 _bootstrap",
    "threading.py:1045 _bootstrap_inner",
    "threading.py:982 run",
-   "rugs.py:3376 _periodic_tf",
-   "health.py:168 run"
+   "rugs.py:3443 _periodic_tf"
   ],
   "vlm-frame-sched": [
    "threading.py:1002 _bootstrap",
    "threading.py:1045 _bootstrap_inner",
    "threading.py:982 run",
-   "rugs.py:3307 _periodic_vf",
-   "health.py:168 run"
+   "rugs.py:3374 _periodic_vf"
   ],
   "mesh-periodic": [
    "threading.py:1002 _bootstrap",
    "threading.py:1045 _bootstrap_inner",
    "threading.py:982 run",
-   "rugs.py:2101 _periodic_mesh"
+   "rugs.py:2166 _periodic_mesh"
   ],
   "rect-periodic": [
    "threading.py:1002 _bootstrap",
    "threading.py:1045 _bootstrap_inner",
    "threading.py:982 run",
-   "rugs.py:1921 _periodic_rect"
+   "rugs.py:1986 _periodic_rect"
   ],
   "MainThread": [
    "_compat.py:30 asyncio_run",
