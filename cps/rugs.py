@@ -525,6 +525,14 @@ def install(app, DATA, D_WORK):
     # v11.45: ответы «что на фото» (карточка /m). «fragment» — снятый ответ прежних версий, встречается в старых записях.
     FRAME_RU = {"whole": "целый ковёр", "cropped": "обрезан кадром", "detail": "только деталь ковра", "not_rug": "не ковёр", "multi": "несколько ковров на фото (разворот)", "fragment": "фрагмент (прежний ответ)"}
     FRAME_SKIP = ("detail", "not_rug", "fragment", "multi")
+    FT_PATH = os.path.join(HERE, "models", "frame_triage_skip.json"); _ftc = {"m": None, "t": 0}
+
+    def _ft_skip():
+        try:
+            mt = os.path.getmtime(FT_PATH)
+            if _ftc["m"] is None or _ftc["t"] != mt: _ftc.update(m=json.load(open(FT_PATH, encoding="utf-8")).get("items") or {}, t=mt)
+        except (OSError, ValueError): _ftc.update(m={}, t=0)
+        return _ftc["m"]
 
     def use_of(r):
         """v11.35: что делать с фото — ("work"|"maybe"|"skip", причина). Не удаляет ничего: только сортирует каталог.
@@ -535,6 +543,9 @@ def install(app, DATA, D_WORK):
         if obj_guess(r)[0] != "carpet": return "skip", "не ковёр (сумка, предмет, сцена)"
         if r["fragment"] if r.get("fragment") is not None else bool((r.get("cat") or {}).get("fragment")): return "skip", "фрагмент"
         if (r.get("people") or {}).get("n"): return "skip", "на фото люди"
+        if r.get("frame_by") not in ("micro", "hand"):
+            ft = _ft_skip().get(r.get("id", ""))
+            if ft and ft.get("label") in FRAME_SKIP: return "skip", "триаж Gemini: " + FRAME_RU.get(ft["label"], ft["label"])
         # Керимов — главный источник описаний (грейд A): вырезки из книги маленькие и без фона, рамка и размер для них не мерило
         if (r.get("cat") or {}).get("src", "").startswith("kerimov") or r["id"].startswith("kerimov"):
             if r.get("frame") in FRAME_SKIP: return "skip", "отмечено вручную: " + FRAME_RU[r["frame"]]
