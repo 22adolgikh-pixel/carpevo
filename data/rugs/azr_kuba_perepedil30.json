@@ -7186,9 +7186,9 @@
     0.10379
    ],
    "zone": "other",
-   "motif": "",
+   "motif": "qeychi",
    "motif_text": "",
-   "scheme": "",
+   "scheme": "t104_f01",
    "group": "gclker_t104_f03_azr_kuba_per",
    "certainty": "sure",
    "status": "confirmed",
@@ -7201,7 +7201,8 @@
    "by": "куча → dolgikh",
    "at": 1796222313,
    "confirmed_by": "dolgikh",
-   "confirmed_at": 1796222313
+   "confirmed_at": 1796222313,
+   "named_by": "/m"
   },
   {
    "id": "m1796223585573c8",
@@ -7228,10 +7229,36 @@
    "at": 1796223585,
    "confirmed_by": "dolgikh",
    "confirmed_at": 1796223585
+  },
+  {
+   "id": "m1796227092790c5",
+   "box": [
+    0.22423,
+    0.43255,
+    0.15672,
+    0.12092
+   ],
+   "zone": "other",
+   "motif": "",
+   "motif_text": "",
+   "scheme": "",
+   "group": "gclker_t170_f01_azr_kuba_per",
+   "certainty": "sure",
+   "status": "confirmed",
+   "note": "куча элементов",
+   "angle": 0,
+   "flip": 0,
+   "machine": "cluster",
+   "score": 0.99,
+   "xfer": "",
+   "by": "куча → dolgikh",
+   "at": 1796227092,
+   "confirmed_by": "dolgikh",
+   "confirmed_at": 1796227092
   }
  ],
  "created": 1791736134,
- "updated": 1796223585,
+ "updated": 1796227092,
  "cat": {
   "title": "kuba perepedil30",
   "museum": "",
@@ -7789,6 +7816,13 @@
      "a": "t104_f01",
      "w": 2,
      "t": 1796222308
+    }
+   },
+   "gclker_t104_f03_azr_kuba_per": {
+    "dolgikh": {
+     "a": "mo:qeychi",
+     "w": 2,
+     "t": 1796227088
     }
    }
   }
