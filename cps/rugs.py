@@ -1963,11 +1963,37 @@ def install(app, DATA, D_WORK):
         return m
 
     FEQ_T = 1795600000                                       # v12.34: картинки «с полем», собранные раньше, пересобираются (теперь кайма одной ширины)
+    AF_PATH = os.path.join(HERE, "models", "auto_field_consensus.json"); _afc = {"m": None, "t": 0}
+
+    def _af_data():
+        try:
+            mt = os.path.getmtime(AF_PATH)
+            if _afc["m"] is None or _afc["t"] != mt: _afc.update(m=json.load(open(AF_PATH, encoding="utf-8")).get("items") or {}, t=mt)
+        except (OSError, ValueError): _afc.update(m={}, t=0)
+        return _afc["m"]
+
+    def _field_of(r, m=None):
+        """v12.70: ручной/сохранённый layout.field, иначе консенсус двойного замка (field_net_v2 + Gemini, 1 581 ковёр)"""
+        F = ((r or {}).get("layout") or {}).get("field")
+        if F and F.get("none") != "none": return F
+        af = _af_data().get((r or {}).get("id", ""))
+        if not af: return None
+        if af.get("n"): return {"none": "nofield", "by": "auto_consensus", "src": "field_net_v2+gemini"}
+        b = af.get("b")
+        if not b or len(b) != 4: return None
+        if not m: return {"t": 1796190000, "src": "auto_" + str(af.get("t", "cons")), "box": b}
+        w, h = float(m.get("w") or 0), float(m.get("h") or 0)
+        if not w or not h: return None
+        x0, y0, x1, y1 = b
+        cv = {"left": [round(x0 * w, 1)] * 48, "right": [round((1.0 - x1) * w, 1)] * 48,
+              "top": [round(y0 * h, 1)] * 48, "bot": [round((1.0 - y1) * h, 1)] * 48}
+        dp = round(100.0 * min(x0 * w, (1.0 - x1) * w, y0 * h, (1.0 - y1) * h) / max(1.0, min(w, h)), 1)
+        return {"depth_pct": dp, "curves": cv, "w": int(w), "h": int(h), "t": 1796190000, "by": "auto_consensus", "src": "auto_" + str(af.get("t", "cons"))}
 
     def mesh_field_img(rid, r=None):
         """выровненный ковёр по выбранной человеком линии поля (rug_mesh/<id>.f.jpg) или None"""
-        rid = os.path.basename(rid); r = r or load(rid); F = ((r or {}).get("layout") or {}).get("field") or {}
-        m = mesh_info(rid, r)
+        rid = os.path.basename(rid); r = r or load(rid)
+        m = mesh_info(rid, r); F = _field_of(r, m) or {}
         if not m or not F.get("curves"): return None
         p = os.path.join(D_MESH, rid + ".f.jpg")
         if os.path.exists(p) and os.path.getmtime(p) >= max(os.path.getmtime(os.path.join(D_MESH, rid + ".jpg")), F.get("t", 0), FEQ_T): return p
@@ -1983,8 +2009,8 @@ def install(app, DATA, D_WORK):
     # ---- v11.84: части ковра — поле и четыре ленты каймы (rug_mesh.cut_parts) ----
     def rug_parts(rid, r=None):
         """→ {"boxes": {часть: [x,y,w,h]}, "med": …, "w","h"} и файлы rug_mesh/<id>.p.<часть>.jpg; None — нет сетки или границы поля"""
-        rid = os.path.basename(rid); r = r or load(rid); F = ((r or {}).get("layout") or {}).get("field") or {}
-        m = mesh_info(rid, r)
+        rid = os.path.basename(rid); r = r or load(rid)
+        m = mesh_info(rid, r); F = _field_of(r, m) or {}
         if not m or not F.get("curves"): return None
         import rug_mesh
         pj = os.path.join(D_MESH, rid + ".p.json"); src = os.path.join(D_MESH, rid + ".jpg")
@@ -2020,7 +2046,7 @@ def install(app, DATA, D_WORK):
         try: x, y, w, h = [float(v) for v in b.split(",")]
         except Exception: return JSONResponse({"error": "b=x,y,w,h"}, 400)
         import rug_mesh
-        q = rug_mesh.to_photo(part, [(x, y), (x + w, y), (x + w, y + h), (x, y + h)], pm["boxes"][part], r["layout"]["field"]["curves"], m["geo"], m["edge"], m["quad"], m.get("edge2d"))
+        q = rug_mesh.to_photo(part, [(x, y), (x + w, y), (x + w, y + h), (x, y + h)], pm["boxes"][part], (_field_of(r, m) or {})["curves"], m["geo"], m["edge"], m["quad"], m.get("edge2d"))
         xs, ys = [p[0] for p in q], [p[1] for p in q]
         return {"quad": q, "box": [round(min(xs), 5), round(min(ys), 5), round(max(xs) - min(xs), 5), round(max(ys) - min(ys), 5)]}
 
@@ -3096,7 +3122,7 @@ def install(app, DATA, D_WORK):
             und = (c.get("v") == "maybe") if (c.get("ver") or 1) >= 2 else not ((x.get("score") or 0) >= 60 or x.get("inv"))
             if und:                                                              # машина не уверена — спросить человека
                 sm.append(o); sev[o] = {"sc": x.get("score") or 0, "inv": bool(x.get("inv")), "inl": c.get("inl")}
-        row.update(fld=bool((r.get("layout") or {}).get("field")) and ((r.get("layout") or {}).get("field") or {}).get("none") != "none",   # v11.84: «нет нужной» возвращается — линию можно поставить самому
+        row.update(fld=bool(_field_of(r)),   # v12.70: ручное поле или автопринятый двойной замок (field_net_v2 + Gemini)
                    fv=[u for u, v in ((r.get("micro") or {}).get("field") or {}).items() if v != "none"], sd=[o for o, v in ok_.items() if v is not None], sy=[o for o, v in ok_.items() if v and v.get("ok")], sev=sev,
                    size=r.get("size") or (r.get("cat") or {}).get("size") or "", dead=dead, mp=(r.get("multi") or []) if not (r.get("dup_of") or r.get("hidden") or r.get("split_into")) else [], mk=mk, comp=r.get("composition") if r.get("composition") in BYID else "", cg=cg, sm=sm,
                    nn=list(r.get("name_none") or []), src=(r.get("cat") or {}).get("src", ""),
