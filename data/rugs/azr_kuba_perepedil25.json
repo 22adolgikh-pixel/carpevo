@@ -47,10 +47,10 @@
   {
    "id": "m17962190410e",
    "box": [
-    0.32026,
+    0.2876,
     0.56889,
-    0.10458,
-    0.14222
+    0.13724,
+    0.15339
    ],
    "zone": "other",
    "motif": "qeychi",
@@ -58,7 +58,7 @@
    "scheme": "t104_f04",
    "group": "gm1795805820368x3",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -67,8 +67,8 @@
    "xfer": "",
    "by": "машина (поиск по образцу, сеть)",
    "at": 1796219041,
-   "confirmed_by": "",
-   "confirmed_at": 0,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1796229944,
    "rf": 1,
    "rf_s": 0.644,
    "box0": [
@@ -77,11 +77,13 @@
     0.1311,
     0.177
    ],
-   "rf_moved": 0.267
+   "rf_moved": 0.267,
+   "fixed_by": "dolgikh",
+   "fixed_at": 1796229944
   }
  ],
  "created": 1791736134,
- "updated": 1796219041,
+ "updated": 1796229944,
  "cat": {
   "title": "kuba perepedil25",
   "museum": "",
@@ -168,5 +170,16 @@
  "updated_by": "dolgikh",
  "esearch": {
   "gm1795805820368x3": "1:1"
+ },
+ "micro": {
+  "marks": {
+   "m17962190410e": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1796229944
+    }
+   }
+  }
  }
 }

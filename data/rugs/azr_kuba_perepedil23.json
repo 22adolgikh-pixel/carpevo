@@ -550,7 +550,7 @@
    "scheme": "t104_f04",
    "group": "gm1795720734806x4",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -690,7 +690,7 @@
    "scheme": "t104_f04",
    "group": "gm1795720734806x4",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -725,7 +725,7 @@
    "scheme": "t104_f04",
    "group": "gm1795720734806x4",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -750,9 +750,9 @@
    "id": "m179621947319e",
    "box": [
     0.375,
-    0.16038,
-    0.43182,
-    0.08491
+    0.14662,
+    0.25427,
+    0.11766
    ],
    "zone": "other",
    "motif": "qeychi",
@@ -760,7 +760,7 @@
    "scheme": "t104_f04",
    "group": "gm1795720734806x4",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -769,8 +769,8 @@
    "xfer": "",
    "by": "машина (поиск по образцу, сеть)",
    "at": 1796219473,
-   "confirmed_by": "",
-   "confirmed_at": 0,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1796229908,
    "rf": 1,
    "rf_s": 0.403,
    "box0": [
@@ -779,11 +779,13 @@
     0.4545,
     0.1
    ],
-   "rf_moved": 0.44
+   "rf_moved": 0.44,
+   "fixed_by": "dolgikh",
+   "fixed_at": 1796229908
   }
  ],
  "created": 1791736134,
- "updated": 1796227109,
+ "updated": 1796229908,
  "cat": {
   "title": "kuba perepedil23",
   "museum": "",
@@ -1017,6 +1019,34 @@
      "a": "bad",
      "w": 2,
      "t": 1796227109
+    }
+   },
+   "m179621947318e": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796229908
+    }
+   },
+   "m179621947317e": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796229908
+    }
+   },
+   "m179621947313e": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796229908
+    }
+   },
+   "m179621947319e": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1796229908
     }
    }
   }
