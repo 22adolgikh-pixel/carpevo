@@ -2001,7 +2001,7 @@
    "scheme": "t51_f03",
    "group": "m6b0b56cce933944_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: слева↔справа",
    "angle": 0,
    "flip": 0,
@@ -2036,7 +2036,7 @@
    "scheme": "t51_f03",
    "group": "m6b0b56cce933944_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: сверху↔снизу",
    "angle": 180,
    "flip": 0,
@@ -2071,7 +2071,7 @@
    "scheme": "t51_f03",
    "group": "m6b0b56cce933944_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: напротив (180°)",
    "angle": 180,
    "flip": 1,
@@ -2106,7 +2106,7 @@
    "scheme": "t51_f03",
    "group": "m6b0b56cce933944_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -2141,7 +2141,7 @@
    "scheme": "t51_f03",
    "group": "m6b0b56cce933944_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -2176,7 +2176,7 @@
    "scheme": "t51_f03",
    "group": "m6b0b56cce933944_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -2211,7 +2211,7 @@
    "scheme": "t51_f03",
    "group": "m6b0b56cce933944_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -2246,7 +2246,7 @@
    "scheme": "t51_f03",
    "group": "m6b0b56cce933944_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -2281,7 +2281,7 @@
    "scheme": "t51_f03",
    "group": "m6b0b56cce933944_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -2305,10 +2305,10 @@
   {
    "id": "m17962191236e",
    "box": [
-    0.09401,
-    0.44719,
-    0.06715,
-    0.0625
+    0.09615,
+    0.47344,
+    0.06923,
+    0.06094
    ],
    "zone": "other",
    "motif": "",
@@ -2316,7 +2316,7 @@
    "scheme": "t51_f03",
    "group": "m6b0b56cce933944_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -2326,23 +2326,67 @@
    "by": "машина (поиск по образцу, сеть)",
    "at": 1796219123,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.77,
+   "box0": [
+    0.09401,
+    0.44719,
+    0.06715,
+    0.0625
+   ],
+   "rf_moved": 0.382
   },
   {
    "id": "m17962191237e",
    "box": [
+    0.10131,
+    0.09695,
+    0.0719,
+    0.06773
+   ],
+   "zone": "other",
+   "motif": "",
+   "motif_text": "",
+   "scheme": "t51_f03",
+   "group": "m6b0b56cce933944_0",
+   "certainty": "maybe",
+   "status": "rejected",
+   "note": "",
+   "angle": 0,
+   "flip": 0,
+   "machine": "embed",
+   "score": 0.876,
+   "xfer": "",
+   "by": "машина (поиск по образцу, сеть)",
+   "at": 1796219123,
+   "confirmed_by": "",
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.757,
+   "box0": [
     0.10296,
     0.09823,
     0.05708,
     0.05312
    ],
+   "rf_moved": 0.146
+  },
+  {
+   "id": "m17962191238e",
+   "box": [
+    0.10458,
+    0.2988,
+    0.06209,
+    0.05976
+   ],
    "zone": "other",
    "motif": "",
    "motif_text": "",
    "scheme": "t51_f03",
    "group": "m6b0b56cce933944_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -2352,41 +2396,24 @@
    "by": "машина (поиск по образцу, сеть)",
    "at": 1796219123,
    "confirmed_by": "",
-   "confirmed_at": 0
-  },
-  {
-   "id": "m17962191238e",
-   "box": [
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.958,
+   "box0": [
     0.14102,
     0.29302,
     0.05708,
     0.05312
    ],
-   "zone": "other",
-   "motif": "",
-   "motif_text": "",
-   "scheme": "t51_f03",
-   "group": "m6b0b56cce933944_0",
-   "certainty": "maybe",
-   "status": "proposed",
-   "note": "",
-   "angle": 0,
-   "flip": 0,
-   "machine": "embed",
-   "score": 0.876,
-   "xfer": "",
-   "by": "машина (поиск по образцу, сеть)",
-   "at": 1796219123,
-   "confirmed_by": "",
-   "confirmed_at": 0
+   "rf_moved": 0.616
   },
   {
    "id": "m17962191239e",
    "box": [
-    0.81923,
-    0.28011,
-    0.07924,
-    0.07375
+    0.81818,
+    0.23801,
+    0.08182,
+    0.0738
    ],
    "zone": "other",
    "motif": "",
@@ -2394,7 +2421,7 @@
    "scheme": "t51_f03",
    "group": "m6b0b56cce933944_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -2404,11 +2431,20 @@
    "by": "машина (поиск по образцу, сеть)",
    "at": 1796219123,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.768,
+   "box0": [
+    0.81923,
+    0.28011,
+    0.07924,
+    0.07375
+   ],
+   "rf_moved": 0.531
   }
  ],
  "created": 1791870042,
- "updated": 1796219123,
+ "updated": 1796222285,
  "cat": {
   "title": "“Şıxlı” («Шихлы»), Газах, Азербайджан",
   "museum": "Национальный музей азербайджанского ковра",
@@ -2665,6 +2701,97 @@
      "a": "ok",
      "w": 2,
      "t": 1796212427
+    }
+   },
+   "m17962191233e": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796222221
+    }
+   },
+   "m17962191232e": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796222221
+    }
+   },
+   "m17962191231e": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796222221
+    }
+   },
+   "m17962191234e": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796222221
+    }
+   },
+   "m17962191230e": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796222221
+    }
+   },
+   "m17962191235e": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796222221
+    }
+   },
+   "m17962191230s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796222221
+    }
+   },
+   "m17962191232s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796222221
+    }
+   },
+   "m17962191231s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796222221
+    }
+   },
+   "m17962191238e": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796222285
+    }
+   },
+   "m17962191236e": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796222285
+    }
+   },
+   "m17962191237e": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796222285
+    }
+   },
+   "m17962191239e": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796222285
     }
    }
   },
