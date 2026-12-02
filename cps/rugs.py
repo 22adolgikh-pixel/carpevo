@@ -3111,7 +3111,7 @@ def install(app, DATA, D_WORK):
         except Exception: pw = None
         _q_eff, _qs_eff = _quad_of(r)
         row = {"id": rid, "use": use_of(r)[0], "seen": bool(a), "pw": pw, "conf": a.get("conf", 0), "aframe": a.get("frame"), "frame": r.get("frame", ""),
-               "frame_by": r.get("frame_by", ""), "qs": _qs_eff or L.get("quad_status", ""), "quad": _q_eff or L.get("quad"), "edge": r.get("edge") or {}, "aquad": a.get("quad"),
+               "frame_by": r.get("frame_by", ""), "qs": _qs_eff or L.get("quad_status", ""), "quad": _q_eff or L.get("quad"), "aq": bool(_aq_data().get(rid)), "edge": r.get("edge") or {}, "aquad": a.get("quad"),
                "who": {t: list((m.get(t) or {}).keys()) for t in ("frame", "quad")}, "title": _mtitle(r), "w": r.get("w"), "h": r.get("h"),
                "vquad": ((a.get("vlm_quad") or {}).get("quad")) if ((a.get("vlm_quad") or {}).get("v", 1) >= vlm_corners.VERSION) else None,   # v11.47/v11.50: углы модели (старые v1 — без уточнения — пересчитываются)
                "fr_old": r.get("frame") in FR_OLD,                                # применён снятый ответ — спросить заново
@@ -4946,7 +4946,7 @@ def install(app, DATA, D_WORK):
         for a, b in zip(head, pool): mix += [a, b]
         fr = list({x["id"]: x for x in mix + fr}.values())
         # v11.42: углы спрашиваем только у ковров, которые человек уже признал «целыми» (по данным 124 ответов машинное «целый» верно лишь в 2 из 11)
-        qd = [x for x in rows if x["use"] != "skip" and x["aquad"] and ((x["frame"] == "whole" and x["frame_by"] in ("micro", "hand")) or (fr_auto(x, fst) and not fr_ctl(x["id"]))) and x["qs"] not in RECT_OK
+        qd = [x for x in rows if x["use"] != "skip" and x["aquad"] and ((x["frame"] == "whole" and x["frame_by"] in ("micro", "hand")) or (fr_auto(x, fst) and not fr_ctl(x["id"]))) and x["qs"] != "confirmed" and not x.get("aq")
               and me not in x["who"]["quad"] and not is_bw(x["id"])]
         qd.sort(key=lambda x: x["conf"])
         # v11.47: углы модели считаются заранее. Пока модель работает исправно, карточку углов показываем только когда её углы уже готовы
