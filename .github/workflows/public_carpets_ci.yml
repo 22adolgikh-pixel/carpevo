@@ -18,7 +18,7 @@ jobs:
           python-version: '3.12'
       - name: Install lightweight test deps
         run: |
-          pip install fastapi httpx playwright
+          pip install fastapi httpx playwright numpy pillow
           python -m playwright install --with-deps chromium
       - name: Run Schema v2, i18n, Sources, Typography, Vector Export & Showcase 30 checks
         run: |
@@ -35,7 +35,8 @@ jobs:
             cps/tests/test_provenance_check.py \
             cps/tests/test_public_seo.py \
             cps/tests/test_public_pages.py \
-            cps/tests/test_motif_candidates.py
+            cps/tests/test_elem_suggest_v2.py \
+            cps/tests/test_m_modes_and_rings.py
       - name: Provenance check of public data (T-013, no fabricated attributions)
         run: |
           python - <<'EOF'

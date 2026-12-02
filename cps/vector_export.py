@@ -2,10 +2,10 @@
 
 Converts carpet/motif pixel matrices (`rows` or 2D int arrays) into:
   1. Valid, Figma/Illustrator/Inkscape-ready SVG with merged closed `<path>`
-     contours (`fill-rule="evenodd"`), grouped by historical dye layers
+     contours (`fill-rule="evenodd"`), grouped by colour layers
      (`<g id="dye-qirmizi">`), and embedded `{az, en, ru}` metadata.
   2. Structured `pattern.json` with geometry, tight `bbox`, `rapport`,
-     and localized HEX + dye palette (`{az, en, ru}`).
+     and localized HEX + colour palette (`{az, en, ru}`).
 
 Keeps `cps/rugs.py` untouched.
 """
@@ -18,31 +18,37 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from cps.az_names import az_draft, has_cyr
+try:
+    from cps.az_names import az_draft, has_cyr
+except ImportError:
+    from az_names import az_draft, has_cyr
 
 CPS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = CPS_DIR.parent
 DYES_PATH = CPS_DIR / "dyes.json"
 
-# English glosses for canonical dye IDs from `cps/dyes.json`
-_DYE_EN: Dict[str, str] = {
-    "qirmizi": "madder red",
-    "zogali": "cornelian crimson",
-    "narinci": "burnt orange",
-    "cehrayi": "rose madder",
-    "sari": "weld / saffron yellow",
-    "krem": "natural cream wool",
-    "ag": "natural ivory wool",
-    "laciverd": "deep indigo",
-    "goy": "indigo blue",
-    "mavi": "sky indigo",
-    "yasil": "indigo-weld green",
+# T-033: neutral English colour names for the palette IDs in `cps/dyes.json`.
+# The IDs are historical (`dye_id`), but no dye analysis exists for these schemes,
+# so the names describe the colour only. A dye is named only where a source states it.
+_COLOR_EN: Dict[str, str] = {
+    "qirmizi": "red",
+    "zogali": "dark red",
+    "narinci": "orange",
+    "cehrayi": "pink",
+    "sari": "yellow",
+    "krem": "cream",
+    "ag": "white",
+    "laciverd": "dark blue",
+    "goy": "blue",
+    "mavi": "light blue",
+    "yasil": "green",
     "aciq_yasil": "light green",
-    "qehveyi": "walnut brown",
-    "qara": "iron-tannin black",
-    "boz": "natural grey wool",
-    "benovseyi": "cochineal violet",
+    "qehveyi": "brown",
+    "qara": "black",
+    "boz": "grey",
+    "benovseyi": "violet",
 }
+_DYE_EN = _COLOR_EN  # backward-compatible alias
 
 
 def _hex_to_rgb(hex_color: str) -> Tuple[int, int, int]:
@@ -65,7 +71,7 @@ def load_dyes_catalog(path: Path = DYES_PATH) -> List[Dict[str, Any]]:
 
 
 def match_nearest_dye(hex_color: str, dyes: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
-    """Match a HEX color to the nearest historical dye in `cps/dyes.json`."""
+    """Match a HEX color to the nearest palette colour in `cps/dyes.json` (colour name only, not a dye claim)."""
     if not dyes:
         return {
             "id": "custom",
@@ -87,7 +93,7 @@ def match_nearest_dye(hex_color: str, dyes: Sequence[Dict[str, Any]]) -> Dict[st
     return {
         "id": did,
         "az": best.get("az") or did,
-        "en": _DYE_EN.get(did, did.replace("_", " ")),
+        "en": _COLOR_EN.get(did, did.replace("_", " ")),
         "ru": best.get("ru") or did,
         "hex": best.get("hex") or hex_color,
     }
