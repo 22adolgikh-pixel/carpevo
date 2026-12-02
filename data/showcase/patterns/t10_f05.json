@@ -1,0 +1,50 @@
+{
+  "schema": "carpets.wiki/pattern/v1",
+  "id": "t10_f05",
+  "slug": "t10_f05",
+  "names": {
+    "az": "İt",
+    "en": "Собака Карабахский",
+    "ru": "Ит"
+  },
+  "geometry": {
+    "width": 27,
+    "height": 16,
+    "content_bbox": {
+      "x": 0,
+      "y": 0,
+      "width": 27,
+      "height": 16
+    },
+    "smooth": false
+  },
+  "rapport": {
+    "unit_width": 27,
+    "unit_height": 16,
+    "tileable_x": false,
+    "tileable_y": false
+  },
+  "palette": [
+    {
+      "index": 1,
+      "hex": "#1a1a1a",
+      "dye_id": "qara",
+      "dye_names": {
+        "az": "qara",
+        "en": "iron-tannin black",
+        "ru": "чёрный"
+      },
+      "pixel_count": 77,
+      "coverage": 0.1782
+    }
+  ],
+  "layers": [
+    {
+      "layer_id": "dye-qara",
+      "dye_id": "qara",
+      "hex": "#1a1a1a",
+      "loops": 25,
+      "path_d": "M0 4h1v-1h1v1h1v7h13v5h-2v-1h1v-3h-12v4h-2v-1h1v-10h-2ZM2 2h1v1h-1ZM3 1h1v1h-1ZM4 0h1v1h-1ZM4 3h1v1h-1ZM5 1h1v1h-1ZM6 2h1v1h-1ZM7 3h1v4h12v1h-1v2h-2v-1h1v-1h-11ZM16 10h1v1h-1ZM17 11h1v1h-1ZM18 12h1v1h-1ZM19 10h1v1h-1ZM19 13h1v1h-1ZM20 8h1v1h-1ZM20 11h1v1h-1ZM20 14h1v1h-1ZM21 9h1v1h-1ZM21 12h1v1h-1ZM22 10h1v1h-1ZM22 13h1v1h-1ZM23 11h1v1h-1ZM23 14h1v1h-1ZM24 12h1v1h-1ZM25 13h1v1h-1ZM26 14h1v1h-1Z"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "schema": "carpets.wiki/pattern/v1",
+  "id": "t09_f03",
+  "slug": "t09_f03",
+  "names": {
+    "az": "Keçi",
+    "en": "Козел Бакинский",
+    "ru": "Кечи"
+  },
+  "geometry": {
+    "width": 25,
+    "height": 21,
+    "content_bbox": {
+      "x": 0,
+      "y": 0,
+      "width": 25,
+      "height": 21
+    },
+    "smooth": false
+  },
+  "rapport": {
+    "unit_width": 25,
+    "unit_height": 21,
+    "tileable_x": false,
+    "tileable_y": false
+  },
+  "palette": [
+    {
+      "index": 1,
+      "hex": "#1a1a1a",
+      "dye_id": "qara",
+      "dye_names": {
+        "az": "qara",
+        "en": "iron-tannin black",
+        "ru": "чёрный"
+      },
+      "pixel_count": 96,
+      "coverage": 0.1829
+    }
+  ],
+  "layers": [
+    {
+      "layer_id": "dye-qara",
+      "dye_id": "qara",
+      "hex": "#1a1a1a",
+      "loops": 11,
+      "path_d": "M0 8h1v-1h1v1h3v8h15v-4h-10v-4h1v3h13v1h-3v5h-1v4h-3v-1h2v-3h-6v4h-3v-1h2v-3h-7v3h-3v-1h2v-10h-4ZM2 6h1v1h-1ZM3 5h1v1h-1ZM4 4h1v1h-1ZM5 0h6v1h-5v1h5v1h-4v2h-1v-1h-1ZM7 5h1v1h-1ZM8 6h1v1h-1ZM9 7h1v1h-1ZM21 17h1v1h-1ZM22 18h1v1h-1ZM22 20h1v-1h1v1h1v1h-3Z"
+    }
+  ]
+}

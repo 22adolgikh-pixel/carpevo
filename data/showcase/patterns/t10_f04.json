@@ -1,0 +1,50 @@
+{
+  "schema": "carpets.wiki/pattern/v1",
+  "id": "t10_f04",
+  "slug": "t10_f04",
+  "names": {
+    "az": "?",
+    "en": "?",
+    "ru": "?"
+  },
+  "geometry": {
+    "width": 31,
+    "height": 20,
+    "content_bbox": {
+      "x": 0,
+      "y": 0,
+      "width": 31,
+      "height": 20
+    },
+    "smooth": false
+  },
+  "rapport": {
+    "unit_width": 31,
+    "unit_height": 20,
+    "tileable_x": false,
+    "tileable_y": false
+  },
+  "palette": [
+    {
+      "index": 1,
+      "hex": "#1a1a1a",
+      "dye_id": "qara",
+      "dye_names": {
+        "az": "qara",
+        "en": "iron-tannin black",
+        "ru": "чёрный"
+      },
+      "pixel_count": 124,
+      "coverage": 0.2
+    }
+  ],
+  "layers": [
+    {
+      "layer_id": "dye-qara",
+      "dye_id": "qara",
+      "hex": "#1a1a1a",
+      "loops": 28,
+      "path_d": "M0 19h1v-1h1v1h27v-1h1v1h1v1h-31ZM2 17h1v1h-1ZM3 16h1v1h-1ZM4 6h1v1h-1ZM4 15h1v1h-1ZM5 5h1v1h-1ZM5 14h1v1h-1ZM6 4h1v1h-1ZM6 13h1v1h-1ZM7 3h1v1h-1ZM7 12h1v1h-1ZM8 2h1v1h-1ZM8 11h1v1h-1ZM9 1h1v1h-1ZM9 10h1v-1h1v7h2v-15h-3v-1h11v1h-3v15h2v-7h1v1h1v1h-1v6h-4v-16h-3v16h-4v-6h-1ZM21 1h1v1h-1ZM22 2h1v1h-1ZM22 11h1v1h-1ZM23 3h1v1h-1ZM23 12h1v1h-1ZM24 4h1v1h-1ZM24 13h1v1h-1ZM25 5h1v1h-1ZM25 14h1v1h-1ZM26 6h1v1h-1ZM26 15h1v1h-1ZM27 16h1v1h-1ZM28 17h1v1h-1Z"
+    }
+  ]
+}

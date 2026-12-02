@@ -44,3 +44,17 @@
 - **Артефакты:** `i18n/{az,en,ru}.json`, `cps/i18n.py`, `cps/i18n.js`, `cps/public_app.py`, `site/public_template.html`, правки в `cps/backend.py`, `cps/index.html`, `cps/m.html`, `cps/tests/test_i18n.py`.
 - **Результаты:** Публичная витрина отдаёт `<html lang="az">` на `/`, `en` на `/en/`, `ru` на `/ru/` с `hreflang` и 0 захардкоженных русских строк (проверено линтером `lint_public_template`); в Studio (`index.html`, `m.html`) подключён `lang="az"` по умолчанию и переключатель `AZ/EN/RU` без поломки селекторов CI.
 - **Проверки:** `python3 -m unittest cps/tests/test_i18n.py ...` — 21/21 зелёные.
+
+## 2026-12-02 — Выполнена `T-007`: Чистый векторный `<path>` SVG + JSON экспорт (`cps/vector_export.py`)
+- **Артефакты:** `cps/vector_export.py`, `cps/tests/test_vector_export.py`, A/B-отчёт `eval_out/vector_export_report.md` и 20 эталонных пар `.svg`/`.json` в `eval_out/vector_export_20/`.
+- **Результаты:** Извлечение замкнутых контуров (`fill-rule="evenodd"`, относительные команды `h`/`v`, опциональное сглаживание `smooth=True`), группировка по красителям (`<g id="dye-...">`), метаданные `{az, en, ru}`. На 20 узорах из `pixel_schemes_bundle_v2.json` размер `<path>` SVG составил **37 722 Б** против **149 501 Б** у legacy `<rect>` (**3.96×** сжатие при пороге ≥3.00×).
+- **Проверки:** `python3 -m unittest cps/tests/test_vector_export.py ...` — 24/24 зелёные.
+
+## 2026-12-02 — Выполнена `T-008`: API `/api/open/export/{id}.svg|.json` и кнопки экспорта в Studio
+- **Артефакты:** `cps/vector_export.py` (`install_export_routes`), `cps/backend.py`, `cps/index.html` (кнопки `SVG yüklə` / `JSON yüklə` + предпросмотр слоёв `Layers`), `cps/tests/run_tests.py` (`t62_vector_export_api`), `cps/tests/test_vector_export_api.py`.
+- **Проверки:** `py_compile` + `unittest` — 26/26 зелёные.
+
+## 2026-12-02 — Выполнены `T-011` и `T-012`: 30 эталонных карточек + SEO + CI публичной Карпетпедии
+- **Артефакты `T-011`:** `cps/tools/build_showcase_30.py`, `data/showcase_30.json` (15 открытых музейных ковров, вкл. ≥3 карабахских с мульти-атрибуцией + 15 узоров с описаниями `{az,en,ru}`), `data/showcase/patterns/*.{svg,json}` (15 чистых `<path>` SVG + JSON), `cps/tests/test_showcase_30.py`.
+- **Артефакты `T-012`:** `.github/workflows/public_carpets_ci.yml`, `/sitemap.xml` (93+ URL), `/robots.txt`, `/public/`, `/public/en/`, `/public/ru/` в `cps/backend.py` и `cps/public_app.py`, OG/meta в `site/public_template.html`, `cps/tests/test_public_seo.py`.
+- **Проверки:** `python3 -m unittest ...` (10 модулей, 31 тест) — **31/31 OK**.

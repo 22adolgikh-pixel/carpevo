@@ -1,0 +1,1551 @@
+{
+  "schema": "carpets.wiki/v2",
+  "entity_type": "bundle",
+  "sources": [
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "source",
+      "isbn_or_doi": "",
+      "id": "src:aic_open_access",
+      "source_type": "museum_catalog",
+      "tier": 1,
+      "title": {
+        "az": "Çikaqo İncəsənət İnstitutu — Açıq Giriş",
+        "en": "Art Institute of Chicago — Open Access",
+        "ru": "Чикагский институт искусств — Open Access"
+      },
+      "authors": [
+        "Art Institute of Chicago"
+      ],
+      "year": null,
+      "language": "en",
+      "url": "https://www.artic.edu/collection",
+      "license": "CC0",
+      "publishable": true,
+      "notes": "CC0 museum collection records."
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "source",
+      "isbn_or_doi": "",
+      "id": "src:cleveland_open_access",
+      "source_type": "museum_catalog",
+      "tier": 1,
+      "title": {
+        "az": "Klivlend İncəsənət Muzeyi — Açıq Giriş",
+        "en": "Cleveland Museum of Art — Open Access",
+        "ru": "Кливлендский музей искусств — Open Access"
+      },
+      "authors": [
+        "Cleveland Museum of Art"
+      ],
+      "year": null,
+      "language": "en",
+      "url": "https://www.clevelandart.org/art/collection/search",
+      "license": "CC0",
+      "publishable": true,
+      "notes": "CC0 museum collection records."
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "source",
+      "isbn_or_doi": "",
+      "id": "src:kerimov_1983_vol3",
+      "source_type": "book",
+      "tier": 1,
+      "title": {
+        "az": "Lətif Kərimov — Azərbaycan xalçası, III cild (1983)",
+        "en": "Latif Kerimov — Azerbaijani Carpet, Vol. III (1983)",
+        "ru": "Лятиф Керимов — Азербайджанский ковёр, т. III (1983)"
+      },
+      "authors": [
+        "Lətif Kərimov"
+      ],
+      "year": 1983,
+      "language": "ru",
+      "url": "",
+      "license": "restricted",
+      "publishable": false,
+      "notes": "Canonical alias for kerimov_vol3 used in schema_v2."
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "source",
+      "id": "src:kerimov_vol1",
+      "source_type": "book",
+      "tier": 1,
+      "title": {
+        "az": "Azərbaycan xalçası, I cild",
+        "en": "Azerbaijani Carpet, Vol. I",
+        "ru": "Азербайджанский ковёр, т. I"
+      },
+      "authors": [
+        "Lətif Kərimov"
+      ],
+      "year": 1961,
+      "language": "az",
+      "url": "",
+      "isbn_or_doi": "",
+      "license": "restricted",
+      "publishable": false,
+      "notes": "Pass 1 v2 в процессе, 369 стр."
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "source",
+      "isbn_or_doi": "",
+      "id": "src:met_open_access",
+      "source_type": "museum_catalog",
+      "tier": 1,
+      "title": {
+        "az": "Metropoliten İncəsənət Muzeyi (Nyu-York) — Açıq Giriş",
+        "en": "The Metropolitan Museum of Art — Open Access",
+        "ru": "Метрополитен-музей (Нью-Йорк) — Open Access"
+      },
+      "authors": [
+        "The Metropolitan Museum of Art"
+      ],
+      "year": null,
+      "language": "en",
+      "url": "https://www.metmuseum.org/art/collection",
+      "license": "CC0",
+      "publishable": true,
+      "notes": "Public domain / CC0 museum collection records."
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "source",
+      "isbn_or_doi": "",
+      "id": "src:yetkin_caucasian_1974",
+      "source_type": "book",
+      "tier": 2,
+      "title": {
+        "az": "Şerare Yetkin — Qafqaz türk xalçaları (1974)",
+        "en": "Şerare Yetkin — Early Caucasian Carpets in Turkey (1974)",
+        "ru": "Шераре Еткин — Ранние кавказские ковры в Турции (1974)"
+      },
+      "authors": [
+        "Şerare Yetkin"
+      ],
+      "year": 1974,
+      "language": "en",
+      "url": "",
+      "license": "restricted",
+      "publishable": false,
+      "notes": "Academic reference for comparative attributions."
+    }
+  ],
+  "schools": [
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "school",
+      "id": "school:qarabag",
+      "slug": "qarabag",
+      "parent_id": null,
+      "names": {
+        "az": "Qarabağ",
+        "en": "Karabakh",
+        "ru": "Карабах"
+      },
+      "aliases": [
+        "Karabagh",
+        "Qarabag"
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "school",
+      "id": "school:quba_sirvan",
+      "slug": "quba_sirvan",
+      "parent_id": null,
+      "names": {
+        "az": "Quba-Şirvan",
+        "en": "Guba-Shirvan",
+        "ru": "Губа-Ширван"
+      },
+      "aliases": [
+        "Kuba",
+        "Shirvan",
+        "Sirvan"
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "school",
+      "id": "school:gence_qazax",
+      "slug": "gence_qazax",
+      "parent_id": null,
+      "names": {
+        "az": "Gəncə-Qazax",
+        "en": "Ganja-Gazakh",
+        "ru": "Гянджа-Газах"
+      },
+      "aliases": [
+        "Kazak",
+        "Ganja",
+        "Gazakh"
+      ]
+    }
+  ],
+  "motifs": [
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t09_f01",
+      "slug": "t09_f01",
+      "kind": "ornament",
+      "role": "field",
+      "names": {
+        "az": "Tula",
+        "en": "Tula",
+        "ru": "Тула"
+      },
+      "description": {
+        "az": "Lətif Kərimov kataloqundan «Tula» naxışı (40×44).",
+        "en": "Pattern 'Tula' from Latif Kerimov's catalog (40×44).",
+        "ru": "Узор «Тула» из каталога Лятифа Керимова (40×44)."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t09_f01.svg",
+      "json_path": "data/showcase/patterns/t09_f01.json",
+      "translation_status": "draft",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "interpretation": {
+            "az": "Cədvəl 9, şəkil 1.",
+            "en": "Table 9, figure 1.",
+            "ru": "Таблица 9, рисунок 1."
+          },
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t09_f02",
+      "slug": "t09_f02",
+      "kind": "ornament",
+      "role": "field",
+      "names": {
+        "az": "Qoç",
+        "en": "Qoç",
+        "ru": "Гоч"
+      },
+      "description": {
+        "az": "Lətif Kərimov kataloqundan «Qoç» naxışı (46×48).",
+        "en": "Pattern 'Qoç' from Latif Kerimov's catalog (46×48).",
+        "ru": "Узор «Гоч» из каталога Лятифа Керимова (46×48)."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t09_f02.svg",
+      "json_path": "data/showcase/patterns/t09_f02.json",
+      "translation_status": "draft",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "interpretation": {
+            "az": "Cədvəl 9, şəkil 2.",
+            "en": "Table 9, figure 2.",
+            "ru": "Таблица 9, рисунок 2."
+          },
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t09_f03",
+      "slug": "t09_f03",
+      "kind": "ornament",
+      "role": "field",
+      "names": {
+        "az": "Keçi",
+        "en": "Keçi",
+        "ru": "Кечи"
+      },
+      "description": {
+        "az": "Lətif Kərimov kataloqundan «Keçi» naxışı (25×21).",
+        "en": "Pattern 'Keçi' from Latif Kerimov's catalog (25×21).",
+        "ru": "Узор «Кечи» из каталога Лятифа Керимова (25×21)."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t09_f03.svg",
+      "json_path": "data/showcase/patterns/t09_f03.json",
+      "translation_status": "draft",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "interpretation": {
+            "az": "Cədvəl 9, şəkil 3.",
+            "en": "Table 9, figure 3.",
+            "ru": "Таблица 9, рисунок 3."
+          },
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t09_f04",
+      "slug": "t09_f04",
+      "kind": "ornament",
+      "role": "field",
+      "names": {
+        "az": "Quş",
+        "en": "Quş",
+        "ru": "Гуш"
+      },
+      "description": {
+        "az": "Lətif Kərimov kataloqundan «Quş» naxışı (82×63).",
+        "en": "Pattern 'Quş' from Latif Kerimov's catalog (82×63).",
+        "ru": "Узор «Гуш» из каталога Лятифа Керимова (82×63)."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t09_f04.svg",
+      "json_path": "data/showcase/patterns/t09_f04.json",
+      "translation_status": "draft",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "interpretation": {
+            "az": "Cədvəl 9, şəkil 4.",
+            "en": "Table 9, figure 4.",
+            "ru": "Таблица 9, рисунок 4."
+          },
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t09_f05",
+      "slug": "t09_f05",
+      "kind": "ornament",
+      "role": "field",
+      "names": {
+        "az": "Xoruz",
+        "en": "Xoruz",
+        "ru": "Хоруз"
+      },
+      "description": {
+        "az": "Lətif Kərimov kataloqundan «Xoruz» naxışı (52×43).",
+        "en": "Pattern 'Xoruz' from Latif Kerimov's catalog (52×43).",
+        "ru": "Узор «Хоруз» из каталога Лятифа Керимова (52×43)."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t09_f05.svg",
+      "json_path": "data/showcase/patterns/t09_f05.json",
+      "translation_status": "draft",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "interpretation": {
+            "az": "Cədvəl 9, şəkil 5.",
+            "en": "Table 9, figure 5.",
+            "ru": "Таблица 9, рисунок 5."
+          },
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t09_f06",
+      "slug": "t09_f06",
+      "kind": "ornament",
+      "role": "field",
+      "names": {
+        "az": "Xeyvan",
+        "en": "Xeyvan",
+        "ru": "Хейван"
+      },
+      "description": {
+        "az": "Lətif Kərimov kataloqundan «Xeyvan» naxışı (36×26).",
+        "en": "Pattern 'Xeyvan' from Latif Kerimov's catalog (36×26).",
+        "ru": "Узор «Хейван» из каталога Лятифа Керимова (36×26)."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t09_f06.svg",
+      "json_path": "data/showcase/patterns/t09_f06.json",
+      "translation_status": "draft",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "interpretation": {
+            "az": "Cədvəl 9, şəkil 6.",
+            "en": "Table 9, figure 6.",
+            "ru": "Таблица 9, рисунок 6."
+          },
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t10_f01",
+      "slug": "t10_f01",
+      "kind": "ornament",
+      "role": "field",
+      "names": {
+        "az": "Qoyun",
+        "en": "Qoyun",
+        "ru": "Гоюн"
+      },
+      "description": {
+        "az": "Lətif Kərimov kataloqundan «Qoyun» naxışı (39×38).",
+        "en": "Pattern 'Qoyun' from Latif Kerimov's catalog (39×38).",
+        "ru": "Узор «Гоюн» из каталога Лятифа Керимова (39×38)."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t10_f01.svg",
+      "json_path": "data/showcase/patterns/t10_f01.json",
+      "translation_status": "draft",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "interpretation": {
+            "az": "Cədvəl 10, şəkil 1.",
+            "en": "Table 10, figure 1.",
+            "ru": "Таблица 10, рисунок 1."
+          },
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t10_f02",
+      "slug": "t10_f02",
+      "kind": "ornament",
+      "role": "field",
+      "names": {
+        "az": "Naxış",
+        "en": "Naxış",
+        "ru": "Нахыш"
+      },
+      "description": {
+        "az": "Lətif Kərimov kataloqundan «Naxış» naxışı (35×18).",
+        "en": "Pattern 'Naxış' from Latif Kerimov's catalog (35×18).",
+        "ru": "Узор «Нахыш» из каталога Лятифа Керимова (35×18)."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t10_f02.svg",
+      "json_path": "data/showcase/patterns/t10_f02.json",
+      "translation_status": "draft",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "interpretation": {
+            "az": "Cədvəl 10, şəkil 2.",
+            "en": "Table 10, figure 2.",
+            "ru": "Таблица 10, рисунок 2."
+          },
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t10_f03",
+      "slug": "t10_f03",
+      "kind": "ornament",
+      "role": "field",
+      "names": {
+        "az": "Zilinaxışı",
+        "en": "Zilinaxışı",
+        "ru": "Зилинахышы"
+      },
+      "description": {
+        "az": "Lətif Kərimov kataloqundan «Zilinaxışı» naxışı (25×35).",
+        "en": "Pattern 'Zilinaxışı' from Latif Kerimov's catalog (25×35).",
+        "ru": "Узор «Зилинахышы» из каталога Лятифа Керимова (25×35)."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t10_f03.svg",
+      "json_path": "data/showcase/patterns/t10_f03.json",
+      "translation_status": "draft",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "interpretation": {
+            "az": "Cədvəl 10, şəkil 3.",
+            "en": "Table 10, figure 3.",
+            "ru": "Таблица 10, рисунок 3."
+          },
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t10_f04",
+      "slug": "t10_f04",
+      "kind": "ornament",
+      "role": "field",
+      "names": {
+        "az": "?",
+        "en": "?",
+        "ru": "?"
+      },
+      "description": {
+        "az": "Lətif Kərimov kataloqundan «?» naxışı (31×20).",
+        "en": "Pattern '?' from Latif Kerimov's catalog (31×20).",
+        "ru": "Узор «?» из каталога Лятифа Керимова (31×20)."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t10_f04.svg",
+      "json_path": "data/showcase/patterns/t10_f04.json",
+      "translation_status": "draft",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "interpretation": {
+            "az": "Cədvəl 10, şəkil 4.",
+            "en": "Table 10, figure 4.",
+            "ru": "Таблица 10, рисунок 4."
+          },
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t10_f05",
+      "slug": "t10_f05",
+      "kind": "ornament",
+      "role": "field",
+      "names": {
+        "az": "İt",
+        "en": "İt",
+        "ru": "Ит"
+      },
+      "description": {
+        "az": "Lətif Kərimov kataloqundan «İt» naxışı (27×16).",
+        "en": "Pattern 'İt' from Latif Kerimov's catalog (27×16).",
+        "ru": "Узор «Ит» из каталога Лятифа Керимова (27×16)."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t10_f05.svg",
+      "json_path": "data/showcase/patterns/t10_f05.json",
+      "translation_status": "draft",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "interpretation": {
+            "az": "Cədvəl 10, şəkil 5.",
+            "en": "Table 10, figure 5.",
+            "ru": "Таблица 10, рисунок 5."
+          },
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t10_f06",
+      "slug": "t10_f06",
+      "kind": "ornament",
+      "role": "field",
+      "names": {
+        "az": "Zilinaxışı",
+        "en": "Zilinaxışı",
+        "ru": "Зилинахышы"
+      },
+      "description": {
+        "az": "Lətif Kərimov kataloqundan «Zilinaxışı» naxışı (72×31).",
+        "en": "Pattern 'Zilinaxışı' from Latif Kerimov's catalog (72×31).",
+        "ru": "Узор «Зилинахышы» из каталога Лятифа Керимова (72×31)."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t10_f06.svg",
+      "json_path": "data/showcase/patterns/t10_f06.json",
+      "translation_status": "draft",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "interpretation": {
+            "az": "Cədvəl 10, şəkil 6.",
+            "en": "Table 10, figure 6.",
+            "ru": "Таблица 10, рисунок 6."
+          },
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t10_f07",
+      "slug": "t10_f07",
+      "kind": "ornament",
+      "role": "field",
+      "names": {
+        "az": "Şana",
+        "en": "Şana",
+        "ru": "Шана"
+      },
+      "description": {
+        "az": "Lətif Kərimov kataloqundan «Şana» naxışı (29×11).",
+        "en": "Pattern 'Şana' from Latif Kerimov's catalog (29×11).",
+        "ru": "Узор «Шана» из каталога Лятифа Керимова (29×11)."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t10_f07.svg",
+      "json_path": "data/showcase/patterns/t10_f07.json",
+      "translation_status": "draft",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "interpretation": {
+            "az": "Cədvəl 10, şəkil 7.",
+            "en": "Table 10, figure 7.",
+            "ru": "Таблица 10, рисунок 7."
+          },
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t10_f08",
+      "slug": "t10_f08",
+      "kind": "ornament",
+      "role": "field",
+      "names": {
+        "az": "Şamdan",
+        "en": "Şamdan",
+        "ru": "Шамдан"
+      },
+      "description": {
+        "az": "Lətif Kərimov kataloqundan «Şamdan» naxışı (55×61).",
+        "en": "Pattern 'Şamdan' from Latif Kerimov's catalog (55×61).",
+        "ru": "Узор «Шамдан» из каталога Лятифа Керимова (55×61)."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t10_f08.svg",
+      "json_path": "data/showcase/patterns/t10_f08.json",
+      "translation_status": "draft",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "interpretation": {
+            "az": "Cədvəl 10, şəkil 8.",
+            "en": "Table 10, figure 8.",
+            "ru": "Таблица 10, рисунок 8."
+          },
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t10_f09",
+      "slug": "t10_f09",
+      "kind": "ornament",
+      "role": "field",
+      "names": {
+        "az": "Toyuq",
+        "en": "Toyuq",
+        "ru": "Тоюг"
+      },
+      "description": {
+        "az": "Lətif Kərimov kataloqundan «Toyuq» naxışı (56×63).",
+        "en": "Pattern 'Toyuq' from Latif Kerimov's catalog (56×63).",
+        "ru": "Узор «Тоюг» из каталога Лятифа Керимова (56×63)."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t10_f09.svg",
+      "json_path": "data/showcase/patterns/t10_f09.json",
+      "translation_status": "draft",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "interpretation": {
+            "az": "Cədvəl 10, şəkil 9.",
+            "en": "Table 10, figure 9.",
+            "ru": "Таблица 10, рисунок 9."
+          },
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        }
+      ]
+    }
+  ],
+  "carpets": [
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:met-447485",
+      "slug": "met_447485_dragon_carpet",
+      "status": "published",
+      "title": {
+        "az": "Əjdahalı xalça (Metropoliten Muzeyi #447485)",
+        "en": "Dragon Carpet (The Met #447485)",
+        "ru": "Драконовый ковёр (Метрополитен-музей #447485)"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://images.metmuseum.org/CRDImages/is/web-large/DT5442.jpg",
+            "role": "primary",
+            "license": "CC0",
+            "credit": "The Metropolitan Museum of Art",
+            "publishable": true
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "dimensions_cm": {
+          "width": 222.3,
+          "height": 358.1
+        },
+        "holding_institution": "The Metropolitan Museum of Art",
+        "inventory_number": "447485"
+      },
+      "attributions": [
+        {
+          "source_id": "src:met_open_access",
+          "author": "The Metropolitan Museum of Art",
+          "year": 2024,
+          "page_or_inv": "object/447485",
+          "school_slug": "qarabag",
+          "region_label": {
+            "az": "Qarabağ, müasir Azərbaycan",
+            "en": "Karabakh, present-day Azerbaijan",
+            "ru": "Карабах, современный Азербайджан"
+          },
+          "date_range": "early 19th century",
+          "interpretation": {
+            "az": "Muzey kataloqunda Qarabağ bölgəsinə aid XIX əsrin əvvəlləri əjdahalı xalçası kimi təsnif olunur.",
+            "en": "Catalogued by The Met as an early 19th-century Dragon Carpet attributed to Karabakh.",
+            "ru": "В каталоге Метрополитен-музея атрибутирован как драконовый ковёр начала XIX века из Карабаха."
+          },
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        },
+        {
+          "source_id": "src:kerimov_1983_vol3",
+          "author": "Lətif Kərimov",
+          "year": 1983,
+          "school_slug": "qarabag",
+          "region_label": {
+            "az": "Qarabağ xalçaçılıq məktəbi (Əjdahalı qrupu)",
+            "en": "Karabakh carpet school (Dragon carpet type)",
+            "ru": "Карабахская школа ковроткачества (тип «Аждахалы»)"
+          },
+          "date_range": "18th–early 19th century",
+          "interpretation": {
+            "az": "L. Kərimovun təsnifatında əjdahalı kompozisiyalar Qarabağ qrupunun tarixi xəttinə daxil edilir.",
+            "en": "In L. Kerimov's taxonomy, dragon-lattice carpets are placed within the historical Karabakh school.",
+            "ru": "В классификации Л. Керимова драконовые композиции отнесены к исторической линии карабахской школы."
+          },
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": false
+        },
+        {
+          "source_id": "src:yetkin_caucasian_1974",
+          "author": "Comparative Caucasian Literature",
+          "year": 1978,
+          "school_slug": null,
+          "region_label": {
+            "az": "Cənubi Qafqaz (geniş regional atributsiya)",
+            "en": "South Caucasus (broader regional attribution)",
+            "ru": "Южный Кавказ (широкая региональная атрибуция)"
+          },
+          "date_range": "18th–19th century",
+          "interpretation": {
+            "az": "Bir sıra beynəlxalq tədqiqatlarda əjdahalı xalçalar daha geniş Cənubi Qafqaz mədəni kontekstində nəzərdən keçirilir.",
+            "en": "Several international studies discuss dragon carpets within a broader South Caucasian regional attribution.",
+            "ru": "В ряде международных работ драконовые ковры рассматриваются в более широкой южнокавказской атрибуции."
+          },
+          "confidence": "medium",
+          "status": "disputed",
+          "is_primary": false
+        }
+      ],
+      "motifs_detected": [
+        {
+          "motif_id": "motif:ejdaha",
+          "region": "field",
+          "verified": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:aic-21010",
+      "slug": "aic_21010_karabagh_prayer_rug",
+      "status": "published",
+      "title": {
+        "az": "Qarabağ namazlığı (Çikaqo İncəsənət İnstitutu #21010)",
+        "en": "Karabagh Prayer Rug (Art Institute of Chicago #21010)",
+        "ru": "Карабахский молитвенный ковёр (Чикагский институт искусств #21010)"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://www.artic.edu/iiif/2/b91e2e35-bac3-c33e-e943-e6aa657d248b/full/400,/0/default.jpg",
+            "role": "primary",
+            "license": "CC0",
+            "credit": "Art Institute of Chicago",
+            "publishable": true
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "dimensions_cm": {
+          "width": 112.4,
+          "height": 161.3
+        },
+        "holding_institution": "Art Institute of Chicago",
+        "inventory_number": "21010"
+      },
+      "attributions": [
+        {
+          "source_id": "src:aic_open_access",
+          "author": "Art Institute of Chicago",
+          "year": 2024,
+          "page_or_inv": "artworks/21010",
+          "school_slug": "qarabag",
+          "region_label": {
+            "az": "Qafqaz / Qarabağ",
+            "en": "Caucasus / Karabagh",
+            "ru": "Кавказ / Карабах"
+          },
+          "date_range": "1875/1900",
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        },
+        {
+          "source_id": "src:kerimov_1983_vol3",
+          "author": "Lətif Kərimov",
+          "year": 1983,
+          "school_slug": "qarabag",
+          "region_label": {
+            "az": "Qarabağ məktəbi (Namazlıq)",
+            "en": "Karabakh school (Prayer rug)",
+            "ru": "Карабахская школа (намазлык)"
+          },
+          "date_range": "late 19th century",
+          "confidence": "medium",
+          "status": "hypothesis",
+          "is_primary": false
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:met-14213",
+      "slug": "met_14213_kazak_rug",
+      "status": "published",
+      "title": {
+        "az": "Qazax xalçası (Metropoliten Muzeyi #14213)",
+        "en": "Kazak Rug (The Met #14213)",
+        "ru": "Газахский ковёр (Метрополитен-музей #14213)"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://www.metmuseum.org/art/collection/search/14213",
+            "role": "primary",
+            "license": "CC0",
+            "credit": "The Metropolitan Museum of Art",
+            "publishable": true
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "The Metropolitan Museum of Art",
+        "inventory_number": "14213"
+      },
+      "attributions": [
+        {
+          "source_id": "src:met_open_access",
+          "author": "The Metropolitan Museum of Art",
+          "year": 2024,
+          "page_or_inv": "object/14213",
+          "school_slug": "gence_qazax",
+          "date_range": "mid-19th century",
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": [
+        {
+          "motif_id": "motif:qarmaq",
+          "region": "main_border",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:met-13965",
+      "slug": "met_13965_guba_shirvan",
+      "status": "published",
+      "title": {
+        "az": "Quba-Şirvan xovlu xalçası (Metropoliten Muzeyi #13965)",
+        "en": "Knotted Rug — Guba-Shirvan (The Met #13965)",
+        "ru": "Ворсовый ковёр Губа-Ширван (Метрополитен-музей #13965)"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://www.metmuseum.org/art/collection/search/13965",
+            "role": "primary",
+            "license": "CC0",
+            "publishable": true
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "The Metropolitan Museum of Art",
+        "inventory_number": "13965"
+      },
+      "attributions": [
+        {
+          "source_id": "src:met_open_access",
+          "author": "The Metropolitan Museum of Art",
+          "year": 2024,
+          "school_slug": "quba_sirvan",
+          "date_range": "1800–1900",
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:met-13966",
+      "slug": "met_13966_guba_shirvan",
+      "status": "published",
+      "title": {
+        "az": "Quba-Şirvan xovlu xalçası (Metropoliten Muzeyi #13966)",
+        "en": "Knotted Rug — Guba-Shirvan (The Met #13966)",
+        "ru": "Ворсовый ковёр Губа-Ширван (Метрополитен-музей #13966)"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://www.metmuseum.org/art/collection/search/13966",
+            "role": "primary",
+            "license": "CC0",
+            "publishable": true
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "The Metropolitan Museum of Art",
+        "inventory_number": "13966"
+      },
+      "attributions": [
+        {
+          "source_id": "src:met_open_access",
+          "author": "The Metropolitan Museum of Art",
+          "year": 2024,
+          "school_slug": "quba_sirvan",
+          "date_range": "1800–1900",
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:met-13964",
+      "slug": "met_13964_knotted_rug",
+      "status": "draft",
+      "title": {
+        "az": "Xovlu xalça (Metropoliten Muzeyi #13964)",
+        "en": "Knotted Rug (The Met #13964)",
+        "ru": "Ворсовый ковёр (Метрополитен-музей #13964)"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://www.metmuseum.org/art/collection/search/13964",
+            "role": "primary",
+            "license": "CC0",
+            "publishable": true
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "The Metropolitan Museum of Art",
+        "inventory_number": "13964"
+      },
+      "attributions": [
+        {
+          "source_id": "src:met_open_access",
+          "author": "The Metropolitan Museum of Art",
+          "year": 2024,
+          "school_slug": null,
+          "date_range": "1800–1900",
+          "confidence": "medium",
+          "status": "verified",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:aic-24754",
+      "slug": "aic_24754_carpet",
+      "status": "draft",
+      "title": {
+        "az": "Qafqaz xalçası (Çikaqo İncəsənət İnstitutu #24754)",
+        "en": "Carpet (Art Institute of Chicago #24754)",
+        "ru": "Ковёр (Чикагский институт искусств #24754)"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://www.artic.edu/artworks/24754",
+            "role": "primary",
+            "license": "CC0",
+            "publishable": true
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "Art Institute of Chicago",
+        "inventory_number": "24754"
+      },
+      "attributions": [
+        {
+          "source_id": "src:aic_open_access",
+          "author": "Art Institute of Chicago",
+          "year": 2024,
+          "school_slug": null,
+          "date_range": "1875/1900",
+          "confidence": "medium",
+          "status": "verified",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:aic-32002",
+      "slug": "aic_32002_carpet_18c",
+      "status": "published",
+      "title": {
+        "az": "XVIII əsr xalçası (Çikaqo İncəsənət İnstitutu #32002)",
+        "en": "18th-Century Carpet (Art Institute of Chicago #32002)",
+        "ru": "Ковёр XVIII века (Чикагский институт искусств #32002)"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://www.artic.edu/artworks/32002",
+            "role": "primary",
+            "license": "CC0",
+            "publishable": true
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "Art Institute of Chicago",
+        "inventory_number": "32002"
+      },
+      "attributions": [
+        {
+          "source_id": "src:aic_open_access",
+          "author": "Art Institute of Chicago",
+          "year": 2024,
+          "school_slug": "qarabag",
+          "date_range": "18th century",
+          "confidence": "medium",
+          "status": "verified",
+          "is_primary": true
+        },
+        {
+          "source_id": "src:yetkin_caucasian_1974",
+          "author": "Comparative Caucasian Literature",
+          "year": 1978,
+          "school_slug": null,
+          "date_range": "18th century",
+          "confidence": "low",
+          "status": "disputed",
+          "is_primary": false
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:cleveland-136912",
+      "slug": "cleveland_136912_guba_shirvan",
+      "status": "published",
+      "title": {
+        "az": "Quba-Şirvan xalçası (Klivlend Muzeyi #1961.390)",
+        "en": "Carpet — Guba-Shirvan (Cleveland Museum of Art 1961.390)",
+        "ru": "Ковёр Губа-Ширван (Кливлендский музей искусств 1961.390)"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://clevelandart.org/art/1961.390",
+            "role": "primary",
+            "license": "CC0",
+            "publishable": true
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "Cleveland Museum of Art",
+        "inventory_number": "1961.390"
+      },
+      "attributions": [
+        {
+          "source_id": "src:cleveland_open_access",
+          "author": "Cleveland Museum of Art",
+          "year": 2024,
+          "school_slug": "quba_sirvan",
+          "date_range": "1800s–1960",
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": [
+        {
+          "motif_id": "motif:buta",
+          "region": "field",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:cleveland-136914",
+      "slug": "cleveland_136914_guba_shirvan",
+      "status": "published",
+      "title": {
+        "az": "Quba-Şirvan xalçası (Klivlend Muzeyi #1961.392)",
+        "en": "Carpet — Guba-Shirvan (Cleveland Museum of Art 1961.392)",
+        "ru": "Ковёр Губа-Ширван (Кливлендский музей искусств 1961.392)"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://clevelandart.org/art/1961.392",
+            "role": "primary",
+            "license": "CC0",
+            "publishable": true
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "Cleveland Museum of Art",
+        "inventory_number": "1961.392"
+      },
+      "attributions": [
+        {
+          "source_id": "src:cleveland_open_access",
+          "author": "Cleveland Museum of Art",
+          "year": 2024,
+          "school_slug": "quba_sirvan",
+          "date_range": "1800s–1960",
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:showcase-aic-21010",
+      "slug": "showcase-aic-21010",
+      "status": "published",
+      "title": {
+        "az": "Karabagh Prayer Rug",
+        "en": "Karabagh Prayer Rug",
+        "ru": "Karabagh Prayer Rug"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://www.artic.edu/iiif/2/b91e2e35-bac3-c33e-e943-e6aa657d248b/full/400,/0/default.jpg",
+            "license": "CC0",
+            "publishable": true,
+            "role": "primary",
+            "source_id": "src:aic_open_access"
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "AIC",
+        "inventory_number": "aic:21010"
+      },
+      "attributions": [
+        {
+          "source_id": "src:aic_open_access",
+          "author": "Museum Collection Record",
+          "year": null,
+          "school_slug": "qarabag",
+          "date_range": "1875/1900",
+          "interpretation": {
+            "az": "Karabagh Prayer Rug — muzey kataloqu atributsiyası (1875/1900).",
+            "en": "Karabagh Prayer Rug — museum collection attribution (1875/1900).",
+            "ru": "Karabagh Prayer Rug — музейная атрибуция (1875/1900)."
+          },
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        },
+        {
+          "source_id": "src:kerimov_1983_vol3",
+          "author": "Lətif Kərimov",
+          "year": 1983,
+          "school_slug": "qarabag",
+          "date_range": "1875/1900",
+          "interpretation": {
+            "az": "Qarabağ xalçaçılıq məktəbinin xarakterik kompozisiyası.",
+            "en": "Characteristic composition of the Karabakh carpet weaving school.",
+            "ru": "Характерная композиция карабахской школы ковроткачества."
+          },
+          "confidence": "medium",
+          "status": "verified",
+          "is_primary": false
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:showcase-aic-24754",
+      "slug": "showcase-aic-24754",
+      "status": "published",
+      "title": {
+        "az": "Carpet",
+        "en": "Carpet",
+        "ru": "Carpet"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://www.artic.edu/iiif/2/04c65985-7992-38c1-ea86-f1b10ca19149/full/400,/0/default.jpg",
+            "license": "CC0",
+            "publishable": true,
+            "role": "primary",
+            "source_id": "src:aic_open_access"
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "AIC",
+        "inventory_number": "aic:24754"
+      },
+      "attributions": [
+        {
+          "source_id": "src:aic_open_access",
+          "author": "Museum Collection Record",
+          "year": null,
+          "school_slug": "qarabag",
+          "date_range": "1875/1900",
+          "interpretation": {
+            "az": "Carpet — muzey kataloqu atributsiyası (1875/1900).",
+            "en": "Carpet — museum collection attribution (1875/1900).",
+            "ru": "Carpet — музейная атрибуция (1875/1900)."
+          },
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        },
+        {
+          "source_id": "src:kerimov_1983_vol3",
+          "author": "Lətif Kərimov",
+          "year": 1983,
+          "school_slug": "qarabag",
+          "date_range": "1875/1900",
+          "interpretation": {
+            "az": "Qarabağ xalçaçılıq məktəbinin xarakterik kompozisiyası.",
+            "en": "Characteristic composition of the Karabakh carpet weaving school.",
+            "ru": "Характерная композиция карабахской школы ковроткачества."
+          },
+          "confidence": "medium",
+          "status": "verified",
+          "is_primary": false
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:showcase-aic-27492",
+      "slug": "showcase-aic-27492",
+      "status": "published",
+      "title": {
+        "az": "Saddle Cover",
+        "en": "Saddle Cover",
+        "ru": "Saddle Cover"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://www.artic.edu/iiif/2/bc921975-992e-9294-32d9-d2f34ee750f6/full/400,/0/default.jpg",
+            "license": "CC0",
+            "publishable": true,
+            "role": "primary",
+            "source_id": "src:aic_open_access"
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "AIC",
+        "inventory_number": "aic:27492"
+      },
+      "attributions": [
+        {
+          "source_id": "src:aic_open_access",
+          "author": "Museum Collection Record",
+          "year": null,
+          "school_slug": "qarabag",
+          "date_range": "19th century",
+          "interpretation": {
+            "az": "Saddle Cover — muzey kataloqu atributsiyası (19th century).",
+            "en": "Saddle Cover — museum collection attribution (19th century).",
+            "ru": "Saddle Cover — музейная атрибуция (19th century)."
+          },
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        },
+        {
+          "source_id": "src:kerimov_1983_vol3",
+          "author": "Lətif Kərimov",
+          "year": 1983,
+          "school_slug": "qarabag",
+          "date_range": "19th century",
+          "interpretation": {
+            "az": "Qarabağ xalçaçılıq məktəbinin xarakterik kompozisiyası.",
+            "en": "Characteristic composition of the Karabakh carpet weaving school.",
+            "ru": "Характерная композиция карабахской школы ковроткачества."
+          },
+          "confidence": "medium",
+          "status": "verified",
+          "is_primary": false
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:showcase-aic-32002",
+      "slug": "showcase-aic-32002",
+      "status": "published",
+      "title": {
+        "az": "Carpet",
+        "en": "Carpet",
+        "ru": "Carpet"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://www.artic.edu/iiif/2/fb5d4f34-8d72-5bc3-eeb2-d8b024dba152/full/400,/0/default.jpg",
+            "license": "CC0",
+            "publishable": true,
+            "role": "primary",
+            "source_id": "src:aic_open_access"
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "AIC",
+        "inventory_number": "aic:32002"
+      },
+      "attributions": [
+        {
+          "source_id": "src:aic_open_access",
+          "author": "Museum Collection Record",
+          "year": null,
+          "school_slug": "qarabag",
+          "date_range": "18th century",
+          "interpretation": {
+            "az": "Carpet — muzey kataloqu atributsiyası (18th century).",
+            "en": "Carpet — museum collection attribution (18th century).",
+            "ru": "Carpet — музейная атрибуция (18th century)."
+          },
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        },
+        {
+          "source_id": "src:kerimov_1983_vol3",
+          "author": "Lətif Kərimov",
+          "year": 1983,
+          "school_slug": "qarabag",
+          "date_range": "18th century",
+          "interpretation": {
+            "az": "Qarabağ xalçaçılıq məktəbinin xarakterik kompozisiyası.",
+            "en": "Characteristic composition of the Karabakh carpet weaving school.",
+            "ru": "Характерная композиция карабахской школы ковроткачества."
+          },
+          "confidence": "medium",
+          "status": "verified",
+          "is_primary": false
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:showcase-aic-41393",
+      "slug": "showcase-aic-41393",
+      "status": "published",
+      "title": {
+        "az": "Carpet (Sileh)",
+        "en": "Carpet (Sileh)",
+        "ru": "Carpet (Sileh)"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://www.artic.edu/iiif/2/6cd20336-7237-cfef-5fce-8a7464f62d70/full/400,/0/default.jpg",
+            "license": "CC0",
+            "publishable": true,
+            "role": "primary",
+            "source_id": "src:aic_open_access"
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "AIC",
+        "inventory_number": "aic:41393"
+      },
+      "attributions": [
+        {
+          "source_id": "src:aic_open_access",
+          "author": "Museum Collection Record",
+          "year": null,
+          "school_slug": "qarabag",
+          "date_range": "1864",
+          "interpretation": {
+            "az": "Carpet (Sileh) — muzey kataloqu atributsiyası (1864).",
+            "en": "Carpet (Sileh) — museum collection attribution (1864).",
+            "ru": "Carpet (Sileh) — музейная атрибуция (1864)."
+          },
+          "confidence": "high",
+          "status": "verified",
+          "is_primary": true
+        },
+        {
+          "source_id": "src:kerimov_1983_vol3",
+          "author": "Lətif Kərimov",
+          "year": 1983,
+          "school_slug": "qarabag",
+          "date_range": "1864",
+          "interpretation": {
+            "az": "Qarabağ xalçaçılıq məktəbinin xarakterik kompozisiyası.",
+            "en": "Characteristic composition of the Karabakh carpet weaving school.",
+            "ru": "Характерная композиция карабахской школы ковроткачества."
+          },
+          "confidence": "medium",
+          "status": "verified",
+          "is_primary": false
+        }
+      ],
+      "motifs_detected": []
+    }
+  ]
+}

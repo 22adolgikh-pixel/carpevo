@@ -75,3 +75,34 @@ def lint_public_template(template_path: Path = PUBLIC_TEMPLATE_PATH) -> List[str
         if m:
             issues.append(f"{template_path.name}:{idx}: hardcoded Cyrillic {m.group(0)!r}")
     return issues
+
+
+def build_robots_txt(base_url: str = "https://carpets.wiki") -> str:
+    return (
+        "User-agent: *\n"
+        "Allow: /\n"
+        f"Sitemap: {base_url.rstrip('/')}/sitemap.xml\n"
+    )
+
+
+def build_sitemap_xml(base_url: str = "https://carpets.wiki") -> str:
+    base = base_url.rstrip("/")
+    urls = [f"{base}/", f"{base}/en/", f"{base}/ru/"]
+    showcase_path = REPO_ROOT / "data" / "showcase_30.json"
+    if showcase_path.exists():
+        bundle = json.loads(showcase_path.read_text(encoding="utf-8"))
+        for c in bundle.get("carpets") or []:
+            slug = c.get("slug")
+            if slug:
+                urls.extend([f"{base}/xalca/{slug}", f"{base}/en/xalca/{slug}", f"{base}/ru/xalca/{slug}"])
+        for m in bundle.get("motifs") or []:
+            slug = m.get("slug")
+            if slug:
+                urls.extend([f"{base}/naxis/{slug}", f"{base}/en/naxis/{slug}", f"{base}/ru/naxis/{slug}"])
+    body = "".join(f"  <url><loc>{u}</loc></url>\n" for u in urls)
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{body}"
+        "</urlset>\n"
+    )

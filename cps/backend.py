@@ -1871,6 +1871,11 @@ def api_sheet_checked(request: Request, body: dict = Body(...)):
     return {"ok": True, "checked": n}
 import dyes
 dyes.install(app, DATA, D_WORK, render_outputs, jload, jsave, on_change=autocolor.reload_dyes)    # v11.1: единая палитра красителей
+try:
+    from cps.vector_export import install_export_routes as _install_vector_export
+except ImportError:
+    from vector_export import install_export_routes as _install_vector_export
+_install_vector_export(app, D_WORK)
 
 @app.get("/")
 def index(): return FileResponse(os.path.join(HERE, "index.html"), headers={"Cache-Control": "no-store"})
@@ -1890,6 +1895,37 @@ def i18n_js():
 @app.get("/az_search.js")
 def az_search_js():
     return FileResponse(os.path.join(HERE, "az_search.js"), media_type="application/javascript", headers={"Cache-Control": "no-store"})
+
+@app.get("/sitemap.xml")
+def public_sitemap():
+    try:
+        from cps.i18n import build_sitemap_xml
+    except ImportError:
+        from i18n import build_sitemap_xml
+    from fastapi.responses import Response
+    return Response(content=build_sitemap_xml(), media_type="application/xml")
+
+@app.get("/robots.txt")
+def public_robots():
+    try:
+        from cps.i18n import build_robots_txt
+    except ImportError:
+        from i18n import build_robots_txt
+    from fastapi.responses import PlainTextResponse
+    return PlainTextResponse(build_robots_txt())
+
+@app.get("/public/")
+@app.get("/public/en/")
+@app.get("/public/ru/")
+def public_demo_page(request: Request):
+    try:
+        from cps.i18n import render_public_page
+    except ImportError:
+        from i18n import render_public_page
+    from fastapi.responses import HTMLResponse
+    path = request.url.path
+    lang = "en" if "/public/en" in path else ("ru" if "/public/ru" in path else "az")
+    return HTMLResponse(render_public_page(lang))
 
 
 # ---------------- v12.10: недостающие листы Керимова (стр. 183–188) с Google Drive ----------------
