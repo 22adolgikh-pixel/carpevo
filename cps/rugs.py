@@ -3002,7 +3002,7 @@ def install(app, DATA, D_WORK):
     # v11.52: ещё четыре вида карточек. Голоса: r.micro[вид][ключ][человек] = {a, w, t}; ключ — рамка / группа рамок / тип / второй ковёр пары.
     MORE = ("marks", "name", "comp", "same", "split")
     KINDS = ("quad", "frame") + MORE + ("cdup", "xsame", "rsame", "field", "tw", "sch", "rcmp", "edge", "xfind", "ecl", "fra")
-    KINDS_OFF = ("same", "rsame", "rcmp", "ecl")             # v11.86: пары по одной заменены карточкой «двойники ковра» (tw); старые виды — только по выбору
+    KINDS_OFF = ("same", "rsame", "rcmp", "fra")             # v12.69: fra перенесена в архив, кучи (ecl) выведены в основные кнопки
 
     # v11.56: «дубли» — пары понятий Carpet DNA с почти одинаковым названием (cps/concept_dups.json). Это вопрос о словах, не о фото:
     # ответы лежат отдельно от ковров, в DATA/concept_dups_votes.json; решение (вес ≥2) читает /api/concept_dups, слияние делается в модели вручную.
@@ -4840,7 +4840,10 @@ def install(app, DATA, D_WORK):
             if not t0: return
             new = sum(1 for t in (mc["ts"].get(k) or []) if t > t0)
             out.append({"k": k, "name": name, "new": new, "need": need, "since": time.strftime("%d.%m", time.localtime(t0)), "ready": new >= need})
-        try: add("frame", "модель «кадр»", _as_ts((_f2() or {}).get("t")), RETRAIN_FRAME)
+        try:
+            import field_net
+            if field_net.available(): add("field", "нейросеть поля", 1796190000, int(os.environ.get("CPS_RETRAIN_FIELD", "200")))
+            else: add("frame", "модель «кадр»", _as_ts((_f2() or {}).get("t")), RETRAIN_FRAME)
         except Exception: pass
         try:
             import corner_refine; ci = corner_refine.info() or {}

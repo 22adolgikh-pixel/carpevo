@@ -93,13 +93,13 @@ function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt
 function head(){const m=S.me||{};$('me').textContent=`сегодня ${m.today||0}`+(m.acc!=null?` · точность ${m.acc}%`:'')+(S.ver?` · ${S.ver}`:'');
   $('dots').innerHTML=S.tasks.map((t,k)=>`<i class="${k<S.i?'d':k===S.i?'c':''}"></i>`).join('');}
 // v11.52: виды карточек. Кнопки вверху включают и выключают вид; выбор помнится на этом телефоне. /m?k=quad,frame — задать выбор ссылкой.
-const KINDS=[['quad','углы'],['frame','кадр'],['marks','элементы'],['name','имена'],['comp','тип'],['tw','двойники'],['sch','школа'],['split','развороты'],['cdup','дубли слов'],['xsame','между коврами'],['field','поле'],['edge','край'],['xfind','на других коврах'],['fra','проверка «целый»']];
-const KOLD=[['same','пары (старое)'],['rsame','дубли по углам (старое)'],['rcmp','выпрямление (старое)'],['ecl','кучи (пилот)']];   /* v12.04: старые виды — только по ссылке ?k=same / ?k=rsame */
+const KINDS=[['quad','углы'],['frame','кадр'],['marks','элементы'],['name','имена'],['comp','тип'],['tw','двойники'],['sch','школа'],['split','развороты'],['cdup','дубли слов'],['xsame','между коврами'],['field','поле'],['edge','край'],['xfind','на других коврах'],['ecl','кучи ⭐']];
+const KOLD=[['same','пары (старое)'],['rsame','дубли по углам (старое)'],['rcmp','выпрямление (старое)'],['fra','проверка «целый» 💀']];   /* v12.04: старые виды — только по ссылке ?k=same / ?k=rsame */
 function kindsInit(){let k=new URLSearchParams(location.search).get('k');const fromUrl=!!k;
   if(!k){try{k=localStorage.getItem('cps_m_k');}catch(e){}}
   try{if(!fromUrl&&k&&!localStorage.getItem('cps_m_edge')){k=k.split(',').filter(x=>x!=='rcmp').concat(k.includes('edge')?[]:['edge']).join(',');localStorage.setItem('cps_m_k',k);localStorage.setItem('cps_m_edge','1');}}catch(e){}   /* v12.33: «выпрямление» (сравнение) заменено карточкой «край» */
   try{if(!fromUrl&&k&&!localStorage.getItem('cps_m_xf')){if(!k.split(',').includes('xfind'))k+=',xfind';localStorage.setItem('cps_m_k',k);localStorage.setItem('cps_m_xf','1');}}catch(e){}
-  try{if(!fromUrl&&k&&!localStorage.getItem('cps_m_fra')){if(!k.split(',').includes('fra'))k+=',fra';localStorage.setItem('cps_m_k',k);localStorage.setItem('cps_m_fra','1');}}catch(e){}   /* v12.58: разовая проверка «целый» */   /* v12.36: новый вид «на других коврах» */
+  try{if(!fromUrl&&k&&!localStorage.getItem('cps_m_v1269')){k=k.split(',').filter(x=>x!=='fra').concat(k.includes('ecl')?[]:['ecl']).join(',');localStorage.setItem('cps_m_k',k);localStorage.setItem('cps_m_v1269','1');}}catch(e){}   /* v12.69: fra убрана, кучи (ecl) выведены в основные табы */
   S.k=(k||'').split(',').filter(x=>KINDS.concat(KOLD).some(a=>a[0]===x));if(!S.k.length)S.k=KINDS.map(a=>a[0]).filter(x=>x!=='same'&&x!=='rsame');
   // v11.86: пары по одной заменены карточкой «двойники ковра»: у сохранённого выбора старые виды меняются на новый (один раз)
   try{if(!fromUrl&&!localStorage.getItem('cps_m_tw')){if(S.k.includes('same')||S.k.includes('rsame')||!S.k.includes('tw')){S.k=S.k.filter(x=>x!=='same'&&x!=='rsame');if(!S.k.includes('tw'))S.k.push('tw');localStorage.setItem('cps_m_k',S.k.join(','));}localStorage.setItem('cps_m_tw','1');}}catch(e){}}
@@ -116,7 +116,7 @@ function chips(){const L=S.left||{},A=S.ans||{},B=S.base;$('chips').innerHTML=KI
 // v12.44: шкала «до переобучения»: новые ответы после последнего обучения модели / сколько нужно (порог на сервере, CPS_RETRAIN_*)
 function rtbar(){const R=S.retrain||[];$('rt').innerHTML=R.map(r=>{const p=Math.min(100,Math.round(100*r.new/r.need));
   return `<div class="r${r.ready?' ready':''}" title="после обучения ${r.since} накоплено ${r.new} новых ответов, для переобучения нужно ${r.need}"><span>${esc(r.name)}</span><div class="bar"><i style="--p:${p}%"></i></div><span><b>${r.new}</b> / ${r.need}${r.ready?' · пора обучать ✓':''}</span></div>`;}).join('');}
-function bump(t){if(!t||t.c)return;const ty=t.type;S.ans=S.ans||{};S.ans[ty]=(S.ans[ty]||0)+1;if(S.left&&S.left[ty]!=null)S.left[ty]=Math.max(0,S.left[ty]-1);
+function bump(t){if(!t||t.c)return;const ty=(t.type==='frame'&&t.aud)?'fra':t.type;S.ans=S.ans||{};S.ans[ty]=(S.ans[ty]||0)+1;if(S.left&&S.left[ty]!=null)S.left[ty]=Math.max(0,S.left[ty]-1);
   (S.retrain||[]).forEach(r=>{if(r.k===ty){r.new++;r.ready=r.new>=r.need;}});chips();rtbar();}
 async function load(){$('main').innerHTML='<div class="end"><span class="mut">загружаю…</span></div>';
   try{const j=await api('/api/micro/next?n=6&k='+S.k.join(','));S.tasks=j.tasks;S.i=0;S.me=j.me;S.left=j.left;S.ans=j.ans||{};S.retrain=j.retrain||[];S.rs=j.rs;S.ms=j.ms;S.ver=j.ver||S.ver;chips();rtbar();head();show();}
