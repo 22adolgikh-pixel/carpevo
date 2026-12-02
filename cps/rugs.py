@@ -1932,21 +1932,9 @@ def install(app, DATA, D_WORK):
         src = img_path(rid); a = cv2.imread(src) if src else None
         if a is None: return None
         def work():
+            import auto_decisions
             img, info = rug_mesh.mesh_rectify_safe(a, q, 1200, fix)
-            cands = rug_mesh.field_cands(img)
-            try:
-                import field_net
-                if field_net.available():
-                    fn = field_net.predict(img, tta=True, n_pts=48)
-                    if fn and fn.get("has_border") and fn.get("curves"):
-                        sh = min(img.shape[:2])
-                        d_px = int(round(np.mean([fn["curves"][s][0] for s in ("top", "bot", "left", "right")])))
-                        c0 = {"depth": d_px, "depth_pct": round(d_px / max(1, sh) * 100, 1),
-                              "p": fn["prob"], "curves": fn["curves"], "src": "field_net_v1"}
-                        cands = [c0] + list(cands[:2])
-            except Exception:
-                pass
-            return img, info, cands
+            return img, info, auto_decisions.prepend_field_cand(img, rug_mesh.field_cands(img))
         img, info, cands = heavy(work, "края и поле")
         os.makedirs(D_MESH, exist_ok=True)
         tmp = os.path.join(D_MESH, "%s.%d.tmp.jpg" % (rid, threading.get_ident())); cv2.imwrite(tmp, img, [cv2.IMWRITE_JPEG_QUALITY, 88]); os.replace(tmp, os.path.join(D_MESH, rid + ".jpg"))
@@ -5432,6 +5420,11 @@ def install(app, DATA, D_WORK):
             out[k] = EN.options(B, sg[:6], _en_name)
             for o in out[k]:
                 if o["sim"] == 1.0 and o["src"] == "rug": o["src"] = "same"           # подтверждено людьми: «тот же элемент»
+            try:
+                import auto_decisions
+                out[k] = auto_decisions.merge_kerimov_elem_opts(u["rid"], out[k], box=u.get("box"))
+            except Exception:
+                pass
         return out
 
     def _periodic_en():
@@ -5766,20 +5759,40 @@ def install(app, DATA, D_WORK):
         return {"running": _rn["run"], "error": _rn["err"], "eval": ev, "suggested": len(_rn["sug"]), "built": int(_rn["t"])}
 
     # ---------------- v11.7: рабочий лист типа ковра (элементы Керимова → фото этого типа) ----------------
-    _ty = {"t": 0, "rugs": None}
+    _ty = {"t": 0, "rugs": None, "files": {}}
+    _ty_lock = threading.Lock()
 
     def all_rugs_cached():
-        if _ty["rugs"] is None or time.time() - _ty["t"] > 20:
-            A = {}
+        with _ty_lock:
+            if _ty["rugs"] is not None and time.time() - _ty["t"] <= 5:
+                return _ty["rugs"]
+            files = _ty["files"]
+            seen = set()
+            changed = _ty["rugs"] is None
             for f in os.listdir(D_RUGS):
                 if not f.endswith(".json"): continue
+                seen.add(f)
+                p = os.path.join(D_RUGS, f)
                 try:
-                    with open(os.path.join(D_RUGS, f), encoding="utf-8") as fh: r = json.load(fh)
-                except Exception: continue
-                if r.get("dup_of") or r.get("split_into") or r.get("hidden") or r.get("obj") == "scene": continue
-                A[r["id"]] = r
-            _ty.update(t=time.time(), rugs=A)
-        return _ty["rugs"]
+                    st = os.stat(p); sig = (st.st_mtime_ns, st.st_size)
+                except OSError:
+                    continue
+                c = files.get(f)
+                if not c or c[0] != sig:
+                    try:
+                        with open(p, encoding="utf-8") as fh: r = json.load(fh)
+                    except Exception:
+                        continue
+                    keep = not (r.get("dup_of") or r.get("split_into") or r.get("hidden") or r.get("obj") == "scene")
+                    files[f] = (sig, r if keep else None)
+                    changed = True
+            for f in [x for x in files if x not in seen]:
+                files.pop(f, None)
+                changed = True
+            if changed:
+                _ty["rugs"] = {c[1]["id"]: c[1] for c in files.values() if c[1] is not None}
+            _ty["t"] = time.time()
+            return _ty["rugs"]
 
     def expected_of(cid):
         figures_by_concept()
