@@ -30,14 +30,30 @@ ITER = 200_000
 VIEWER_OK = ("/api/dashboard/seen", "/api/logout", "/api/login", "/api/register", "/api/me/password", "/api/micro/answer", "/api/favs", "/api/open/xfind_upload", "/api/open/cluster_upload")   # v11.39: микрозадачи — любой вошедший; v12.37: + итог ночного поиска по ключу
 NO_LOG = VIEWER_OK + ("/api/users/role", "/api/users/reset")
 _lock = threading.Lock()
+_cache_lock = threading.Lock()
+_users_cache = {"sig": None, "data": {}}
+_secret_cache = {"val": None}
 _fails = {}      # ip → [время неудачных входов]
 
 
 # ---------- хранилище ----------
 def _load():
-    try:
-        with open(USERS, encoding="utf-8") as f: return json.load(f)
-    except Exception: return {}
+    with _cache_lock:
+        try:
+            st = os.stat(USERS)
+            sig = (st.st_mtime_ns, st.st_size)
+        except OSError:
+            _users_cache["sig"] = None; _users_cache["data"] = {}
+            return {}
+        if _users_cache["sig"] != sig:
+            try:
+                with open(USERS, encoding="utf-8") as f:
+                    data = json.load(f)
+                _users_cache["data"] = data if isinstance(data, dict) else {}
+                _users_cache["sig"] = sig
+            except Exception:
+                return {}
+        return {k: dict(v) for k, v in _users_cache["data"].items()}
 
 
 def _save(u):
@@ -45,6 +61,13 @@ def _save(u):
     tmp = USERS + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f: json.dump(u, f, ensure_ascii=False, indent=1)
     os.replace(tmp, USERS)
+    with _cache_lock:
+        try:
+            st = os.stat(USERS)
+            _users_cache["sig"] = (st.st_mtime_ns, st.st_size)
+        except OSError:
+            _users_cache["sig"] = None
+        _users_cache["data"] = {k: dict(v) for k, v in u.items()}
 
 
 def _hash(pw, salt):
@@ -74,11 +97,22 @@ def bootstrap():
 
 
 def _secret():
-    try:
-        with open(SECRET) as f: return f.read().strip()
-    except Exception:
+    if _secret_cache["val"]:
+        return _secret_cache["val"]
+    with _cache_lock:
+        if _secret_cache["val"]:
+            return _secret_cache["val"]
+        try:
+            with open(SECRET) as f:
+                s = f.read().strip()
+                if s:
+                    _secret_cache["val"] = s
+                    return s
+        except Exception:
+            pass
         s = secrets.token_hex(32); os.makedirs(DATA, exist_ok=True)
         with open(SECRET, "w") as f: f.write(s)
+        _secret_cache["val"] = s
         return s
 
 
@@ -144,9 +178,13 @@ def log(user, action, detail=""):
 
 
 def _touch(name):
-    u = _load(); r = u.get(name)
-    if r and time.time() - r.get("last_seen", 0) > 60:
-        r["last_seen"] = int(time.time()); _save(u)
+    r = _load().get(name)
+    if not r or time.time() - r.get("last_seen", 0) <= 60:
+        return
+    with _lock:
+        u = _load(); r = u.get(name)
+        if r and time.time() - r.get("last_seen", 0) > 60:
+            r["last_seen"] = int(time.time()); _save(u)
 
 
 def _describe(method, path, query):
@@ -156,8 +194,12 @@ def _describe(method, path, query):
 
 
 def _rate_ok(ip):
-    now = time.time(); l = [t for t in _fails.get(ip, []) if now - t < 600]; _fails[ip] = l
-    return len(l) < 8
+    now = time.time()
+    for k in list(_fails.keys()):
+        fresh = [t for t in _fails[k] if now - t < 600]
+        if fresh: _fails[k] = fresh
+        else: _fails.pop(k, None)
+    return len(_fails.get(ip, [])) < 8
 
 
 LOGIN_HTML = """<!doctype html><html lang="ru"><head><meta charset="utf-8">
@@ -272,7 +314,7 @@ def install(app):
     def _admin(request): return getattr(request.state, "role", None) == "admin"
 
     @app.get("/api/users")
-    async def _users(request: Request):
+    def _users(request: Request):
         if not _admin(request): return JSONResponse({"error": "Только для администратора"}, status_code=403)
         act = {}
         try:
@@ -324,7 +366,7 @@ def install(app):
         return {"ok": True, "password": pw}
 
     @app.get("/api/activity")
-    async def _activity(request: Request, limit: int = 200, user: str = ""):
+    def _activity(request: Request, limit: int = 200, user: str = ""):
         if not _admin(request): return JSONResponse({"error": "Только для администратора"}, status_code=403)
         rows = []
         try:

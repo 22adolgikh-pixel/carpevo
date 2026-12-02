@@ -6,6 +6,7 @@
 import os, io, csv, json, re, time
 import cv2, numpy as np
 from fastapi import FastAPI, UploadFile, File, Body, Query, Request
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from az_names import az_draft, site_suggest
 from kerimov_book import book_ref
@@ -50,6 +51,7 @@ SOURCE_TITLES = {"kerimov_vol1_patterns": "Керимов, т. I — схемы"
                  "az_carpets_magazine_33_patterns": "Журнал «Azərbaycan xalçaları» №33"}
 
 app = FastAPI(title="Carpet Pattern Studio")
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 cloud.install(app)    # пароль для входа по ссылке (share.command), если задан CPS_PASSWORD
 
 # ---------------- утилиты ----------------
@@ -469,32 +471,53 @@ def _hard_left(w):
         return None
 
 
+_fig_cache = {}
+_fig_cache_lock = threading.Lock()
+
+
+def _figure_summary(fn, w, mtime):
+    m = with_az(w.get("meta", {}))
+    return {"id": w.get("id", fn[:-5]), "table": w.get("table"), "fig": w.get("fig"), "sheet": w.get("sheet"),
+            "name_az": m.get("name_az", ""), "name_az_auto": bool(m.get("name_az_auto")),
+            "name": m.get("name", ""), "translation": m.get("translation", ""), "carpet": m.get("carpet", ""),
+            "site_id": m.get("site_id", ""), "done": bool(w.get("done")), "difficulty": norm_diff(w.get("difficulty")),
+            "review": bool(w.get("review")),
+            "auto": bool(w.get("auto")) and not (w.get("auto") or {}).get("reviewed"),
+            "auto_conf": (w.get("auto") or {}).get("confidence"),
+            "risk": (w.get("auto") or {}).get("risk"),
+            "diff_est": (w.get("auto") or {}).get("difficulty_est"),
+            "sym": ((w.get("auto") or {}).get("symmetry") or {}).get("kind"),
+            "n_sus": ((w.get("auto") or {}).get("symmetry") or {}).get("n_suspects"),
+            "size": [w["matrix"]["w"], w["matrix"]["h"]] if w.get("matrix") else None,
+            "colors": len(set("".join(w["matrix"]["rows"])) - {"."}) if w.get("matrix") else None,
+            "color": bool(w.get("color_mode")), "photo": w.get("kind") == "photo", "drawing": w.get("kind") == "drawing",
+            "weak": bool(hard.weak(w)) and w.get("kind") not in NOT_SCHEME,
+            "border": _is_border(w), "rapport": bool((w.get("rapport") or {}).get("found")),
+            "hard_left": _hard_left(w),
+            "t": mtime}
+
+
 @app.get("/api/figures")
 def api_figures(all: int = 0):
-    out = []; hid = set() if all else _hidden_sources()
-    for fn in sorted(os.listdir(D_WORK)):
-        if not fn.endswith(".json"): continue
-        w = jload(os.path.join(D_WORK, fn), {}) or {}
-        if not all and (w.get("kind") == "junk" or _is_hidden(w.get("sheet"), hid)): continue
-        m = with_az(w.get("meta", {}))
-        out.append({"id": w.get("id", fn[:-5]), "table": w.get("table"), "fig": w.get("fig"), "sheet": w.get("sheet"),
-                    "name_az": m.get("name_az", ""), "name_az_auto": bool(m.get("name_az_auto")),
-                    "name": m.get("name", ""), "translation": m.get("translation", ""), "carpet": m.get("carpet", ""),
-                    "site_id": m.get("site_id", ""), "done": bool(w.get("done")), "difficulty": norm_diff(w.get("difficulty")),
-                    "review": bool(w.get("review")),
-                    "auto": bool(w.get("auto")) and not (w.get("auto") or {}).get("reviewed"),
-                    "auto_conf": (w.get("auto") or {}).get("confidence"),
-                    "risk": (w.get("auto") or {}).get("risk"),
-                    "diff_est": (w.get("auto") or {}).get("difficulty_est"),
-                    "sym": ((w.get("auto") or {}).get("symmetry") or {}).get("kind"),
-                    "n_sus": ((w.get("auto") or {}).get("symmetry") or {}).get("n_suspects"),
-                    "size": [w["matrix"]["w"], w["matrix"]["h"]] if w.get("matrix") else None,
-                    "colors": len(set("".join(w["matrix"]["rows"])) - {"."}) if w.get("matrix") else None,
-                    "color": bool(w.get("color_mode")), "photo": w.get("kind") == "photo", "drawing": w.get("kind") == "drawing",
-                    "weak": bool(hard.weak(w)) and w.get("kind") not in NOT_SCHEME,
-                    "border": _is_border(w), "rapport": bool((w.get("rapport") or {}).get("found")),
-                    "hard_left": _hard_left(w),
-                    "t": os.path.getmtime(os.path.join(D_WORK, fn))})
+    out = []; hid = set() if all else _hidden_sources(); seen = set()
+    with _fig_cache_lock:
+        for fn in sorted(os.listdir(D_WORK)):
+            if not fn.endswith(".json"): continue
+            seen.add(fn)
+            p = os.path.join(D_WORK, fn)
+            try:
+                st = os.stat(p); sig = (st.st_mtime_ns, st.st_size)
+            except OSError:
+                continue
+            cached = _fig_cache.get(fn)
+            if not cached or cached[0] != sig:
+                w = jload(p, {}) or {}
+                _fig_cache[fn] = (sig, w.get("kind"), w.get("sheet"), _figure_summary(fn, w, st.st_mtime))
+            _, kind, sheet, item = _fig_cache[fn]
+            if not all and (kind == "junk" or _is_hidden(sheet, hid)): continue
+            out.append(dict(item))
+        for fn in [x for x in _fig_cache if x not in seen]:
+            _fig_cache.pop(fn, None)
     def k(f):
         try: return (0, int(f["table"] or 0), int(f["fig"] or 0), f["id"])
         except Exception: return (1, 0, 0, f["id"])
@@ -1600,6 +1623,8 @@ def migrate_outputs():
 
 import rugs
 rugs.install(app, DATA, D_WORK)    # v10.20: экран «Ковры»
+import auto_decisions
+auto_decisions.install(app, os.path.join(DATA, "rugs"))
 import events
 
 
