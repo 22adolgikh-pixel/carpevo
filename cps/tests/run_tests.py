@@ -2212,7 +2212,8 @@ def t50_open_palette_v1198(pg, ctx):
     assert rq('api/open/palette/pal_a.json', ku) == 200 and rq('api/rugs/pal_a', ku, "POST") == 401 and rq('api/open/rep_eval', ku, "POST") == 401
     post(u + 'api/users/key', {"name": "maks", "kind": "up", "off": True}); assert rq('api/open/xfind_upload', ku, "POST") == 401
     post(u + 'api/users/role', {"name": "maks", "role": "viewer"})
-    assert rq('api/open/corner_tta', k) == 200   # v12.65: замер согласия углов (запуск — run=1)
+    assert rq('api/open/corner_tta', k) == 200
+    au = json.loads(urllib.request.urlopen(u + 'api/open/audit?key=' + k).read()); assert set(au['src']) == {'aq', 'af', 'ft'} and au['every'] == 10, au   # v12.72   # v12.65: замер согласия углов (запуск — run=1)
     assert rq('api/open/rep_eval', k, "POST") == 401
     post(u + 'api/users/key', {"name": "maks", "off": True}); assert rq('api/open/palette/pal_a.json', k) == 401
 
