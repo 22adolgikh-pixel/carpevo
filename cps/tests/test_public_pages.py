@@ -129,7 +129,12 @@ class TestPublicPages(unittest.TestCase):
     def test_static_build(self):
         with tempfile.TemporaryDirectory() as d:
             n = pp.build_static(Path(d))
-            self.assertEqual(n, len(self.pages))
+            # entity + list pages, plus the non-default language homes (the "/" home is the landing page)
+            self.assertEqual(n, len(self.pages) + 2)
+            for home in ("en", "ru"):
+                self.assertTrue((Path(d) / home / "index.html").exists())
+            self.assertFalse((Path(d) / "index.html").exists(), "landing page must not be overwritten by default")
+            self.assertTrue((Path(d) / "sitemap.xml").exists() and (Path(d) / "robots.txt").exists())
             self.assertTrue((Path(d) / "xalca" / "index.html").exists())
             slug = next(iter(self.data["motif"]))
             self.assertTrue((Path(d) / "en" / "naxis" / f"{slug}.svg").exists())
@@ -156,3 +161,34 @@ class TestPublicRoutes(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestDeploySiteUpToDate(unittest.TestCase):
+    """T-012: carpets.wiki serves the folder cps/deploy/site (nginx container). It must equal a fresh static build."""
+
+    def test_committed_site_equals_fresh_build(self):
+        import tempfile
+        from pathlib import Path
+        from cps import public_pages as pp
+        deploy = Path(pp.REPO_ROOT) / "cps" / "deploy" / "site"
+        with tempfile.TemporaryDirectory() as d:
+            pp.build_static(Path(d))
+            stale = []
+            for f in sorted(Path(d).rglob("*")):
+                if f.is_file():
+                    rel = f.relative_to(d)
+                    cur = deploy / rel
+                    if not cur.exists() or cur.read_bytes() != f.read_bytes():
+                        stale.append(str(rel))
+        self.assertEqual(stale, [], "cps/deploy/site is out of date: run `python3 -m cps.public_pages build cps/deploy/site`")
+        self.assertTrue((deploy / "index.html").exists(), "landing page must stay in place")
+
+    def test_every_sitemap_url_is_served(self):
+        import re
+        from pathlib import Path
+        from cps import public_pages as pp
+        deploy = Path(pp.REPO_ROOT) / "cps" / "deploy" / "site"
+        for u in re.findall(r"<loc>([^<]+)</loc>", (deploy / "sitemap.xml").read_text(encoding="utf-8")):
+            path = u.replace(pp.BASE_URL, "").strip("/")
+            self.assertTrue((deploy / path / "index.html").exists(), u)
+        self.assertIn("Sitemap: https://carpets.wiki/sitemap.xml", (deploy / "robots.txt").read_text(encoding="utf-8"))
