@@ -535,18 +535,21 @@ function showXsame(t){const f=(x)=>`<figure><img src="${crop(x.rid,x.box,300,0.3
 // v12.36 «на других коврах»: ночной поиск (Colab) нашёл места, похожие на элемент-образец. Тап по плитке — ✓ это он (на тот ковёр ставится
 // подтверждённая рамка с названием образца), неотмеченные — «не он». ⤢ — крупно с соседями.
 function showXfind(t){document.documentElement.style.setProperty('--imh','26dvh');const sel=new Set();
+  // v12.73 (T-009): образец может быть схемой из книги Керимова (t.q.sc) — тогда картинка образца — сама схема
+  const isSc=!!t.q.sc,qImg=w=>isSc?t.q.img:crop(t.q.rid,t.q.box,w,w>300?1.2:0.35,1),
+    qCap=isSc?`схема Керимова · табл. ${esc(String(t.q.table))}, рис. ${esc(String(t.q.fig))}${t.q.name?' · '+esc(t.q.name):''}`:`образец · ${esc(t.title||t.rid)}${t.q.n>1?' · повторов '+t.q.n:''}`;
   t.items.forEach(x=>{if(!x.box0)x.box0=x.box.slice();});
   const tile=(x,i)=>`<div class="tl${sel.has(i)?' sel':''}" data-i="${i}"><img loading="lazy" src="${crop(x.rid,x.box,240,0.35,1)}" alt="" style="width:100%;height:auto;max-height:24dvh;aspect-ratio:1;object-fit:contain;background:#000"><b>${esc((x.title||x.rid).slice(0,34))}${x.box!==x.box0&&x.ed?' · ✎':''}</b><button class="zz" data-z="${i}" aria-label="крупно">⤢</button></div>`;
-  $('main').innerHTML=`${qhead('Где тот же элемент?','Сверху — образец: элемент, обведённый на другом ковре (жёлтая рамка). Ниже — места на других коврах, которые машина ночью сочла похожими; жёлтая рамка — где именно, размер как у образца. Тап — ✓ это тот же элемент (поворот, зеркало, цвет и размер не важны — важна форма). Рамка великовата или мимо — ⤢ и «✎ поправить рамку». Неотмеченные запишутся как «не он». На отмеченный ковёр сразу ставится подтверждённая рамка с тем же названием.')}
-   <div class="pair" style="justify-content:center"><figure><img src="${crop(t.q.rid,t.q.box,300,0.35,1)}" alt="" style="max-height:24dvh"><figcaption>образец · ${esc(t.title||t.rid)}${t.q.n>1?' · повторов '+t.q.n:''}</figcaption><button class="sm" id="xf_sim">🔍 похожие на образец</button></figure></div>
+  $('main').innerHTML=`${qhead('Где тот же элемент?',isSc?'Сверху — схема узора из книги Л. Керимова (т. I). Ниже — места на коврах, которые машина сочла этим узором; жёлтая рамка — где именно. Тап — ✓ это тот же узор (цвета, поворот, зеркало и размер не важны — важна форма). Рамка мимо — ⤢ и «✎ поправить рамку». Неотмеченные запишутся как «не он». На отмеченный ковёр ставится подтверждённая рамка с названием из словаря и ссылкой на схему.':'Сверху — образец: элемент, обведённый на другом ковре (жёлтая рамка). Ниже — места на других коврах, которые машина ночью сочла похожими; жёлтая рамка — где именно, размер как у образца. Тап — ✓ это тот же элемент (поворот, зеркало, цвет и размер не важны — важна форма). Рамка великовата или мимо — ⤢ и «✎ поправить рамку». Неотмеченные запишутся как «не он». На отмеченный ковёр сразу ставится подтверждённая рамка с тем же названием.')}
+   <div class="pair" style="justify-content:center"><figure><img src="${qImg(300)}" alt="" style="max-height:24dvh;${isSc?'image-rendering:pixelated;background:#fff':''}"><figcaption>${qCap}</figcaption>${isSc?'':'<button class="sm" id="xf_sim">🔍 похожие на образец</button>'}</figure></div>
    <div class="grid tw xf" id="xfg" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))"></div>
    <div class="btns"><button class="yes" id="a1">ни один не тот</button><button class="sm unk" id="a4">пропустить</button></div>`;qtip();
-  $('xf_sim').onclick=()=>simOvl(t.key);
+  if(!isSc)$('xf_sim').onclick=()=>simOvl(t.key);
   const upd=()=>{$('a1').textContent=sel.size?`✓ готово: тот же — ${sel.size}`:'ни один не тот';};
   const fix=i=>{const x=t.items[i];markEdit({rid:x.rid},{id:'xf'+i,box:x.box},nb=>{x.box=nb;x.ed=1;sel.add(i);render();});};
   const zoom=i=>{const x=t.items[i],o=document.createElement('div');o.className='ovl';
     // v12.42: подписи — что образец, что находка; рамку находки можно поправить
-    o.innerHTML=`<span class="mut">образец · ${esc((t.title||t.rid).slice(0,60))}</span><img src="${crop(t.q.rid,t.q.box,420,1.2,1)}" alt="" style="max-height:40dvh"><span class="mut">находка машины · ${esc((x.title||'').slice(0,60))}</span><img src="${crop(x.rid,x.box,420,1.2,1)}" alt="" style="max-height:40dvh">
+    o.innerHTML=`<span class="mut">${isSc?qCap:'образец · '+esc((t.title||t.rid).slice(0,60))}</span><img src="${qImg(420)}" alt="" style="max-height:40dvh${isSc?';image-rendering:pixelated;background:#fff':''}"><span class="mut">находка машины · ${esc((x.title||'').slice(0,60))}</span><img src="${crop(x.rid,x.box,420,1.2,1)}" alt="" style="max-height:40dvh">
       <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button class="yes" id="xz_y">${sel.has(i)?'✓ это он (снять)':'✓ это он'}</button><button id="xz_e">✎ поправить рамку</button><button class="sm" id="xz_c">закрыть</button></div>`;
     document.body.appendChild(o);o.onclick=ev=>{if(ev.target===o)o.remove();};
     o.querySelector('#xz_y').onclick=()=>{sel.has(i)?sel.delete(i):sel.add(i);o.remove();render();};

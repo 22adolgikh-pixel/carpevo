@@ -7,6 +7,7 @@
 import os, re, json, time, threading, io, math, urllib.request, urllib.parse, hashlib
 import cv2, numpy as np
 import twins
+import xfind_extra as XE      # v12.73 (T-009): append в xfind_upload, rect→raw, образец-схема Керимова
 from fastapi import Request, UploadFile, File, Body, Query
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
@@ -4077,10 +4078,16 @@ def install(app, DATA, D_WORK):
     def _xf_queue(me, by):
         D_ = _xf_data(); V = _xf_votes(); out = []
         for it in D_["items"]:
-            q = it.get("q") or {}; rid = q.get("rid")
-            if rid not in by or by[rid]["dead"]: continue
-            if not any(m["g"] == q.get("g") and m["st"] == "confirmed" for m in by[rid]["mk"]): continue       # образец убрали
-            qk = rid + "|" + str(q.get("g")); vq = V.get(qk) or {}; cs = []
+            q = it.get("q") or {}; rid = q.get("rid"); sc = q.get("sc") if isinstance(q.get("sc"), dict) else None
+            if sc:       # v12.73: образец — схема из книги Керимова, а не рамка на другом ковре
+                fid = XE.scheme_fid(D_WORK, sc.get("table"), sc.get("fig")) if sc.get("table") and sc.get("fig") else None
+                if not fid or not (q.get("lab") or {}).get("motif"): continue
+                qk = "sc:" + str(sc.get("code")) + "|" + fid
+            else:
+                if rid not in by or by[rid]["dead"]: continue
+                if not any(m["g"] == q.get("g") and m["st"] == "confirmed" for m in by[rid]["mk"]): continue       # образец убрали
+                qk = rid + "|" + str(q.get("g"))
+            vq = V.get(qk) or {}; cs = []
             for c in it.get("c") or []:
                 t = by.get(c.get("rid"))
                 if not t or t["dead"]: continue
@@ -4091,7 +4098,12 @@ def install(app, DATA, D_WORK):
                        and abs(math.log(max(1e-6, m["box"][2] * m["box"][3]) / max(1e-6, bx[2] * bx[3]))) < 1.2 for m in t["mk"]): continue   # там уже есть рамка того же размера
                 cs.append({"rid": c["rid"], "box": bx, "s": c.get("s"), "title": t["title"], "ck": ck})
                 if len(cs) >= 8: break
-            if cs: out.append({"type": "xfind", "rid": rid, "key": qk, "q": {"rid": rid, "g": q.get("g"), "box": q.get("box"), "n": q.get("n")}, "items": cs, "top": cs[0]["s"] or 0})
+            if cs and sc:
+                lb = q.get("lab") or {}
+                out.append({"type": "xfind", "rid": cs[0]["rid"], "key": qk, "items": cs, "top": cs[0]["s"] or 0,
+                            "q": {"sc": sc.get("code"), "img": f"/out/{qk.split('|', 1)[1]}_x12.png", "table": sc.get("table"), "fig": sc.get("fig"),
+                                  "name": lb.get("name") or lb.get("motif"), "n": 1}})
+            elif cs: out.append({"type": "xfind", "rid": rid, "key": qk, "q": {"rid": rid, "g": q.get("g"), "box": q.get("box"), "n": q.get("n")}, "items": cs, "top": cs[0]["s"] or 0})
         out.sort(key=lambda t: -t["top"])
         return out
 
@@ -4101,7 +4113,14 @@ def install(app, DATA, D_WORK):
         if a != "done": return JSONResponse({"error": "ответ?"}, status_code=400)
         items = [x for x in (body.get("items") or []) if isinstance(x, dict) and x.get("rid") and isinstance(x.get("box"), list) and len(x["box"]) == 4][:8]
         yes = {int(i) for i in (body.get("yes") or []) if str(i).isdigit()}
-        lab = _xf_label(load(rid), g); now = int(time.time()); added = 0
+        if qk.startswith("sc:"):      # v12.73: образец-схема — название из группы (словарь) и сама схема
+            it = next((i for i in _xf_data()["items"] if XE.item_key(i.get("q") or {}) == qk.split("|", 1)[0]), None)
+            lb = ((it or {}).get("q") or {}).get("lab") or {}
+            if not lb.get("motif"): return JSONResponse({"error": "группа не найдена"}, status_code=400)
+            lab = {"motif": str(lb["motif"]), "scheme": g, "motif_text": ""}; src = "kerimov:" + qk.split("|", 1)[0][3:]
+        else:
+            lab = _xf_label(load(rid), g); src = rid
+        now = int(time.time()); added = 0
         with _lock:
             V = _xf_votes(); vq = V.setdefault(qk, {})
             for i, x in enumerate(items):
@@ -4115,7 +4134,7 @@ def install(app, DATA, D_WORK):
                         t.setdefault("marks", []).append({"id": mid, "box": [round(v, 5) for v in box], "zone": "other", **lab, "group": "g" + mid,
                                                           "certainty": "sure", "status": "confirmed", "note": "", "angle": 0, "flip": 0, "machine": "xfind",
                                                           "score": round(float(x.get("s") or 0), 3), "xfer": "", "by": "ночной поиск → " + me, **({"fixed_by": me} if x.get("ed") else {}), "at": now,
-                                                          "confirmed_by": me, "confirmed_at": now, "found_from": rid})
+                                                          "confirmed_by": me, "confirmed_at": now, "found_from": src})
                         t["updated"], t["updated_by"] = now, me; save(t); added += 1
                 MS.label_log({"key": "xfind:" + qk, "q_rug": rid, "q_mark": g, "rug": x["rid"], "box": box, "score": x.get("s"), "ok": ok, "who": me, **lab})
             tmp = F_XFV + ".tmp"
@@ -4140,6 +4159,17 @@ def install(app, DATA, D_WORK):
         items = j.get("items") if isinstance(j, dict) else None
         if not isinstance(items, list) or j.get("partial"): return JSONResponse({"error": "нет items или итог неполный"}, status_code=400)
         ok = [it for it in items if isinstance(it, dict) and isinstance(it.get("q"), dict) and isinstance(it.get("c"), list)]
+        def _quad(rid):       # v12.73: rect_box → box только по подтверждённым углам ковра
+            r = load(rid) if rid else None
+            q, why = pal_quad(r) if r else (None, "")
+            ok_q = q and len(q) >= 4 and all(-0.5 <= float(v) <= 1.5 for p_ in q[:4] for v in p_[:2])   # доли кадра, не пиксели
+            return q if ok_q and why == "углы подтверждены" else None
+        ok = XE.fix_boxes(ok, _quad)
+        if j.get("append"):   # v12.73 (T-009): дописать к очереди, а не заменить её
+            try: old = json.load(open(F_XF, encoding="utf-8"))
+            except Exception: old = {}
+            ok = XE.merge_items(old.get("items") or [], ok)
+            j = {**{k: v for k, v in old.items() if k != "items"}, "append_from": j.get("model") or j.get("source") or "", "t": max(int(old.get("t") or 0), int(j.get("t") or time.time()))}
         j = {**j, "items": ok, "t": int(j.get("t") or time.time()), "via": "upload"}
         tmp = F_XF + ".up"
         with open(tmp, "w", encoding="utf-8") as f: json.dump(j, f, ensure_ascii=False)
