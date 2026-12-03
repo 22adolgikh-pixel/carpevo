@@ -1,0 +1,63 @@
+name: Public Carpetpedia CI (Phase 1)
+
+on:
+  push:
+    branches: [cps-v5, exp/google-stack]
+  pull_request:
+    branches: [cps-v5]
+  workflow_dispatch:
+
+jobs:
+  public-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install lightweight test deps
+        run: |
+          pip install fastapi httpx playwright numpy pillow
+          python -m playwright install --with-deps chromium
+      - name: Run Schema v2, i18n, Sources, Typography, Vector Export & Showcase 30 checks
+        run: |
+          python -m unittest \
+            cps/tests/test_schema_v2.py \
+            cps/tests/test_glossary_and_dict_i18n.py \
+            cps/tests/test_sources_registry.py \
+            cps/tests/test_az_typography.py \
+            cps/tests/test_az_search.py \
+            cps/tests/test_i18n.py \
+            cps/tests/test_vector_export.py \
+            cps/tests/test_vector_export_api.py \
+            cps/tests/test_showcase_30.py \
+            cps/tests/test_provenance_check.py \
+            cps/tests/test_public_seo.py \
+            cps/tests/test_public_pages.py \
+            cps/tests/test_elem_suggest_v2.py \
+            cps/tests/test_m_modes_and_rings.py
+      - name: Provenance check of public data (T-013, no fabricated attributions)
+        run: |
+          python - <<'EOF'
+          import json
+          from cps.provenance_check import check_bundle
+          errs = check_bundle(json.load(open("data/showcase_30.json", encoding="utf-8")))
+          assert not errs, "\n".join(errs)
+          print("provenance OK")
+          EOF
+      - name: Verify az-latin glyph rendering in Chromium
+        run: |
+          python - <<'EOF'
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          url = Path("cps/tests/fixtures/az_glyphs_test.html").resolve().as_uri()
+          with sync_playwright() as p:
+              b = p.chromium.launch()
+              pg = b.new_page()
+              pg.goto(url, wait_until="load")
+              res = pg.evaluate("() => window.__AZ_GLYPH_CHECK__")
+              b.close()
+          assert res["ok"], f"Glyph check failed: {res}"
+          print("Chromium az-latin glyph check:", res)
+          EOF

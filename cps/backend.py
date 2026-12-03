@@ -1871,9 +1871,81 @@ def api_sheet_checked(request: Request, body: dict = Body(...)):
     return {"ok": True, "checked": n}
 import dyes
 dyes.install(app, DATA, D_WORK, render_outputs, jload, jsave, on_change=autocolor.reload_dyes)    # v11.1: единая палитра красителей
+try:
+    from cps.vector_export import install_export_routes as _install_vector_export
+except ImportError:
+    from vector_export import install_export_routes as _install_vector_export
+_install_vector_export(app, D_WORK)
+
+_elem_suggest_v2_idx = None
+def _get_elem_suggest_v2():
+    global _elem_suggest_v2_idx
+    if _elem_suggest_v2_idx is None:
+        try:
+            from cps.elem_suggest_v2 import ZoneAwareSuggestIndex, render_scheme_bgr
+        except ImportError:
+            from elem_suggest_v2 import ZoneAwareSuggestIndex, render_scheme_bgr
+        bp = os.path.join(HERE, "pixel_schemes_bundle_v2.json")
+        raw_items = (jload(bp, {}) or {}).get("items") or []
+        schemes = [{**s, "img_bgr": render_scheme_bgr(s)} for s in raw_items if s.get("rows")]
+        _elem_suggest_v2_idx = ZoneAwareSuggestIndex(schemes)
+    return _elem_suggest_v2_idx
+
+try:
+    from cps.elem_suggest_v2 import install_elem_suggest_routes as _install_elem_suggest
+except ImportError:
+    from elem_suggest_v2 import install_elem_suggest_routes as _install_elem_suggest
+_install_elem_suggest(app, _get_elem_suggest_v2)
 
 @app.get("/")
 def index(): return FileResponse(os.path.join(HERE, "index.html"), headers={"Cache-Control": "no-store"})
+
+@app.get("/i18n/{lang}.json")
+def i18n_bundle(lang: str):
+    code = lang if lang in ("az", "en", "ru") else "az"
+    p = os.path.join(os.path.dirname(HERE), "i18n", f"{code}.json")
+    if not os.path.exists(p):
+        p = os.path.join(HERE, "..", "i18n", f"{code}.json")
+    return FileResponse(p, media_type="application/json", headers={"Cache-Control": "no-store"})
+
+@app.get("/i18n.js")
+def i18n_js():
+    return FileResponse(os.path.join(HERE, "i18n.js"), media_type="application/javascript", headers={"Cache-Control": "no-store"})
+
+@app.get("/az_search.js")
+def az_search_js():
+    return FileResponse(os.path.join(HERE, "az_search.js"), media_type="application/javascript", headers={"Cache-Control": "no-store"})
+
+@app.get("/sitemap.xml")
+def public_sitemap():
+    try:
+        from cps.i18n import build_sitemap_xml
+    except ImportError:
+        from i18n import build_sitemap_xml
+    from fastapi.responses import Response
+    return Response(content=build_sitemap_xml(), media_type="application/xml")
+
+@app.get("/robots.txt")
+def public_robots():
+    try:
+        from cps.i18n import build_robots_txt
+    except ImportError:
+        from i18n import build_robots_txt
+    from fastapi.responses import PlainTextResponse
+    return PlainTextResponse(build_robots_txt())
+
+@app.get("/public/")
+@app.get("/public/en/")
+@app.get("/public/ru/")
+def public_demo_page(request: Request):
+    try:
+        from cps.i18n import render_public_page
+    except ImportError:
+        from i18n import render_public_page
+    from fastapi.responses import HTMLResponse
+    path = request.url.path
+    lang = "en" if "/public/en" in path else ("ru" if "/public/ru" in path else "az")
+    return HTMLResponse(render_public_page(lang))
 
 
 # ---------------- v12.10: недостающие листы Керимова (стр. 183–188) с Google Drive ----------------
