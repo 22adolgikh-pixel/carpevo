@@ -103,11 +103,24 @@ class TestPublicPages(unittest.TestCase):
         for path, page in self.pages.items():
             if path.startswith("/ru/"):
                 continue
-            body = page.split("<main>", 1)[1]
-            header = page.split("<main>", 1)[0].split("<body>", 1)[1]
+            body = page.split("<main", 1)[1]
+            header = page.split("<main", 1)[0].split("<body>", 1)[1]
             self.assertIsNone(_CYR.search(header), path)
             if path.endswith("/") or "/xalca/" in path:
                 self.assertIsNone(_CYR.search(body), path)
+
+    def test_a11y_and_unique_titles(self):
+        # T-012 prep: skip link + focus style on every page; <title> unique within a language for indexed+noindexed pages
+        titles = {}
+        for path, page in self.pages.items():
+            self.assertIn('class="skip" href="#main"', page, path)
+            self.assertIn('<main id="main">', page, path)
+            self.assertIn("a:focus-visible", page, path)
+            lang = path.split("/")[1] if path.split("/")[1] in ("en", "ru") else "az"
+            ttl = page.split("<title>", 1)[1].split("</title>", 1)[0]
+            titles.setdefault((lang, ttl), []).append(path)
+        dup = {k: v for k, v in titles.items() if len(v) > 1}
+        self.assertEqual(dup, {})
 
     def test_blocked_motifs_not_served(self):
         for mid in self.data["blocked"]:
