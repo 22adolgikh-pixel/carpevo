@@ -1,0 +1,95 @@
+"""Unit tests for zone-aware element search & scheme suggestion (`T-025`)."""
+from __future__ import annotations
+
+import json
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+from cps.elem_suggest_v2 import (
+    ZoneAwareSuggestIndex,
+    crop_border_rect_bgr,
+    crop_oval_bgr,
+    detect_zone,
+    render_scheme_bgr,
+)
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+BUNDLE_PATH = REPO_ROOT / "cps" / "pixel_schemes_bundle_v2.json"
+REPORT_PATH = REPO_ROOT / "eval_out" / "elem_suggest_ab_report.md"
+
+
+class TestElemSuggestV2(unittest.TestCase):
+    def test_zone_detection_and_border_rect_no_oval_clip(self) -> None:
+        self.assertEqual(detect_zone([0.05, 0.05, 0.80, 0.10], field_bbox=[0.18, 0.18, 0.64, 0.64]), "border")
+        self.assertEqual(detect_zone([0.40, 0.40, 0.20, 0.20], field_bbox=[0.18, 0.18, 0.64, 0.64]), "field")
+
+        # Elongated border strip: rectangular crop preserves corner pixels that oval crop would clip
+        img = np.full((100, 200, 3), 255, dtype=np.uint8)
+        img[5:25, 10:190] = (10, 20, 200)
+        rect = crop_border_rect_bgr(img, [0.05, 0.05, 0.90, 0.20], size=112)
+        oval = crop_oval_bgr(img, [0.05, 0.05, 0.90, 0.20], size=112)
+        # Rectangular crop should preserve non-127 pixels across horizontal span
+        self.assertGreater(int(np.sum(rect[:, 10, 2] == 200)), int(np.sum(oval[:, 10, 2] == 200)))
+
+    def test_zone_filtering_rot4_marks_adaptation_and_latency(self) -> None:
+        raw_items = json.loads(BUNDLE_PATH.read_text(encoding="utf-8"))["items"][:12]
+        schemes = []
+        for i, s in enumerate(raw_items):
+            role = "border" if i % 3 == 0 else "field"
+            schemes.append({
+                "id": s["id"],
+                "motif": s["id"],
+                "role": role,
+                "az": s["id"],
+                "en": s["id"],
+                "ru": s["id"],
+                "img_bgr": render_scheme_bgr(s),
+            })
+
+        idx = ZoneAwareSuggestIndex(schemes)
+        # Fit marks prototype on rotated border scheme[0]
+        target = schemes[0]
+        rot_img = np.rot90(target["img_bgr"], 1).copy()
+        canvas = np.full((200, 200, 3), 127, dtype=np.uint8)
+        canvas[10:60, 30:170] = rot_img[31:81, 0:112] if False else np.asarray(
+            __import__("PIL.Image").Image.fromarray(rot_img).resize((140, 50))
+        )
+        idx.fit_marks_prototypes([
+            {"motif": target["id"], "role": "border", "rug_id": "r1", "img_bgr": rot_img}
+        ])
+
+        rerank_calls = {"n": 0}
+        def dummy_rerank(crop, cands):
+            rerank_calls["n"] += 1
+            return cands
+
+        res = idx.suggest(
+            canvas,
+            [30 / 200, 10 / 200, 140 / 200, 50 / 200],
+            zone="border",
+            top_k=5,
+            reranker=dummy_rerank,
+        )
+        self.assertEqual(res["zone"], "border")
+        self.assertLess(res["latency_ms"], 1500.0)
+        self.assertTrue(all(c["role"] == "border" for c in res["candidates"]))
+        self.assertEqual(res["candidates"][0]["motif"], target["id"])
+
+        # Second call with same crop hits reranker cache
+        idx.suggest(canvas, [30 / 200, 10 / 200, 140 / 200, 50 / 200], zone="border", top_k=5, reranker=dummy_rerank)
+        self.assertEqual(rerank_calls["n"], 1)
+
+    def test_ab_report_exists_for_field_and_border(self) -> None:
+        if not REPORT_PATH.exists():
+            self.skipTest("eval_out/ is gitignored in clean CI checkouts")
+        txt = REPORT_PATH.read_text(encoding="utf-8")
+        self.assertIn("`field`", txt)
+        self.assertIn("`border`", txt)
+        self.assertIn("Top-1", txt)
+        self.assertIn("Top-5", txt)
+
+
+if __name__ == "__main__":
+    unittest.main()

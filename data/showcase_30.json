@@ -1,0 +1,1334 @@
+{
+  "schema": "carpets.wiki/v2",
+  "entity_type": "bundle",
+  "editorial_note": "Built by cps/tools/build_showcase_30.py. Nothing here is editor-verified yet: carpets are 'review', attributions 'hypothesis'. Book attributions are added by an editor with page numbers only.",
+  "publication_blocked": {
+    "motifs": [],
+    "reason": "Primary source is publishable:false and not derived_publishable."
+  },
+  "sources": [
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "source",
+      "isbn_or_doi": "",
+      "id": "src:aic_open_access",
+      "source_type": "museum_catalog",
+      "tier": 1,
+      "title": {
+        "az": "Çikaqo İncəsənət İnstitutu — Açıq Giriş",
+        "en": "Art Institute of Chicago — Open Access",
+        "ru": "Чикагский институт искусств — Open Access"
+      },
+      "authors": [
+        "Art Institute of Chicago"
+      ],
+      "year": null,
+      "language": "en",
+      "url": "https://www.artic.edu/collection",
+      "license": "CC0",
+      "publishable": true,
+      "notes": "CC0 museum collection records."
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "source",
+      "id": "src:kerimov_vol1",
+      "source_type": "book",
+      "tier": 1,
+      "title": {
+        "az": "Azərbaycan xalçası, I cild",
+        "en": "Azerbaijani Carpet, Vol. I",
+        "ru": "Азербайджанский ковёр, т. I"
+      },
+      "authors": [
+        "Lətif Kərimov"
+      ],
+      "year": 1961,
+      "language": "az",
+      "url": "",
+      "isbn_or_doi": "",
+      "license": "restricted",
+      "publishable": false,
+      "notes": "Pass 1 v2 в процессе, 369 стр. | Права на книгу не получены (решение 2026-12-02): сканы/фото не публикуются; публикуются только собственные перерисованные SVG схем со ссылкой на том/таблицу/рисунок.",
+      "derived_publishable": true
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "source",
+      "isbn_or_doi": "",
+      "id": "src:met_open_access",
+      "source_type": "museum_catalog",
+      "tier": 1,
+      "title": {
+        "az": "Metropoliten İncəsənət Muzeyi (Nyu-York) — Açıq Giriş",
+        "en": "The Metropolitan Museum of Art — Open Access",
+        "ru": "Метрополитен-музей (Нью-Йорк) — Open Access"
+      },
+      "authors": [
+        "The Metropolitan Museum of Art"
+      ],
+      "year": null,
+      "language": "en",
+      "url": "https://www.metmuseum.org/art/collection",
+      "license": "CC0",
+      "publishable": true,
+      "notes": "Public domain / CC0 museum collection records."
+    }
+  ],
+  "schools": [
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "school",
+      "id": "school:qarabag",
+      "slug": "qarabag",
+      "parent_id": null,
+      "names": {
+        "az": "Qarabağ",
+        "en": "Karabakh",
+        "ru": "Карабах"
+      },
+      "aliases": [
+        "Karabagh",
+        "Qarabag"
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "school",
+      "id": "school:quba_sirvan",
+      "slug": "quba_sirvan",
+      "parent_id": null,
+      "names": {
+        "az": "Quba-Şirvan",
+        "en": "Guba-Shirvan",
+        "ru": "Губа-Ширван"
+      },
+      "aliases": [
+        "Kuba",
+        "Shirvan",
+        "Sirvan"
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "school",
+      "id": "school:gence_qazax",
+      "slug": "gence_qazax",
+      "parent_id": null,
+      "names": {
+        "az": "Gəncə-Qazax",
+        "en": "Ganja-Gazakh",
+        "ru": "Гянджа-Газах"
+      },
+      "aliases": [
+        "Kazak",
+        "Ganja",
+        "Gazakh"
+      ]
+    }
+  ],
+  "motifs": [
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t09_f01",
+      "slug": "t09_f01",
+      "kind": "ornament",
+      "role": "unknown",
+      "names": {
+        "az": "tula",
+        "en": "puppy",
+        "ru": "тула"
+      },
+      "description": {
+        "az": "L. Kərimov, I cild (1961), cədvəl 9, şəkil 1; sxem 40×44.",
+        "en": "L. Kerimov, Vol. I (1961), table 9, fig. 1; scheme 40×44.",
+        "ru": "Л. Керимов, т. I (1961), табл. 9, рис. 1; схема 40×44."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t09_f01.svg",
+      "json_path": "data/showcase/patterns/t09_f01.json",
+      "translation_status": "auto",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "page_or_inv": "Cədvəl 9, şəkil 1 / Table 9, fig. 1",
+          "confidence": "medium",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t09_f02",
+      "slug": "t09_f02",
+      "kind": "ornament",
+      "role": "unknown",
+      "names": {
+        "az": "qoç",
+        "en": "ram",
+        "ru": "гоч"
+      },
+      "description": {
+        "az": "L. Kərimov, I cild (1961), cədvəl 9, şəkil 2; sxem 46×48.",
+        "en": "L. Kerimov, Vol. I (1961), table 9, fig. 2; scheme 46×48.",
+        "ru": "Л. Керимов, т. I (1961), табл. 9, рис. 2; схема 46×48."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t09_f02.svg",
+      "json_path": "data/showcase/patterns/t09_f02.json",
+      "translation_status": "auto",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "page_or_inv": "Cədvəl 9, şəkil 2 / Table 9, fig. 2",
+          "confidence": "medium",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t09_f03",
+      "slug": "t09_f03",
+      "kind": "ornament",
+      "role": "unknown",
+      "names": {
+        "az": "keçi",
+        "en": "goat",
+        "ru": "кечи"
+      },
+      "description": {
+        "az": "L. Kərimov, I cild (1961), cədvəl 9, şəkil 3; sxem 25×21.",
+        "en": "L. Kerimov, Vol. I (1961), table 9, fig. 3; scheme 25×21.",
+        "ru": "Л. Керимов, т. I (1961), табл. 9, рис. 3; схема 25×21."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t09_f03.svg",
+      "json_path": "data/showcase/patterns/t09_f03.json",
+      "translation_status": "auto",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "page_or_inv": "Cədvəl 9, şəkil 3 / Table 9, fig. 3",
+          "confidence": "medium",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t09_f04",
+      "slug": "t09_f04",
+      "kind": "ornament",
+      "role": "unknown",
+      "names": {
+        "az": "quş",
+        "en": "Bird",
+        "ru": "Птица"
+      },
+      "description": {
+        "az": "L. Kərimov, I cild (1961), cədvəl 9, şəkil 4; sxem 82×63.",
+        "en": "L. Kerimov, Vol. I (1961), table 9, fig. 4; scheme 82×63.",
+        "ru": "Л. Керимов, т. I (1961), табл. 9, рис. 4; схема 82×63."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t09_f04.svg",
+      "json_path": "data/showcase/patterns/t09_f04.json",
+      "translation_status": "auto",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "page_or_inv": "Cədvəl 9, şəkil 4 / Table 9, fig. 4",
+          "confidence": "medium",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t09_f05",
+      "slug": "t09_f05",
+      "kind": "ornament",
+      "role": "unknown",
+      "names": {
+        "az": "xoruz",
+        "en": "Rooster",
+        "ru": "Петух"
+      },
+      "description": {
+        "az": "L. Kərimov, I cild (1961), cədvəl 9, şəkil 5; sxem 52×43.",
+        "en": "L. Kerimov, Vol. I (1961), table 9, fig. 5; scheme 52×43.",
+        "ru": "Л. Керимов, т. I (1961), табл. 9, рис. 5; схема 52×43."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t09_f05.svg",
+      "json_path": "data/showcase/patterns/t09_f05.json",
+      "translation_status": "auto",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "page_or_inv": "Cədvəl 9, şəkil 5 / Table 9, fig. 5",
+          "confidence": "medium",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t09_f06",
+      "slug": "t09_f06",
+      "kind": "ornament",
+      "role": "unknown",
+      "names": {
+        "az": "heyvan",
+        "en": "Animal",
+        "ru": "Животное"
+      },
+      "description": {
+        "az": "L. Kərimov, I cild (1961), cədvəl 9, şəkil 6; sxem 36×26.",
+        "en": "L. Kerimov, Vol. I (1961), table 9, fig. 6; scheme 36×26.",
+        "ru": "Л. Керимов, т. I (1961), табл. 9, рис. 6; схема 36×26."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t09_f06.svg",
+      "json_path": "data/showcase/patterns/t09_f06.json",
+      "translation_status": "auto",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "page_or_inv": "Cədvəl 9, şəkil 6 / Table 9, fig. 6",
+          "confidence": "medium",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t10_f01",
+      "slug": "t10_f01",
+      "kind": "ornament",
+      "role": "unknown",
+      "names": {
+        "az": "Qoyun",
+        "en": "Qoyun",
+        "ru": "Гоюн"
+      },
+      "description": {
+        "az": "L. Kərimov, I cild (1961), cədvəl 10, şəkil 1; sxem 39×38.",
+        "en": "L. Kerimov, Vol. I (1961), table 10, fig. 1; scheme 39×38.",
+        "ru": "Л. Керимов, т. I (1961), табл. 10, рис. 1; схема 39×38."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t10_f01.svg",
+      "json_path": "data/showcase/patterns/t10_f01.json",
+      "translation_status": "draft",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "page_or_inv": "Cədvəl 10, şəkil 1 / Table 10, fig. 1",
+          "confidence": "medium",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t10_f02",
+      "slug": "t10_f02",
+      "kind": "ornament",
+      "role": "unknown",
+      "names": {
+        "az": "naxış",
+        "en": "pattern; ornament",
+        "ru": "узор"
+      },
+      "description": {
+        "az": "L. Kərimov, I cild (1961), cədvəl 10, şəkil 2; sxem 35×18.",
+        "en": "L. Kerimov, Vol. I (1961), table 10, fig. 2; scheme 35×18.",
+        "ru": "Л. Керимов, т. I (1961), табл. 10, рис. 2; схема 35×18."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t10_f02.svg",
+      "json_path": "data/showcase/patterns/t10_f02.json",
+      "translation_status": "auto",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "page_or_inv": "Cədvəl 10, şəkil 2 / Table 10, fig. 2",
+          "confidence": "medium",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t10_f03",
+      "slug": "t10_f03",
+      "kind": "ornament",
+      "role": "unknown",
+      "names": {
+        "az": "Zilinaxışı",
+        "en": "Zilinaxışı",
+        "ru": "Зилинахышы"
+      },
+      "description": {
+        "az": "L. Kərimov, I cild (1961), cədvəl 10, şəkil 3; sxem 25×35.",
+        "en": "L. Kerimov, Vol. I (1961), table 10, fig. 3; scheme 25×35.",
+        "ru": "Л. Керимов, т. I (1961), табл. 10, рис. 3; схема 25×35."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t10_f03.svg",
+      "json_path": "data/showcase/patterns/t10_f03.json",
+      "translation_status": "draft",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "page_or_inv": "Cədvəl 10, şəkil 3 / Table 10, fig. 3",
+          "confidence": "medium",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t10_f05",
+      "slug": "t10_f05",
+      "kind": "ornament",
+      "role": "unknown",
+      "names": {
+        "az": "it",
+        "en": "Dog",
+        "ru": "собака"
+      },
+      "description": {
+        "az": "L. Kərimov, I cild (1961), cədvəl 10, şəkil 5; sxem 27×16.",
+        "en": "L. Kerimov, Vol. I (1961), table 10, fig. 5; scheme 27×16.",
+        "ru": "Л. Керимов, т. I (1961), табл. 10, рис. 5; схема 27×16."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t10_f05.svg",
+      "json_path": "data/showcase/patterns/t10_f05.json",
+      "translation_status": "auto",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "page_or_inv": "Cədvəl 10, şəkil 5 / Table 10, fig. 5",
+          "confidence": "medium",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t10_f06",
+      "slug": "t10_f06",
+      "kind": "ornament",
+      "role": "unknown",
+      "names": {
+        "az": "Zilinaxışı",
+        "en": "Zilinaxışı",
+        "ru": "Зилинахышы"
+      },
+      "description": {
+        "az": "L. Kərimov, I cild (1961), cədvəl 10, şəkil 6; sxem 72×31.",
+        "en": "L. Kerimov, Vol. I (1961), table 10, fig. 6; scheme 72×31.",
+        "ru": "Л. Керимов, т. I (1961), табл. 10, рис. 6; схема 72×31."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t10_f06.svg",
+      "json_path": "data/showcase/patterns/t10_f06.json",
+      "translation_status": "draft",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "page_or_inv": "Cədvəl 10, şəkil 6 / Table 10, fig. 6",
+          "confidence": "medium",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t10_f07",
+      "slug": "t10_f07",
+      "kind": "ornament",
+      "role": "unknown",
+      "names": {
+        "az": "şana",
+        "en": "Comb",
+        "ru": "шана"
+      },
+      "description": {
+        "az": "L. Kərimov, I cild (1961), cədvəl 10, şəkil 7; sxem 29×11.",
+        "en": "L. Kerimov, Vol. I (1961), table 10, fig. 7; scheme 29×11.",
+        "ru": "Л. Керимов, т. I (1961), табл. 10, рис. 7; схема 29×11."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t10_f07.svg",
+      "json_path": "data/showcase/patterns/t10_f07.json",
+      "translation_status": "auto",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "page_or_inv": "Cədvəl 10, şəkil 7 / Table 10, fig. 7",
+          "confidence": "medium",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t10_f08",
+      "slug": "t10_f08",
+      "kind": "ornament",
+      "role": "unknown",
+      "names": {
+        "az": "şamdan",
+        "en": "Candlestick",
+        "ru": "шамдан"
+      },
+      "description": {
+        "az": "L. Kərimov, I cild (1961), cədvəl 10, şəkil 8; sxem 55×61.",
+        "en": "L. Kerimov, Vol. I (1961), table 10, fig. 8; scheme 55×61.",
+        "ru": "Л. Керимов, т. I (1961), табл. 10, рис. 8; схема 55×61."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t10_f08.svg",
+      "json_path": "data/showcase/patterns/t10_f08.json",
+      "translation_status": "auto",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "page_or_inv": "Cədvəl 10, şəkil 8 / Table 10, fig. 8",
+          "confidence": "medium",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t10_f09",
+      "slug": "t10_f09",
+      "kind": "ornament",
+      "role": "unknown",
+      "names": {
+        "az": "toyuq",
+        "en": "Chicken",
+        "ru": "Курица"
+      },
+      "description": {
+        "az": "L. Kərimov, I cild (1961), cədvəl 10, şəkil 9; sxem 56×63.",
+        "en": "L. Kerimov, Vol. I (1961), table 10, fig. 9; scheme 56×63.",
+        "ru": "Л. Керимов, т. I (1961), табл. 10, рис. 9; схема 56×63."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t10_f09.svg",
+      "json_path": "data/showcase/patterns/t10_f09.json",
+      "translation_status": "auto",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "page_or_inv": "Cədvəl 10, şəkil 9 / Table 10, fig. 9",
+          "confidence": "medium",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ]
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "motif",
+      "id": "motif:t14_f01",
+      "slug": "t14_f01",
+      "kind": "ornament",
+      "role": "unknown",
+      "names": {
+        "az": "uşaq",
+        "en": "Child",
+        "ru": "ребенок"
+      },
+      "description": {
+        "az": "L. Kərimov, I cild (1961), cədvəl 14, şəkil 1; sxem 13×20.",
+        "en": "L. Kerimov, Vol. I (1961), table 14, fig. 1; scheme 13×20.",
+        "ru": "Л. Керимов, т. I (1961), табл. 14, рис. 1; схема 13×20."
+      },
+      "schools": [],
+      "svg_path": "data/showcase/patterns/t14_f01.svg",
+      "json_path": "data/showcase/patterns/t14_f01.json",
+      "translation_status": "auto",
+      "attributions": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "author": "Lətif Kərimov",
+          "year": 1961,
+          "page_or_inv": "Cədvəl 14, şəkil 1 / Table 14, fig. 1",
+          "confidence": "medium",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ]
+    }
+  ],
+  "carpets": [
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:aic-226150",
+      "slug": "aic-226150",
+      "status": "review",
+      "title": {
+        "az": "Sewan Kazak Rug",
+        "en": "Sewan Kazak Rug",
+        "ru": "Sewan Kazak Rug"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://www.artic.edu/iiif/2/e7e8f804-ac60-149e-c8fe-a39bb6d5f259/full/400,/0/default.jpg",
+            "license": "CC0",
+            "credit": "Art Institute of Chicago",
+            "publishable": true,
+            "role": "primary",
+            "source_id": "src:aic_open_access"
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "Art Institute of Chicago",
+        "inventory_number": "226150"
+      },
+      "attributions": [
+        {
+          "source_id": "src:aic_open_access",
+          "author": "Art Institute of Chicago",
+          "year": null,
+          "page_or_inv": "https://www.artic.edu/artworks/226150",
+          "school_slug": "gence_qazax",
+          "date_range": "c. 1875",
+          "interpretation": {
+            "az": "Muzey qeydi (orijinal mətn): «Sewan Kazak Rug, c. 1875, Caucasus».",
+            "en": "Museum record (original wording): “Sewan Kazak Rug, c. 1875, Caucasus”.",
+            "ru": "Музейная запись (исходный текст): «Sewan Kazak Rug, c. 1875, Caucasus»."
+          },
+          "confidence": "high",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:aic-214907",
+      "slug": "aic-214907",
+      "status": "review",
+      "title": {
+        "az": "Shirvan Kilim",
+        "en": "Shirvan Kilim",
+        "ru": "Shirvan Kilim"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://www.artic.edu/iiif/2/648d11ef-8e50-d68d-f367-97b828e536f8/full/400,/0/default.jpg",
+            "license": "CC0",
+            "credit": "Art Institute of Chicago",
+            "publishable": true,
+            "role": "primary",
+            "source_id": "src:aic_open_access"
+          }
+        ],
+        "technique": "flatweave",
+        "frame": "whole",
+        "holding_institution": "Art Institute of Chicago",
+        "inventory_number": "214907"
+      },
+      "attributions": [
+        {
+          "source_id": "src:aic_open_access",
+          "author": "Art Institute of Chicago",
+          "year": null,
+          "page_or_inv": "https://www.artic.edu/artworks/214907",
+          "school_slug": "quba_sirvan",
+          "date_range": "Last quarter 19th century",
+          "interpretation": {
+            "az": "Muzey qeydi (orijinal mətn): «Shirvan Kilim, Last quarter 19th century, Caucasus».",
+            "en": "Museum record (original wording): “Shirvan Kilim, Last quarter 19th century, Caucasus”.",
+            "ru": "Музейная запись (исходный текст): «Shirvan Kilim, Last quarter 19th century, Caucasus»."
+          },
+          "confidence": "high",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:aic-21010",
+      "slug": "aic-21010",
+      "status": "review",
+      "title": {
+        "az": "Karabagh Prayer Rug",
+        "en": "Karabagh Prayer Rug",
+        "ru": "Karabagh Prayer Rug"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://www.artic.edu/iiif/2/b91e2e35-bac3-c33e-e943-e6aa657d248b/full/400,/0/default.jpg",
+            "license": "CC0",
+            "credit": "Art Institute of Chicago",
+            "publishable": true,
+            "role": "primary",
+            "source_id": "src:aic_open_access"
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "Art Institute of Chicago",
+        "inventory_number": "21010"
+      },
+      "attributions": [
+        {
+          "source_id": "src:aic_open_access",
+          "author": "Art Institute of Chicago",
+          "year": null,
+          "page_or_inv": "https://www.artic.edu/artworks/21010",
+          "school_slug": "qarabag",
+          "date_range": "1875/1900",
+          "interpretation": {
+            "az": "Muzey qeydi (orijinal mətn): «Karabagh Prayer Rug, 1875/1900, Caucasus».",
+            "en": "Museum record (original wording): “Karabagh Prayer Rug, 1875/1900, Caucasus”.",
+            "ru": "Музейная запись (исходный текст): «Karabagh Prayer Rug, 1875/1900, Caucasus»."
+          },
+          "confidence": "high",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:aic-24754",
+      "slug": "aic-24754",
+      "status": "review",
+      "title": {
+        "az": "Carpet",
+        "en": "Carpet",
+        "ru": "Carpet"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://www.artic.edu/iiif/2/04c65985-7992-38c1-ea86-f1b10ca19149/full/400,/0/default.jpg",
+            "license": "CC0",
+            "credit": "Art Institute of Chicago",
+            "publishable": true,
+            "role": "primary",
+            "source_id": "src:aic_open_access"
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "Art Institute of Chicago",
+        "inventory_number": "24754"
+      },
+      "attributions": [
+        {
+          "source_id": "src:aic_open_access",
+          "author": "Art Institute of Chicago",
+          "year": null,
+          "page_or_inv": "https://www.artic.edu/artworks/24754",
+          "school_slug": null,
+          "date_range": "1875/1900",
+          "interpretation": {
+            "az": "Muzey qeydi (orijinal mətn): «Carpet, 1875/1900, Caucasus».",
+            "en": "Museum record (original wording): “Carpet, 1875/1900, Caucasus”.",
+            "ru": "Музейная запись (исходный текст): «Carpet, 1875/1900, Caucasus»."
+          },
+          "confidence": "low",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:met-14213",
+      "slug": "met-14213",
+      "status": "review",
+      "title": {
+        "az": "Kazak rug",
+        "en": "Kazak rug",
+        "ru": "Kazak rug"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://images.metmuseum.org/CRDImages/ad/web-large/DP216174.jpg",
+            "license": "CC0",
+            "credit": "The Metropolitan Museum of Art",
+            "publishable": true,
+            "role": "primary",
+            "source_id": "src:met_open_access"
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "The Metropolitan Museum of Art",
+        "inventory_number": "14213"
+      },
+      "attributions": [
+        {
+          "source_id": "src:met_open_access",
+          "author": "The Metropolitan Museum of Art",
+          "year": null,
+          "page_or_inv": "https://www.metmuseum.org/art/collection/search/14213",
+          "school_slug": "gence_qazax",
+          "date_range": "mid-19th century",
+          "interpretation": {
+            "az": "Muzey qeydi (orijinal mətn): «Kazak rug, mid-19th century, Russian, Russia».",
+            "en": "Museum record (original wording): “Kazak rug, mid-19th century, Russian, Russia”.",
+            "ru": "Музейная запись (исходный текст): «Kazak rug, mid-19th century, Russian, Russia»."
+          },
+          "confidence": "high",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:met-13965",
+      "slug": "met-13965",
+      "status": "review",
+      "title": {
+        "az": "Knotted Rug",
+        "en": "Knotted Rug",
+        "ru": "Knotted Rug"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://images.metmuseum.org/CRDImages/ad/web-large/136366.jpg",
+            "license": "CC0",
+            "credit": "The Metropolitan Museum of Art",
+            "publishable": true,
+            "role": "primary",
+            "source_id": "src:met_open_access"
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "The Metropolitan Museum of Art",
+        "inventory_number": "13965"
+      },
+      "attributions": [
+        {
+          "source_id": "src:met_open_access",
+          "author": "The Metropolitan Museum of Art",
+          "year": null,
+          "page_or_inv": "https://www.metmuseum.org/art/collection/search/13965",
+          "school_slug": "quba_sirvan",
+          "date_range": "1800–1900",
+          "interpretation": {
+            "az": "Muzey qeydi (orijinal mətn): «Knotted Rug, 1800–1900, Caucasian, Shirvan, Iran, Caucasus».",
+            "en": "Museum record (original wording): “Knotted Rug, 1800–1900, Caucasian, Shirvan, Iran, Caucasus”.",
+            "ru": "Музейная запись (исходный текст): «Knotted Rug, 1800–1900, Caucasian, Shirvan, Iran, Caucasus»."
+          },
+          "confidence": "high",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:met-447485",
+      "slug": "met-447485",
+      "status": "review",
+      "title": {
+        "az": "Dragon Carpet",
+        "en": "Dragon Carpet",
+        "ru": "Dragon Carpet"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://images.metmuseum.org/CRDImages/is/web-large/DT5442.jpg",
+            "license": "CC0",
+            "credit": "The Metropolitan Museum of Art",
+            "publishable": true,
+            "role": "primary",
+            "source_id": "src:met_open_access"
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "The Metropolitan Museum of Art",
+        "inventory_number": "447485"
+      },
+      "attributions": [
+        {
+          "source_id": "src:met_open_access",
+          "author": "The Metropolitan Museum of Art",
+          "year": null,
+          "page_or_inv": "https://www.metmuseum.org/art/collection/search/447485",
+          "school_slug": "qarabag",
+          "date_range": "early 19th century",
+          "interpretation": {
+            "az": "Muzey qeydi (orijinal mətn): «Dragon Carpet, early 19th century, Karabakh, present-day Azerbaijan».",
+            "en": "Museum record (original wording): “Dragon Carpet, early 19th century, Karabakh, present-day Azerbaijan”.",
+            "ru": "Музейная запись (исходный текст): «Dragon Carpet, early 19th century, Karabakh, present-day Azerbaijan»."
+          },
+          "confidence": "high",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:aic-27492",
+      "slug": "aic-27492",
+      "status": "review",
+      "title": {
+        "az": "Saddle Cover",
+        "en": "Saddle Cover",
+        "ru": "Saddle Cover"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://www.artic.edu/iiif/2/bc921975-992e-9294-32d9-d2f34ee750f6/full/400,/0/default.jpg",
+            "license": "CC0",
+            "credit": "Art Institute of Chicago",
+            "publishable": true,
+            "role": "primary",
+            "source_id": "src:aic_open_access"
+          }
+        ],
+        "technique": "flatweave",
+        "frame": "whole",
+        "holding_institution": "Art Institute of Chicago",
+        "inventory_number": "27492"
+      },
+      "attributions": [
+        {
+          "source_id": "src:aic_open_access",
+          "author": "Art Institute of Chicago",
+          "year": null,
+          "page_or_inv": "https://www.artic.edu/artworks/27492",
+          "school_slug": null,
+          "date_range": "19th century",
+          "interpretation": {
+            "az": "Muzey qeydi (orijinal mətn): «Saddle Cover, 19th century, Caucasus».",
+            "en": "Museum record (original wording): “Saddle Cover, 19th century, Caucasus”.",
+            "ru": "Музейная запись (исходный текст): «Saddle Cover, 19th century, Caucasus»."
+          },
+          "confidence": "low",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:met-447481",
+      "slug": "met-447481",
+      "status": "review",
+      "title": {
+        "az": "Carpet",
+        "en": "Carpet",
+        "ru": "Carpet"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://images.metmuseum.org/CRDImages/is/web-large/50638.jpg",
+            "license": "CC0",
+            "credit": "The Metropolitan Museum of Art",
+            "publishable": true,
+            "role": "primary",
+            "source_id": "src:met_open_access"
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "The Metropolitan Museum of Art",
+        "inventory_number": "447481"
+      },
+      "attributions": [
+        {
+          "source_id": "src:met_open_access",
+          "author": "The Metropolitan Museum of Art",
+          "year": null,
+          "page_or_inv": "https://www.metmuseum.org/art/collection/search/447481",
+          "school_slug": "gence_qazax",
+          "date_range": "mid-19th century",
+          "interpretation": {
+            "az": "Muzey qeydi (orijinal mətn): «Carpet, mid-19th century, Kazak, South Caucasus».",
+            "en": "Museum record (original wording): “Carpet, mid-19th century, Kazak, South Caucasus”.",
+            "ru": "Музейная запись (исходный текст): «Carpet, mid-19th century, Kazak, South Caucasus»."
+          },
+          "confidence": "high",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:met-13966",
+      "slug": "met-13966",
+      "status": "review",
+      "title": {
+        "az": "Knotted Rug",
+        "en": "Knotted Rug",
+        "ru": "Knotted Rug"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://images.metmuseum.org/CRDImages/ad/web-large/136367.jpg",
+            "license": "CC0",
+            "credit": "The Metropolitan Museum of Art",
+            "publishable": true,
+            "role": "primary",
+            "source_id": "src:met_open_access"
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "The Metropolitan Museum of Art",
+        "inventory_number": "13966"
+      },
+      "attributions": [
+        {
+          "source_id": "src:met_open_access",
+          "author": "The Metropolitan Museum of Art",
+          "year": null,
+          "page_or_inv": "https://www.metmuseum.org/art/collection/search/13966",
+          "school_slug": "quba_sirvan",
+          "date_range": "1800–1900",
+          "interpretation": {
+            "az": "Muzey qeydi (orijinal mətn): «Knotted Rug, 1800–1900, Caucasian, Kuba or vicinity, Dagestan, Russia, Caucasus».",
+            "en": "Museum record (original wording): “Knotted Rug, 1800–1900, Caucasian, Kuba or vicinity, Dagestan, Russia, Caucasus”.",
+            "ru": "Музейная запись (исходный текст): «Knotted Rug, 1800–1900, Caucasian, Kuba or vicinity, Dagestan, Russia, Caucasus»."
+          },
+          "confidence": "medium",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:met-452312",
+      "slug": "met-452312",
+      "status": "review",
+      "title": {
+        "az": "Dragon Carpet",
+        "en": "Dragon Carpet",
+        "ru": "Dragon Carpet"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://images.metmuseum.org/CRDImages/is/web-large/DP211665.jpg",
+            "license": "CC0",
+            "credit": "The Metropolitan Museum of Art",
+            "publishable": true,
+            "role": "primary",
+            "source_id": "src:met_open_access"
+          }
+        ],
+        "technique": "flatweave",
+        "frame": "whole",
+        "holding_institution": "The Metropolitan Museum of Art",
+        "inventory_number": "452312"
+      },
+      "attributions": [
+        {
+          "source_id": "src:met_open_access",
+          "author": "The Metropolitan Museum of Art",
+          "year": null,
+          "page_or_inv": "https://www.metmuseum.org/art/collection/search/452312",
+          "school_slug": "qarabag",
+          "date_range": "late 18th–early 19th century",
+          "interpretation": {
+            "az": "Muzey qeydi (orijinal mətn): «Dragon Carpet, late 18th–early 19th century, Karabakh, present-day Azerbaijan».",
+            "en": "Museum record (original wording): “Dragon Carpet, late 18th–early 19th century, Karabakh, present-day Azerbaijan”.",
+            "ru": "Музейная запись (исходный текст): «Dragon Carpet, late 18th–early 19th century, Karabakh, present-day Azerbaijan»."
+          },
+          "confidence": "high",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:aic-32002",
+      "slug": "aic-32002",
+      "status": "review",
+      "title": {
+        "az": "Carpet",
+        "en": "Carpet",
+        "ru": "Carpet"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://www.artic.edu/iiif/2/fb5d4f34-8d72-5bc3-eeb2-d8b024dba152/full/400,/0/default.jpg",
+            "license": "CC0",
+            "credit": "Art Institute of Chicago",
+            "publishable": true,
+            "role": "primary",
+            "source_id": "src:aic_open_access"
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "Art Institute of Chicago",
+        "inventory_number": "32002"
+      },
+      "attributions": [
+        {
+          "source_id": "src:aic_open_access",
+          "author": "Art Institute of Chicago",
+          "year": null,
+          "page_or_inv": "https://www.artic.edu/artworks/32002",
+          "school_slug": null,
+          "date_range": "18th century",
+          "interpretation": {
+            "az": "Muzey qeydi (orijinal mətn): «Carpet, 18th century, Caucasus».",
+            "en": "Museum record (original wording): “Carpet, 18th century, Caucasus”.",
+            "ru": "Музейная запись (исходный текст): «Carpet, 18th century, Caucasus»."
+          },
+          "confidence": "low",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:met-447483",
+      "slug": "met-447483",
+      "status": "review",
+      "title": {
+        "az": "Star Kazak Carpet",
+        "en": "Star Kazak Carpet",
+        "ru": "Star Kazak Carpet"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://images.metmuseum.org/CRDImages/is/web-large/DP328920.jpg",
+            "license": "CC0",
+            "credit": "The Metropolitan Museum of Art",
+            "publishable": true,
+            "role": "primary",
+            "source_id": "src:met_open_access"
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "The Metropolitan Museum of Art",
+        "inventory_number": "447483"
+      },
+      "attributions": [
+        {
+          "source_id": "src:met_open_access",
+          "author": "The Metropolitan Museum of Art",
+          "year": null,
+          "page_or_inv": "https://www.metmuseum.org/art/collection/search/447483",
+          "school_slug": "gence_qazax",
+          "date_range": "early 19th century",
+          "interpretation": {
+            "az": "Muzey qeydi (orijinal mətn): «Star Kazak Carpet, early 19th century, Qazakh, present-day Azerbaijan».",
+            "en": "Museum record (original wording): “Star Kazak Carpet, early 19th century, Qazakh, present-day Azerbaijan”.",
+            "ru": "Музейная запись (исходный текст): «Star Kazak Carpet, early 19th century, Qazakh, present-day Azerbaijan»."
+          },
+          "confidence": "high",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:met-445309",
+      "slug": "met-445309",
+      "status": "review",
+      "title": {
+        "az": "Carpet",
+        "en": "Carpet",
+        "ru": "Carpet"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://images.metmuseum.org/CRDImages/is/web-large/4437.jpg",
+            "license": "CC0",
+            "credit": "The Metropolitan Museum of Art",
+            "publishable": true,
+            "role": "primary",
+            "source_id": "src:met_open_access"
+          }
+        ],
+        "technique": "pile",
+        "frame": "whole",
+        "holding_institution": "The Metropolitan Museum of Art",
+        "inventory_number": "445309"
+      },
+      "attributions": [
+        {
+          "source_id": "src:met_open_access",
+          "author": "The Metropolitan Museum of Art",
+          "year": null,
+          "page_or_inv": "https://www.metmuseum.org/art/collection/search/445309",
+          "school_slug": "quba_sirvan",
+          "date_range": "19th century",
+          "interpretation": {
+            "az": "Muzey qeydi (orijinal mətn): «Carpet, 19th century, Azerbaijan, Shirvan».",
+            "en": "Museum record (original wording): “Carpet, 19th century, Azerbaijan, Shirvan”.",
+            "ru": "Музейная запись (исходный текст): «Carpet, 19th century, Azerbaijan, Shirvan»."
+          },
+          "confidence": "high",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": []
+    },
+    {
+      "schema": "carpets.wiki/v2",
+      "entity_type": "carpet",
+      "id": "carpet:met-787748",
+      "slug": "met-787748",
+      "status": "review",
+      "title": {
+        "az": "Qarabagh Small Bag",
+        "en": "Qarabagh Small Bag",
+        "ru": "Qarabagh Small Bag"
+      },
+      "physical": {
+        "media": [
+          {
+            "url": "https://images.metmuseum.org/CRDImages/is/web-large/K-11.jpg",
+            "license": "CC0",
+            "credit": "The Metropolitan Museum of Art",
+            "publishable": true,
+            "role": "primary",
+            "source_id": "src:met_open_access"
+          }
+        ],
+        "technique": "unknown",
+        "frame": "whole",
+        "holding_institution": "The Metropolitan Museum of Art",
+        "inventory_number": "787748"
+      },
+      "attributions": [
+        {
+          "source_id": "src:met_open_access",
+          "author": "The Metropolitan Museum of Art",
+          "year": null,
+          "page_or_inv": "https://www.metmuseum.org/art/collection/search/787748",
+          "school_slug": "qarabag",
+          "date_range": "ca. 1880",
+          "interpretation": {
+            "az": "Muzey qeydi (orijinal mətn): «Qarabagh Small Bag, ca. 1880, Karabakh, Northwest Iran».",
+            "en": "Museum record (original wording): “Qarabagh Small Bag, ca. 1880, Karabakh, Northwest Iran”.",
+            "ru": "Музейная запись (исходный текст): «Qarabagh Small Bag, ca. 1880, Karabakh, Northwest Iran»."
+          },
+          "confidence": "high",
+          "status": "hypothesis",
+          "is_primary": true
+        }
+      ],
+      "motifs_detected": []
+    }
+  ]
+}

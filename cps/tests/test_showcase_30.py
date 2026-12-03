@@ -1,0 +1,75 @@
+"""Automated editorial audit tests for the 30 Phase-1 showcase cards (`T-011`)."""
+from __future__ import annotations
+
+import json
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+from cps.provenance_check import check_bundle
+from cps.schema_v2 import validate_bundle
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SHOWCASE_PATH = REPO_ROOT / "data" / "showcase_30.json"
+SOURCES_PATH = REPO_ROOT / "data" / "sources.json"
+
+
+class TestShowcase30(unittest.TestCase):
+    def setUp(self) -> None:
+        self.bundle = json.loads(SHOWCASE_PATH.read_text(encoding="utf-8"))
+        self.known_sources = {
+            s["id"] for s in json.loads(SOURCES_PATH.read_text(encoding="utf-8"))["sources"]
+        }
+
+    def test_30_cards_pass_schema_v2_and_editorial_audit(self) -> None:
+        self.assertEqual(validate_bundle(self.bundle), [])
+        carpets = self.bundle["carpets"]
+        motifs = self.bundle["motifs"]
+        self.assertEqual(len(carpets), 15)
+        self.assertEqual(len(motifs), 15)
+
+        # Honesty rules (T-013): no script-made "verified", no unpaged book citations,
+        # no duplicates, every carpet traceable to its museum record.
+        self.assertEqual(check_bundle(self.bundle), [])
+        for c in carpets:
+            self.assertIn(c["status"], ("draft", "review"), "script must not publish cards")
+            for lang in ("az", "en", "ru"):
+                self.assertTrue((c["title"].get(lang) or "").strip())
+            self.assertGreaterEqual(len(c["attributions"]), 1)
+            for a in c["attributions"]:
+                self.assertIn(a["source_id"], self.known_sources)
+                self.assertNotEqual(a["status"], "verified", "only an editor sets verified")
+                self.assertTrue((a.get("page_or_inv") or "").startswith("http"))
+            for m in c["physical"]["media"]:
+                self.assertTrue(m["publishable"])
+                self.assertNotEqual(m["license"].lower(), "restricted")
+
+    def test_all_15_patterns_have_downloadable_svg_and_json(self) -> None:
+        for m in self.bundle["motifs"]:
+            for lang in ("az", "en", "ru"):
+                self.assertTrue((m["names"].get(lang) or "").strip())
+                self.assertTrue((m["description"].get(lang) or "").strip())
+            self.assertGreaterEqual(len(m["attributions"]), 1)
+            for a in m["attributions"]:
+                self.assertIn(a["source_id"], self.known_sources)
+                self.assertTrue((a.get("page_or_inv") or "").strip(), "pattern must cite table/figure")
+            self.assertNotRegex(m["names"]["en"], "[\u0400-\u04FF]")
+            # Kerimov: own redrawn vector, citation embedded in the file (decision 2026-12-02).
+            self.assertNotIn(m["id"], self.bundle["publication_blocked"]["motifs"])
+
+            svg_file = REPO_ROOT / m["svg_path"]
+            json_file = REPO_ROOT / m["json_path"]
+            self.assertTrue(svg_file.exists(), f"Missing SVG {svg_file}")
+            self.assertTrue(json_file.exists(), f"Missing JSON {json_file}")
+
+            root = ET.fromstring(svg_file.read_text(encoding="utf-8"))
+            desc = root.find("{http://www.w3.org/2000/svg}desc")
+            self.assertIsNotNone(desc, "redrawn SVG must carry the source citation")
+            self.assertIn("Kerimov", desc.text)
+            self.assertGreaterEqual(len(root.findall(".//{http://www.w3.org/2000/svg}path")), 1)
+            pat = json.loads(json_file.read_text(encoding="utf-8"))
+            self.assertEqual(pat["schema"], "carpets.wiki/pattern/v1")
+
+
+if __name__ == "__main__":
+    unittest.main()

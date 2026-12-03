@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8">
+<html lang="az"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#16171b">
 <title>Проверка ковров</title>
@@ -37,11 +37,14 @@ button.wide{grid-column:1/-1}button.sm{min-height:40px;padding:8px}button:active
 .mut{color:var(--mut)}
 /* v11.52: карточки «элементы», «имена», «тип», «двойники» и выбор вида карточек */
 .chips{display:flex;gap:6px;padding:6px 14px 0;overflow-x:auto;scrollbar-width:none}.chips button{flex:none;min-height:0;padding:4px 10px;border-radius:14px;font-size:12px;white-space:nowrap;color:var(--mut);position:relative;overflow:hidden}.chips button.on{border-color:var(--acc);color:var(--tx)}
+.chips button.p1{border-color:#ff7b72}.chips button.p2{border-color:#6cb6ff}.chips button.p3{opacity:.78}
+.modes{display:inline-flex;gap:3px;align-items:center;margin-left:6px}.modes button{flex:none;min-height:0;padding:2px 6px;border-radius:7px;font-size:11px;color:var(--mut);background:var(--pan);border:1px solid var(--ln)}.modes button.on{border-color:var(--acc);color:var(--tx);font-weight:600}
 /* v12.44: на кнопке — сколько осталось, «+N» новых с прошлого захода и тонкая полоска «проверено» (сделано / сделано + осталось) */
 .chips button i.pb{position:absolute;left:0;bottom:0;height:3px;width:var(--p,0%);background:var(--ok);opacity:.85;transition:width .4s}.chips button.on i.pb{opacity:1}
 .chips button sup{color:var(--ok);font-size:10px;font-weight:700;margin-left:3px;vertical-align:baseline}.chips button .z0{opacity:.5}
-.rt{display:flex;flex-direction:column;gap:3px;padding:6px 14px 0}.rt:empty{display:none}.rt .r{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--mut)}.rt .r span:first-child{flex:none;min-width:104px}
-.rt .bar{flex:1;height:6px;border-radius:3px;background:var(--ln);overflow:hidden}.rt .bar i{display:block;height:100%;width:var(--p,0%);background:var(--blu);border-radius:3px;transition:width .4s}.rt .r.ready .bar i{background:var(--ok)}.rt .r.ready{color:var(--ok)}.rt b{color:var(--tx);font-weight:600}
+.rt{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px;padding:4px 14px 0;align-items:center}.rt:empty{display:none}.rt .r{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--mut);background:var(--pan);border:1px solid var(--ln);border-radius:8px;padding:2px 6px;white-space:nowrap}.rt .r.ready{color:var(--ok);border-color:var(--ok)}.rt b{color:var(--tx);font-weight:600}
+.rt .rt-donut{flex:none;display:block;width:24px;height:24px}.rt .rt-donut .bg{fill:none;stroke:var(--ln);stroke-width:3.2}.rt .rt-donut .fg{fill:none;stroke:var(--blu);stroke-width:3.2;stroke-linecap:round;transform:rotate(-90deg);transform-origin:16px 16px;transition:stroke-dashoffset .4s}.rt .r.ready .rt-donut .fg{stroke:var(--ok)}
+.rt .bar{width:20px;height:4px;border-radius:2px;background:var(--ln);overflow:hidden;display:inline-block}.rt .bar i{display:block;height:100%;width:var(--p,0%);background:var(--blu);border-radius:2px}.rt .r.ready .bar i{background:var(--ok)}
 .smp{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mut)}.smp img{flex:none;height:76px;width:76px;object-fit:contain;border-radius:8px;border:2px solid var(--acc);background:#000}.smp img.sch{image-rendering:pixelated;background:#fff;border-color:var(--ln)}.smp img.big{height:120px;width:120px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:1;min-height:0;overflow-y:auto;align-content:start}
 /* v11.56: квадрат через padding, а не aspect-ratio — в Safari на iPhone ряды сетки схлопывались и плитки наезжали друг на друга */
@@ -75,7 +78,9 @@ button:disabled{opacity:.4}
 .zz{position:absolute;left:4px;top:4px;z-index:4;min-height:0;padding:2px 8px;font-size:14px;border-radius:10px;background:#000b}
 .flags{display:flex;gap:8px}.flags label{flex:1;display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--ln);border-radius:10px;font-size:13px;color:var(--mut)}.flags input{width:20px;height:20px;accent-color:var(--acc)}.flags label:has(input:checked){border-color:var(--acc);color:var(--tx)}
 .rpt{position:absolute;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:#e53935;color:#fff;font:700 12px/20px system-ui;text-align:center;border:2px solid #fff;font-style:normal;pointer-events:none}</style></head><body>
-<header><b>Проверка ковров</b><span class="sp"></span><button id="undo" class="sm" style="min-height:30px;padding:2px 10px;margin-right:8px;display:none" title="вернуться к прошлой карточке и ответить заново">↶ назад</button><small id="me"></small><a href="/">студия</a></header>
+<header><b data-i18n="nav.carpets">Xalçalar</b><span class="modes" id="modes"><button data-m="mech" class="on">⚙️ Механика</button><button data-m="exp">🎓 Экспертиза</button><button data-m="arch">💀 Архив</button></span><span class="sp"></span><select id="langSel" aria-label="Language" style="min-height:24px;padding:1px 6px;font-size:11px;border-radius:6px;background:var(--pan);color:var(--tx);border:1px solid var(--ln);margin-right:6px"><option value="az">AZ</option><option value="en">EN</option><option value="ru">RU</option></select><button id="undo" class="sm" style="min-height:30px;padding:2px 10px;margin-right:8px;display:none" title="вернуться к прошлой карточке и ответить заново">↶ назад</button><small id="me"></small><a href="/" data-i18n="nav.studio">Studiya</a></header>
+<script src="/i18n.js"></script>
+<script>(function(){if(!window.CPS_I18N)return;const s=document.getElementById('langSel');const l=window.CPS_I18N.detectLang();if(s){s.value=l;s.onchange=()=>window.CPS_I18N.setLang(s.value);}window.CPS_I18N.setLang(l).catch(()=>{});})();</script>
 <div class="chips" id="chips"></div>
 <div class="rt" id="rt"></div>
 <div class="dots" id="dots"></div>
@@ -93,29 +98,36 @@ function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt
 function head(){const m=S.me||{};$('me').textContent=`сегодня ${m.today||0}`+(m.acc!=null?` · точность ${m.acc}%`:'')+(S.ver?` · ${S.ver}`:'');
   $('dots').innerHTML=S.tasks.map((t,k)=>`<i class="${k<S.i?'d':k===S.i?'c':''}"></i>`).join('');}
 // v11.52: виды карточек. Кнопки вверху включают и выключают вид; выбор помнится на этом телефоне. /m?k=quad,frame — задать выбор ссылкой.
-const KINDS=[['quad','углы'],['frame','кадр'],['marks','элементы'],['name','имена'],['comp','тип'],['tw','двойники'],['sch','школа'],['split','развороты'],['cdup','дубли слов'],['xsame','между коврами'],['field','поле'],['edge','край'],['xfind','на других коврах'],['ecl','кучи ⭐']];
-const KOLD=[['same','пары (старое)'],['rsame','дубли по углам (старое)'],['rcmp','выпрямление (старое)'],['fra','проверка «целый» 💀']];   /* v12.04: старые виды — только по ссылке ?k=same / ?k=rsame */
+const KINDS=[['split','развороты'],['frame','кадр'],['tw','двойники'],['quad','углы'],['field','поле'],['marks','элементы'],['xfind','на других коврах'],['xsame','между коврами'],['ecl','кучи ⭐'],['name','имена'],['sch','школа'],['comp','тип'],['cdup','дубли слов'],['edge','💀 край']];
+const KOLD=[['same','💀 пары'],['rsame','💀 дубли по углам'],['rcmp','💀 выпрямление'],['fra','проверка «целый» 💀']];
+const MODE_MAP={mech:['split','frame','tw','quad','field','marks','xfind','xsame'],exp:['ecl','name','sch','comp','cdup'],arch:['edge','same','rsame','rcmp','fra']};
+const PRIO_MAP={split:1,frame:1,tw:1,quad:1,field:1,marks:2,xfind:2,xsame:2,ecl:2,name:2,sch:2,comp:2,cdup:3,fra:3,edge:3,same:3,rsame:3,rcmp:3};
+S.mode='mech';
 function kindsInit(){let k=new URLSearchParams(location.search).get('k');const fromUrl=!!k;
   if(!k){try{k=localStorage.getItem('cps_m_k');}catch(e){}}
-  try{if(!fromUrl&&k&&!localStorage.getItem('cps_m_edge')){k=k.split(',').filter(x=>x!=='rcmp').concat(k.includes('edge')?[]:['edge']).join(',');localStorage.setItem('cps_m_k',k);localStorage.setItem('cps_m_edge','1');}}catch(e){}   /* v12.33: «выпрямление» (сравнение) заменено карточкой «край» */
   try{if(!fromUrl&&k&&!localStorage.getItem('cps_m_xf')){if(!k.split(',').includes('xfind'))k+=',xfind';localStorage.setItem('cps_m_k',k);localStorage.setItem('cps_m_xf','1');}}catch(e){}
-  try{if(!fromUrl&&k&&!localStorage.getItem('cps_m_v1269')){k=k.split(',').filter(x=>x!=='fra').concat(k.includes('ecl')?[]:['ecl']).join(',');localStorage.setItem('cps_m_k',k);localStorage.setItem('cps_m_v1269','1');}}catch(e){}   /* v12.69: fra убрана, кучи (ecl) выведены в основные табы */
-  S.k=(k||'').split(',').filter(x=>KINDS.concat(KOLD).some(a=>a[0]===x));if(!S.k.length)S.k=KINDS.map(a=>a[0]).filter(x=>x!=='same'&&x!=='rsame');
-  // v11.86: пары по одной заменены карточкой «двойники ковра»: у сохранённого выбора старые виды меняются на новый (один раз)
+  try{if(!fromUrl&&k&&!localStorage.getItem('cps_m_v1269')){k=k.split(',').filter(x=>x!=='fra').concat(k.includes('ecl')?[]:['ecl']).join(',');localStorage.setItem('cps_m_k',k);localStorage.setItem('cps_m_v1269','1');}}catch(e){}
+  S.k=(k||'').split(',').filter(x=>KINDS.concat(KOLD).some(a=>a[0]===x));if(!S.k.length)S.k=MODE_MAP.mech.slice();
+  if(fromUrl&&S.k.length){if(MODE_MAP.exp.includes(S.k[0]))S.mode='exp';else if(MODE_MAP.arch.includes(S.k[0]))S.mode='arch';else S.mode='mech';}
   try{if(!fromUrl&&!localStorage.getItem('cps_m_tw')){if(S.k.includes('same')||S.k.includes('rsame')||!S.k.includes('tw')){S.k=S.k.filter(x=>x!=='same'&&x!=='rsame');if(!S.k.includes('tw'))S.k.push('tw');localStorage.setItem('cps_m_k',S.k.join(','));}localStorage.setItem('cps_m_tw','1');}}catch(e){}}
 // v12.44: база «+N новых» — счётчики на конец прошлого захода (хранятся на этом телефоне); у выключенных видов число теперь настоящее
 try{S.base=JSON.parse(localStorage.getItem('cps_m_base')||'null')||null;}catch(e){S.base=null;}
 function saveBase(){try{if(S.left)localStorage.setItem('cps_m_base',JSON.stringify(S.left));}catch(e){}}
 addEventListener('pagehide',saveBase);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveBase();});
-function chips(){const L=S.left||{},A=S.ans||{},B=S.base;$('chips').innerHTML=KINDS.concat(KOLD.filter(a=>S.k.includes(a[0]))).map(([k,n])=>{
-    const l=L[k],d=A[k]||0,tot=(l||0)+d,nw=B&&l!=null&&B[k]!=null&&l>B[k]?l-B[k]:0;
-    return `<button data-k="${k}" class="${S.k.includes(k)?'on':''}">${n}${l!=null?` <span class="${l?'':'z0'}">${l}</span>`:''}${nw?`<sup title="новых с прошлого раза">+${nw}</sup>`:''}${tot?`<i class="pb" style="--p:${Math.round(100*d/tot)}%"></i>`:''}</button>`;}).join('');
+function modesUi(){document.querySelectorAll('#modes button').forEach(b=>{b.classList.toggle('on',b.dataset.m===S.mode);
+  b.onclick=()=>{S.mode=b.dataset.m;const list=MODE_MAP[S.mode]||MODE_MAP.mech;S.k=list.slice();try{localStorage.setItem('cps_m_k',S.k.join(','));}catch(e){}modesUi();load();};});}
+function chips(){modesUi();const L=S.left||{},A=S.ans||{},B=S.base,allow=new Set(MODE_MAP[S.mode]||MODE_MAP.mech);
+  const pool=KINDS.concat(KOLD).filter(a=>allow.has(a[0])||S.k.includes(a[0]));
+  pool.sort((a,b)=>{const la=(L[a[0]]||0)>0?0:1,lb=(L[b[0]]||0)>0?0:1;if(la!==lb)return la-lb;const pa=PRIO_MAP[a[0]]||3,pb=PRIO_MAP[b[0]]||3;if(pa!==pb)return pa-pb;return (L[b[0]]||0)-(L[a[0]]||0);});
+  $('chips').innerHTML=pool.map(([k,n])=>{
+    const l=L[k],d=A[k]||0,tot=(l||0)+d,nw=B&&l!=null&&B[k]!=null&&l>B[k]?l-B[k]:0,pr=PRIO_MAP[k]||3;
+    return `<button data-k="${k}" class="${S.k.includes(k)?'on ':''}p${pr}">${n}${l!=null?` <span class="${l?'':'z0'}">${l}</span>`:''}${nw?`<sup title="новых с прошлого раза">+${nw}</sup>`:''}${tot?`<i class="pb" style="--p:${Math.round(100*d/tot)}%"></i>`:''}</button>`;}).join('');
   document.querySelectorAll('#chips button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;
     if(S.k.includes(k)){if(S.k.length===1)return toast('хотя бы один вид карточек');S.k=S.k.filter(x=>x!==k);}else S.k.push(k);
     try{localStorage.setItem('cps_m_k',S.k.join(','));}catch(e){}load();});}
-// v12.44: шкала «до переобучения»: новые ответы после последнего обучения модели / сколько нужно (порог на сервере, CPS_RETRAIN_*)
-function rtbar(){const R=S.retrain||[];const A=(S.aud||[]).filter(a=>a.items);$('rt').innerHTML=(A.length?`<div class="r aud" title="каждое 10-е решение машины без человека уходит вам как обычная карточка; если машина ошиблась больше чем в 2 % (после 20 проверок) — автоприём этого вида выключается и всё возвращается на вопрос"><span>проверка машины</span><span style="flex:1;font-size:12px">${A.map(a=>`${esc(a.name)}: <b>${a.n}</b> пров.${a.bad?` · <b style="color:#ff8a80">${a.bad} ош.</b>`:''}${a.on?'':' · <b style="color:#ff8a80">выключен, вернул '+a.items+'</b>'}`).join(' · ')}</span></div>`:'')+R.map(r=>{const p=Math.min(100,Math.round(100*r.new/r.need));
-  return `<div class="r${r.ready?' ready':''}" title="после обучения ${r.since} накоплено ${r.new} новых ответов, для переобучения нужно ${r.need}"><span>${esc(r.name)}</span><div class="bar"><i style="--p:${p}%"></i></div><span><b>${r.new}</b> / ${r.need}${r.ready?' · пора обучать ✓':''}</span></div>`;}).join('');}
+// v12.44 + v12.72 + T-018: проверка машины + компактные круговые SVG-индикаторы дообучения моделей (30x30px)
+function rtbar(){const R=S.retrain||[],C=75.4;const A=(S.aud||[]).filter(a=>a.items);$('rt').innerHTML=(A.length?`<div class="r aud" style="width:100%" title="каждое 10-е решение машины без человека уходит вам как обычная карточка; если машина ошиблась больше чем в 2 % (после 20 проверок) — автоприём этого вида выключается и всё возвращается на вопрос"><span>проверка машины</span><span style="flex:1;font-size:12px">${A.map(a=>`${esc(a.name)}: <b>${a.n}</b> пров.${a.bad?` · <b style="color:#ff8a80">${a.bad} ош.</b>`:''}${a.on?'':' · <b style="color:#ff8a80">выключен, вернул '+a.items+'</b>'}`).join(' · ')}</span></div>`:'')+R.map(r=>{const p=Math.min(100,Math.round(100*r.new/Math.max(1,r.need))),off=(C*(1-p/100)).toFixed(1);
+  return `<div class="r${r.ready?' ready':''}" title="после обучения ${r.since} накоплено ${r.new} новых ответов, для переобучения нужно ${r.need}"><svg class="rt-donut" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle class="bg" cx="16" cy="16" r="12"/><circle class="fg" cx="16" cy="16" r="12" stroke-dasharray="${C}" stroke-dashoffset="${off}"/><text x="16" y="19" text-anchor="middle" font-size="8.5" fill="currentColor">${p}%</text></svg><div><div><span>${esc(r.name)}</span></div><div style="display:flex;align-items:center;gap:5px"><div class="bar"><i style="--p:${p}%"></i></div><span><b>${r.new}</b>/${r.need}${r.ready?' ✓':''}</span></div></div></div>`;}).join('');}
 function bump(t){if(!t||t.c)return;const ty=(t.type==='frame'&&t.aud)?'fra':t.type;S.ans=S.ans||{};S.ans[ty]=(S.ans[ty]||0)+1;if(S.left&&S.left[ty]!=null)S.left[ty]=Math.max(0,S.left[ty]-1);
   (S.retrain||[]).forEach(r=>{if(r.k===ty){r.new++;r.ready=r.new>=r.need;}});chips();rtbar();}
 async function load(){$('main').innerHTML='<div class="end"><span class="mut">загружаю…</span></div>';
