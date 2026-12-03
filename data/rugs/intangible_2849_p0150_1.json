@@ -308,8 +308,28 @@
  },
  "src_id": "cat:intangible_2849_p0150_1",
  "lib_img": "img/intangible_2849_p0150_1.jpg",
- "same": [],
- "same_ok": {},
+ "same": [
+  {
+   "id": "azr_kuba_shirvan_medallion168",
+   "score": 0
+  },
+  {
+   "id": "azr_kuba_shirvan_medallion4",
+   "score": 0
+  }
+ ],
+ "same_ok": {
+  "azr_kuba_shirvan_medallion168": {
+   "ok": false,
+   "by": "/m: dolgikh",
+   "at": 1796309498
+  },
+  "azr_kuba_shirvan_medallion4": {
+   "ok": false,
+   "by": "по цепочке: azr_kuba_shirvan_medallion168 ≠ intangible_2849_p0150_1",
+   "at": 1796309520
+  }
+ },
  "_lib_t": "2026-11-13 10:08",
  "auto": {
   "frame": "whole",
