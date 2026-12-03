@@ -7,6 +7,7 @@
 import os, re, json, time, threading, io, math, urllib.request, urllib.parse, hashlib
 import cv2, numpy as np
 import twins
+import audit_policy as AP   # T-035: автоугол только при smax <= 0,20 %, приоритет очереди автополя, отклонения в /api/open/audit
 import xfind_extra as XE      # v12.73 (T-009): append в xfind_upload, rect→raw, образец-схема Керимова
 from fastapi import Request, UploadFile, File, Body, Query
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
@@ -580,7 +581,7 @@ def install(app, DATA, D_WORK):
         for src, get in D.items():
             items = get() or {}
             if src == "ft": items = {k: v for k, v in items.items() if v.get("label") in FRAME_SKIP}
-            ctl = [k for k in items if aud_ctl(src, k)]; n = bad = 0; bad_ids = []
+            ctl = [k for k in items if aud_ctl(src, k)]; n = bad = 0; bad_ids = []; detail = []
             for rid in ctl:
                 r = load(rid)
                 if not r: continue
@@ -588,8 +589,9 @@ def install(app, DATA, D_WORK):
                 if j is None: continue
                 n += 1
                 if j: bad += 1; bad_ids.append(rid)
+                if src == "af" and j: detail.append({"id": rid, "tier": items[rid].get("t"), "dev_pct": AP.af_deviation((r.get("layout") or {}).get("field"), items[rid])})
             on = not (n >= AUD_MIN and bad > AUD_MAX_ERR * n) and not (bad >= 3 and n < AUD_MIN and bad > 0.15 * max(n, 1))
-            st[src] = {"name": AUD_SRC[src], "items": len(items), "ctl": len(ctl), "n": n, "bad": bad, "bad_ids": bad_ids[:30], "on": on,
+            st[src] = {"name": AUD_SRC[src], "items": len(items), "ctl": len(ctl), "n": n, "bad": bad, "bad_ids": bad_ids[:30], "detail": detail[:30], "on": on,
                        **({"why": f"люди не согласны с машиной в {bad} из {n} проверок — все {len(items)} возвращены на вопрос"} if not on else {})}
         _auds.update(t=time.time(), v=st)
         return st
@@ -1748,7 +1750,7 @@ def install(app, DATA, D_WORK):
         L = (r or {}).get("layout") or {}; q = L.get("quad")
         if q and len(q) == 4 and L.get("quad_status") in RECT_OK: return q, L.get("quad_status")
         aq = _aq_data().get((r or {}).get("id", ""))
-        if aq and aud_use("aq", r.get("id", "")) and len(aq.get("q") or []) == 4: return aq["q"], "accepted"
+        if aq and aud_use("aq", r.get("id", "")) and AP.aq_safe(aq) and len(aq.get("q") or []) == 4: return aq["q"], "accepted"
         return None, ""
     _rsig = {}; _rlock = threading.RLock()                   # построение одного и того же выпрямления из двух потоков (фон, страница, телефон) не должно мешать друг другу
 
@@ -3177,7 +3179,7 @@ def install(app, DATA, D_WORK):
         except Exception: pw = None
         _q_eff, _qs_eff = _quad_of(r)
         row = {"id": rid, "use": use_of(r)[0], "seen": bool(a), "pw": pw, "conf": a.get("conf", 0), "aframe": a.get("frame"), "frame": r.get("frame", ""),
-               "frame_by": r.get("frame_by", ""), "qs": _qs_eff or L.get("quad_status", ""), "quad": _q_eff or L.get("quad"), "aq": bool(_aq_data().get(rid)) and aud_use("aq", rid), "aud": next((k for k in ("aq", "af") if (_aq_data() if k == "aq" else _af_data()).get(rid) and aud_ctl(k, rid)), ""), "edge": r.get("edge") or {}, "aquad": a.get("quad"),
+               "frame_by": r.get("frame_by", ""), "qs": _qs_eff or L.get("quad_status", ""), "quad": _q_eff or L.get("quad"), "aq": bool(_aq_data().get(rid)) and aud_use("aq", rid) and AP.aq_safe(_aq_data().get(rid)), "aud": next((k for k in ("aq", "af") if (_aq_data() if k == "aq" else _af_data()).get(rid) and aud_ctl(k, rid)), ""), "edge": r.get("edge") or {}, "aquad": a.get("quad"),
                "who": {t: list((m.get(t) or {}).keys()) for t in ("frame", "quad")}, "title": _mtitle(r), "w": r.get("w"), "h": r.get("h"),
                "vquad": ((a.get("vlm_quad") or {}).get("quad")) if ((a.get("vlm_quad") or {}).get("v", 1) >= vlm_corners.VERSION) else None,   # v11.47/v11.50: углы модели (старые v1 — без уточнения — пересчитываются)
                "fr_old": r.get("frame") in FR_OLD,                                # применён снятый ответ — спросить заново
@@ -4001,7 +4003,8 @@ def install(app, DATA, D_WORK):
                         "cands": [{"d": c["depth"], "pct": c["depth_pct"], "p": c["p"], "curves": c["curves"]} for c in m["cands"]]})
         for t in out:
             if aud_ctl("af", t["rid"]) and _af_data().get(t["rid"]): t["aud"] = "af"
-        out.sort(key=lambda t: (t.get("aud") != "af", len(t["cands"]) == 0, t["rid"]))   # v12.72: проверки автополя — первыми
+        _afd = _af_data()
+        out.sort(key=lambda t: (t.get("aud") != "af", len(t["cands"]) == 0, -AP.af_priority(t["rid"], _afd.get(t["rid"])), t["rid"]))   # v12.72: проверки автополя первыми; T-035: затем вышивки, молитвенные, тонкая рамка
         return out
 
     def _field_answer(me, role, rid, a, body, rec):
