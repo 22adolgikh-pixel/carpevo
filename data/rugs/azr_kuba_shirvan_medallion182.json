@@ -370,7 +370,7 @@
   }
  ],
  "created": 1791736130,
- "updated": 1796212081,
+ "updated": 1796310330,
  "cat": {
   "title": "kuba shirvan medallion182",
   "museum": "",
@@ -430,7 +430,30 @@
   "conf": 0.968,
   "area": 0.845,
   "ver": 1,
-  "t": 1794238529
+  "t": 1794238529,
+  "ref_quad": {
+   "quad": [
+    [
+     0.06025,
+     0.04072
+    ],
+    [
+     0.93725,
+     0.05276
+    ],
+    [
+     0.95168,
+     0.96127
+    ],
+    [
+     0.03848,
+     0.95178
+    ]
+   ],
+   "v": 6,
+   "from": "auto",
+   "t": 1796310313
+  }
  },
  "auto_edge": {
   "v": 1,
@@ -452,5 +475,57 @@
   ],
   "t": 1795207795
  },
- "updated_by": "dolgikh"
+ "updated_by": "dolgikh",
+ "micro": {
+  "frame": {
+   "dolgikh": {
+    "a": "whole",
+    "w": 2,
+    "t": 1796310269
+   }
+  },
+  "quad": {
+   "dolgikh": {
+    "a": "ok",
+    "w": 2,
+    "t": 1796310330,
+    "s": "ref"
+   }
+  }
+ },
+ "frame": "whole",
+ "frame_by": "micro",
+ "layout": {
+  "carpet": [
+   0,
+   0,
+   1,
+   1
+  ],
+  "bounds": [],
+  "rings": [
+   "field"
+  ],
+  "status": "auto",
+  "quad": [
+   [
+    0.06025,
+    0.04072
+   ],
+   [
+    0.93725,
+    0.05276
+   ],
+   [
+    0.95168,
+    0.96127
+   ],
+   [
+    0.03848,
+    0.95178
+   ]
+  ],
+  "quad_status": "confirmed"
+ },
+ "tri": "micro"
 }
