@@ -2627,6 +2627,7 @@ def t62_xfind_append_scheme_v1273(pg, ctx):
     for rid in ('xs_a', 'xs_b'):
         r = {**base, 'id': rid, 'title': 'XS ' + rid, 'same': [], 'same_ok': {}, 'micro': {}, 'marks': []}
         for k in ('dup_of', 'hidden', 'split_into', 'split_from', 'multi', 'lib_img', 'same_group'): r.pop(k, None)
+        r['layout'] = {k: v for k, v in (r.get('layout') or {}).items() if k not in ('quad', 'quad_status')}   # T-009: углы frieze_1 не наследуем (xs_b должен быть без углов)
         if rid == 'xs_a': r['layout'] = {**(r.get('layout') or {}), 'quad': [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]], 'quad_status': 'confirmed'}
         _sh.copy(f'{D}/rug_img/frieze_1.jpg', f'{D}/rug_img/{rid}.jpg'); _j.dump(r, open(f'{D}/rugs/{rid}.json', 'w', encoding='utf-8'), ensure_ascii=False)
     get = lambda path: _j.load(U.urlopen(ctx['url'] + path))
