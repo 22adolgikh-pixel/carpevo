@@ -35,6 +35,7 @@ from cps.i18n import DEFAULT_LANG, SUPPORTED_LANGS, lang_prefix, t  # noqa: E402
 
 BASE_URL = "https://carpets.wiki"
 SHOWCASE_PATH = REPO_ROOT / "data" / "showcase_30.json"
+SCHOOLS_PATH = REPO_ROOT / "data" / "schools_catalog.json"
 SOURCES_PATH = REPO_ROOT / "data" / "sources.json"
 
 SECTIONS = {"carpet": "xalca", "motif": "naxis", "school": "mekteb", "source": "menbe"}
@@ -75,7 +76,12 @@ def load_site_data() -> Dict[str, Any]:
     all_sources = {s["id"]: s for s in json.loads(SOURCES_PATH.read_text(encoding="utf-8"))["sources"]}
     carpets = list(bundle.get("carpets") or [])
     motifs = [m for m in bundle.get("motifs") or [] if m["id"] not in blocked]
-    schools = list(bundle.get("schools") or [])
+    schools_by_slug = {e["slug"]: e for e in bundle.get("schools") or []}
+    if SCHOOLS_PATH.exists():
+        cat = json.loads(SCHOOLS_PATH.read_text(encoding="utf-8"))
+        for sc in cat.get("schools") or []:
+            schools_by_slug[sc["slug"]] = sc
+    schools = list(schools_by_slug.values())
     cited: Dict[str, List[Tuple[str, Dict[str, Any]]]] = {}
     for kind, ents in (("carpet", carpets), ("motif", motifs), ("school", schools)):
         for e in ents:
@@ -307,17 +313,37 @@ def render_school(slug: str, lang: str) -> Optional[str]:
     if not s:
         return None
     name = _loc(s["names"], lang)
+    desc = _loc(s.get("description"), lang) or name
+    child_schools = [sc for sc in data["school"].values() if sc.get("parent_id") == s["id"]]
+    match_slugs = {slug} | {sc["slug"] for sc in child_schools}
     carpets = [c for c in data["carpet"].values()
-               if any(a.get("school_slug") == slug for a in c.get("attributions") or [])]
+               if any(a.get("school_slug") in match_slugs for a in c.get("attributions") or [])]
     items = "".join(f'<li><a href="{path_for("carpet", c["slug"], lang)}">{_e(_loc(c["title"], lang))}</a></li>' for c in carpets)
-    physical = (f'<section class="block"><h2>{_e(t("field.carpets_of_school", lang))}</h2>'
+
+    parent_html = ""
+    if s.get("parent_id"):
+        pslug = s["parent_id"].split(":", 1)[-1]
+        p = data["school"].get(pslug)
+        if p:
+            parent_html = f'<p><strong>{_e(t("field.parent_group", lang))}:</strong> <a href="{path_for("school", p["slug"], lang)}">{_e(_loc(p["names"], lang))}</a></p>'
+
+    sub_html = ""
+    if child_schools:
+        sub_items = "".join(
+            f'<li><a href="{path_for("school", sc["slug"], lang)}">{_e(_loc(sc["names"], lang))}</a></li>'
+            for sc in sorted(child_schools, key=lambda x: _loc(x["names"], lang))
+        )
+        sub_html = f'<h3>{_e(t("field.subschools", lang))}</h3><ul class="list">{sub_items}</ul>'
+
+    physical = (f'<section class="block" aria-labelledby="h-sch"><h2 id="h-sch">{_e(t("field.carpets_of_school", lang))}</h2>'
+                + parent_html + sub_html
                 + (f'<ul class="list">{items}</ul>' if items else f"<p>{_e(t('page.empty', lang))}</p>") + "</section>")
     jsonld = {"@context": "https://schema.org", "@type": "DefinedTerm", "name": name, "url": url_for("school", slug, lang),
-              "inLanguage": lang, "alternateName": [v for v in s.get("aliases") or [] if v != name],
+              "inLanguage": lang, "description": desc,
+              "alternateName": [v for v in s.get("aliases") or [] if v != name],
               "inDefinedTermSet": {"@type": "DefinedTermSet", "name": "Carpets.wiki — " + t("nav.schools", "en")}}
-    desc = _loc(s.get("description"), lang) or name
     return (_head(lang, name, desc, "school", slug, True, jsonld) + _header(lang, "school", slug)
-            + f"<h1>{_e(name)}</h1>"
+            + f"<h1>{_e(name)}</h1><p class=\"sub\">{_e(desc)}</p>"
             + f'<div class="blocks">{physical}{_attributions_block(s, lang, data)}</div>' + _footer())
 
 
@@ -363,6 +389,28 @@ def render_list(kind: str, lang: str) -> str:
     def label(e: Dict[str, Any]) -> str:
         return _loc(e.get("title") or e.get("names"), lang)
 
+    if kind == "school":
+        roots = [sc for sc in ents if not sc.get("parent_id")]
+        blocks = []
+        for rt in sorted(roots, key=label):
+            kids = [sc for sc in ents if sc.get("parent_id") == rt["id"]]
+            kid_html = "".join(
+                f'<li><a href="{path_for("school", k["slug"], lang)}">{_e(label(k))}</a></li>'
+                for k in sorted(kids, key=label)
+            )
+            rdesc = _loc(rt.get("description"), lang)
+            blocks.append(
+                f'<section class="block" style="margin-bottom:16px"><h2><a href="{path_for("school", rt["slug"], lang)}">{_e(label(rt))}</a></h2>'
+                + (f'<p class="sub">{_e(rdesc)}</p>' if rdesc else "")
+                + (f'<ul class="list">{kid_html}</ul>' if kid_html else "")
+                + "</section>"
+            )
+        title = t(LIST_TITLE[kind], lang)
+        jsonld = {"@context": "https://schema.org", "@type": "CollectionPage", "name": title, "url": url_for(kind, None, lang), "inLanguage": lang}
+        return (_head(lang, title, title, kind, None, True, jsonld, og_type="website") + _header(lang, kind, None)
+                + f"<h1>{_e(title)}</h1><p class=\"sub\">{_e(t('field.classification', lang))}</p>"
+                + "".join(blocks) + _footer())
+
     items = "".join(
         f'<li><a href="{path_for(kind, (_source_slug(e) if kind == "source" else e["slug"]), lang)}">{_e(label(e))}</a>'
         + ("" if is_indexable(kind, e) else f' <span class="tag">{_e(t("page.under_review", lang))}</span>') + "</li>"
@@ -384,11 +432,21 @@ def render_home(lang: str) -> str:
         f'<span class="tag">{len(data[kind])}</span></li>'
         for kind in SECTIONS
     )
+    roots = [sc for sc in data["school"].values() if not sc.get("parent_id")]
+    school_cards = "".join(
+        f'<li><a href="{path_for("school", sc["slug"], lang)}">{_e(_loc(sc["names"], lang))}</a></li>'
+        for sc in sorted(roots, key=lambda x: _loc(x["names"], lang))
+    )
+    schools_sec = (
+        f'<section class="block" style="margin-top:20px" aria-labelledby="h-cls">'
+        f'<h2 id="h-cls">{_e(t("field.classification", lang))}</h2>'
+        f'<ul class="list">{school_cards}</ul></section>'
+    ) if school_cards else ""
     jsonld = {"@context": "https://schema.org", "@type": "WebSite", "name": title, "url": url_for(None, None, lang),
               "inLanguage": lang, "description": sub}
     return (_head(lang, title, sub, None, None, True, jsonld, og_type="website") + _header(lang, None, None)
             + f"<h1>{_e(title)}</h1><p class=\"sub\">{_e(sub)}</p>"
-            + f'<ul class="list">{items}</ul>' + _footer())
+            + f'<ul class="list">{items}</ul>{schools_sec}' + _footer())
 
 
 RENDERERS = {"carpet": render_carpet, "motif": render_motif, "school": render_school, "source": render_source}
