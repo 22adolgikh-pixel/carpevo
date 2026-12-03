@@ -1,0 +1,63 @@
+{
+  "schema": "carpets.wiki/pattern/v1",
+  "id": "t10_f07",
+  "slug": "t10_f07",
+  "names": {
+    "az": "Şana",
+    "en": "Pitchfork",
+    "ru": "Вилы"
+  },
+  "credit": {
+    "source_id": "src:kerimov_vol1",
+    "ref": {
+      "volume": 1,
+      "table": 10,
+      "fig": 7
+    },
+    "text": {
+      "az": "Carpets.wiki tərəfindən yenidən çəkilmiş vektor. Mənbə: L. Kərimov, «Azərbaycan xalçası», I cild (1961), cədvəl 10, şəkil 7.",
+      "en": "Vector redrawn by Carpets.wiki. Source: L. Kerimov, Azerbaijani Carpet, Vol. I (1961), table 10, fig. 7.",
+      "ru": "Вектор перерисован Carpets.wiki. Источник: Л. Керимов, «Азербайджанский ковёр», т. I (1961), табл. 10, рис. 7."
+    }
+  },
+  "geometry": {
+    "width": 29,
+    "height": 11,
+    "content_bbox": {
+      "x": 0,
+      "y": 0,
+      "width": 29,
+      "height": 11
+    },
+    "smooth": false
+  },
+  "rapport": {
+    "unit_width": 29,
+    "unit_height": 11,
+    "tileable_x": false,
+    "tileable_y": false
+  },
+  "palette": [
+    {
+      "index": 1,
+      "hex": "#1a1a1a",
+      "dye_id": "qara",
+      "dye_names": {
+        "az": "qara",
+        "en": "black",
+        "ru": "чёрный"
+      },
+      "pixel_count": 112,
+      "coverage": 0.3511
+    }
+  ],
+  "layers": [
+    {
+      "layer_id": "dye-qara",
+      "dye_id": "qara",
+      "hex": "#1a1a1a",
+      "loops": 2,
+      "path_d": "M0 0h5v6h3v-6h5v6h3v-6h5v6h3v-6h5v11h-29ZM1 1v9h27v-9h-3v6h-5v-6h-3v6h-5v-6h-3v6h-5v-6Z"
+    }
+  ]
+}

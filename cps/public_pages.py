@@ -31,7 +31,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from cps.i18n import DEFAULT_LANG, SUPPORTED_LANGS, t  # noqa: E402
+from cps.i18n import DEFAULT_LANG, SUPPORTED_LANGS, lang_prefix, t  # noqa: E402
 
 BASE_URL = "https://carpets.wiki"
 SHOWCASE_PATH = REPO_ROOT / "data" / "showcase_30.json"
@@ -150,7 +150,7 @@ def _head(lang: str, title: str, desc: str, kind: Optional[str], slug: Optional[
     return (
         f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        f"<title>{_e(title)} · {_e(t('nav.encyclopedia', lang))}</title>"
+        f"<title>{_e(title)}" + ("" if t('nav.encyclopedia', lang) in title else f" · {_e(t('nav.encyclopedia', lang))}") + "</title>"
         f'<meta name="description" content="{_e(desc[:300])}">'
         f'<meta name="robots" content="{robots}">'
         f'<link rel="canonical" href="{_e(url_for(kind, slug, lang))}">{alts}'
@@ -375,6 +375,22 @@ def render_list(kind: str, lang: str) -> str:
             + _footer())
 
 
+def render_home(lang: str) -> str:
+    """Language home: what the site is, and links to the four sections (counts are real, from the data)."""
+    data = load_site_data()
+    title, sub = t("site.title", lang), t("site.subtitle", lang)
+    items = "".join(
+        f'<li><a href="{path_for(kind, None, lang)}">{_e(t(LIST_TITLE[kind], lang))}</a> '
+        f'<span class="tag">{len(data[kind])}</span></li>'
+        for kind in SECTIONS
+    )
+    jsonld = {"@context": "https://schema.org", "@type": "WebSite", "name": title, "url": url_for(None, None, lang),
+              "inLanguage": lang, "description": sub}
+    return (_head(lang, title, sub, None, None, True, jsonld, og_type="website") + _header(lang, None, None)
+            + f"<h1>{_e(title)}</h1><p class=\"sub\">{_e(sub)}</p>"
+            + f'<ul class="list">{items}</ul>' + _footer())
+
+
 RENDERERS = {"carpet": render_carpet, "motif": render_motif, "school": render_school, "source": render_source}
 
 
@@ -397,9 +413,21 @@ def motif_file(slug: str, ext: str) -> Optional[Path]:
     return p if p and p.exists() else None
 
 
-def build_static(out_dir: Path) -> int:
-    """SSG: write every page as <out>/<path>/index.html plus pattern files. Returns page count."""
+def build_static(out_dir: Path, with_root: bool = False) -> int:
+    """SSG: write every page as <out>/<path>/index.html plus pattern files, language homes, sitemap.xml, robots.txt.
+
+    The Azerbaijani home ("/") is NOT written unless `with_root` is set: on carpets.wiki "/" is the owner's landing page
+    (cps/deploy/site/index.html) and replacing it is a brand decision, not a build side effect. Returns page count."""
+    from cps.i18n import build_robots_txt, build_sitemap_xml
     n = 0
+    homes = [lc for lc in SUPPORTED_LANGS if lc != DEFAULT_LANG] + ([DEFAULT_LANG] if with_root else [])
+    for lc in homes:
+        target = out_dir / lang_prefix(lc).strip("/") / "index.html"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(render_home(lc), encoding="utf-8")
+        n += 1
+    (out_dir / "sitemap.xml").write_text(build_sitemap_xml(BASE_URL), encoding="utf-8")
+    (out_dir / "robots.txt").write_text(build_robots_txt(BASE_URL), encoding="utf-8")
     for path, page in all_pages():
         target = out_dir / path.strip("/") / "index.html" if path.endswith("/") else out_dir / path.strip("/") / "index.html"
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -455,7 +483,7 @@ def make_router():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 3 and sys.argv[1] == "build":
-        print("pages:", build_static(Path(sys.argv[2])))
+    if len(sys.argv) in (3, 4) and sys.argv[1] == "build" and (len(sys.argv) == 3 or sys.argv[3] == "--with-root"):
+        print("pages:", build_static(Path(sys.argv[2]), with_root=len(sys.argv) == 4))
     else:
-        print("usage: python3 -m cps.public_pages build <out_dir>")
+        print("usage: python3 -m cps.public_pages build <out_dir> [--with-root]")
