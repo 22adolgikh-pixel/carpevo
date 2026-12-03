@@ -18,7 +18,7 @@
  "h": 1813,
  "marks": [],
  "created": 1794547278,
- "updated": 1795807763,
+ "updated": 1796326293,
  "cat": {
   "title": "İpək tikmə. Qarabağ qrupu. Azərbaycan. XVII əsr. Viktoriya və Albert Muzeyi",
   "museum": "Albert Muzeyi",
@@ -106,7 +106,30 @@
   "conf": 0.979,
   "area": 0.852,
   "ver": 1,
-  "t": 1795061875
+  "t": 1795061875,
+  "ref_quad": {
+   "quad": [
+    [
+     0.03001,
+     0.03897
+    ],
+    [
+     0.94975,
+     0.02212
+    ],
+    [
+     0.97296,
+     0.96193
+    ],
+    [
+     0.07393,
+     0.97485
+    ]
+   ],
+   "v": 6,
+   "from": "auto",
+   "t": 1796326218
+  }
  },
  "people": {
   "n": 0,
@@ -129,23 +152,23 @@
   "status": "auto",
   "quad": [
    [
-    0.03009,
-    0.03778
+    0.03001,
+    0.03897
    ],
    [
-    0.95129,
-    0.02333
+    0.94975,
+    0.02212
    ],
    [
-    0.96418,
-    0.96667
+    0.97296,
+    0.96193
    ],
    [
-    0.07163,
-    0.97333
+    0.07393,
+    0.97485
    ]
   ],
-  "quad_status": "accepted",
+  "quad_status": "confirmed",
   "field": {
    "depth_pct": 4.5,
    "curves": {
@@ -358,7 +381,7 @@
   }
  },
  "frame": "whole",
- "tri": "auto",
+ "tri": "micro",
  "micro": {
   "same": {
    "azr_azerbaijan_silk_embroidery_XVIIIc_burns_collection": {
@@ -377,6 +400,14 @@
     "a": "whole",
     "w": 2,
     "t": 1795807763
+   }
+  },
+  "quad": {
+   "dolgikh": {
+    "a": "ok",
+    "w": 2,
+    "t": 1796326293,
+    "s": "ref"
    }
   }
  },
