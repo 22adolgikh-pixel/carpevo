@@ -43,7 +43,11 @@ LIST_TITLE = {"carpet": "page.all_carpets", "motif": "page.all_patterns", "schoo
 _CSS = """
 :root{--sans:'Noto Sans','DejaVu Sans',system-ui,sans-serif;--serif:'Noto Serif','DejaVu Serif',serif;
 --bg:#fff;--alt:#f8f9fa;--text:#141414;--soft:#54595d;--line:#c8ccd1;--warn:#fff4d6;--warnline:#e0b84d}
-*{box-sizing:border-box}body{margin:0;font-family:var(--sans);color:var(--text);background:var(--bg);line-height:1.6}
+*{box-sizing:border-box}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:#141414;padding:8px 12px;border:2px solid #0645ad;z-index:10}
+.skip:focus{left:8px;top:8px}
+a:focus-visible{outline:3px solid #0645ad;outline-offset:2px}
+body{margin:0;font-family:var(--sans);color:var(--text);background:var(--bg);line-height:1.6}
 header{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:12px 24px;border-bottom:1px solid var(--line);background:var(--alt)}
 header .brand{font-family:var(--serif);font-weight:700;font-size:19px;color:var(--text);text-decoration:none}
 header nav{display:flex;flex-wrap:wrap;gap:14px}header nav a{color:var(--text);text-decoration:none;font-size:14px;font-weight:500}
@@ -168,8 +172,8 @@ def _header(lang: str, kind: Optional[str], slug: Optional[str]) -> str:
         f'<a href="{path_for(kind, slug, lc)}" hreflang="{lc}"' + (' aria-current="true"' if lc == lang else "") + f">{lc.upper()}</a>"
         for lc in SUPPORTED_LANGS
     )
-    return (f'<body><header><a class="brand" href="{path_for(None, None, lang)}">{_e(t("nav.encyclopedia", lang))}</a>'
-            f'<nav aria-label="{_e(t("nav.encyclopedia", lang))}">{nav}</nav><div class="langs" aria-label="{_e(t("lang.label", lang))}">{langs}</div></header><main>')
+    return (f'<body><a class="skip" href="#main">{_e(t("a11y.skip", lang))}</a><header><a class="brand" href="{path_for(None, None, lang)}">{_e(t("nav.encyclopedia", lang))}</a>'
+            f'<nav aria-label="{_e(t("nav.encyclopedia", lang))}">{nav}</nav><div class="langs" aria-label="{_e(t("lang.label", lang))}">{langs}</div></header><main id="main">')
 
 
 def _footer() -> str:
@@ -249,7 +253,8 @@ def render_carpet(slug: str, lang: str) -> Optional[str]:
     jsonld = {k: v for k, v in jsonld.items() if v}
     idx = is_indexable("carpet", c)
     return (
-        _head(lang, title, desc, "carpet", slug, idx, jsonld, image=img)
+        _head(lang, f"{title} ({phys.get('inventory_number')})" if phys.get("inventory_number") else title,
+              desc, "carpet", slug, idx, jsonld, image=img)
         + _header(lang, "carpet", slug)
         + f"<h1>{_e(title)}</h1><p class=\"sub\">{_e(desc)}</p>"
         + ("" if idx else _review_note(lang))
@@ -287,7 +292,7 @@ def render_motif(slug: str, lang: str) -> Optional[str]:
     jsonld = {k: v for k, v in jsonld.items() if v}
     idx = is_indexable("motif", m)
     return (
-        _head(lang, name, desc or name, "motif", slug, idx, jsonld, image=(BASE_URL + svg_url if has_svg else ""))
+        _head(lang, f"{name} ({slug})", desc or name, "motif", slug, idx, jsonld, image=(BASE_URL + svg_url if has_svg else ""))
         + _header(lang, "motif", slug)
         + f"<h1>{_e(name)}</h1><p class=\"sub\">{_e(desc)}</p>"
         + ("" if idx else _review_note(lang))

@@ -185,6 +185,11 @@
             "additionalProperties": false
           }
         },
+        "translation_status": {
+          "type": "string",
+          "enum": ["verified", "auto", "draft"],
+          "description": "Status of title.az/title.ru. 'draft' = composed by script from ops/GLOSSARY.md terms, not checked by an editor (T-027)."
+        },
         "legacy_studio_id": { "type": ["string", "null"] }
       },
       "additionalProperties": false

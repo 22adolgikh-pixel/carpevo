@@ -25,6 +25,7 @@ Usage:
 from __future__ import annotations
 
 import json
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -48,6 +49,15 @@ PATTERNS_OUT_DIR = REPO_ROOT / "data" / "showcase" / "patterns"
 
 N_CARPETS = 15
 N_PATTERNS = 15
+# T-029: pinned showcase patterns (stable URLs). The 14 survivors of the 2026-12-02 showcase after the
+# Kerimov recheck + t14_f02 replacing t09_f04 (dropped from the studio export). Only Kerimov `tNN_fNN`
+# schemes may carry the Kerimov credit — other bundle items (magazine crops etc.) are never picked.
+SHOWCASE_PATTERN_IDS = [
+    "t09_f01", "t09_f02", "t09_f03", "t09_f05", "t09_f06",
+    "t10_f01", "t10_f02", "t10_f03", "t10_f05", "t10_f06", "t10_f07", "t10_f08", "t10_f09",
+    "t14_f01", "t14_f02",
+]
+_KERIMOV_ID_RE = re.compile(r"^t\d+_f\d+$")
 
 MUSEUMS = {
     "met": ("src:met_open_access", "The Metropolitan Museum of Art"),
@@ -77,6 +87,67 @@ def _school_slug(item: Dict[str, Any]) -> Optional[str]:
     return _SCHOOL_BY_TYPE.get((item.get("type") or "").strip().lower())
 
 
+# T-027: draft az/ru titles composed from ops/GLOSSARY.md terms (item type + place).
+# The museum's English title stays in `title.en` and, verbatim, in the attribution quote.
+# Status `draft` until an az-native editor checks it (T-016). Order matters: first match wins.
+_PLACE_RULES = [  # (token in museum title/place, az, ru adjective m., ru adjective f./n. stem)
+    ("karabagh", "Qarabağ", "Карабахский"), ("karabakh", "Qarabağ", "Карабахский"),
+    ("qarabagh", "Qarabağ", "Карабахский"),
+    ("kuba", "Quba", "Кубинский"), ("shirvan", "Şirvan", "Ширванский"),
+    ("kazak", "Qazax", "Казахский"), ("qazakh", "Qazax", "Казахский"),
+]
+_SCHOOL_FALLBACK = {"qarabag": ("Qarabağ", "Карабахский"), "quba_sirvan": ("Quba-Şirvan", "Губа-Ширванский"),
+                    "gence_qazax": ("Gəncə-Qazax", "Гянджа-Газахский")}
+
+
+def _ru_fem(adj: str) -> str:
+    return adj[:-2] + "ая" if adj.endswith("ий") else adj
+
+
+def _ru_neut(adj: str) -> str:
+    return adj[:-2] + "ое" if adj.endswith("ий") else adj
+
+
+def _draft_title(item: Dict[str, Any], school: Optional[str]) -> Optional[Dict[str, str]]:
+    title = (item.get("title") or "").strip()
+    hay = f"{title} {item.get('place') or ''}".lower()
+    az_place, ru_adj = None, None
+    for tok, az_p, ru_a in _PLACE_RULES:
+        if tok in hay:
+            az_place, ru_adj = az_p, ru_a
+            break
+    if az_place is None and school in _SCHOOL_FALLBACK:
+        az_place, ru_adj = _SCHOOL_FALLBACK[school]
+    if az_place is None and "caucas" in hay:
+        az_place, ru_adj = "Qafqaz", "Кавказский"
+    if az_place is None:
+        return None
+    t = title.lower()
+    kind = (item.get("kind") or "").lower()
+    if "prayer" in t:
+        return {"az": f"{az_place} namazlığı", "ru": f"{ru_adj} намазлык"}
+    if "kilim" in t:
+        return {"az": f"{az_place} kilimi", "ru": f"{ru_adj} килим"}
+    if "saddle" in t:
+        return {"az": f"{az_place} yəhər örtüyü", "ru": f"{_ru_neut(ru_adj)} покрывало для седла"}
+    if "bag" in t:
+        return {"az": f"Kiçik {az_place} çantası", "ru": f"Малая {_ru_fem(ru_adj).lower()} сумка"}
+    flat = kind == "flatweave"
+    if "dragon" in t:
+        return {"az": f"{az_place} əjdahalı {'xovsuz ' if flat else ''}xalçası",
+                "ru": f"{ru_adj} {'безворсовый ' if flat else ''}ковёр с драконами"}
+    if "star" in t:
+        return {"az": f"Ulduzlu {az_place} xalçası", "ru": f"{ru_adj} ковёр со звёздами"}
+    if "sewan" in t:
+        return {"az": f"{az_place} xalçası «Sevan»", "ru": f"{ru_adj} ковёр «Севан»"}
+    if "knotted" in t:
+        return {"az": f"{az_place} xovlu xalçası", "ru": f"{ru_adj} ворсовый ковёр"}
+    if "rug" in t or "carpet" in t:
+        return {"az": f"{az_place} {'xovsuz ' if flat else ''}xalçası",
+                "ru": f"{ru_adj} {'безворсовый ' if flat else ''}ковёр"}
+    return None
+
+
 def _museum_item_to_carpet_v2(item: Dict[str, Any]) -> Dict[str, Any]:
     src_code = item["src"]
     src_id, museum = MUSEUMS[src_code]
@@ -104,14 +175,15 @@ def _museum_item_to_carpet_v2(item: Dict[str, Any]) -> Dict[str, Any]:
         "is_primary": True,
     }
     kind = (item.get("kind") or "").strip().lower()
+    _dt = _draft_title(item, attribution["school_slug"])
     return {
         "schema": SCHEMA_VERSION,
         "entity_type": "carpet",
         "id": f"carpet:{slug}",
         "slug": slug.replace(".", "-"),
         "status": "review",
-        # Original museum title in all locales until an editor translates it (see JOURNAL).
-        "title": {"az": title, "en": title, "ru": title},
+        "title": {"az": (_dt or {}).get("az", title), "en": title, "ru": (_dt or {}).get("ru", title)},
+        "translation_status": "draft",
         "physical": {
             "media": [
                 {
@@ -177,12 +249,15 @@ def build_and_audit(write: bool = True) -> Dict[str, Any]:
 
     motifs: List[Dict[str, Any]] = []
     blocked: List[str] = []
-    for p in json.loads(PIXEL_BUNDLE_PATH.read_text(encoding="utf-8"))["items"]:
-        if len(motifs) >= N_PATTERNS:
-            break
+    by_id = {str(x["id"]): x for x in json.loads(PIXEL_BUNDLE_PATH.read_text(encoding="utf-8"))["items"]}
+    missing = [i for i in SHOWCASE_PATTERN_IDS if i not in by_id]
+    assert not missing, f"Pinned showcase patterns missing from bundle: {missing}"
+    for pid in SHOWCASE_PATTERN_IDS:
+        p = by_id[pid]
+        assert _KERIMOV_ID_RE.match(pid), f"Not a Kerimov scheme id: {pid}"
         names, tr_status = resolve_names_with_status(p)
         if not names["az"].strip("? ") or not p.get("table") or not p.get("fig"):
-            continue  # unnamed or without a table/figure reference: not showcase material
+            raise ValueError(f"Pinned pattern {pid} has no name or no table/figure reference")
         slug = p["id"]
         src_id = "src:kerimov_vol1"
         credit = {
