@@ -10,7 +10,13 @@ if CPS_DIR not in sys.path:
     sys.path.insert(0, CPS_DIR)
 
 # Allow importing cloud.py even in minimal environments without fastapi installed.
-if "fastapi" not in sys.modules:
+# T-026: the stub is used only if the real fastapi is missing, and is removed
+# right after importing cloud, so other tests (test_public_pages) see the real module.
+try:
+    import fastapi  # noqa: F401
+    import cloud  # noqa: E402
+except ImportError:
+    _saved = {k: sys.modules.get(k) for k in ("fastapi", "fastapi.responses")}
     fastapi_stub = types.ModuleType("fastapi")
     fastapi_stub.Request = object
     responses_stub = types.ModuleType("fastapi.responses")
@@ -18,8 +24,14 @@ if "fastapi" not in sys.modules:
     responses_stub.JSONResponse = object
     sys.modules["fastapi"] = fastapi_stub
     sys.modules["fastapi.responses"] = responses_stub
-
-import cloud  # noqa: E402
+    try:
+        import cloud  # noqa: E402
+    finally:
+        for _k, _v in _saved.items():
+            if _v is None:
+                sys.modules.pop(_k, None)
+            else:
+                sys.modules[_k] = _v
 import auto_decisions  # noqa: E402
 
 

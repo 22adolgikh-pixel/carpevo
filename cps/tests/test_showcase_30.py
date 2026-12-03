@@ -73,3 +73,17 @@ class TestShowcase30(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestShowcaseTitlesT027(unittest.TestCase):
+    def test_titles_localized_draft(self):
+        import json
+        from pathlib import Path
+        b = json.loads((Path(__file__).resolve().parents[2] / "data" / "showcase_30.json").read_text(encoding="utf-8"))
+        for c in b["carpets"]:
+            t = c["title"]
+            self.assertNotEqual(t["az"], t["en"], c["id"])
+            self.assertNotEqual(t["ru"], t["en"], c["id"])
+            self.assertEqual(c.get("translation_status"), "draft", c["id"])
+            # the museum's own wording is preserved verbatim in the attribution quote
+            self.assertIn(t["en"], c["attributions"][0]["interpretation"]["en"])

@@ -91,3 +91,13 @@ class TestVectorExport(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestNeutralColourNamesT033(unittest.TestCase):
+    def test_no_dye_claims_in_en(self):
+        from cps import vector_export as ve
+        banned = ("madder", "indigo", "cochineal", "tannin", "weld", "saffron", "walnut", "cornelian")
+        for did, name in ve._COLOR_EN.items():
+            self.assertFalse(any(b in name for b in banned), (did, name))
+        dyes = ve.load_dyes_catalog()
+        self.assertEqual({d["id"] for d in dyes} - set(ve._COLOR_EN), set())

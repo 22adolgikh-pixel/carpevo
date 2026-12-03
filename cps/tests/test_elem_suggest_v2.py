@@ -34,7 +34,12 @@ class TestElemSuggestV2(unittest.TestCase):
         self.assertGreater(int(np.sum(rect[:, 10, 2] == 200)), int(np.sum(oval[:, 10, 2] == 200)))
 
     def test_zone_filtering_rot4_marks_adaptation_and_latency(self) -> None:
-        raw_items = json.loads(BUNDLE_PATH.read_text(encoding="utf-8"))["items"][:12]
+        # Pinned Kerimov schemes (T-029: the bundle now has 1 183 items; its head is a magazine crop and near-identical stripes).
+        # Same order as the pre-T-029 head of the bundle; t10_f08 replaces t09_f04 (dropped in the recheck). NB: top-1 margin is ~0.001 (0.717 vs t10_f04 0.716) — fragile, see ROADMAP T-034.
+        pinned = ["t09_f01", "t09_f02", "t09_f03", "t10_f08", "t09_f05", "t09_f06",
+                  "t10_f01", "t10_f02", "t10_f03", "t10_f04", "t10_f05", "t10_f06"]
+        by_id = {x["id"]: x for x in json.loads(BUNDLE_PATH.read_text(encoding="utf-8"))["items"]}
+        raw_items = [by_id[i] for i in pinned]
         schemes = []
         for i, s in enumerate(raw_items):
             role = "border" if i % 3 == 0 else "field"
