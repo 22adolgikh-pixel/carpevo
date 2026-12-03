@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import unittest
 
+from cps.gold_pool import filter_gold_rows
 from cps.tools.build_gold_pool import build_gold_pool, classify_traffic_light
 
 
@@ -22,6 +23,17 @@ class TestGoldPool(unittest.TestCase):
         self.assertGreater(c["yellow"], 100)
         self.assertGreater(c["red"], 10)
         self.assertGreater(c["gold_eligible_green"], 300)
+
+    def test_runtime_filter_gold_rows(self) -> None:
+        rows = [
+            {"id": "met:1", "use": "ok", "frame": "whole", "w": 1600, "h": 2000, "title": "Kazak"},
+            {"id": "skip:1", "use": "skip", "frame": "whole", "w": 1600, "h": 2000, "title": "Skipped"},
+            {"id": "det:1", "use": "ok", "frame": "detail", "w": 1600, "h": 2000, "title": "Detail"},
+            {"id": "low:1", "use": "ok", "frame": "whole", "w": 400, "h": 500, "title": "Lowres"},
+            {"id": "gr:1", "use": "ok", "frame": "whole", "w": 1600, "h": 2000, "title": "Gans-Ruedin pl. 12"},
+        ]
+        res = filter_gold_rows(rows)
+        self.assertEqual([r["id"] for r in res], ["met:1"])
 
 
 if __name__ == "__main__":

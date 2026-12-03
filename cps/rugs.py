@@ -525,79 +525,6 @@ def install(app, DATA, D_WORK):
     # v11.45: ответы «что на фото» (карточка /m). «fragment» — снятый ответ прежних версий, встречается в старых записях.
     FRAME_RU = {"whole": "целый ковёр", "cropped": "обрезан кадром", "detail": "только деталь ковра", "not_rug": "не ковёр", "multi": "несколько ковров на фото (разворот)", "fragment": "фрагмент (прежний ответ)"}
     FRAME_SKIP = ("detail", "not_rug", "fragment", "multi")
-    FT_PATH = os.path.join(HERE, "models", "frame_triage_skip.json"); _ftc = {"m": None, "t": 0}
-
-    def _ft_skip():
-        try:
-            mt = os.path.getmtime(FT_PATH)
-            if _ftc["m"] is None or _ftc["t"] != mt: _ftc.update(m=json.load(open(FT_PATH, encoding="utf-8")).get("items") or {}, t=mt)
-        except (OSError, ValueError): _ftc.update(m={}, t=0)
-        return _ftc["m"]
-
-    # ---------- v12.72: проверка машинных решений без человека (автоуглы, автополе, скрытые триажем) ----------
-    # Каждое 10-е машинное решение (по хэшу id) машина НЕ принимает сама: карточка уходит в обычную очередь /m вперёд,
-    # без пометки «это проверка». Ответ человека сравнивается с машинным. Если на ≥ 20 таких ответах машина ошиблась
-    # больше чем в 2 % — автоприём этого вида выключается, и все его ковры возвращаются в очереди на вопрос человеку.
-    AUD_EVERY = 10; AUD_MIN = 20; AUD_MAX_ERR = 0.02
-    AUD_SRC = {"aq": "углы (автоприём)", "af": "поле (автоприём)", "ft": "скрытые триажем Gemini"}
-    _auds = {"t": 0.0, "v": None}
-
-    def aud_ctl(src, rid):
-        return int(hashlib.md5(("aud:%s:%s" % (src, rid)).encode()).hexdigest(), 16) % AUD_EVERY == 0
-
-    def _aud_judge(src, rid, it, r):
-        """→ None (человек ещё не ответил так, чтобы сравнить), True (машина ошиблась), False (верно)"""
-        L = r.get("layout") or {}
-        if src == "aq":
-            q = L.get("quad")
-            if L.get("quad_status") != "confirmed" or not q or len(q) != 4 or len(it.get("q") or []) != 4: return None
-            w, h = float(r.get("w") or 0), float(r.get("h") or 0)
-            if not w or not h: return None
-            P = lambda Q: [(x * w, y * h) for x, y in Q]
-            A, B = P(q), P(it["q"]); sh = max(1.0, min(math.dist(A[i], A[(i + 1) % 4]) for i in range(4)))
-            return max(math.dist(a, b) for a, b in zip(A, B)) / sh > 0.02           # угол дальше 2 % меньшей стороны
-        if src == "af":
-            F = L.get("field") or {}
-            if not F or F.get("by") == "auto_consensus": return None
-            if F.get("none") == "nofield": return not it.get("n")
-            if F.get("none") == "none" or not F.get("curves"): return None
-            if it.get("n"): return True
-            b = it.get("b") or []; w, h = float(F.get("w") or 0), float(F.get("h") or 0)
-            if len(b) != 4 or not w or not h: return None
-            med = lambda v: sorted(v)[len(v) // 2] if v else 0
-            C = F["curves"]; hum = [med(C.get("left") or []) / w, med(C.get("top") or []) / h, 1 - med(C.get("right") or []) / w, 1 - med(C.get("bot") or []) / h]
-            k = min(w, h); d = max(abs(hum[0] - b[0]) * w, abs(hum[2] - b[2]) * w, abs(hum[1] - b[1]) * h, abs(hum[3] - b[3]) * h) / k
-            return d > 0.03                                                       # сторона поля дальше 3 % меньшей стороны
-        if src == "ft":
-            if r.get("frame_by") not in ("micro", "hand") or not r.get("frame"): return None
-            return r["frame"] in ("whole", "cropped")                             # человек: ковёр годится, а машина его спрятала
-        return None
-
-    def aud_state(force=False):
-        if not force and _auds["v"] and time.time() - _auds["t"] < 60: return _auds["v"]
-        D = {"aq": _aq_data, "af": _af_data, "ft": _ft_skip}; st = {}
-        for src, get in D.items():
-            items = get() or {}
-            if src == "ft": items = {k: v for k, v in items.items() if v.get("label") in FRAME_SKIP}
-            ctl = [k for k in items if aud_ctl(src, k)]; n = bad = 0; bad_ids = []
-            for rid in ctl:
-                r = load(rid)
-                if not r: continue
-                j = _aud_judge(src, rid, items[rid], r)
-                if j is None: continue
-                n += 1
-                if j: bad += 1; bad_ids.append(rid)
-            on = not (n >= AUD_MIN and bad > AUD_MAX_ERR * n) and not (bad >= 3 and n < AUD_MIN and bad > 0.15 * max(n, 1))
-            st[src] = {"name": AUD_SRC[src], "items": len(items), "ctl": len(ctl), "n": n, "bad": bad, "bad_ids": bad_ids[:30], "on": on,
-                       **({"why": f"люди не согласны с машиной в {bad} из {n} проверок — все {len(items)} возвращены на вопрос"} if not on else {})}
-        _auds.update(t=time.time(), v=st)
-        return st
-
-    def aud_use(src, rid):
-        """брать машинное решение без человека? (не контрольное и вид не выключен проверками)"""
-        if aud_ctl(src, rid): return False
-        st = _auds["v"] or aud_state()
-        return bool((st.get(src) or {}).get("on", True))
 
     def use_of(r):
         """v11.35: что делать с фото — ("work"|"maybe"|"skip", причина). Не удаляет ничего: только сортирует каталог.
@@ -608,9 +535,6 @@ def install(app, DATA, D_WORK):
         if obj_guess(r)[0] != "carpet": return "skip", "не ковёр (сумка, предмет, сцена)"
         if r["fragment"] if r.get("fragment") is not None else bool((r.get("cat") or {}).get("fragment")): return "skip", "фрагмент"
         if (r.get("people") or {}).get("n"): return "skip", "на фото люди"
-        if r.get("frame_by") not in ("micro", "hand"):
-            ft = _ft_skip().get(r.get("id", ""))
-            if ft and ft.get("label") in FRAME_SKIP and aud_use("ft", r.get("id", "")): return "skip", "триаж Gemini: " + FRAME_RU.get(ft["label"], ft["label"])
         # Керимов — главный источник описаний (грейд A): вырезки из книги маленькие и без фона, рамка и размер для них не мерило
         if (r.get("cat") or {}).get("src", "").startswith("kerimov") or r["id"].startswith("kerimov"):
             if r.get("frame") in FRAME_SKIP: return "skip", "отмечено вручную: " + FRAME_RU[r["frame"]]
@@ -1734,21 +1658,6 @@ def install(app, DATA, D_WORK):
     # в долях исходного фото (их пересчёт — по 4 углам), поэтому старая разметка не ломается, а выпрямление можно пересчитать в любой момент.
     # Файл rug_rect/<id>.jpg строится заново, когда углы изменились (углы, по которым он построен, — в <id>.q.json).
     RECT_OK = ("confirmed", "accepted", "edited")
-    AQ_PATH = os.path.join(HERE, "models", "auto_quad_tier_a.json"); _aqc = {"m": None, "t": 0}
-
-    def _aq_data():
-        try:
-            mt = os.path.getmtime(AQ_PATH)
-            if _aqc["m"] is None or _aqc["t"] != mt: _aqc.update(m=json.load(open(AQ_PATH, encoding="utf-8")).get("items") or {}, t=mt)
-        except (OSError, ValueError): _aqc.update(m={}, t=0)
-        return _aqc["m"]
-
-    def _quad_of(r):
-        L = (r or {}).get("layout") or {}; q = L.get("quad")
-        if q and len(q) == 4 and L.get("quad_status") in RECT_OK: return q, L.get("quad_status")
-        aq = _aq_data().get((r or {}).get("id", ""))
-        if aq and aud_use("aq", r.get("id", "")) and len(aq.get("q") or []) == 4: return aq["q"], "accepted"
-        return None, ""
     _rsig = {}; _rlock = threading.RLock()                   # построение одного и того же выпрямления из двух потоков (фон, страница, телефон) не должно мешать друг другу
 
     # v12.30: ковры — вертикально. Поворот выпрямленного ковра задаётся сдвигом порядка углов (сами углы в карточке не меняются —
@@ -1787,8 +1696,8 @@ def install(app, DATA, D_WORK):
         return [list(p) for p in (q[-k:] + q[:-k] if k else q)]
 
     def rect_quad(r):
-        q, _ = _quad_of(r)
-        if not q: return None
+        L = (r or {}).get("layout") or {}; q = L.get("quad")
+        if not (q and len(q) == 4 and L.get("quad_status") in RECT_OK): return None
         rot = rug_rot(r, q)
         return rot_q(q, rot) if rot else q
 
@@ -2043,37 +1952,11 @@ def install(app, DATA, D_WORK):
         return m
 
     FEQ_T = 1795600000                                       # v12.34: картинки «с полем», собранные раньше, пересобираются (теперь кайма одной ширины)
-    AF_PATH = os.path.join(HERE, "models", "auto_field_consensus.json"); _afc = {"m": None, "t": 0}
-
-    def _af_data():
-        try:
-            mt = os.path.getmtime(AF_PATH)
-            if _afc["m"] is None or _afc["t"] != mt: _afc.update(m=json.load(open(AF_PATH, encoding="utf-8")).get("items") or {}, t=mt)
-        except (OSError, ValueError): _afc.update(m={}, t=0)
-        return _afc["m"]
-
-    def _field_of(r, m=None):
-        """v12.70: ручной/сохранённый layout.field, иначе консенсус двойного замка (field_net_v2 + Gemini, 1 581 ковёр)"""
-        F = ((r or {}).get("layout") or {}).get("field")
-        if F and F.get("none") != "none": return F
-        af = _af_data().get((r or {}).get("id", ""))
-        if not af or not aud_use("af", r.get("id", "")): return None
-        if af.get("n"): return {"none": "nofield", "by": "auto_consensus", "src": "field_net_v2+gemini"}
-        b = af.get("b")
-        if not b or len(b) != 4: return None
-        if not m: return {"t": 1796190000, "src": "auto_" + str(af.get("t", "cons")), "box": b}
-        w, h = float(m.get("w") or 0), float(m.get("h") or 0)
-        if not w or not h: return None
-        x0, y0, x1, y1 = b
-        cv = {"left": [round(x0 * w, 1)] * 48, "right": [round((1.0 - x1) * w, 1)] * 48,
-              "top": [round(y0 * h, 1)] * 48, "bot": [round((1.0 - y1) * h, 1)] * 48}
-        dp = round(100.0 * min(x0 * w, (1.0 - x1) * w, y0 * h, (1.0 - y1) * h) / max(1.0, min(w, h)), 1)
-        return {"depth_pct": dp, "curves": cv, "w": int(w), "h": int(h), "t": 1796190000, "by": "auto_consensus", "src": "auto_" + str(af.get("t", "cons"))}
 
     def mesh_field_img(rid, r=None):
         """выровненный ковёр по выбранной человеком линии поля (rug_mesh/<id>.f.jpg) или None"""
-        rid = os.path.basename(rid); r = r or load(rid)
-        m = mesh_info(rid, r); F = _field_of(r, m) or {}
+        rid = os.path.basename(rid); r = r or load(rid); F = ((r or {}).get("layout") or {}).get("field") or {}
+        m = mesh_info(rid, r)
         if not m or not F.get("curves"): return None
         p = os.path.join(D_MESH, rid + ".f.jpg")
         if os.path.exists(p) and os.path.getmtime(p) >= max(os.path.getmtime(os.path.join(D_MESH, rid + ".jpg")), F.get("t", 0), FEQ_T): return p
@@ -2089,8 +1972,8 @@ def install(app, DATA, D_WORK):
     # ---- v11.84: части ковра — поле и четыре ленты каймы (rug_mesh.cut_parts) ----
     def rug_parts(rid, r=None):
         """→ {"boxes": {часть: [x,y,w,h]}, "med": …, "w","h"} и файлы rug_mesh/<id>.p.<часть>.jpg; None — нет сетки или границы поля"""
-        rid = os.path.basename(rid); r = r or load(rid)
-        m = mesh_info(rid, r); F = _field_of(r, m) or {}
+        rid = os.path.basename(rid); r = r or load(rid); F = ((r or {}).get("layout") or {}).get("field") or {}
+        m = mesh_info(rid, r)
         if not m or not F.get("curves"): return None
         import rug_mesh
         pj = os.path.join(D_MESH, rid + ".p.json"); src = os.path.join(D_MESH, rid + ".jpg")
@@ -2126,7 +2009,7 @@ def install(app, DATA, D_WORK):
         try: x, y, w, h = [float(v) for v in b.split(",")]
         except Exception: return JSONResponse({"error": "b=x,y,w,h"}, 400)
         import rug_mesh
-        q = rug_mesh.to_photo(part, [(x, y), (x + w, y), (x + w, y + h), (x, y + h)], pm["boxes"][part], (_field_of(r, m) or {})["curves"], m["geo"], m["edge"], m["quad"], m.get("edge2d"))
+        q = rug_mesh.to_photo(part, [(x, y), (x + w, y), (x + w, y + h), (x, y + h)], pm["boxes"][part], r["layout"]["field"]["curves"], m["geo"], m["edge"], m["quad"], m.get("edge2d"))
         xs, ys = [p[0] for p in q], [p[1] for p in q]
         return {"quad": q, "box": [round(min(xs), 5), round(min(ys), 5), round(max(xs) - min(xs), 5), round(max(ys) - min(ys), 5)]}
 
@@ -3108,7 +2991,7 @@ def install(app, DATA, D_WORK):
     # v11.52: ещё четыре вида карточек. Голоса: r.micro[вид][ключ][человек] = {a, w, t}; ключ — рамка / группа рамок / тип / второй ковёр пары.
     MORE = ("marks", "name", "comp", "same", "split")
     KINDS = ("quad", "frame") + MORE + ("cdup", "xsame", "rsame", "field", "tw", "sch", "rcmp", "edge", "xfind", "ecl", "fra")
-    KINDS_OFF = ("same", "rsame", "rcmp", "fra")             # v12.69: fra перенесена в архив, кучи (ecl) выведены в основные кнопки
+    KINDS_OFF = ("same", "rsame", "rcmp", "ecl")             # v11.86: пары по одной заменены карточкой «двойники ковра» (tw); старые виды — только по выбору
 
     # v11.56: «дубли» — пары понятий Carpet DNA с почти одинаковым названием (cps/concept_dups.json). Это вопрос о словах, не о фото:
     # ответы лежат отдельно от ковров, в DATA/concept_dups_votes.json; решение (вес ≥2) читает /api/concept_dups, слияние делается в модели вручную.
@@ -3174,9 +3057,8 @@ def install(app, DATA, D_WORK):
         import frame_model
         try: pw = frame_model.p_whole(r)
         except Exception: pw = None
-        _q_eff, _qs_eff = _quad_of(r)
         row = {"id": rid, "use": use_of(r)[0], "seen": bool(a), "pw": pw, "conf": a.get("conf", 0), "aframe": a.get("frame"), "frame": r.get("frame", ""),
-               "frame_by": r.get("frame_by", ""), "qs": _qs_eff or L.get("quad_status", ""), "quad": _q_eff or L.get("quad"), "aq": bool(_aq_data().get(rid)) and aud_use("aq", rid), "aud": next((k for k in ("aq", "af") if (_aq_data() if k == "aq" else _af_data()).get(rid) and aud_ctl(k, rid)), ""), "edge": r.get("edge") or {}, "aquad": a.get("quad"),
+               "frame_by": r.get("frame_by", ""), "qs": L.get("quad_status", ""), "quad": L.get("quad"), "edge": r.get("edge") or {}, "aquad": a.get("quad"),
                "who": {t: list((m.get(t) or {}).keys()) for t in ("frame", "quad")}, "title": _mtitle(r), "w": r.get("w"), "h": r.get("h"),
                "vquad": ((a.get("vlm_quad") or {}).get("quad")) if ((a.get("vlm_quad") or {}).get("v", 1) >= vlm_corners.VERSION) else None,   # v11.47/v11.50: углы модели (старые v1 — без уточнения — пересчитываются)
                "fr_old": r.get("frame") in FR_OLD,                                # применён снятый ответ — спросить заново
@@ -3203,7 +3085,7 @@ def install(app, DATA, D_WORK):
             und = (c.get("v") == "maybe") if (c.get("ver") or 1) >= 2 else not ((x.get("score") or 0) >= 60 or x.get("inv"))
             if und:                                                              # машина не уверена — спросить человека
                 sm.append(o); sev[o] = {"sc": x.get("score") or 0, "inv": bool(x.get("inv")), "inl": c.get("inl")}
-        row.update(fld=bool(_field_of(r)),   # v12.70: ручное поле или автопринятый двойной замок (field_net_v2 + Gemini)
+        row.update(fld=bool((r.get("layout") or {}).get("field")) and ((r.get("layout") or {}).get("field") or {}).get("none") != "none",   # v11.84: «нет нужной» возвращается — линию можно поставить самому
                    fv=[u for u, v in ((r.get("micro") or {}).get("field") or {}).items() if v != "none"], sd=[o for o, v in ok_.items() if v is not None], sy=[o for o, v in ok_.items() if v and v.get("ok")], sev=sev,
                    size=r.get("size") or (r.get("cat") or {}).get("size") or "", dead=dead, mp=(r.get("multi") or []) if not (r.get("dup_of") or r.get("hidden") or r.get("split_into")) else [], mk=mk, comp=r.get("composition") if r.get("composition") in BYID else "", cg=cg, sm=sm,
                    nn=list(r.get("name_none") or []), src=(r.get("cat") or {}).get("src", ""),
@@ -3998,9 +3880,7 @@ def install(app, DATA, D_WORK):
             if not m: continue
             out.append({"type": "field", "rid": x["id"], "mw": m["w"], "mh": m["h"], "edge": m["edge_pct"],
                         "cands": [{"d": c["depth"], "pct": c["depth_pct"], "p": c["p"], "curves": c["curves"]} for c in m["cands"]]})
-        for t in out:
-            if aud_ctl("af", t["rid"]) and _af_data().get(t["rid"]): t["aud"] = "af"
-        out.sort(key=lambda t: (t.get("aud") != "af", len(t["cands"]) == 0, t["rid"]))   # v12.72: проверки автополя — первыми
+        out.sort(key=lambda t: (len(t["cands"]) == 0, t["rid"]))
         return out
 
     def _field_answer(me, role, rid, a, body, rec):
@@ -4497,11 +4377,6 @@ def install(app, DATA, D_WORK):
                          "bad2_pct": round(float((np.array([v["emax"] for v in R])[m] > 0.02).mean()) * 100, 1) if k else None})
         return {"n": len(R), "bad1_pct_all": round(float(y.mean()) * 100, 1), "auc_spread_vs_bad1": auc(y, s), "by_threshold": rows}
 
-    @app.get("/api/open/audit")
-    def api_audit():
-        """v12.72: проверки машинных решений — сколько проверено людьми, сколько ошибок, включён ли автоприём"""
-        return {"every": AUD_EVERY, "min": AUD_MIN, "max_err": AUD_MAX_ERR, "src": aud_state(force=True)}
-
     @app.get("/api/open/corner_tta")
     def api_corner_tta(run: int = 0, n: int = 400, full: int = 0, stop: int = 0):
         """v12.65: согласие сети углов при вариантах фото (зеркала, сдвиг старта, уменьшение) против углов, подтверждённых человеком.
@@ -4954,10 +4829,7 @@ def install(app, DATA, D_WORK):
             if not t0: return
             new = sum(1 for t in (mc["ts"].get(k) or []) if t > t0)
             out.append({"k": k, "name": name, "new": new, "need": need, "since": time.strftime("%d.%m", time.localtime(t0)), "ready": new >= need})
-        try:
-            import field_net
-            if field_net.available(): add("field", "нейросеть поля", 1796190000, int(os.environ.get("CPS_RETRAIN_FIELD", "200")))
-            else: add("frame", "модель «кадр»", _as_ts((_f2() or {}).get("t")), RETRAIN_FRAME)
+        try: add("frame", "модель «кадр»", _as_ts((_f2() or {}).get("t")), RETRAIN_FRAME)
         except Exception: pass
         try:
             import corner_refine; ci = corner_refine.info() or {}
@@ -5001,9 +4873,13 @@ def install(app, DATA, D_WORK):
                 "bad": [{"rid": e["rid"], "a": e["a"], "p": e.get("p")} for e in bad]}
 
     @app.get("/api/micro/next")
-    def micro_next(request: Request, n: int = 6, k: str = ""):
+    def micro_next(request: Request, n: int = 6, k: str = "", pool: str = ""):
         import random
         me = user(request); n = max(1, min(12, n)); rows = _mrows(); H = _micro_hide()
+        if pool == "gold":
+            try: from cps import gold_pool
+            except ImportError: import gold_pool
+            rows = gold_pool.filter_gold_rows(rows)
         # v11.45: ковры с прежним ответом «фрагмент» возвращаются в очередь — в новом наборе ответов такого больше нет
         fr =[x for x in rows if (x["use"] != "skip" or x["fr_old"] or x.get("rc")) and x["seen"] and (x["frame_by"] not in ("micro", "hand") or x["fr_old"] or x.get("rc"))
               and (me not in x["who"]["frame"] or me in x["old_who"] or x.get("rc")) and x["id"] not in H and not is_bw(x["id"])]
@@ -5017,11 +4893,10 @@ def install(app, DATA, D_WORK):
         head, pool = fr[:60], fr[:]; random.shuffle(pool); mix = []                 # половина — сомнительные, половина — случайные (иначе выборка перекошена и точность машины не измерить)
         for a, b in zip(head, pool): mix += [a, b]
         fr = list({x["id"]: x for x in mix + fr}.values())
-        _fts = _ft_skip(); fr.sort(key=lambda x: not (aud_ctl("ft", x["id"]) and (_fts.get(x["id"]) or {}).get("label") in FRAME_SKIP))   # v12.72: проверки триажа — первыми
         # v11.42: углы спрашиваем только у ковров, которые человек уже признал «целыми» (по данным 124 ответов машинное «целый» верно лишь в 2 из 11)
-        qd = [x for x in rows if x["use"] != "skip" and x["aquad"] and ((x["frame"] == "whole" and x["frame_by"] in ("micro", "hand")) or (fr_auto(x, fst) and not fr_ctl(x["id"]))) and x["qs"] != "confirmed" and not x.get("aq")
+        qd = [x for x in rows if x["use"] != "skip" and x["aquad"] and ((x["frame"] == "whole" and x["frame_by"] in ("micro", "hand")) or (fr_auto(x, fst) and not fr_ctl(x["id"]))) and x["qs"] != "confirmed"
               and me not in x["who"]["quad"] and not is_bw(x["id"])]
-        qd.sort(key=lambda x: (x.get("aud") != "aq", x["conf"]))                # v12.72: проверки автоуглов — первыми
+        qd.sort(key=lambda x: x["conf"])
         # v11.47: углы модели считаются заранее. Пока модель работает исправно, карточку углов показываем только когда её углы уже готовы
         # (иначе ковёр уйдёт к человеку со старыми углами, а расчёт пропадёт зря); ковры без углов модели ставятся в очередь расчёта.
         # Если модель не отвечает (ошибка, пауза, лимит) — показываем прежние углы, чтобы очередь не вставала.
@@ -5075,8 +4950,7 @@ def install(app, DATA, D_WORK):
         off = [t for t in KINDS if t not in want and t not in KINDS_OFF]       # старые виды (same / rsame / rcmp) на кнопках не показываются
         if off: left.update(_idle_counts(me, rows, by, off))                  # v12.44: у выключенных кнопок тоже настоящее число, а не 0
         mc = _mcounts()
-        ast = aud_state()
-        return {"tasks": tasks, "left": left, "ans": mc["n"], "retrain": _retrain_meters(mc), "aud": [{"k": k, **{f: v[f] for f in ("name", "n", "bad", "on", "items")}, **({"why": v["why"]} if v.get("why") else {})} for k, v in ast.items() if v["items"]],
+        return {"tasks": tasks, "left": left, "ans": mc["n"], "retrain": _retrain_meters(mc),
                 "kinds": want, "me": {"name": me, **_mstats(me)}, "ver": _app_ver(), "rs": {k: rpr[k] for k in ("running", "done", "total", "found", "t", "err")}, "ms": dict(mesh_st)}
 
     @app.post("/api/micro/answer")
