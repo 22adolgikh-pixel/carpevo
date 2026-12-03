@@ -4906,7 +4906,8 @@ def install(app, DATA, D_WORK):
     def micro_next(request: Request, n: int = 6, k: str = "", pool: str = ""):
         import random
         me = user(request); n = max(1, min(12, n)); rows = _mrows(); H = _micro_hide()
-        if pool == "gold":
+        is_gold_pool = (pool == "gold")
+        if is_gold_pool:
             try: from cps import gold_pool
             except ImportError: import gold_pool
             rows = gold_pool.filter_gold_rows(rows)
@@ -4938,6 +4939,13 @@ def install(app, DATA, D_WORK):
         want = [x for x in KINDS if x in k.split(",")] or [x for x in KINDS if x not in KINDS_OFF]   # v11.52: какие виды карточек показывать (кнопки вверху /m)
         by = {x["id"]: x for x in rows}
         more = _more_queues(me, rows, by, want)
+        if is_gold_pool and more.get("marks"):
+            try: from cps import gold_pool as _gp
+            except ImportError: import gold_pool as _gp
+            for _mk_card in more["marks"]:
+                _r = by.get(_mk_card["rid"])
+                _mk_card["items"] = [it for it in _mk_card["items"] if _gp.is_gold_mark_box(_r, it["box"])]
+            more["marks"] = [c for c in more["marks"] if c["items"]]
         Q = {"quad": [_ref_task(x) for x in qd[:n]],
              "frame": [{"type": "frame", "rid": x["id"], **({"ctl": 1} if fr_auto(x, fst) else {}), **({"rc": 1, "vf": x["vf"]["frame"], "was": x["frame"]} if x.get("rc") else {}),
                         **({"guess": x["vf"]["frame"], "gconf": x["vf"]["conf"], "gmulti": x["vf"].get("multi") or 0} if x.get("vf") else {}),

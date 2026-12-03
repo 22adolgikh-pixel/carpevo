@@ -54,15 +54,26 @@ def is_gold_row(row: Dict[str, Any], min_dim: int = 800) -> bool:
         return False
 
     frame = (row.get("frame") or "").strip().lower()
-    if frame and frame != "whole":
+    if frame != "whole":
         return False
 
     w = row.get("w") or 0
     h = row.get("h") or 0
-    if w and h and min(int(w), int(h)) < min_dim:
+    if not w or not h or min(int(w), int(h)) < min_dim:
         return False
 
     return True
+
+
+def is_gold_mark_box(row: Dict[str, Any], box: Any, min_crop_px: int = 48) -> bool:
+    """Return True if a normalized `box=[x,y,w,h]` yields at least `min_crop_px` on both axes."""
+    if not row or not isinstance(box, (list, tuple)) or len(box) < 4:
+        return False
+    w = int(row.get("w") or 0)
+    h = int(row.get("h") or 0)
+    if not w or not h:
+        return False
+    return min(float(box[2]) * w, float(box[3]) * h) >= min_crop_px
 
 
 def filter_gold_rows(rows: List[Dict[str, Any]], min_dim: int = 800) -> List[Dict[str, Any]]:
