@@ -2546,6 +2546,7 @@ function rugList(){
   {const sv=(id,v)=>{const e=$(id);if(e&&e.value!==v)e.value=v;};sv('rgFStatus',R.filter||'');sv('rgFShow',R.fnone?'none':R.fdup?'dup':R.fbig?'big':R.ffrag===1?'frag':R.ffrag===-1?'nofrag':R.fctl?'ctl':R.felt?'elt':R.fnoq?'noquad':R.ftri?'trirev':R.fedge?'edge':'');sv('rgFCheck',R.fmulti?'multi':R.fppl?'ppl':'');sv('rgSort',R.sort||'');sv('rgFSize',R.fsize||'');
    const gb=$('rgGoldBtn');if(gb)gb.classList.toggle('on',R.ftraffic==='green');
    rugChips();}
+  const N=R.gridN||150;
   const tcard=(r,T)=>`<div class="rgcard rgtype" data-id="${esc(r.id)}" data-type="${esc(T.cid)}"><div class="im"><img loading="lazy" src="/rugthumb/${encodeURIComponent(r.id)}.jpg"><div class="bd"><span data-tip="ковры этого типа (сюжета); внутри — лист типа: все ковры и элементы">▦ ${T.n} ковров${T.photos>T.n?' · '+T.photos+' фото':''}</span></div></div>
     <div class="t">${esc(rugNm(r).replace(/^\? /,''))}</div><div class="m">тип · ${T.sch.length?T.sch.map(x=>esc(RSCH[x]||x)).join(', '):'<i>школа ?</i>'}<br>${T.ids.length} ковров одного сюжета</div></div>`;
   const card=([r,n])=>R.typeTiles[r.id]?tcard(r,R.typeTiles[r.id]):rcard([r,n]);
