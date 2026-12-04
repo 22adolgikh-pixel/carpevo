@@ -18,7 +18,7 @@ jobs:
           python-version: '3.12'
       - name: Install lightweight test deps
         run: |
-          pip install fastapi httpx playwright numpy pillow
+          pip install fastapi httpx playwright numpy pillow "opentelemetry-api<1.46"
           python -m playwright install --with-deps chromium
       - name: Run Schema v2, i18n, Sources, Typography, Vector Export & Showcase 30 checks
         run: |
