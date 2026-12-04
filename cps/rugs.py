@@ -8,6 +8,7 @@ import os, re, json, time, threading, io, math, urllib.request, urllib.parse, ha
 import cv2, numpy as np
 import twins
 import xfind_extra as XE      # v12.73 (T-009): append в xfind_upload, rect→raw, образец-схема Керимова
+import knot_scale as KS     # T-038: масштаб в узлах (плотность без паспорта)
 from fastapi import Request, UploadFile, File, Body, Query
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
@@ -360,7 +361,8 @@ def install(app, DATA, D_WORK):
                 "part": (r.get("cat") or {}).get("part", 0),
                 "obj": obj_guess(r)[0], "obj_set": bool(r.get("obj")), "hidden": r.get("hidden", ""),
                 "people": (r.get("people") or {}).get("n", 0),
-                "tri": r.get("tri", ""), "frame": r.get("frame", ""), "seen": bool(r.get("auto")), "pw": _pw(r), "edge": sorted((r.get("edge") or {}).keys()), "use": use_of(r)[0], "use_why": use_of(r)[1], "control": bool(r.get("control")), "eltest": bool(r.get("eltest")), "quad": ((r.get("layout") or {}).get("quad_status") or "") if (r.get("layout") or {}).get("quad") else ""}
+                "tri": r.get("tri", ""), "frame": r.get("frame", ""), "seen": bool(r.get("auto")), "pw": _pw(r), "edge": sorted((r.get("edge") or {}).keys()), "use": use_of(r)[0], "use_why": use_of(r)[1], "control": bool(r.get("control")), "eltest": bool(r.get("eltest")), "quad": ((r.get("layout") or {}).get("quad_status") or "") if (r.get("layout") or {}).get("quad") else "",
+                "ks": KS.scale_status(r)["lvl"]}     # T-038: 0 масштаб измерен, 1 есть размер, 2 нужен элемент со схемой
 
     D_LIB = os.path.join(DATA, "rug_lib"); SETF = os.path.join(DATA, "rugs_settings.json")
 
@@ -1173,6 +1175,7 @@ def install(app, DATA, D_WORK):
         g = comp_guess(r)
         if g: g["az"], g["ru"] = BYID[g["id"]]["az"], BYID[g["id"]]["ru"]; r["comp_suggest"] = g
         r["_nm"] = disp_name(r, g)
+        r["_ks"] = KS.scale_status(r)                                                                    # T-038
         if not r.get("school") and not r.get("school_suggest") and not r.get("school_sim_no"):             # v11.88: школа у «очень похожих» ковров — подсказка (не сохраняется, пока не принята)
             sv = {}
             for o, v in (r.get("same_ok") or {}).items():
@@ -5379,7 +5382,13 @@ def install(app, DATA, D_WORK):
         def work():
             H, W = a.shape[:2]; x0, y0 = int(x * W), int(y * H); x1, y1 = max(x0 + 4, int((x + w) * W)), max(y0 + 4, int((y + h) * H))
             crop = a[y0:y1, x0:x1]
-            shape_index(); sch = SH.match_schemes(crop, limit=8)
+            # T-038: сколько узлов в рамке — по измеренному масштабу, паспорту или типу / школе; схемы переранжируются по размеру
+            est = None
+            try:
+                r0 = load(rid) or {}; sc0 = scale_of(r0, W, H); q0, _ = pal_quad(r0)
+                est = KS.selection_knots(r0, [x, y, w, h], W, H, rug_box=KS.quad_box(q0), px_per_knot=(sc0[0], sc0[1]) if sc0 else None)
+            except Exception as e: print("knot_scale:", e)
+            shape_index(); sch = SH.match_schemes(crop, limit=8, est=est)
             for c in sch:
                 d = BYID.get(c["motif"]) if c["motif"] else None
                 if d: c.update(az=d["az"], ru=d["ru"], tr=d["tr"])
@@ -5399,8 +5408,25 @@ def install(app, DATA, D_WORK):
                 for c in near:
                     d = BYID.get(c["motif"]) if c["motif"] else None
                     if d: c.update(az=d["az"], ru=d["ru"], tr=d["tr"])
-            return {"schemes": sch, "marks": near, "n_schemes": len(SH._idx["ids"])}
+            return {"schemes": sch, "marks": near, "n_schemes": len(SH._idx["ids"]), "est": KS.short_est(est)}
         return await run_in_threadpool(heavy, work, "подсказка по форме")
+
+    @app.get("/api/knot_scale/report")
+    def api_knot_scale_report(pool: str = "gold", save: int = 1):
+        """T-038: масштаб в узлах по пулу ковров (gold — золотой пул, all — все). Сколько ковров без масштаба: ни элемента
+        со схемой, ни размера в паспорте — их надо посмотреть руками (в студии — фильтр «📏 нужен элемент»).
+        save=1 — записать data/knot_scale_<pool>.json и .md"""
+        rows = [x for x in _mrows() if x]
+        if pool == "gold":
+            try: from cps import gold_pool
+            except ImportError: import gold_pool
+            rows = gold_pool.filter_gold_rows(rows)
+        rs = [r for r in (load(x["id"]) for x in rows) if r]
+        rep = KS.pool_report(rs)
+        if save:
+            with open(os.path.join(DATA, "knot_scale_%s.json" % pool), "w", encoding="utf-8") as f: json.dump(rep, f, ensure_ascii=False, indent=1)
+            with open(os.path.join(DATA, "knot_scale_%s.md" % pool), "w", encoding="utf-8") as f: f.write(KS.report_md(rep, "золотой пул" if pool == "gold" else "все ковры"))
+        return {"pool": pool, "counts": rep["counts"], "need": [x["id"] for x in rep["rows"] if x["need_element"]], "rows": rep["rows"][:300]}
 
     # ---------------- v12.04: название элемента по картинке среди всех (elem_name) ----------------
     import elem_name as EN
