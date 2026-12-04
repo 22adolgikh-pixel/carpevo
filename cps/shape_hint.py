@@ -14,7 +14,19 @@ import numpy as np, cv2
 
 N, BINS, SIDE = 6, 8, 48
 TF = [(a, f) for f in (0, 1) for a in (0, 90, 180, 270)]
-_idx = {"t": 0, "ids": [], "X": None, "meta": {}, "ar": None, "sig": ""}
+_idx = {"t": 0, "ids": [], "X": None, "meta": {}, "ar": None, "sig": "", "kwh": None}   # kwh — размер схемы в узлах (T-038)
+
+
+def _png_wh(p):
+    """(ширина, высота) PNG по заголовку: схема студии — 1 пиксель = 1 узел"""
+    import struct
+    try:
+        with open(p, "rb") as f: h = f.read(24)
+        return struct.unpack(">II", h[16:24]) if h[:8] == b"\x89PNG\r\n\x1a\n" else (0, 0)
+    except OSError:
+        return (0, 0)
+
+
 _lock = threading.Lock()
 
 
@@ -97,7 +109,7 @@ def build_index(d_out, schemes, cache_path=None):
                 with np.load(cache_path, allow_pickle=False) as z: zi, zm, zx, za = z["ids"], z["mt"], z["X"], z["ar"]
                 for i, (fid, mt) in enumerate(zip(zi, zm)): old[(str(fid), float(mt))] = (zx[i], za[i])
             except Exception: old = {}
-        ids, X, AR, MT = [], [], [], []
+        ids, X, AR, MT, KWH = [], [], [], [], []
         for fid, mt in items:
             if (fid, mt) in old: x, ar = old[(fid, mt)]
             else:
@@ -105,17 +117,18 @@ def build_index(d_out, schemes, cache_path=None):
                 if a is None or a.shape[0] < 3 or a.shape[1] < 3: continue
                 x = np.stack([desc_scheme(a, ang, fl) for ang, fl in TF]).astype(np.float16)
                 ar = np.float32(a.shape[1] / a.shape[0])
-            ids.append(fid); X.append(x); AR.append(ar); MT.append(mt)
+            ids.append(fid); X.append(x); AR.append(ar); MT.append(mt); KWH.append(_png_wh(os.path.join(d_out, fid + ".png")))
         _idx.update(t=time.time(), ids=ids, X=np.stack(X).astype(np.float32) if X else np.zeros((0, len(TF), N * N * BINS), np.float32),
-                    ar=np.array(AR, np.float32), meta=schemes, sig=sig)
+                    ar=np.array(AR, np.float32), meta=schemes, sig=sig, kwh=KWH)
         if cache_path and ids:
             try: np.savez(cache_path, ids=np.array(ids), mt=np.array(MT, np.float64), X=np.stack(X).astype(np.float16), ar=np.array(AR, np.float32))
             except Exception: pass
         return _idx
 
 
-def match_schemes(crop_bgr, limit=10):
-    """→ [{id, name, motif, score, angle, flip}] — лучшие схемы, по одной на узор (название)"""
+def match_schemes(crop_bgr, limit=10, est=None):
+    """→ [{id, name, motif, score, angle, flip, kw, kh, size_f}] — лучшие схемы, по одной на узор (название).
+    est — оценка размера рамки в узлах (knot_scale.selection_knots, T-038): порядок — по форме × близости размера."""
     if _idx["X"] is None or not len(_idx["ids"]): return []
     q = desc_photo(crop_bgr); h, w = crop_bgr.shape[:2]; arq = w / max(1, h)
     S = _idx["X"] @ q                                           # [схем, 8 положений]
@@ -124,13 +137,19 @@ def match_schemes(crop_bgr, limit=10):
     pen = np.exp(-1.2 * np.abs(np.log(arq / ars)))              # пропорции рамки и схемы
     T = S * (0.75 + 0.25 * pen)
     best = T.argmax(1); sc = T[np.arange(len(best)), best]
-    order = np.argsort(-sc); out = []; seen = set()
+    kwh = _idx.get("kwh") or [(0, 0)] * len(sc)
+    sf = np.ones(len(sc), np.float32)
+    if est:
+        try: import knot_scale
+        except ImportError: from cps import knot_scale
+        sf = np.array([knot_scale.size_factor(est, wh) if wh[0] else 1.0 for wh in kwh], np.float32)
+    order = np.argsort(-(sc * sf)); out = []; seen = set()
     for i in order:
         fid = _idx["ids"][i]; m = _idx["meta"].get(fid) or {}
         key = m.get("motif") or (m.get("name") or fid).strip().lower()
         if key in seen: continue
         seen.add(key); a, f = TF[int(best[i])]
         out.append({"id": fid, "name": m.get("name") or "", "motif": m.get("motif") or "", "done": bool(m.get("done")),
-                    "score": round(float(sc[i]), 3), "angle": a, "flip": f})
+                    "score": round(float(sc[i]), 3), "angle": a, "flip": f, "kw": int(kwh[i][0]), "kh": int(kwh[i][1]), "size_f": round(float(sf[i]), 3)})
         if len(out) >= limit: break
     return out

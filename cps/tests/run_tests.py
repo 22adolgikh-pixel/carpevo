@@ -176,6 +176,22 @@ def errors_ok(ctx, where):
 
 
 @test
+def t00_version_label(pg, ctx):
+    """метка версии Студии (#appVer в cps/index.html) не ниже прода из ops/STATE.md: её дважды откатывали на v12.68, когда
+    cps/index.html целиком брали из рабочей ветки. Релиз поднимает номер, но никогда не понижает."""
+    html = open(os.path.join(CPS, 'index.html'), encoding='utf-8').read()
+    m = re.search(r'id="appVer"[^>]*>v(\d+)\.(\d+)<', html)
+    assert m, 'в cps/index.html нет метки версии #appVer вида vNN.NN'
+    st = os.path.join(os.path.dirname(CPS), 'ops', 'STATE.md')
+    if not os.path.exists(st): return
+    p = re.search(r'Прод \(`cps-v5`\):\*\*\s*`v(\d+)\.(\d+)`', open(st, encoding='utf-8').read())
+    if not p: return
+    lab, prod = (int(m.group(1)), int(m.group(2))), (int(p.group(1)), int(p.group(2)))
+    assert lab >= prod, (f'метка v{lab[0]}.{lab[1]} в cps/index.html ниже прода v{prod[0]}.{prod[1]} из ops/STATE.md: '
+                         'номер откатили при переносе файла. Верни метку (в PR её поднимают на 1, не понижают)')
+
+
+@test
 def t01_load(pg, ctx):
     pg.goto(ctx['url']); pg.wait_for_timeout(2500)
     v = pg.text_content('#appVer') or ''
