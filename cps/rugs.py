@@ -7,6 +7,7 @@
 import os, re, json, time, threading, io, math, urllib.request, urllib.parse, hashlib
 import cv2, numpy as np
 import twins
+import audit_policy as AP   # T-035: приоритет очереди автополя (вышивки, молитвенные, тонкая рамка)
 import xfind_extra as XE      # v12.73 (T-009): append в xfind_upload, rect→raw, образец-схема Керимова
 import knot_scale as KS     # T-038: масштаб в узлах (плотность без паспорта)
 from fastapi import Request, UploadFile, File, Body, Query
@@ -3884,7 +3885,7 @@ def install(app, DATA, D_WORK):
             if not m: continue
             out.append({"type": "field", "rid": x["id"], "mw": m["w"], "mh": m["h"], "edge": m["edge_pct"],
                         "cands": [{"d": c["depth"], "pct": c["depth_pct"], "p": c["p"], "curves": c["curves"]} for c in m["cands"]]})
-        out.sort(key=lambda t: (len(t["cands"]) == 0, t["rid"]))
+        out.sort(key=lambda t: (len(t["cands"]) == 0, -AP.af_priority(t["rid"], None), t["rid"]))
         return out
 
     def _field_answer(me, role, rid, a, body, rec):
