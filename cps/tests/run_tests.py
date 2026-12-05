@@ -2726,6 +2726,17 @@ def t63_lib_tabs_and_classes(pg, ctx):
     # текстовый фильтр не должен переезжать на другой ковёр (поле поиска там пустое)
     pg.evaluate("R.libQ='zzzqq'"); pg.evaluate("rugOpen('persp_1')"); pg.wait_for_timeout(1500)
     assert pg.evaluate("R.libQ") == '', 'поисковый запрос остался от прошлого ковра'
+    # фасеты формы и размера: API и фильтр в «Все»
+    fa = get(ctx['url'] + 'api/scheme_facets')
+    assert fa['keys'] == ['size', 'asp', 'shape', 'fill', 'sym'] and fa['facets'] and fa['fig'], 'нет фасетов формы'
+    pg.click('#rgLibTabs [role=tab]:nth-child(2)'); pg.click('#rgLeft .rgscope [data-lib="all"]'); pg.wait_for_timeout(900)
+    assert pg.query_selector('#rgLibAll [data-fac]'), 'нет кнопок размера и формы'
+    n1 = pg.evaluate("document.querySelectorAll('#rgLibAll .rgsch').length")
+    f0 = fa['facets'][0]['o'][0]; pg.click(f'#rgLibAll [data-fac="size:{f0["v"]}"]'); pg.wait_for_timeout(400)
+    ids = pg.evaluate("[...document.querySelectorAll('#rgLibAll .rgsch')].map(e=>e.dataset.f)")
+    assert all(fa['fig'][i][0] == f0['v'] for i in ids if i in fa['fig']), 'фильтр размера показал схемы другого размера'
+    pg.click('#rgLibAll [data-fac="*"]'); pg.wait_for_timeout(300)
+    assert pg.evaluate("document.querySelectorAll('#rgLibAll .rgsch').length") == n1, 'сброс размера и формы не вернул схемы'
     errors_ok(ctx, 't63')
 
 @test
