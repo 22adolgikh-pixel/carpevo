@@ -9,6 +9,7 @@ import cv2, numpy as np
 import twins
 import audit_policy as AP   # T-035: приоритет очереди автополя (вышивки, молитвенные, тонкая рамка)
 import xfind_extra as XE      # v12.73 (T-009): append в xfind_upload, rect→raw, образец-схема Керимова
+import scheme_classes as SC
 import knot_scale as KS     # T-038: масштаб в узлах (плотность без паспорта)
 from fastapi import Request, UploadFile, File, Body, Query
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
@@ -1097,6 +1098,11 @@ def install(app, DATA, D_WORK):
             out.append((rank, -len(figs.get(d["id"], [])), {**{k: d[k] for k in ("id", "type", "az", "ru", "tr", "role", "schools")}, "schemes": len(figs.get(d["id"], []))}))
         out.sort(key=lambda t: (t[0], t[1]))
         return [t[2] for t in out[:limit]]
+
+    @app.get("/api/scheme_classes")
+    def api_scheme_classes():
+        """T-038 п.2: смысловые классы (рубрикация) и класс каждой схемы — для фильтра в «Узорах»."""
+        return SC.payload(figures_by_concept())
 
     @app.get("/api/dict/{cid}")
     def api_dict_one(cid: str):
