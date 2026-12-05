@@ -967,11 +967,11 @@ def t21_rug_editor_zones(pg, ctx):
     assert pg.evaluate("R.lib") == 'shape' and pg.is_visible('#rgShape'), 'у новой рамки без названия слева не открылись «Похожие»'
     assert not pg.evaluate("document.getElementById('rgFindRep').disabled"), 'кнопки элемента не включились'
     # «Все схемы»: клик назначает схему выбранной рамке
-    pg.click('#rgLeft [data-lib="all"]'); pg.wait_for_timeout(400)
+    pg.click('#rgLibTabs [role=tab]:nth-child(2)'); pg.click('#rgLeft .rgscope [data-lib="all"]'); pg.wait_for_timeout(400)
     if pg.query_selector('#rgLibAll .rgsch'):
         f = pg.evaluate("document.querySelector('#rgLibAll .rgsch').dataset.f"); pg.click('#rgLibAll .rgsch'); pg.wait_for_timeout(400)
         assert pg.evaluate("R.sel.scheme") == f, 'клик по схеме в «Все схемы» не назначает её рамке'
-    pg.click('#rgLeft [data-lib="ker"]'); pg.wait_for_timeout(800); assert pg.is_visible('#rgKerType'), 'во вкладке «Керимов» нет выбора типа ковра'
+    pg.click('#rgLibTabs [role=tab]:nth-child(2)'); pg.click('#rgLeft .rgscope [data-lib="ker"]'); pg.wait_for_timeout(800); assert pg.is_visible('#rgKerType'), 'во вкладке «Керимов» нет выбора типа ковра'
     pg.click('#rgLeft [data-lib="rug"]'); pg.wait_for_timeout(300); assert pg.evaluate("document.querySelectorAll('#rgLeft .rgallit').length") >= 1, 'во вкладке «На ковре» нет элементов'
     pg.keyboard.press('r'); pg.wait_for_timeout(200); assert pg.evaluate("!!R.repeatOf"), 'R (повтор) перестал работать'
     pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
@@ -993,7 +993,7 @@ def t22_rug_mark_panel_v1115(pg, ctx):
     assert not pg.query_selector('#rgSide #rgSchList'), 'список схем остался справа'
     pg.select_option('#rgZone', 'medallion'); pg.wait_for_timeout(300); assert pg.evaluate("R.sel.zone") == 'medallion', 'зона из списка не ставится'
     pg.keyboard.press('3'); pg.wait_for_timeout(200); assert pg.evaluate("R.sel.zone") == 'spandrel', 'клавиша 3 не ставит зону'
-    pg.click('#rgLeft [data-lib="all"]'); pg.wait_for_timeout(400)
+    pg.click('#rgLibTabs [role=tab]:nth-child(2)'); pg.click('#rgLeft .rgscope [data-lib="all"]'); pg.wait_for_timeout(400)
     if pg.query_selector('#rgLibAll .rgsch'):
         pg.click('#rgLibAll .rgsch'); pg.wait_for_timeout(500)
         assert pg.is_visible('#rgOk') and pg.is_visible('#rgSide .rghead2 figure img[src^="/out/"]'), 'после выбора схемы нет схемы рядом с фото или кнопок проверки'
@@ -2697,6 +2697,31 @@ def t61_counts_progress_v1244(pg, ctx):
     assert not errs, errs
     mc.close()
 
+
+@test
+def t63_lib_tabs_and_classes(pg, ctx):
+    """T-038 п.2/4: «Керимов / Похожие / Все» — фильтр внутри вкладки «Узоры» (вкладок две), ряд смысловых классов в «Все»."""
+    api_sc = get(ctx['url'] + 'api/scheme_classes')
+    assert isinstance(api_sc.get('classes'), list) and isinstance(api_sc.get('fig'), dict), api_sc
+    pg.goto(ctx['url']); pg.wait_for_timeout(2000)
+    pg.click('#tab-rugs'); pg.wait_for_timeout(1200); pg.evaluate("rugOpen('vam_1')"); pg.wait_for_timeout(1500)
+    assert pg.evaluate("document.querySelectorAll('#rgLibTabs [role=tab]').length") == 2, 'вкладок слева должно быть две: «На ковре» и «Узоры»'
+    pg.click('#rgLibTabs [role=tab]:nth-child(2)'); pg.wait_for_timeout(500)
+    assert pg.evaluate("document.querySelectorAll('#rgLeft .rgscope [data-lib]').length") == 3, 'в «Узорах» нет фильтра Все / Керимов / Похожие'
+    for k in ('ker', 'shape', 'all'):
+        pg.click(f'#rgLeft .rgscope [data-lib="{k}"]'); pg.wait_for_timeout(400)
+        assert pg.evaluate("R.lib") == k and pg.evaluate("document.querySelectorAll('#rgLeft .rgscope .on').length") == 1, k
+    pg.wait_for_timeout(600)
+    n0 = pg.evaluate("document.querySelectorAll('#rgLibAll .rgsch').length")
+    if api_sc['classes']:
+        c = api_sc['classes'][0]['k']
+        pg.click(f'#rgLibAll [data-cls="{c}"]'); pg.wait_for_timeout(400)
+        ids = pg.evaluate("[...document.querySelectorAll('#rgLibAll .rgsch')].map(e=>e.dataset.f)")
+        assert all(c in api_sc['fig'].get(i, []) for i in ids), 'фильтр класса показал схемы другого класса'
+        assert len(ids) <= n0
+        pg.click('#rgLibAll [data-cls="*"]'); pg.wait_for_timeout(300)
+        assert pg.evaluate("document.querySelectorAll('#rgLibAll .rgsch').length") == n0, 'сброс класса не вернул все схемы'
+    errors_ok(ctx, 't63')
 
 @test
 def t62_vector_export_api(pg, ctx):
