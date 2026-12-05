@@ -279,6 +279,9 @@ def t04b_rug_quad(pg, ctx):
     pg.click('#rgQOk'); pg.wait_for_timeout(300); assert pg.evaluate("R.rug.layout.quad_status") == 'confirmed', '«✓ углы верны» не подтверждает'
     pg.evaluate("R.layOld=true;document.querySelectorAll('details.tlold').forEach(d=>d.open=true)")   # v12.04: каймы шагами — в свёрнутом «устарело»
     pg.click('#rgLayAuto'); pg.wait_for_timeout(2500)
+    for _ in range(25):                                                                  # v12.78: панель сама строит сетку для «② Граница поля» — тяжёлая очередь сервера может быть занята
+        if pg.evaluate("(R.rug.layout.bounds||[]).length"): break
+        pg.wait_for_timeout(600)
     nb = pg.evaluate("R.rug.layout.bounds.length"); assert nb >= 1, 'на выпрямленном ковре не найдено ни одной границы каймы'
     bx = pg.evaluate("R.rug.layout.bounds.map(b=>b.ix)"); by = pg.evaluate("R.rug.layout.bounds.map(b=>b.iy)")
     assert any(abs(v - 0.12) < 0.02 for v in bx) and any(abs(v - 60 / 700) < 0.02 for v in by), f'граница кайма/поле не найдена: ix={bx}, iy={by} (ждали ≈0.12 и ≈0.086)'
@@ -1170,11 +1173,12 @@ def t28_pages_grades_fragments_v1122(pg, ctx):
     assert 'elx' in L and all('q' in r and 'fragment' in r for r in L['rugs']), 'нет данных для грейда'
     pg.goto(u); pg.wait_for_timeout(1800); pg.click('#tab-rugs'); pg.wait_for_timeout(1200)
     if pg.evaluate("R.view") != 'grid': pg.evaluate("rugBack()"); pg.wait_for_timeout(600)
-    assert pg.evaluate("document.querySelectorAll('.rgcard .rggr').length") == pg.evaluate("document.querySelectorAll('.rgcard').length"), 'не у всех плиток есть грейд'
-    n = sum(pg.evaluate("R.gradeCnt")[g] for g in 'ABCD')
-    pg.click('#rgTree [data-grade="D"]'); pg.wait_for_timeout(400)
-    assert pg.evaluate("[...document.querySelectorAll('.rgcard .rggr')].every(b=>b.textContent==='D')"), 'фильтр грейда пропускает другие'
-    pg.click('#rgTree [data-grade="D"]'); pg.wait_for_timeout(300)
+    # T-039 п. 4: грейды A/B/C/D убраны — на плитке и в фильтрах только светофор 🟢🟡🔴
+    assert pg.evaluate("document.querySelectorAll('.rgcard:not(.rgtype) .rgtl-badge').length") == pg.evaluate("document.querySelectorAll('.rgcard:not(.rgtype)').length"), 'не у всех плиток есть светофор'
+    assert pg.evaluate("document.querySelectorAll('.rgcard .rggr, #rgTree [data-grade]').length") == 0, 'старый грейд A–D всё ещё виден'
+    pg.click('#rgTree [data-traffic="red"]'); pg.wait_for_timeout(400)
+    assert pg.evaluate("[...document.querySelectorAll('.rgcard:not(.rgtype) .rgtl-badge')].every(b=>b.dataset.tl==='red')"), 'фильтр светофора пропускает другие'
+    pg.click('#rgTree [data-traffic="red"]'); pg.wait_for_timeout(300)
     ids = pg.evaluate("[...document.querySelectorAll('.rgcard')].map(c=>c.dataset.id)")
     pg.click(f'.rgcard[data-id="{ids[0]}"] .rgck'); pg.wait_for_timeout(200); pg.click('#msFrag'); pg.wait_for_timeout(1500)
     assert get(u + f'api/rugs/{ids[0]}').get('fragment') is True, 'отметка «фрагмент» пачкой не сохранилась'
@@ -2727,6 +2731,80 @@ def t63_lib_tabs_and_classes(pg, ctx):
     pg.evaluate("R.libQ='zzzqq'"); pg.evaluate("rugOpen('persp_1')"); pg.wait_for_timeout(1500)
     assert pg.evaluate("R.libQ") == '', 'поисковый запрос остался от прошлого ковра'
     errors_ok(ctx, 't63')
+
+@test
+def t64_studio_field_bands_v1278(pg, ctx):
+    """T-039 п.1–2: граница поля и ленты кайм прямо в Студии (▭ Углы, поле и каймы): линия машины, ручные 4 угла,
+    слои кайм сохраняются в layout.bands; старая копия layout в редакторе не стирает границу поля."""
+    import urllib.request as U, json as _j, cv2, numpy as np
+    u = ctx['url']; D = os.path.join(ctx['app'], 'data')
+    img = np.full((900, 700, 3), (60, 60, 60), np.uint8); cv2.rectangle(img, (100, 100), (600, 800), (30, 30, 160), -1)
+    cv2.rectangle(img, (180, 180), (520, 720), (170, 200, 220), -1); cv2.imwrite(f'{D}/rug_img/fieldrug3.jpg', img)
+    r = _j.load(open(f'{D}/rugs/frieze_1.json', encoding='utf-8'))
+    r3 = {**r, 'id': 'fieldrug3', 'title': 'Field rug 3', 'w': 700, 'h': 900, 'marks': [], 'same': [], 'same_ok': {}, 'micro': {}, 'frame': 'whole', 'frame_by': 'micro',
+          'layout': {'quad': [[1 / 7, 1 / 9], [6 / 7, 1 / 9], [6 / 7, 8 / 9], [1 / 7, 8 / 9]], 'quad_status': 'confirmed', 'bounds': [], 'rings': [], 'status': 'auto', 'carpet': [.14, .11, .72, .78]}}
+    for k in ('dup_of', 'hidden', 'split_into', 'split_from', 'multi', 'lib_img'): r3.pop(k, None)
+    _j.dump(r3, open(f'{D}/rugs/fieldrug3.json', 'w', encoding='utf-8'), ensure_ascii=False); time.sleep(1.5)
+    j = get(u + 'api/rugs/fieldrug3/field')
+    assert j['cands'] and j['w'] > 0 and not j['field'], f'нет линий поля в Студии: {j.get("cands")}'
+    k = min(range(len(j['cands'])), key=lambda i: abs(j['cands'][i]['pct'] - 16))
+    pg.goto(u); pg.wait_for_timeout(1800); pg.click('#tab-rugs'); pg.wait_for_timeout(1000)
+    pg.evaluate("rugOpen('fieldrug3')"); pg.wait_for_timeout(1500); pg.evaluate("rugZones(true)")
+    pg.wait_for_selector('#rgFld [data-fcand]', timeout=15000)
+    assert pg.query_selector('#rgFld svg polyline'), 'в Студии не нарисованы линии поля'
+    pg.screenshot(path=os.path.join(OUT, 't64_field.png'))
+    pg.click(f'#rgFld [data-fcand="{k}"]'); pg.wait_for_timeout(1500)
+    F = (get(u + 'api/rugs/fieldrug3').get('layout') or {}).get('field') or {}
+    assert F.get('curves') and F.get('src') == 'cand%d' % k, f'выбор линии в Студии не записался: {F.get("src")}'
+    # старая копия layout (без field) из другого окна не должна стирать границу поля
+    post(u + 'api/rugs/fieldrug3', {'layout': {k2: v for k2, v in r3['layout'].items()}})
+    assert ((get(u + 'api/rugs/fieldrug3').get('layout') or {}).get('field') or {}).get('curves'), 'сохранение ковра стёрло границу поля'
+    # ленты кайм: 4 ленты, линия слоя, «✓ слои верны»
+    pg.wait_for_selector('#rgBands .rgband', timeout=15000)
+    assert pg.evaluate("document.querySelectorAll('#rgBands .rgband').length") == 4, 'должно быть четыре ленты каймы'
+    pg.click('#rgBandAdd'); pg.wait_for_timeout(400); pg.click('#rgBandOk'); pg.wait_for_timeout(300)
+    pg.query_selector('#rgBands').scroll_into_view_if_needed(); pg.screenshot(path=os.path.join(OUT, 't64_bands.png'))
+    pg.evaluate("rugSaveNow()"); pg.wait_for_timeout(1200)
+    B = (get(u + 'api/rugs/fieldrug3').get('layout') or {}).get('bands') or {}
+    assert len(B.get('cuts') or []) == 1 and len(B.get('rings') or []) == 2 and B.get('status') == 'confirmed', f'слои кайм не сохранились: {B}'
+    assert pg.evaluate("document.querySelectorAll('#rgBands .rgring').length") == 2, 'подписи слоёв не нарисованы'
+    # ручная граница: 4 угла, тянем левый верхний
+    pg.click('#rgFldDraw'); pg.wait_for_selector('#rgFld circle[data-fc]', timeout=3000)
+    pg.query_selector('#rgFldStage').scroll_into_view_if_needed(); pg.wait_for_timeout(200)
+    c0 = pg.query_selector('#rgFld circle[data-fc="0"]').bounding_box(); st = pg.query_selector('#rgFldStage').bounding_box()
+    pg.mouse.move(c0['x'] + c0['width'] / 2, c0['y'] + c0['height'] / 2); pg.mouse.down()
+    pg.mouse.move(st['x'] + st['width'] * 0.25, st['y'] + st['height'] * 0.25, steps=6); pg.mouse.up(); pg.wait_for_timeout(200)
+    pg.click('#rgFldSave'); pg.wait_for_timeout(1500)
+    F2 = (get(u + 'api/rugs/fieldrug3').get('layout') or {}).get('field') or {}
+    n_ = len(F2.get('curves', {}).get('top') or [1])
+    assert F2.get('src') == 'hand2' and abs(F2['curves']['top'][n_ // 2] / F2['h'] - 0.25) < 0.04, f'ручная граница поля не записалась: {F2.get("src")} {F2.get("nodes")} top={F2["curves"]["top"][n_ // 2] / F2["h"]:.3f}'
+    assert (get(u + 'api/rugs/fieldrug3').get('micro') or {}).get('field'), 'голос Студии не записан (карточка /m спросила бы снова)'
+    errors_ok(ctx, 't64')
+
+
+@test
+def t65_scheme_shapes_and_similar(pg, ctx):
+    """T-039 п.3, п.5: форма схем (ромб/квадрат/круг/звезда…) — фильтр в «Узоры → Все»; кнопка ≈ на плитке — похожие на эту схему."""
+    u = ctx['url']; sh = get(u + 'api/scheme_shapes')
+    assert isinstance(sh.get('shapes'), list) and sh['fig'], f'нет форм схем: {sh}'
+    fid = next(iter(sh['fig'])); sim = get(u + 'api/scheme_similar/' + urllib.parse.quote(fid))
+    assert sim['id'] == fid and isinstance(sim['items'], list) and all(0 <= x['s'] <= 1 and x['id'] != fid for x in sim['items']), sim
+    pg.goto(u); pg.wait_for_timeout(1800); pg.click('#tab-rugs'); pg.wait_for_timeout(1000); pg.evaluate("rugOpen('vam_1')"); pg.wait_for_timeout(1500)
+    pg.evaluate("R.lib='all';R.lscope='all';rugLeft()"); pg.wait_for_timeout(1500)
+    assert pg.query_selector('#rgLibAll [data-shp]'), 'нет ряда «форма»'
+    s0 = sh['shapes'][0]['k']; pg.click(f'#rgLibAll [data-shp="{s0}"]'); pg.wait_for_timeout(400)
+    ids = pg.evaluate("[...document.querySelectorAll('#rgLibAll .rgsch')].map(e=>e.dataset.f)")
+    assert ids and all(sh['fig'].get(i) == s0 for i in ids), 'фильтр формы показал схемы другой формы'
+    pg.click('#rgLibAll [data-shp="*"]'); pg.wait_for_timeout(300)
+    b = pg.query_selector('#rgLibAll .rgsch .rgsimb'); assert b, 'на плитке схемы нет кнопки ≈'
+    f2 = b.get_attribute('data-sim'); b.click(); pg.wait_for_timeout(1500)
+    assert pg.evaluate("R.lsim") == f2 and pg.query_selector('#rgLibAll .rgsimh'), '≈ не открыл «похожие на эту схему»'
+    exp = [x['id'] for x in get(u + 'api/scheme_similar/' + urllib.parse.quote(f2) + '?k=30')['items']]
+    got = pg.evaluate("[...document.querySelectorAll('#rgLibAll .rgsch')].map(e=>e.dataset.f)")
+    assert set(got) <= set(exp), 'в «похожих» есть схемы не из ответа сервера'
+    pg.click('#rgSimX'); pg.wait_for_timeout(300); assert not pg.evaluate("R.lsim"), '✕ не вернул все схемы'
+    errors_ok(ctx, 't65')
+
 
 @test
 def t62_vector_export_api(pg, ctx):
