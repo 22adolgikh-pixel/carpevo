@@ -10,6 +10,7 @@ import twins
 import audit_policy as AP   # T-035: приоритет очереди автополя (вышивки, молитвенные, тонкая рамка)
 import xfind_extra as XE      # v12.73 (T-009): append в xfind_upload, rect→raw, образец-схема Керимова
 import scheme_classes as SC
+import scheme_facets as SF
 import scheme_shape as SSH  # T-039: форма схемы (ромб/квадрат/круг/звезда…) и «≈ похожие на эту схему»
 import knot_scale as KS     # T-038: масштаб в узлах (плотность без паспорта)
 from fastapi import Request, UploadFile, File, Body, Query
@@ -1104,6 +1105,30 @@ def install(app, DATA, D_WORK):
     def api_scheme_classes():
         """T-038 п.2: смысловые классы (рубрикация) и класс каждой схемы — для фильтра в «Узорах»."""
         return SC.payload(figures_by_concept())
+
+    sf_cache = {}      # файл → ((mtime, size), фасеты)
+    sf_lock = threading.Lock()
+
+    @app.get("/api/scheme_facets")
+    def api_scheme_facets():
+        """T-038: размер / пропорции / силуэт / заливка / симметрия каждой схемы по её матрице (scheme_facets.py)."""
+        by = {}
+        with sf_lock:
+            for f in os.listdir(D_WORK):
+                if not f.endswith(".json"): continue
+                p = os.path.join(D_WORK, f)
+                try: st = os.stat(p); sig = (st.st_mtime_ns, st.st_size)
+                except OSError: continue
+                c = sf_cache.get(f)
+                if not c or c[0] != sig:
+                    try:
+                        with open(p, encoding="utf-8") as fh: w = json.load(fh)
+                        m = w.get("matrix") or {}
+                        fc = SF.classify(m["rows"], m.get("w"), m.get("h")) if m.get("rows") and w.get("kind") not in ("photo", "junk") else None
+                    except Exception: fc = None
+                    c = sf_cache[f] = (sig, fc)
+                if c[1]: by[f[:-5]] = c[1]
+        return SF.payload(by)
 
     SHX = SSH.Index(D_WORK)
 
