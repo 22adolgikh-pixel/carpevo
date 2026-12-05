@@ -11,6 +11,7 @@ import audit_policy as AP   # T-035: приоритет очереди авто�
 import xfind_extra as XE      # v12.73 (T-009): append в xfind_upload, rect→raw, образец-схема Керимова
 import scheme_classes as SC
 import scheme_facets as SF
+import scheme_shape as SSH  # T-039: форма схемы (ромб/квадрат/круг/звезда…) и «≈ похожие на эту схему»
 import knot_scale as KS     # T-038: масштаб в узлах (плотность без паспорта)
 from fastapi import Request, UploadFile, File, Body, Query
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
@@ -1129,6 +1130,22 @@ def install(app, DATA, D_WORK):
                 if c[1]: by[f[:-5]] = c[1]
         return SF.payload(by)
 
+    SHX = SSH.Index(D_WORK)
+
+    @app.get("/api/scheme_shapes")
+    def api_scheme_shapes():
+        """T-039 п.3: форма каждой схемы по её матрице — подклассы геометрии (ромб, квадрат, круг, звезда, крест, медальон, треугольник, полоса)."""
+        return SHX.shapes()
+
+    @app.get("/api/scheme_similar/{fid}")
+    def api_scheme_similar(fid: str, k: int = 25):
+        """T-038 п.3 / T-039 п.5: схемы, похожие на эту (силуэт и обводка с учётом поворотов и зеркала, пропорции, размер в узлах, общий класс)."""
+        cls = SC.by_figure(figures_by_concept())
+        items, ok = SHX.similar(fid, max(1, min(40, k)), cls)
+        if not ok: return JSONResponse({"error": "нет такой схемы"}, 404)
+        shp = SHX.shape.get(fid)
+        return {"id": fid, "shape": shp, "items": [{"id": i, "s": s, "shape": SHX.shape.get(i), "cls": cls.get(i, [])} for i, s in items]}
+
     @app.get("/api/dict/{cid}")
     def api_dict_one(cid: str):
         d = BYID.get(cid)
@@ -1253,7 +1270,12 @@ def install(app, DATA, D_WORK):
             if "composition" in b and r.get("composition") and r.get("composition") not in BYID: r["composition"] = comp_id(r["composition"]) or r["composition"]
             if school_by_type(r): r["updated_by"] = who                     # v11.85: пустая школа ← школа типа
             if b.get("school_suggest") is None and "school_suggest" in b: r.pop("school_suggest", None); r["school_sim_no"] = 1   # v11.88: подсказку по похожим больше не показывать
-            if "layout" in b: r["layout"] = b["layout"] if isinstance(b["layout"], dict) else None
+            if "layout" in b:
+                old_l = r.get("layout") or {}; new_l = b["layout"] if isinstance(b["layout"], dict) else None
+                if new_l is not None:                                            # T-039: граница поля ставится отдельным запросом (/m, Студия) — старая копия layout в редакторе её не стирает
+                    for k in ("field", "mesh_bad"):
+                        if k in old_l and k not in new_l: new_l[k] = old_l[k]
+                r["layout"] = new_l
             if b.get("multi_no"): r["multi"] = []                     # «это один ковёр, не делить»
             if "obj" in b: r["obj"] = b["obj"] if b["obj"] in OBJ else ""            # v11.6: вид изделия (человек)
             if "hidden" in b: r["hidden"] = str(b["hidden"] or "")[:200]            # v11.6: скрыт из каталога (причина)
@@ -3958,6 +3980,47 @@ def install(app, DATA, D_WORK):
             save(r)
         _mlog(rec); _ty["t"] = 0
         return {"ok": True}
+
+    # ---- T-039 п.1: граница поля прямо в Студии (то же, что карточка «поле» в /m, но для любого ковра с углами) ----
+    def _field_view(rid, r, m):
+        L = (r or {}).get("layout") or {}; F = L.get("field") or {}
+        fld = {k: F[k] for k in ("depth_pct", "curves", "w", "h", "by", "t", "src", "nodes", "none") if k in F} if F else None
+        return {"rid": rid, "w": m["w"], "h": m["h"], "img": "/rugmesh/%s.jpg?s=1400" % urllib.parse.quote(rid),
+                "cands": [{"d": c["depth"], "pct": c["depth_pct"], "p": c.get("p"), "curves": c["curves"]} for c in m["cands"]],
+                "field": fld, "layout": L}
+
+    @app.get("/api/rugs/{rid}/field")
+    def api_rug_field(rid: str):
+        """сетка ковра (ровные края), до 3 линий-кандидатов в границу поля и текущая граница; строит сетку, если её нет"""
+        rid = os.path.basename(rid); r = load(rid)
+        if not r: return JSONResponse({"error": "нет ковра"}, 404)
+        if not rect_quad(r): return JSONResponse({"error": "сначала углы ковра: поставьте и подтвердите их (① Углы)", "need": "quad"}, 400)
+        m = mesh_info(rid, r, build=True)
+        if not m: return JSONResponse({"error": "сетку построить не удалось (нет фото?)"}, 400)
+        return _field_view(rid, r, m)
+
+    @app.post("/api/rugs/{rid}/field")
+    def api_rug_field_set(rid: str, request: Request, body: dict = Body(...)):
+        """a: "0".."2" — кандидат; "draw" + fc (углы/узлы в долях выпрямленного ковра); "nofield"; "edges"; "clear" — убрать границу.
+        Записывается так же, как ответ карточки «поле» в /m (голос в micro.field, строка в micro.jsonl с src=studio)."""
+        rid = os.path.basename(rid); me = user(request); role = getattr(request.state, "role", None) or "admin"
+        a = str(body.get("a", ""))
+        if a == "clear":
+            with _lock:
+                r = load(rid)
+                if not r: return JSONResponse({"error": "нет ковра"}, 404)
+                L = r.get("layout") or {}; L.pop("field", None); L.pop("mesh_bad", None); (r.get("micro") or {}).pop("field", None); r["updated"] = int(time.time()); save(r)
+            _ty["t"] = 0
+        else:
+            r = load(rid)
+            if not r: return JSONResponse({"error": "нет ковра"}, 404)
+            if not rect_quad(r): return JSONResponse({"error": "сначала углы ковра"}, 400)
+            if not mesh_info(rid, r, build=True): return JSONResponse({"error": "сетку построить не удалось"}, 400)
+            rec = {"t": int(time.time()), "u": me, "type": "field", "rid": rid, "a": a, "src": "studio"}
+            res = _field_answer(me, role, rid, a, body, rec)
+            if isinstance(res, Response): return res
+        r = load(rid); m = mesh_info(rid, r)
+        return {"ok": True, **(_field_view(rid, r, m) if m else {"field": None, "layout": (r or {}).get("layout")})}
 
     # v12.19: «выпрямление»: перспектива рядом с сеткой краёв. Голоса — DATA/rcmp_votes.json {id: {человек: {a, t, choice}}}; a: mesh / rect / both / bad
     F_RC = os.path.join(DATA, "rcmp_votes.json")

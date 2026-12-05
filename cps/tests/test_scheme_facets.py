@@ -17,16 +17,14 @@ class T(unittest.TestCase):
         self.assertEqual(F.asp_class(30, 30), "sq"); self.assertEqual(F.asp_class(20, 40), "tall")
         self.assertEqual(F.asp_class(40, 20), "wide"); self.assertEqual(F.asp_class(100, 20), "band")
 
-    def test_templates(self):
+    def test_symmetry_of_templates(self):
         n = 41; c = n // 2
         d = F.classify(rows_from(grid(n, lambda x, y: abs(x - c) + abs(y - c) <= c)))
-        self.assertEqual((d["shape"], d["sym"]), ("diamond", "sym4"))
-        d = F.classify(rows_from(grid(n, lambda x, y: (x - c) ** 2 + (y - c) ** 2 <= c * c)))
-        self.assertEqual(d["shape"], "round")
+        self.assertEqual(d["sym"], "sym4")
         d = F.classify(rows_from(grid(n, lambda x, y: abs(x - c) <= 5 or abs(y - c) <= 5)))
-        self.assertEqual(d["shape"], "cross")
+        self.assertEqual(d["sym"], "sym4")
         d = F.classify(["1" * 30] * 16)
-        self.assertEqual(d["shape"], "rect"); self.assertEqual(d["asp"], "wide")
+        self.assertEqual(d["asp"], "wide"); self.assertEqual(d["fill"], "solid")
 
     def test_symmetry_kinds(self):
         n = 40
@@ -34,13 +32,12 @@ class T(unittest.TestCase):
         self.assertEqual(rt["sym"], "none")
         tri = F.classify(rows_from(grid(n, lambda x, y: abs(x - 20) <= y // 2)))
         self.assertEqual(tri["sym"], "symv")
-        self.assertEqual(tri["shape"], "tri")
 
     def test_background_colour(self):
-        # сплошной фон «0», фигура «1» — фигура берётся как «не фон»
+        # сплошной фон «0», фигура «1» — фигура берётся как «не фон», симметрия считается по ней
         n = 31; c = 15
         rows = ["".join("1" if abs(x - c) + abs(y - c) <= c - 3 else "0" for x in range(n)) for y in range(n)]
-        self.assertEqual(F.classify(rows)["shape"], "diamond")
+        self.assertEqual(F.classify(rows)["sym"], "sym4")
 
     def test_fill(self):
         n = 40
@@ -60,9 +57,9 @@ class T(unittest.TestCase):
         items = json.load(open(p, encoding="utf-8"))["items"][:150]
         res = [F.classify(x["rows"], x["w"], x["h"]) for x in items]
         self.assertTrue(all(res))
-        shapes = {r["shape"] for r in res}
-        self.assertGreaterEqual(len(shapes), 6, "силуэты почти не различаются")
-        self.assertLess(sum(1 for r in res if r["shape"] == "jag") / len(res), 0.5, "одна категория проглотила всё")
+        for k in ("sym", "fill", "asp", "size"):
+            self.assertGreaterEqual(len({r[k] for r in res}), 3, k + " почти не различает схемы")
+        self.assertLess(sum(1 for r in res if r["sym"] == "none") / len(res), 0.7)
 
 
 if __name__ == "__main__":
