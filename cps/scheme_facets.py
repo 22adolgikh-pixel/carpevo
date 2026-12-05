@@ -11,6 +11,11 @@ import numpy as np
 
 # (id фасета, название, [(код, подпись, подсказка)])
 FACETS = [
+    ("cx", "Сложность", [
+        ("cx1", "простые", "мало частей: до 30 пятен и дыр — бута, звёздочки, птички, гребни; таких большинство в поле"),
+        ("cx2", "средние", "31–80 частей: розетки, гёли средней проработки, звери с заливкой"),
+        ("cx3", "сложные", "больше 80 частей: медальоны, полосы кайм с рисунком, многоцветные"),
+    ]),
     ("size", "Размер, узлов", [
         ("s1", "≤ 12", "очень мелкие: до 12 узлов по большей стороне"),
         ("s2", "13–24", "мелкие"),
@@ -141,6 +146,26 @@ def sym_class(sil, ratio):
     return "none"
 
 
+CX_T = (30, 80)   # пороги «простые / средние / сложные» (число частей)
+
+
+def parts(a):
+    """сложность узора = число частей: связные пятна каждой краски (≥ 2 узла) + дыры фона внутри фигуры.
+    Не зависит от масштаба рисунка (крупно нарисованный верблюд не сложнее мелкого)."""
+    import cv2
+    p = np.pad(a, 1, constant_values=".")
+    n = 0
+    for c in np.unique(p):
+        k, lab, st, _ = cv2.connectedComponentsWithStats((p == c).astype(np.uint8), connectivity=4)
+        big = int((st[1:, cv2.CC_STAT_AREA] >= 2).sum())
+        n += max(big - (1 if c == "." else 0), 0)   # у фона внешнее поле — не часть
+    return n
+
+
+def cx_class(n):
+    return "cx1" if n <= CX_T[0] else ("cx2" if n <= CX_T[1] else "cx3")
+
+
 def classify(rows, w=None, h=None):
     """rows — строки матрицы схемы. Возвращает {size, asp, fill, sym}"""
     a = _grid(rows)
@@ -150,13 +175,14 @@ def classify(rows, w=None, h=None):
     m, _ = figure_mask(a)
     cm = _crop(m)
     if cm.size == 0 or not cm.any():
-        return {"size": size_class(w, h), "asp": asp_class(w, h), "sym": "sym2", "fill": "solid"}
+        return {"cx": "cx1", "size": size_class(w, h), "asp": asp_class(w, h), "sym": "sym2", "fill": "solid", "np": 0}
     fh, fw = cm.shape
     sil = outer_silhouette(_resample(cm), 2)
     ratio = fw / fh
     sym = sym_class(sil, ratio)
     fill = float(cm.sum()) / max(float(sil.sum()) * (fw * fh) / (G * G), 1.0)   # доля заполненных узлов в силуэте
-    return {"size": size_class(w, h), "asp": asp_class(fw, fh) if fw * fh > 0.4 * w * h else asp_class(w, h),
+    npt = parts(a)
+    return {"cx": cx_class(npt), "np": npt, "size": size_class(w, h), "asp": asp_class(fw, fh) if fw * fh > 0.4 * w * h else asp_class(w, h),
             "sym": sym,
             "fill": "solid" if fill >= 0.75 else ("mid" if fill >= 0.45 else "open")}
 
@@ -167,7 +193,7 @@ def payload(by_id):
     fig = {}
     for fid, d in by_id.items():
         if not d: continue
-        fig[fid] = [d[k] for k in KEYS]
+        fig[fid] = [d[k] for k in KEYS] + [d.get("np", 0)]   # последним — число частей (для сортировки)
         for k in KEYS: cnt[k][d[k]] = cnt[k].get(d[k], 0) + 1
     fac = [{"k": k, "n": n, "o": [{"v": c, "n": l, "t": t, "c": cnt[k].get(c, 0)} for c, l, t in opts if cnt[k].get(c)]} for k, n, opts in FACETS]
     return {"keys": KEYS, "facets": fac, "fig": fig}
