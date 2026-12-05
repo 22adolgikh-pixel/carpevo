@@ -2721,6 +2721,11 @@ def t63_lib_tabs_and_classes(pg, ctx):
         assert len(ids) <= n0
         pg.click('#rgLibAll [data-cls="*"]'); pg.wait_for_timeout(300)
         assert pg.evaluate("document.querySelectorAll('#rgLibAll .rgsch').length") == n0, 'сброс класса не вернул все схемы'
+    if api_sc['classes']:
+        assert pg.query_selector('#rgLibAll [data-cls="_none"]'), 'нет кнопки «без рубрики»'
+    # текстовый фильтр не должен переезжать на другой ковёр (поле поиска там пустое)
+    pg.evaluate("R.libQ='zzzqq'"); pg.evaluate("rugOpen('persp_1')"); pg.wait_for_timeout(1500)
+    assert pg.evaluate("R.libQ") == '', 'поисковый запрос остался от прошлого ковра'
     errors_ok(ctx, 't63')
 
 @test
