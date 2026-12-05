@@ -1283,6 +1283,14 @@ def install(app, DATA, D_WORK):
             if b.get("frame") in ("whole", "cropped", "fragment", "not_rug", "unsure", ""): r["frame"] = b["frame"]   # v11.34: вид кадра (этап 0)
             if b.get("tri") in ("auto", "hand", "review", ""): r["tri"] = b["tri"]
             if "control" in b: r["control"] = bool(b["control"])                    # v11.30: в контрольном наборе (мерило разбора)
+            if isinstance(b.get("edge_flags"), dict):                               # v12.80: галочки краёв из Студии — как с карточки /m
+                E = r.setdefault("edge", {})
+                for k in ("wavy", "skew", "damaged"):
+                    if k not in b["edge_flags"]: continue
+                    us = set(E.get(k) or []); (us.add if b["edge_flags"][k] else us.discard)(who)
+                    if us: E[k] = sorted(us)
+                    else: E.pop(k, None)
+                if not E: r.pop("edge", None)
             if "eltest" in b: r["eltest"] = bool(b["eltest"])                       # v11.63: тест сетей элементов — на ковре отмечены ВСЕ повторы всех элементов
             if "marks" in b:
                 old = {m["id"]: m for m in r.get("marks", [])}; marks = []

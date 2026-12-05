@@ -45,6 +45,14 @@ class T(unittest.TestCase):
         self.assertEqual(line["fill"], "open")
         self.assertEqual(F.classify(["1" * 20] * 20)["fill"], "solid")
 
+    def test_complexity_parts(self):
+        self.assertEqual(F.classify(["1" * 10] * 10)["cx"], "cx1")                      # одно пятно
+        dots = ["".join("1" if (x % 3 == 0 and y % 3 == 0) else "." for x in range(60)) for y in range(60)]
+        d = F.classify([r.replace("1", "11")[:60] for r in dots])
+        self.assertEqual(d["cx"], "cx3")                                                # сотни отдельных пятен
+        big = F.classify(["1" * 90] * 90); small = F.classify(["1" * 9] * 9)
+        self.assertEqual(big["cx"], small["cx"], "сложность не должна зависеть от масштаба")
+
     def test_empty_and_payload(self):
         self.assertIsNone(F.classify([]))
         p = F.payload({"a": F.classify(["1" * 10] * 10), "b": None})

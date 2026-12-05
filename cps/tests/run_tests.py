@@ -277,6 +277,15 @@ def t04b_rug_quad(pg, ctx):
     assert pg.evaluate("getComputedStyle(document.getElementById('rgSvg')).overflow") == 'visible', 'линии за краем фото обрезаются'
     pg.mouse.move(c2['x'] + c2['width'] / 2, c2['y'] + c2['height'] / 2); pg.mouse.down(); pg.mouse.move(x, y, steps=5); pg.mouse.up(); pg.wait_for_timeout(1200)
     pg.click('#rgQOk'); pg.wait_for_timeout(300); assert pg.evaluate("R.rug.layout.quad_status") == 'confirmed', '«✓ углы верны» не подтверждает'
+    # v12.80: углы крупно (×6) и галочки краёв — как на карточке /m
+    assert pg.evaluate("document.querySelectorAll('#rgCz .rgczt').length") == 4, 'нет четырёх углов крупно'
+    pg.wait_for_function("(()=>{const e=document.querySelector('#rgCz .rgczt');return e&&e.style.backgroundImage.includes('rugimg')})()", timeout=6000)
+    rid0 = pg.evaluate("R.rug.id")
+    pg.check('#rgSide [data-edge="wavy"]'); pg.wait_for_timeout(800)
+    e = get(ctx['url'] + 'api/rugs/' + urllib.parse.quote(rid0)).get('edge') or {}
+    assert e.get('wavy'), f'галочка «края кривые» не сохранилась: {e}'
+    pg.uncheck('#rgSide [data-edge="wavy"]'); pg.wait_for_timeout(800)
+    assert not (get(ctx['url'] + 'api/rugs/' + urllib.parse.quote(rid0)).get('edge') or {}).get('wavy'), 'галочка не снимается'
     pg.evaluate("R.layOld=true;document.querySelectorAll('details.tlold').forEach(d=>d.open=true)")   # v12.04: каймы шагами — в свёрнутом «устарело»
     pg.click('#rgLayAuto'); pg.wait_for_timeout(2500)
     for _ in range(25):                                                                  # v12.78: панель сама строит сетку для «② Граница поля» — тяжёлая очередь сервера может быть занята
@@ -2715,7 +2724,7 @@ def t63_lib_tabs_and_classes(pg, ctx):
     for k in ('ker', 'shape', 'all'):
         pg.click(f'#rgLeft .rgscope [data-lib="{k}"]'); pg.wait_for_timeout(400)
         assert pg.evaluate("R.lib") == k and pg.evaluate("document.querySelectorAll('#rgLeft .rgscope .on').length") == 1, k
-    pg.wait_for_timeout(600)
+    pg.evaluate("R.fltOpen=true;rugLibAll()"); pg.wait_for_timeout(600)   # v12.80: фильтры свёрнуты в «Фильтры»
     n0 = pg.evaluate("document.querySelectorAll('#rgLibAll .rgsch').length")
     if api_sc['classes']:
         c = api_sc['classes'][0]['k']
@@ -2732,14 +2741,24 @@ def t63_lib_tabs_and_classes(pg, ctx):
     assert pg.evaluate("R.libQ") == '', 'поисковый запрос остался от прошлого ковра'
     # фасеты формы и размера: API и фильтр в «Все»
     fa = get(ctx['url'] + 'api/scheme_facets')
-    assert fa['keys'] == ['size', 'asp', 'fill', 'sym'] and fa['facets'] and fa['fig'], 'нет фасетов формы'
+    assert fa['keys'] == ['cx', 'size', 'asp', 'fill', 'sym'] and fa['facets'] and fa['fig'], 'нет фасетов формы'
     pg.click('#rgLibTabs [role=tab]:nth-child(2)'); pg.click('#rgLeft .rgscope [data-lib="all"]'); pg.wait_for_timeout(900)
     assert pg.query_selector('#rgLibAll [data-fac]'), 'нет кнопок размера и формы'
     n1 = pg.evaluate("document.querySelectorAll('#rgLibAll .rgsch').length")
-    f0 = fa['facets'][0]['o'][0]; pg.click(f'#rgLibAll [data-fac="size:{f0["v"]}"]'); pg.wait_for_timeout(400)
+    pg.evaluate("R.fltOpen=true;rugLibAll()"); pg.wait_for_timeout(300)
+    fz = next(f for f in fa['facets'] if f['k'] == 'size'); f0 = fz['o'][0]; zi = fa['keys'].index('size')
+    pg.click(f'#rgLibAll [data-fac="size:{f0["v"]}"]'); pg.wait_for_timeout(400)
     ids = pg.evaluate("[...document.querySelectorAll('#rgLibAll .rgsch')].map(e=>e.dataset.f)")
-    assert all(fa['fig'][i][0] == f0['v'] for i in ids if i in fa['fig']), 'фильтр размера показал схемы другого размера'
-    pg.click('#rgLibAll [data-fac="*"]'); pg.wait_for_timeout(300)
+    assert all(fa['fig'][i][zi] == f0['v'] for i in ids if i in fa['fig']), 'фильтр размера показал схемы другого размера'
+    # сложность: строка всегда видна, схемы разложены по разделам простые → средние → сложные
+    fc = next(f for f in fa['facets'] if f['k'] == 'cx'); c0 = fc['o'][0]['v']
+    pg.click('#rgLibAll [data-fac="**"]'); pg.wait_for_timeout(300)
+    assert pg.query_selector('#rgLibAll .rgcx [data-fac="cx:%s"]' % c0), 'нет строки «Сложность»'
+    assert pg.evaluate("document.querySelectorAll('#rgLibAll .rgcxh').length") >= 1, 'нет разделов по сложности'
+    pg.click('#rgLibAll .rgcx [data-fac="cx:%s"]' % c0); pg.wait_for_timeout(400)
+    ids = pg.evaluate("[...document.querySelectorAll('#rgLibAll .rgsch')].map(e=>e.dataset.f)")
+    assert ids and all(fa['fig'][i][0] == c0 for i in ids if i in fa['fig']), 'фильтр сложности показал схемы другой сложности'
+    pg.click('#rgLibAll .rgcx [data-fac="cx:*"]'); pg.wait_for_timeout(300)
     assert pg.evaluate("document.querySelectorAll('#rgLibAll .rgsch').length") == n1, 'сброс размера и формы не вернул схемы'
     errors_ok(ctx, 't63')
 
@@ -2801,7 +2820,7 @@ def t65_scheme_shapes_and_similar(pg, ctx):
     fid = next(iter(sh['fig'])); sim = get(u + 'api/scheme_similar/' + urllib.parse.quote(fid))
     assert sim['id'] == fid and isinstance(sim['items'], list) and all(0 <= x['s'] <= 1 and x['id'] != fid for x in sim['items']), sim
     pg.goto(u); pg.wait_for_timeout(1800); pg.click('#tab-rugs'); pg.wait_for_timeout(1000); pg.evaluate("rugOpen('vam_1')"); pg.wait_for_timeout(1500)
-    pg.evaluate("R.lib='all';R.lscope='all';rugLeft()"); pg.wait_for_timeout(1500)
+    pg.evaluate("R.lib='all';R.lscope='all';R.fltOpen=true;rugLeft()"); pg.wait_for_timeout(1500)
     assert pg.query_selector('#rgLibAll [data-shp]'), 'нет ряда «форма»'
     s0 = sh['shapes'][0]['k']; pg.click(f'#rgLibAll [data-shp="{s0}"]'); pg.wait_for_timeout(400)
     ids = pg.evaluate("[...document.querySelectorAll('#rgLibAll .rgsch')].map(e=>e.dataset.f)")
