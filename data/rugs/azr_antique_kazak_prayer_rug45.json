@@ -46,7 +46,7 @@
   }
  ],
  "created": 1791736129,
- "updated": 1795805875,
+ "updated": 1796481466,
  "cat": {
   "title": "antique kazak prayer rug45",
   "museum": "",
@@ -73,8 +73,19 @@
  },
  "src_id": "cat:azr_antique_kazak_prayer_rug45",
  "lib_img": "img/azr_antique_kazak_prayer_rug45.jpg",
- "same": [],
- "same_ok": {},
+ "same": [
+  {
+   "id": "azr_kuba_shirvan_medallion112",
+   "score": 0
+  }
+ ],
+ "same_ok": {
+  "azr_kuba_shirvan_medallion112": {
+   "ok": false,
+   "by": "/m: dolgikh",
+   "at": 1796481466
+  }
+ },
  "_lib_t": "2026-10-12 22:38",
  "multi": [],
  "people": {
@@ -153,6 +164,15 @@
      "a": "none",
      "w": 2,
      "t": 1795805875
+    }
+   }
+  },
+  "same": {
+   "azr_kuba_shirvan_medallion112": {
+    "dolgikh": {
+     "a": "diff",
+     "w": 2,
+     "t": 1796481466
     }
    }
   }

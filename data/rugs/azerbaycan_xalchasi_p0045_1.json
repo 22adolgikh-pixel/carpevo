@@ -762,8 +762,8 @@
    "box": [
     0.24779,
     0.42383,
-    0.09292,
-    0.04688
+    0.12437,
+    0.04776
    ],
    "zone": "other",
    "motif": "develeperi",
@@ -771,7 +771,7 @@
    "scheme": "t120_f02",
    "group": "m6b13392fe625164_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "эталон: dəvələpiri",
    "machine": 1,
    "score": 0.743,
@@ -843,7 +843,11 @@
      0.43164
     ]
    ],
-   "sam": 0.881
+   "sam": 0.881,
+   "fixed_by": "dolgikh",
+   "fixed_at": 1796481462,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1796481462
   },
   {
    "id": "m6b13392fe625164_8",
@@ -859,7 +863,7 @@
    "scheme": "t120_f02",
    "group": "m6b13392fe625164_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "эталон: dəvələpiri",
    "machine": 1,
    "score": 0.742,
@@ -991,7 +995,7 @@
   }
  ],
  "created": 1794547278,
- "updated": 1796422678,
+ "updated": 1796481462,
  "cat": {
   "title": "Ковёр «Xilə-Afşan» Баку",
   "museum": "Azərbaycan Xalçası və Xalq Tətbiqi Sənəti Dövlət Muzeyi",
@@ -1196,6 +1200,20 @@
      "a": "ok",
      "w": 2,
      "t": 1796422678
+    }
+   },
+   "m6b13392fe625164_8": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796481462
+    }
+   },
+   "m6b13392fe625164_7": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1796481462
     }
    }
   }
