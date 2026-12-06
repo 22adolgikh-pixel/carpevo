@@ -22,6 +22,22 @@ services:
         aliases:
           - cps   # так nginx сможет проксировать на http://cps:8000
 
+  # Карпетпедия «Ковровое ДНК» v1 (FastAPI + SQLite + SSR, T-042)
+  carpetpedia:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    command: ["uvicorn", "cps.carpetpedia_app:app", "--host", "0.0.0.0", "--port", "8001"]
+    restart: unless-stopped
+    environment:
+      - CARPETPEDIA_BASE_URL=https://carpets.wiki
+    volumes:
+      - cps_data:/app/data
+    networks:
+      existing_nginx_net:
+        aliases:
+          - carpetpedia
+
   # Лендинг carpets.wiki (статичная страница из ./site). Новые файлы в site/ подхватываются
   # после git pull без пересборки. nginx проксирует на http://carpetwiki-site:80 (см. CARPETS_WIKI.md).
   site:
