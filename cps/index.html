@@ -332,7 +332,12 @@ aside{min-height:0}
 .rgksb{margin:6px 8px;padding:7px 9px;border:1px solid var(--warn);border-radius:6px;font-size:12px;line-height:1.4}.rgksb b{color:var(--warn)}
 .rgest{display:block;margin:4px 0 6px;font-size:12px}.hi.szbad{opacity:.55}.hi .kwh{display:block;font-size:11px;color:var(--mut)}
 .rgtl-badge{position:absolute;bottom:6px;right:6px;z-index:2;height:22px;padding:0 5px;display:inline-grid;place-items:center;border-radius:5px;font-size:12px;background:rgba(16,18,22,.82);border:1px solid var(--ln)}
-#rgGoldBtn.on{background:#1e293b;border-color:var(--acc);color:var(--acc);font-weight:600}
+#rgGoldBtn.on,#rgTblBtn.on{background:#1e293b;border-color:var(--acc);color:var(--acc);font-weight:600}
+.rgtbl{width:100%;border-collapse:collapse;font-size:12.5px;background:var(--pan);border-radius:8px;overflow:hidden}
+.rgtbl th,.rgtbl td{padding:7px 9px;border-bottom:1px solid var(--ln);text-align:left;white-space:nowrap}
+.rgtbl th{background:var(--pan2);color:var(--mut);font-weight:600;position:sticky;top:0;z-index:1}
+.rgtbl tr.rgtrow{cursor:pointer}.rgtbl tr.rgtrow:hover{background:rgba(255,255,255,.04)}
+.rgtbl .rgt-miss{color:var(--warn);font-size:11.5px;white-space:normal}
 .rgtwq{align-self:center;margin-left:12px;flex:none;border-color:var(--warn)!important;color:var(--warn)}
 #rgEtV{position:absolute;inset:0;display:none;grid-template-columns:330px minmax(0,1fr)}#etTypes{background:var(--pan);border-right:1px solid var(--ln);overflow:auto;padding:10px}#etMain{overflow:auto}
 .etwrap{padding:0 14px}#etMain h4{margin:14px 14px 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}#etMain h4 small{text-transform:none;letter-spacing:0;margin-left:6px}
@@ -507,7 +512,7 @@ details.svc .flex{background:var(--pan);border:1px solid var(--ln);border-radius
 </style></head><body>
 
 <header>
-  <div class="hl"><b>Carpet Pattern Studio <small id="appVer" data-tip="версия студии (кода на сервере)">v12.83</small></b><span id="userchip"></span><select id="langSel" aria-label="Language" style="padding:2px 6px;font-size:11px;border-radius:4px;background:var(--pan2);color:var(--tx);border:1px solid var(--ln)"><option value="az">AZ</option><option value="en">EN</option><option value="ru">RU</option></select><button id="bellBtn" class="bell" aria-label="Центр событий" data-tip="Центр событий: что ждёт вашего решения, что сделала система, кто что правил"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6zm-2.5 15.5a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span id="bellN" hidden></span></button></div>
+  <div class="hl"><b>Carpet Pattern Studio <small id="appVer" data-tip="версия студии (кода на сервере)">v12.84</small></b><span id="userchip"></span><select id="langSel" aria-label="Language" style="padding:2px 6px;font-size:11px;border-radius:4px;background:var(--pan2);color:var(--tx);border:1px solid var(--ln)"><option value="az">AZ</option><option value="en">EN</option><option value="ru">RU</option></select><button id="bellBtn" class="bell" aria-label="Центр событий" data-tip="Центр событий: что ждёт вашего решения, что сделала система, кто что правил"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6zm-2.5 15.5a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span id="bellN" hidden></span></button></div>
   <nav id="crumbs" aria-label="Где вы сейчас"></nav>
   <span id="ovbar"><button id="rgPassBtn" class="hdpass" hidden data-tip="Паспорт ковра: название, школа, тип, источник, двойники (I)">ⓘ Паспорт ковра</button><button id="tab-edit" data-tip="Вернуться к рисунку, который вы правили последним">↩ К рисунку</button><button id="tab-grid" data-i18n="studio.nav.grid" data-tip="Геометрия и сетка (Tab — переключить с пикселями)">▦ Şəbəkə</button><button id="tab-pix" data-i18n="studio.nav.pix" data-tip="Пиксели (Tab — переключить с геометрией)">▪ Piksel</button><button id="tab-close" data-tip="Закрыть редактор и вернуться к списку (Esc)">✕ К списку</button></span>
 </header>
@@ -2557,6 +2562,7 @@ function rugList(){
   R.shown=cards.map(c=>c[0].id);
   {const sv=(id,v)=>{const e=$(id);if(e&&e.value!==v)e.value=v;};sv('rgFStatus',R.filter||'');sv('rgFShow',R.fnone?'none':R.fdup?'dup':R.fbig?'big':R.ffrag===1?'frag':R.ffrag===-1?'nofrag':R.fctl?'ctl':R.felt?'elt':R.fnoq?'noquad':R.ftri?'trirev':R.fedge?'edge':'');sv('rgFCheck',R.fmulti?'multi':R.fppl?'ppl':'');sv('rgSort',R.sort||'');sv('rgFSize',R.fsize||'');
    const gb=$('rgGoldBtn');if(gb)gb.classList.toggle('on',R.ftraffic==='green');
+   const tb=$('rgTblBtn');if(tb)tb.classList.toggle('on',!!R.tableView);
    rugChips();}
   const N=R.gridN||150;
   const tcard=(r,T)=>`<div class="rgcard rgtype" data-id="${esc(r.id)}" data-type="${esc(T.cid)}"><div class="im"><img loading="lazy" src="/rugthumb/${encodeURIComponent(r.id)}.jpg"><div class="bd"><span data-tip="ковры этого типа (сюжета); внутри — лист типа: все ковры и элементы">▦ ${T.n} ковров${T.photos>T.n?' · '+T.photos+' фото':''}</span></div></div>
@@ -2577,7 +2583,21 @@ function rugList(){
     $('rgPplScan')&&($('rgPplScan').onclick=async e=>{e.preventDefault();try{await api('/api/rugs_people',{all:true});pplPoll();}catch(x){fail(x);}});
     pplPoll(true);}
   $('rgKBig').onclick=e=>{e.preventDefault();R.fbig=!R.fbig;if(R.fbig){R.fsrc='kerimov';R.sort='kbig';}R.gridN=150;rugList();};
-  L.innerHTML=(cards.slice(0,N).map(card).join('')||'<p class="mut" style="padding:8px">Ковров пока нет — или фильтр ничего не нашёл. Каталог: «⟳ из Диска».</p>')+(cards.length>N?`<div class="rgmore"><button id="rgMore">показать ещё (${cards.length-N})</button></div>`:'');
+  if(R.tableView){
+    const trow=([r])=>{
+      const tl=R.cardTraffic[r.id]||'yellow';
+      const g=R.cardGrade[r.id]||{miss:[]};
+      const miss=g.miss&&g.miss.length?g.miss.join(', '):'✓';
+      const qok=r.quad==='confirmed'?'✓':(r.quad?'~':'—');
+      const fok=r.field?'✓':'—';
+      const ks=r.ks===2?'📏 нет':'✓';
+      return `<tr class="rgtrow" data-id="${esc(r.id)}"><td><b>${esc(rugNm(r))}</b><br><small class="mut">${esc(r.id)}</small></td><td>${esc(RSCH[r.school]||r.school||'—')}</td><td>${TL_ICON[tl]}</td><td>${esc(r.frame||'—')}</td><td>${qok}</td><td>${fok}</td><td>${ks}</td><td>${r.n||0} (${r.confirmed||0}✓)</td><td class="rgt-miss">${esc(miss)}</td></tr>`;
+    };
+    L.innerHTML=cards.length?`<table class="rgtbl"><thead><tr><th>Ковёр / ID</th><th>Школа</th><th>Пул</th><th>Кадр</th><th>Углы</th><th>Поле</th><th>Масштаб</th><th>Элем.</th><th>Не хватает</th></tr></thead><tbody>${cards.slice(0,N).map(trow).join('')}</tbody></table>`+(cards.length>N?`<div class="rgmore"><button id="rgMore">показать ещё (${cards.length-N})</button></div>`:''):'<p class="mut" style="padding:8px">Ковров пока нет — или фильтр ничего не нашёл.</p>';
+    L.querySelectorAll('.rgtrow').forEach(tr=>{tr.onclick=()=>{rugOpen(tr.dataset.id);};});
+  }else{
+    L.innerHTML=(cards.slice(0,N).map(card).join('')||'<p class="mut" style="padding:8px">Ковров пока нет — или фильтр ничего не нашёл. Каталог: «⟳ из Диска».</p>')+(cards.length>N?`<div class="rgmore"><button id="rgMore">показать ещё (${cards.length-N})</button></div>`:'');
+  }
   if(R.fppl&&!rro())L.querySelectorAll('.rgcard').forEach(e=>{const k=R.pplKeep&&R.pplKeep.has(e.dataset.id);e.style.opacity=k?.35:1;e.insertAdjacentHTML('beforeend',`<button class="sm rgkeep" data-keep="${esc(e.dataset.id)}" title="${k?'вернуть в список «скрыть»':'оставить это фото (портретный ковёр и т. п.)'}" style="position:absolute;top:4px;right:4px;z-index:2">${k?'↺':'✕'}</button>`);});
   L.querySelectorAll('[data-keep]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();R.pplKeep=R.pplKeep||new Set();const id=b.dataset.keep;R.pplKeep.has(id)?R.pplKeep.delete(id):R.pplKeep.add(id);rugList();});
   // v11.21: множественный выбор: ⌘/Ctrl+клик или кружок в углу — выбрать, Shift+клик — диапазон; пока что-то выбрано, клик тоже выбирает; Esc — снять
@@ -3954,6 +3974,7 @@ window.addEventListener('blur',()=>{if(R.on){R.space=false;$('rgSvg')&&$('rgSvg'
         <input id="rgQ" type="search" placeholder="поиск: название, музей, номер…">
         <label class="srt">Порядок <select id="rgSort" aria-label="порядок плиток"><option value="">сначала в работе</option><option value="kbig">Керимов с крупным двойником</option><option value="title">по названию</option><option value="grade">полные данные первыми</option><option value="size">по размеру фото</option></select></label>
         <button class="sm" id="rgGoldBtn" type="button" data-tip="Золотой пул: только целые высокого разрешения (≥800px) с открытой лицензией">🥇 Золотой пул</button>
+        <button class="sm" id="rgTblBtn" type="button" data-tip="Табличный вид: аудит полноты разметки (углы, поле, масштаб, элементы)">☰ Таблица</button>
         <span class="sp"></span>
         <span id="rgSyncBox" style="display:none;align-items:center;gap:8px;font-size:12px"><progress id="rgSyncPr" max="100" value="0" style="width:150px;accent-color:var(--acc)"></progress><span id="rgSyncSt" class="mut"></span></span>
         <button class="sm" id="rgViewBtn" data-tip="Размер плиток, склейка двойников, значки, карточка справа">Вид ▾</button>
@@ -3971,6 +3992,7 @@ window.addEventListener('blur',()=>{if(R.on){R.space=false;$('rgSvg')&&$('rgSvg'
   document.body.appendChild(d);
   $('rgQ').oninput=e=>{R.q=e.target.value;R.gridN=150;rugList();};$('rgSort').onchange=e=>{R.sort=e.target.value;R.gridN=150;rugList();};
   $('rgGoldBtn').onclick=()=>{R.ftraffic=R.ftraffic==='green'?'':'green';R.gridN=150;rugList();};
+  $('rgTblBtn').onclick=()=>{R.tableView=!R.tableView;R.gridN=150;rugList();};
   $('rgUp').onchange=async e=>{const fd=new FormData();[...e.target.files].forEach(f=>fd.append('files',f));stat('загружаю…','busy');
     try{const r=await fetch('/api/rugs_upload',{method:'POST',body:fd});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);stat('добавлено ковров: '+j.made.length,'ok');await rugsLoadList();if(j.made[0])rugOpen(j.made[0]);}catch(err){fail(err);}e.target.value='';};
   $('rgZip').onchange=async e=>{const f=e.target.files[0];if(!f)return;const fd=new FormData();fd.append('file',f);stat('загружаю архив…','busy');
