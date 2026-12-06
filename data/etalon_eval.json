@@ -1482,11 +1482,42 @@
  },
  "m:yarpaq": {
   "name": "yarpaq",
-  "eval": {},
-  "cfg": "C",
-  "npos": 15,
-  "rugs": 1,
-  "at": 1796512199
+  "eval": {
+   "A": {
+    "recall": 0.056,
+    "iou": 0.11,
+    "hits": 4.2,
+    "n": 18
+   },
+   "B": {
+    "recall": 0.056,
+    "iou": 0.099,
+    "hits": 4.2,
+    "n": 18
+   },
+   "C": {
+    "recall": 0.0,
+    "iou": 0.043,
+    "hits": 3.2,
+    "n": 18
+   },
+   "D": {
+    "recall": 0.0,
+    "iou": 0.0,
+    "hits": 0.0,
+    "n": 18
+   },
+   "E": {
+    "recall": 0.0,
+    "iou": 0.043,
+    "hits": 3.5,
+    "n": 18
+   }
+  },
+  "cfg": "A",
+  "npos": 18,
+  "rugs": 4,
+  "at": 1796594509
  },
  "m:mismar": {
   "name": "Mismar",
