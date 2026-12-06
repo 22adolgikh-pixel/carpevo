@@ -4906,6 +4906,7 @@ def install(app, DATA, D_WORK):
     _idle = {"t": 0.0, "me": None, "off": (), "d": {}}; _last_cnt = {}
     RETRAIN_FRAME = int(os.environ.get("CPS_RETRAIN_FRAME", "200"))              # сколько новых ответов «кадр» после обучения модели, чтобы пора было переобучать
     RETRAIN_QUAD = int(os.environ.get("CPS_RETRAIN_QUAD", "250"))                # то же для сети углов (все ответы на карточках «углы»)
+    RETRAIN_TWINS = int(os.environ.get("CPS_RETRAIN_TWINS", "300"))              # то же для двойников (twin_score_v1)
     _mc = {"sig": None, "d": None}
 
     def _idle_counts(me, rows, by, off):
@@ -4970,6 +4971,11 @@ def install(app, DATA, D_WORK):
         try:
             import corner_refine; ci = corner_refine.info() or {}
             if ci.get("ok"): add("quad", "сеть углов", _as_ts(ci.get("trained")), RETRAIN_QUAD)
+        except Exception: pass
+        try:
+            ts_p = os.path.join(HERE, "models", "twin_score_v1.json")
+            if os.path.exists(ts_p):
+                add("tw", "двойники", _as_ts(json.load(open(ts_p, encoding="utf-8")).get("t")), RETRAIN_TWINS)
         except Exception: pass
         return out
 
