@@ -32,7 +32,7 @@ COOKIE_NAME = "cp_session"
 
 UI: Dict[str, Dict[str, str]] = {
     "az": {
-        "brand": "Karpetpediya",
+        "brand": "carpets.wiki",
         "tagline": "Azərbaycan xalçaçılığının akademik ensiklopediyası — Xalça DNT",
         "nav_home": "Ana səhifə",
         "nav_patterns": "Naxışlar",
@@ -65,7 +65,7 @@ UI: Dict[str, Dict[str, str]] = {
         "no_results": "Heç nə tapılmadı.",
     },
     "en": {
-        "brand": "Carpetpedia",
+        "brand": "carpets.wiki",
         "tagline": "Academic Encyclopedia of Azerbaijani Carpets — Carpet DNA",
         "nav_home": "Home",
         "nav_patterns": "Patterns",
@@ -98,7 +98,7 @@ UI: Dict[str, Dict[str, str]] = {
         "no_results": "Nothing found.",
     },
     "ru": {
-        "brand": "Карпетпедия",
+        "brand": "carpets.wiki",
         "tagline": "Академическая энциклопедия азербайджанского ковроделия — Ковровое ДНК",
         "nav_home": "Главная",
         "nav_patterns": "Узоры",
