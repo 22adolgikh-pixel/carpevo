@@ -1144,7 +1144,7 @@ def install(app, DATA, D_WORK):
         items, ok = SHX.similar(fid, max(1, min(40, k)), cls)
         if not ok: return JSONResponse({"error": "нет такой схемы"}, 404)
         shp = SHX.shape.get(fid)
-        return {"id": fid, "shape": shp, "items": [{"id": i, "s": s, "shape": SHX.shape.get(i), "cls": cls.get(i, [])} for i, s in items]}
+        return {"id": fid, "shape": shp, "dino": fid in SHX.dino, "items": [{"id": i, "s": s, "shape": SHX.shape.get(i), "cls": cls.get(i, [])} for i, s in items]}
 
     @app.get("/api/dict/{cid}")
     def api_dict_one(cid: str):
@@ -5795,6 +5795,48 @@ def install(app, DATA, D_WORK):
         if run and not _dvs["run"]: threading.Thread(target=dv3_all, daemon=True).start()
         n = len([f for f in os.listdir(D_DV3) if f.endswith(".npy")]) if os.path.isdir(D_DV3) else 0
         return {"available": _dv3.available(DATA), "files": n, **_dvs}
+
+    # v12.81: отпечатки схем DINOv3-B → «≈ похожие схемы» (смесь с силуэтом, scheme_shape.neighbors)
+    import scheme_dino as _sd
+    _sdn = {"run": False, "n": 0, "new": 0, "err": 0, "t": 0, "last": ""}
+
+    def _sd_load():
+        v, _ = _sd.load(DATA); SHX.set_dino(v); _sdn["n"] = len(v)
+    try: _sd_load()
+    except Exception as e: print("scheme_dino:", e)
+
+    def sdino_all():
+        if _sdn["run"] or not _dv3.available(DATA): return
+        _sdn.update(run=True, t=time.time(), new=0, err=0)
+        try:
+            items = SHX.items()
+            for _ in range(200):                                              # по 64 схемы за раз, между кусками уступаем очередь
+                res = {}
+                def part(): res["r"] = _sd.update(DATA, items, lambda ims: _dv3.embed(DATA, ims), limit=64)
+                heavy(part, "отпечатки схем DINOv3")
+                v, n, e = res["r"]; _sdn["new"] += n; _sdn["err"] += e; _sdn["n"] = len(v)
+                SHX.set_dino(v)
+                if n == 0: break
+        except Exception as e:
+            _sdn["last"] = str(e)[:200]
+        finally:
+            _sdn["run"] = False; _sdn["t"] = time.time(); _dv3._m["model"] = None; import gc; gc.collect()
+            try: import ctypes; ctypes.CDLL("libc.so.6").malloc_trim(0)
+            except Exception: pass
+
+    def _periodic_sdino():
+        time.sleep(420)
+        while True:
+            try: __import__("health").gated(sdino_all, "scheme_dino")()
+            except Exception as e: print("scheme_dino:", e)
+            time.sleep(6 * 3600)
+
+    if not os.environ.get("CPS_NO_SCHED"): threading.Thread(target=_periodic_sdino, daemon=True, name="scheme-dino").start()
+
+    @app.get("/api/open/scheme_dino")
+    def api_scheme_dino(run: int = 0):
+        if run and not _sdn["run"]: threading.Thread(target=sdino_all, daemon=True).start()
+        return {"available": _dv3.available(DATA), "w": SSH.DINO_W, **_sdn}
 
     @app.get("/api/open/dv3.npz")
     def api_dv3_npz():

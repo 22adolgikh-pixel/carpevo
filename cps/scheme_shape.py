@@ -138,8 +138,24 @@ def descriptor(rows):
     return D / (np.linalg.norm(D, axis=1, keepdims=True) + 1e-9)
 
 
-def neighbors(items, k=25, classes=None):
-    """items: [(id, rows)]; classes: {id: [классы]} → {id: [[id2, сходство 0..1], …]} (лучшие k, без самой схемы)"""
+DINO_W = 0.6        # вес DINOv3 в смеси (замер 06.12: 0,5–0,7 лучше всего; чистый силуэт — mAP 0,109, смесь — 0,171)
+
+
+def _z(sc):
+    """оценка каждой строки в долях стандартного отклонения этой строки (диагональ не считается)"""
+    import warnings
+    m = sc.astype(np.float64).copy(); np.fill_diagonal(m, np.nan)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)                  # строки без единого значения (схема без отпечатка)
+        mu = np.nanmean(m, 1, keepdims=True); sd = np.nanstd(m, 1, keepdims=True) + 1e-9
+    return (sc - mu) / sd
+
+
+def neighbors(items, k=25, classes=None, dino=None, w=DINO_W):
+    """items: [(id, rows)]; classes: {id: [классы]}; dino: {id: единичный вектор DINOv3} →
+    {id: [[id2, сходство 0..1], …]} (лучшие k, без самой схемы).
+    Без dino — чистый силуэт. С dino — смесь z-оценок: (1-w)·силуэт + w·косинус DINOv3; у схемы без отпечатка (и для пар
+    с такой схемой) вес DINOv3 равен нулю."""
     ids, D, wh = [], [], []
     for fid, rows in items:
         d = descriptor(rows)
@@ -158,14 +174,30 @@ def neighbors(items, k=25, classes=None):
         C = [set(classes.get(i) or []) for i in ids]
         bonus = np.array([[0.05 if (a and a & b) else 0.0 for b in C] for a in C], np.float32)
         score = score + bonus
-    np.fill_diagonal(score, -9)
+    blended = False
+    if dino and w > 0:
+        have = np.array([i in dino for i in ids])
+        if have.sum() >= 2:
+            V = np.zeros((len(ids), len(next(iter(dino.values())))), np.float32)
+            for a, i in enumerate(ids):
+                if have[a]: V[a] = dino[i]
+            cos = V @ V.T
+            ok = have[:, None] & have[None, :]
+            zs, zd = _z(score), _z(np.where(ok, cos, np.nan))
+            zd = np.where(ok, zd, zs)                                # пара без отпечатка — как по силуэту
+            score = (1 - w) * zs + w * zd
+            blended = True
+    np.fill_diagonal(score, -99 if blended else -9)
     out = {}
     kk = min(k, len(ids) - 1)
     if kk <= 0: return {i: [] for i in ids}
     top = np.argpartition(-score, kk - 1, axis=1)[:, :kk]
     for a, row in enumerate(top):
         row = sorted(row, key=lambda b: -score[a, b])
-        out[ids[a]] = [[ids[b], round(float(max(0.0, min(1.0, score[a, b]))), 3)] for b in row]
+        if blended:                                                  # z → 0..1 монотонно (центр 3 σ), чтобы «%» в интерфейсе остались осмысленными
+            out[ids[a]] = [[ids[b], round(float(1.0 / (1.0 + np.exp(-(score[a, b] - 3.0)))), 3)] for b in row]
+        else:
+            out[ids[a]] = [[ids[b], round(float(max(0.0, min(1.0, score[a, b]))), 3)] for b in row]
     return out
 
 
@@ -175,7 +207,8 @@ class Index:
     def __init__(self, d_work, skip_kinds=("photo", "junk")):
         import threading
         self.d, self.skip = d_work, set(skip_kinds)
-        self.lock = threading.Lock(); self.sig = None; self.rows = {}; self.shape = {}; self.nn = None; self.nn_sig = None
+        self.lock = threading.Lock(); self.sig = None; self.rows = {}; self.pal = {}; self.shape = {}; self.nn = None; self.nn_sig = None
+        self.dino = {}; self.dino_v = 0
 
     def _scan(self):
         import os, json
@@ -186,7 +219,7 @@ class Index:
             except OSError: pass
         sig = tuple(sig)
         if sig == self.sig: return
-        rows, shape = {}, {}
+        rows, shape, pal = {}, {}, {}
         for f, _, _ in sig:
             fid = f[:-5]
             old = self.rows.get(fid)
@@ -194,9 +227,9 @@ class Index:
                 with open(os.path.join(self.d, f), encoding="utf-8") as fh: w = json.load(fh)
             except Exception: continue
             if w.get("kind") in self.skip or not (w.get("matrix") or {}).get("rows"): continue
-            r = list(w["matrix"]["rows"]); rows[fid] = r
+            r = list(w["matrix"]["rows"]); rows[fid] = r; pal[fid] = list(w.get("palette") or [])
             shape[fid] = self.shape[fid] if old == r and fid in self.shape else shape_of(r)
-        self.sig, self.rows, self.shape = sig, rows, shape
+        self.sig, self.rows, self.shape, self.pal = sig, rows, shape, pal
 
     def shapes(self):
         with self.lock:
@@ -205,9 +238,21 @@ class Index:
             for v in self.shape.values(): n[v] += 1
             return {"shapes": [{"k": k, "i": i, "n": l, "c": n[k]} for k, i, l in SHAPES if n[k]], "fig": dict(self.shape)}
 
+    def items(self):
+        """[(id, матрица, палитра)] — для отпечатков DINOv3"""
+        with self.lock:
+            self._scan()
+            return [(i, r, self.pal.get(i, [])) for i, r in self.rows.items()]
+
+    def set_dino(self, vecs):
+        """отпечатки DINOv3 схем {id: вектор}; соседи пересчитаются при следующем запросе"""
+        with self.lock:
+            self.dino = dict(vecs or {}); self.dino_v += 1
+
     def similar(self, fid, k=25, classes=None):
         with self.lock:
             self._scan()
-            if self.nn is None or self.nn_sig != self.sig:
-                self.nn = neighbors(list(self.rows.items()), 40, classes); self.nn_sig = self.sig
+            key = (self.sig, self.dino_v)
+            if self.nn is None or self.nn_sig != key:
+                self.nn = neighbors(list(self.rows.items()), 40, classes, self.dino or None); self.nn_sig = key
             return (self.nn.get(fid) or [])[:k], fid in self.rows
