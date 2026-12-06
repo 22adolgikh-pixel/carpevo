@@ -31,7 +31,7 @@
    "scheme": "t106_f04",
    "group": "m6b149a57e424686_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "эталон: yarpaq",
    "machine": 1,
    "score": 0.786,
@@ -167,7 +167,9 @@
      0.54395
     ]
    ],
-   "sam": 0.878
+   "sam": 0.878,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1796585446
   },
   {
    "id": "m6b149a57e424686_1",
@@ -183,7 +185,7 @@
    "scheme": "t106_f04",
    "group": "m6b149a57e424686_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "эталон: yarpaq",
    "machine": 1,
    "score": 0.761,
@@ -439,7 +441,7 @@
    "scheme": "t106_f04",
    "group": "m6b149a57e424686_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "эталон: yarpaq",
    "machine": 1,
    "score": 0.751,
@@ -583,7 +585,7 @@
    "scheme": "t106_f04",
    "group": "m6b149a57e424686_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "эталон: yarpaq",
    "machine": 1,
    "score": 0.741,
@@ -727,7 +729,7 @@
   }
  ],
  "created": 1791870030,
- "updated": 1796512353,
+ "updated": 1796585446,
  "cat": {
   "title": "Ugah carpet",
   "museum": "Национальный музей азербайджанского ковра",
@@ -838,6 +840,36 @@
     "a": "whole",
     "w": 2,
     "t": 1794771563
+   }
+  },
+  "marks": {
+   "m6b149a57e424686_0": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1796585446
+    }
+   },
+   "m6b149a57e424686_1": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796585446
+    }
+   },
+   "m6b149a57e424686_2": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796585446
+    }
+   },
+   "m6b149a57e424686_3": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796585446
+    }
    }
   }
  },
