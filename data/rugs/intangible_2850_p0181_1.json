@@ -33,18 +33,12 @@
    "certainty": "maybe",
    "status": "proposed",
    "note": "эталон: köhnənaxış",
-   "machine": 1,
-   "score": 0.735,
    "angle": 0,
    "flip": 0,
-   "by": "машина",
-   "refined": 4,
-   "box0": [
-    0.39286,
-    0.72973,
-    0.25,
-    0.13514
-   ],
+   "machine": 1,
+   "score": 0.735,
+   "xfer": "",
+   "variant": "",
    "poly": [
     [
      0.37565,
@@ -87,11 +81,132 @@
      0.73633
     ]
    ],
+   "by": "машина",
+   "at": 1796583551,
+   "confirmed_by": "",
+   "confirmed_at": 0,
+   "box0": [
+    0.39286,
+    0.72973,
+    0.25,
+    0.13514
+   ],
+   "refined": 4,
    "sam": 0.992
+  },
+  {
+   "id": "mmxc7gk5x",
+   "box": [
+    0.22189,
+    0.27446,
+    0.0914,
+    0.06073
+   ],
+   "zone": "field",
+   "motif": "",
+   "motif_text": "",
+   "scheme": "",
+   "group": "mmxc7gk5x",
+   "certainty": "sure",
+   "status": "proposed",
+   "note": "",
+   "angle": 0,
+   "flip": 0,
+   "machine": 0,
+   "score": 0,
+   "xfer": "",
+   "variant": "",
+   "by": "dolgikh",
+   "at": 1796583551,
+   "confirmed_by": "",
+   "confirmed_at": 0,
+   "edited_by": "dolgikh",
+   "edited_at": 1796583554
+  },
+  {
+   "id": "mmxc7glq20",
+   "box": [
+    0.68713,
+    0.27681,
+    0.0914,
+    0.06028
+   ],
+   "zone": "field",
+   "motif": "",
+   "motif_text": "",
+   "scheme": "",
+   "group": "mmxc7gk5x",
+   "certainty": "sure",
+   "status": "proposed",
+   "note": "",
+   "angle": 0,
+   "flip": 0,
+   "machine": 1,
+   "score": 0.898,
+   "xfer": "",
+   "variant": "",
+   "by": "машина → dolgikh",
+   "at": 1796583554,
+   "confirmed_by": "",
+   "confirmed_at": 0
+  },
+  {
+   "id": "mmxc7glq21",
+   "box": [
+    0.69529,
+    0.70864,
+    0.07345,
+    0.06397
+   ],
+   "zone": "field",
+   "motif": "",
+   "motif_text": "",
+   "scheme": "",
+   "group": "mmxc7gk5x",
+   "certainty": "sure",
+   "status": "proposed",
+   "note": "",
+   "angle": 90,
+   "flip": 1,
+   "machine": 1,
+   "score": 0.76,
+   "xfer": "",
+   "variant": "",
+   "by": "машина → dolgikh",
+   "at": 1796583554,
+   "confirmed_by": "",
+   "confirmed_at": 0
+  },
+  {
+   "id": "mmxc7glq22",
+   "box": [
+    0.2236,
+    0.70372,
+    0.07997,
+    0.0689
+   ],
+   "zone": "field",
+   "motif": "",
+   "motif_text": "",
+   "scheme": "",
+   "group": "mmxc7gk5x",
+   "certainty": "sure",
+   "status": "proposed",
+   "note": "",
+   "angle": 270,
+   "flip": 0,
+   "machine": 1,
+   "score": 0.736,
+   "xfer": "",
+   "variant": "",
+   "by": "машина → dolgikh",
+   "at": 1796583554,
+   "confirmed_by": "",
+   "confirmed_at": 0
   }
  ],
  "created": 1794547278,
- "updated": 1796583329,
+ "updated": 1796583554,
  "cat": {
   "title": "Ковёр «Borçalı» Газах",
   "museum": "",
@@ -244,5 +359,7 @@
   }
  },
  "frame": "whole",
- "frame_by": "micro"
+ "frame_by": "micro",
+ "layout": null,
+ "updated_by": "dolgikh"
 }
