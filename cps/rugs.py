@@ -5015,8 +5015,10 @@ def install(app, DATA, D_WORK):
                 "bad": [{"rid": e["rid"], "a": e["a"], "p": e.get("p")} for e in bad]}
 
     @app.get("/api/micro/next")
-    def micro_next(request: Request, n: int = 6, k: str = "", pool: str = ""):
+    def micro_next(request: Request, n: int = 6, k: str = "", pool: str = "", require_quad: int = 0, guest: int = 0):
         import random
+        try: from cps import pipeline_gates as _PG
+        except ImportError: import pipeline_gates as _PG
         me = user(request); n = max(1, min(12, n)); rows = _mrows(); H = _micro_hide()
         is_gold_pool = (pool == "gold")
         if is_gold_pool:
@@ -5049,6 +5051,7 @@ def install(app, DATA, D_WORK):
             if not _vq["err"] and time.time() >= _vq["off"] and _vq["done"] < VLM_MAX:
                 n_wait = len(wait); qd = [x for x in qd if x["vquad"]]
         want = [x for x in KINDS if x in k.split(",")] or [x for x in KINDS if x not in KINDS_OFF]   # v11.52: какие виды карточек показывать (кнопки вверху /m)
+        if guest: want = _PG.filter_want_for_guest(want, True)
         by = {x["id"]: x for x in rows}
         more = _more_queues(me, rows, by, want)
         if is_gold_pool and more.get("marks"):
@@ -5073,6 +5076,10 @@ def install(app, DATA, D_WORK):
         twq = _tw_queue(me, by) if "tw" in want else []; Q["tw"] = twq[:n]
         schq = [t for t in _sch_queue(me) if t["rid"] in by] if "sch" in want else []; Q["sch"] = schq[:n]
         faq = _fra_queue(me, rows, fst) if "fra" in want else []; Q["fra"] = faq[:n]
+        if is_gold_pool or require_quad:
+            for _qk in _PG.ELEMENT_QUEUE_KINDS:
+                if _qk in Q and Q[_qk]:
+                    Q[_qk] = _PG.filter_queue_require_quad(Q[_qk], by, _qk)
         tasks = []; order = [t for t in want if Q[t]]
         while len(tasks) < n and order:                                           # по кругу: по одной карточке каждого вида
             for t in list(order):
