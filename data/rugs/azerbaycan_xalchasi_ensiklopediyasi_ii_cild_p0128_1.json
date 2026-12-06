@@ -20,10 +20,10 @@
   {
    "id": "m6b1491d0e925355_0",
    "box": [
-    0.24,
-    0.0,
-    0.76,
-    0.67568
+    0.70446,
+    0.04111,
+    0.23837,
+    0.22858
    ],
    "zone": "other",
    "motif": "",
@@ -31,7 +31,7 @@
    "scheme": "t08_f03",
    "group": "m6b1491d0e925355_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "эталон: t08_f03",
    "machine": 1,
    "score": 0.881,
@@ -44,15 +44,19 @@
     0.0,
     0.76,
     0.67568
-   ]
+   ],
+   "fixed_by": "dolgikh",
+   "fixed_at": 1796583288,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1796583288
   },
   {
    "id": "m6b1491d0e925355_4",
    "box": [
-    0.04215,
-    0.50195,
-    0.45494,
-    0.4668
+    0.05179,
+    0.50648,
+    0.2408,
+    0.23031
    ],
    "zone": "other",
    "motif": "",
@@ -60,7 +64,7 @@
    "scheme": "t08_f03",
    "group": "m6b1491d0e925355_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "эталон: t08_f03",
    "machine": 1,
    "score": 0.851,
@@ -192,11 +196,15 @@
      0.64941
     ]
    ],
-   "sam": 0.822
+   "sam": 0.822,
+   "fixed_by": "dolgikh",
+   "fixed_at": 1796583288,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1796583288
   }
  ],
  "created": 1794547278,
- "updated": 1796510171,
+ "updated": 1796583288,
  "cat": {
   "title": "Vərni Карабах",
   "museum": "Национальный музей азербайджанского ковра",
@@ -416,6 +424,22 @@
     "w": 2,
     "t": 1796222279,
     "s": "ref"
+   }
+  },
+  "marks": {
+   "m6b1491d0e925355_0": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1796583288
+    }
+   },
+   "m6b1491d0e925355_4": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1796583288
+    }
    }
   }
  },
