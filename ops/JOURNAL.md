@@ -1,7 +1,7 @@
 # JOURNAL — Лог решений и вех Carpevo
 
 ## 2026-12-02 — Стратегический аудит и запуск операционного контура (`VISION` → Фаза 1)
-- **Событие:** Зафиксирован `ops/VISION.md` (Карпетпедия + Carpet Studio, приоритет языков `az` → `en` → `ru`, академический нейтралитет, 3 фазы).
+- **Событие:** Зафиксирован `ops/VISION.md` (carpets.wiki + Carpet Studio, приоритет языков `az` → `en` → `ru`, академический нейтралитет, 3 фазы).
 - **Инфраструктура агентов:**
   - Обновлён `AGENTS.md` (Product North Star, сквозной ID `T-XXX`, запрет `.agents/agents/` и `invoke_subagent`).
   - Созданы `ops/STATE.md` (≤40 строк), `ops/ROADMAP.md` (задачи Фазы 1 `T-001`..`T-012`), `ops/GLOSSARY.md`, `ops/JOURNAL.md`.
@@ -57,7 +57,7 @@
 - **Артефакты:** `cps/vector_export.py` (`install_export_routes`), `cps/backend.py`, `cps/index.html` (кнопки `SVG yüklə` / `JSON yüklə` + предпросмотр слоёв `Layers`), `cps/tests/run_tests.py` (`t62_vector_export_api`), `cps/tests/test_vector_export_api.py`.
 - **Проверки:** `py_compile` + `unittest` — 26/26 зелёные.
 
-## 2026-12-02 — Выполнены `T-011` и `T-012`: 30 эталонных карточек + SEO + CI публичной Карпетпедии
+## 2026-12-02 — Выполнены `T-011` и `T-012`: 30 эталонных карточек + SEO + CI публичного carpets.wiki
 - **Артефакты `T-011`:** `cps/tools/build_showcase_30.py`, `data/showcase_30.json` (15 открытых музейных ковров, вкл. ≥3 карабахских с мульти-атрибуцией + 15 узоров с описаниями `{az,en,ru}`), `data/showcase/patterns/*.{svg,json}` (15 чистых `<path>` SVG + JSON), `cps/tests/test_showcase_30.py`.
 - **Артефакты `T-012`:** `.github/workflows/public_carpets_ci.yml`, `/sitemap.xml` (93+ URL), `/robots.txt`, `/public/`, `/public/en/`, `/public/ru/` в `cps/backend.py` и `cps/public_app.py`, OG/meta в `site/public_template.html`, `cps/tests/test_public_seo.py`.
 - **Проверки:** `python3 -m unittest ...` (10 модулей, 31 тест) — **31/31 OK**.
@@ -197,7 +197,7 @@
 - **`T-038`:** A/B-замер масштаба в узлах (`cps/tools/t038_knot_scale_ab.py`, `eval_out/t038_knot_scale_ab.md`): `Hit@1` `6.2% → 8.3%`, `Hit@20` `27.1% → 33.3%`, `MRR` `0.1106 → 0.1381`.
 - **`T-041`:** аудит 1 032 ковров Золотого пула (`eval_out/t041_gold_geometry_report.md`: `quad` 93.1%, `field` 21.8%), модуль `cps/zone_search.py`, тест `test_zone_search.py`, отчёт `eval_out/t041_zone_search_ab.md`.
 - **`T-024`:** создан `cps/border_rapport.py` (4 полосы каймы → сегментация `ana/kiçik haşiyə/mədaxil` → 1D-раппорт → 4-сторонний SVG с углами `künc`). На 30 коврах с `field`: раппорт найден 26/30 (86.7%), сматчено 26/30 схем (`eval_out/border_rapport_report.md`, `eval_out/t024_sample_4sided.svg`).
-- **`T-042`:** создан веб-сервис Карпетпедия «Ковровое ДНК» v1 (`cps/carpetpedia_db.py`, `cps/carpetpedia_app.py`, `cps/tests/test_carpetpedia_app.py`, сервис `carpetpedia` в `cps/deploy/docker-compose.existing-nginx.yml`). Импортированы 1 060 понятий, 1 183 `<path>` SVG, 549 🟢 открытых ковров, 9 школ, 56 источников; работают `az/en/ru`, кросс-язычный поиск без диакритики, регистрация/логин, избранное и премодерация UGC-правок.
+- **`T-042`:** создан веб-сервис carpets.wiki «Ковровое ДНК» v1 (`cps/carpetpedia_db.py`, `cps/carpetpedia_app.py`, `cps/tests/test_carpetpedia_app.py`, сервис `carpetpedia` в `cps/deploy/docker-compose.existing-nginx.yml`). Импортированы 1 060 понятий, 1 183 `<path>` SVG, 549 🟢 открытых ковров, 9 школ, 56 источников; работают `az/en/ru`, кросс-язычный поиск без диакритики, регистрация/логин, избранное и премодерация UGC-правок.
 - **Проверки:** `cps/provenance_check.py` + 56/56 unit-тестов зелёные.
 
 ## 2026-12-06 — Сквозная цепочка `T-043`..`T-046` и прогон Colab T4
@@ -213,3 +213,9 @@
   - `T-051` (`cps/index.html`): табличный вид каталога (`#rgTblBtn`, `.rgtbl`).
   - `T-052` (`cps/pipeline_gates.py`, `cps/rugs.py`): гейт `require_quad` для очередей элементов при `pool=gold`/`require_quad=1` и фильтр `guest=1`.
 - **Релиз `v12.84` (PR #28):** оба CI-чека (`CPS tests` + `Public Carpetpedia CI`) прошли зелёными, PR #28 смерджен в `cps-v5`, ветка `exp/google-stack` синхронизирована с `origin/cps-v5`. Проверены живые эндпоинты `https://studio.carpets.wiki/api/open/rugs` (`200 OK`) и `https://carpets.wiki/` (`200 OK`).
+
+## 2026-12-06 (ночь) — Пакет `[Hydrogen]`-задач: `T-016` ч.1, `T-019`, `T-021`..`T-023`, `T-032`, `T-053`..`T-068`
+- **Backend и роутеры:** созданы `cps/band_zone.py` (`T-058`), `cps/gold_gaps.py` (`T-062`), `cps/translation_queue.py` (`T-016` ч.1) и единый роутер `cps/studio_extensions.py` (`T-067`, подключён в `cps/rugs.py` 2 строками) с эндпоинтами для `T-019`, `T-053`, `T-056`, `T-057`, `T-061`, `T-063`, `T-064`.
+- **UI Studio и `/m`:** добавлены `cps/i18n/studio_{az,en,ru}.json` (`T-023`), `cps/static/studio_ext.js` и `cps/static/m_ext.js`, подключены в `cps/index.html` и `cps/m.html` без изменения `#appVer` и без конфликтов DOM id.
+- **Публичный портал `carpets.wiki`:** создан `cps/carpetpedia_extensions.py` (`T-021` UGC + `/audit-log`, `T-022` `/quiz` + `/puzzle`, `T-032` `/methodology` + `/pro`, `T-059` `/naxis/filter`), подключён к `cps/carpetpedia_app.py`.
+- **Аудит и тесты (`T-065`, `T-066`, `T-068`):** `cps/tools/validate_all_svg.py` (`45/45` SVG, 0 ошибок), `audit_public_pages.py` (`141` страница, 0 битых ссылок), `cps/provenance_check.py` (0 ошибок), `19/19` FastAPI-тестов (`venv`) + `20/20` core-тестов (`python3`) зелёные.

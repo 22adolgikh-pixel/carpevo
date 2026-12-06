@@ -1,15 +1,16 @@
-"""T-042: Полноценный веб-сервис Карпетпедия («Ковровое ДНК» v1) — FastAPI + SSR + SQLite.
+"""T-042: Полноценный веб-сервис carpets.wiki («Ковровое ДНК» v1) — FastAPI + SSR + SQLite.
 
 Маршруты:
-  - /, /en/, /ru/                    — главная страница с поиском и статистикой
+  - /, /en/, /ru/                    — главная страница в вики-шаблоне с поиском и статистикой
   - /axtar, /en/axtar, /ru/axtar     — кросс-язычный поиск (az_key без диакритики + ru/en)
-  - /naxis/, /naxis/{slug}           — энциклопедия узоров и понятий (1 060 понятий + схемы SVG)
-  - /xalca/, /xalca/{slug}           — 549 🟢 открытых ковров Золотого пула (физ. объект / атрибуции)
-  - /mekteb/, /mekteb/{slug}         — школы и группы азербайджанского ковроткачества
-  - /menbe/, /menbe/{slug}           — источники и библиография
+  - /naxis/, /naxis/{slug}           — энциклопедия узоров и понятий (1 060 понятий + схемы SVG + связи)
+  - /xalca/, /xalca/{slug}           — открытые ковры Золотого пула (физ. объект / атрибуции + связи)
+  - /mekteb/, /mekteb/{slug}         — школы и группы (ковры, узоры, подшколы)
+  - /menbe/, /menbe/{slug}           — источники и библиография (связанные узоры, ковры, схемы)
   - /sxem/{id}.svg | .json           — чистый вектор <path> SVG + JSON (T-007/T-015)
-  - /register, /login, /logout       — регистрация и сессии (user / editor / admin)
-  - /profile, /moderation            — избранное и очередь премодерации UGC-правок
+  - /register, /login, /logout       — регистрация, вход и выход (user / editor / admin)
+  - /invite-request                  — запрос на приглашение (для условно-публичного режима)
+  - /profile, /moderation            — избранное, премодерация UGC-правок и заявок на инвайт
   - /sitemap.xml, /robots.txt        — SEO
 """
 from __future__ import annotations
@@ -30,10 +31,29 @@ from cps.vector_export import export_pattern_vector
 BASE_URL = os.environ.get("CARPETPEDIA_BASE_URL", "https://carpets.wiki").rstrip("/")
 COOKIE_NAME = "cp_session"
 
+
+def _gate_mode() -> str:
+    return os.environ.get("CARPETPEDIA_GATE_MODE", "public").strip().lower()
+
+
+def _req_prefix(request: Optional[Request]) -> str:
+    if request is not None:
+        raw = request.headers.get("x-forwarded-prefix") or ""
+        if raw:
+            p = "/" + raw.strip("/")
+            return "" if p == "/" else p
+    env_p = (os.environ.get("CARPETPEDIA_ROOT_PATH") or "").strip()
+    if env_p:
+        p = "/" + env_p.strip("/")
+        return "" if p == "/" else p
+    return ""
+
+
 UI: Dict[str, Dict[str, str]] = {
     "az": {
         "brand": "carpets.wiki",
-        "tagline": "Azərbaycan xalçaçılığının akademik ensiklopediyası — Xalça DNT",
+        "tagline": "Azərbaycan xalçaçılığının akademik ensiklopediyası",
+        "nav_sections": "Bölmələr",
         "nav_home": "Ana səhifə",
         "nav_patterns": "Naxışlar",
         "nav_carpets": "Xalçalar 🟢",
@@ -43,6 +63,11 @@ UI: Dict[str, Dict[str, str]] = {
         "nav_profile": "Profil",
         "nav_login": "Giriş",
         "nav_register": "Qeydiyyat",
+        "nav_invite": "Dəvət sorğusu",
+        "theme_label": "Mövzu",
+        "theme_toggle": "İşıqlı / Qaranlıq",
+        "lang_label": "Dil",
+        "stats_label": "Statistika",
         "search_ph": "Naxış, xalça və ya məktəb axtar (məs. buta, göl, Qarabağ)...",
         "search_btn": "Axtar",
         "stats_concepts": "Anlayış və naxış",
@@ -62,11 +87,29 @@ UI: Dict[str, Dict[str, str]] = {
         "login_req": "Düzəliş təklif etmək üçün daxil olun.",
         "schemes_title": "Əlaqəli vektor sxemlər",
         "attest_title": "Mənbələrdə qeydlər",
+        "related_carpets": "Əlaqəli xalçalar",
+        "related_patterns": "Əlaqəli naxışlar və motivlər",
+        "school_carpets": "Bu məktəbin xalçaları",
+        "school_patterns": "Bu məktəbin naxışları",
+        "sub_schools": "Alt məktəblər",
+        "parent_school": "Əsas qrup",
+        "infobox_title": "Məlumat",
+        "gate_title": "carpets.wiki — Qapalı ön baxış",
+        "gate_desc": "Hazırda akademik ensiklopediya və vektor arxivinə giriş dəvət əsasında açılır.",
+        "invite_title": "Dəvət sorğusu göndər",
+        "invite_name": "Ad və soyad",
+        "invite_email": "E-poçt",
+        "invite_affil": "Təşkilat / fəaliyyət (tədqiqatçı, muzey, toxucu...)",
+        "invite_note": "Qeyd",
+        "invite_btn": "Dəvət istə",
+        "invite_ok": "Sorğunuz qeydə alındı! Təsdiqləndikdən sonra dəvət kodu alacaqsınız.",
+        "invite_code_lbl": "Dəvət kodu",
         "no_results": "Heç nə tapılmadı.",
     },
     "en": {
         "brand": "carpets.wiki",
-        "tagline": "Academic Encyclopedia of Azerbaijani Carpets — Carpet DNA",
+        "tagline": "Academic Encyclopedia of Azerbaijani Carpets",
+        "nav_sections": "Sections",
         "nav_home": "Home",
         "nav_patterns": "Patterns",
         "nav_carpets": "Carpets 🟢",
@@ -76,6 +119,11 @@ UI: Dict[str, Dict[str, str]] = {
         "nav_profile": "Profile",
         "nav_login": "Sign in",
         "nav_register": "Register",
+        "nav_invite": "Request invite",
+        "theme_label": "Theme",
+        "theme_toggle": "Light / Dark",
+        "lang_label": "Language",
+        "stats_label": "Statistics",
         "search_ph": "Search patterns, carpets, or schools (e.g. buta, gol, Karabakh)...",
         "search_btn": "Search",
         "stats_concepts": "Concepts & motifs",
@@ -95,11 +143,29 @@ UI: Dict[str, Dict[str, str]] = {
         "login_req": "Sign in to propose edits or save favorites.",
         "schemes_title": "Linked vector schemes",
         "attest_title": "Attestations in sources",
+        "related_carpets": "Related carpets",
+        "related_patterns": "Related patterns & motifs",
+        "school_carpets": "Carpets of this school",
+        "school_patterns": "Patterns of this school",
+        "sub_schools": "Sub-schools",
+        "parent_school": "Parent group",
+        "infobox_title": "Summary",
+        "gate_title": "carpets.wiki — Private Preview",
+        "gate_desc": "Access to the academic encyclopedia and vector archive is currently open by invitation.",
+        "invite_title": "Request an invitation",
+        "invite_name": "Full name",
+        "invite_email": "Email",
+        "invite_affil": "Affiliation / role (researcher, museum, weaver...)",
+        "invite_note": "Note",
+        "invite_btn": "Request invite",
+        "invite_ok": "Your request has been saved! Once approved, you will receive an invite code.",
+        "invite_code_lbl": "Invite code",
         "no_results": "Nothing found.",
     },
     "ru": {
         "brand": "carpets.wiki",
-        "tagline": "Академическая энциклопедия азербайджанского ковроделия — Ковровое ДНК",
+        "tagline": "Академическая энциклопедия азербайджанского ковроделия",
+        "nav_sections": "Разделы",
         "nav_home": "Главная",
         "nav_patterns": "Узоры",
         "nav_carpets": "Ковры 🟢",
@@ -109,6 +175,11 @@ UI: Dict[str, Dict[str, str]] = {
         "nav_profile": "Профиль",
         "nav_login": "Вход",
         "nav_register": "Регистрация",
+        "nav_invite": "Запрос приглашения",
+        "theme_label": "Тема",
+        "theme_toggle": "Светлая / Тёмная",
+        "lang_label": "Язык",
+        "stats_label": "Статистика",
         "search_ph": "Поиск узоров, ковров, школ (напр. buta, гёль, Карабах)...",
         "search_btn": "Найти",
         "stats_concepts": "Понятий и узоров",
@@ -128,50 +199,387 @@ UI: Dict[str, Dict[str, str]] = {
         "login_req": "Войдите, чтобы предлагать правки и сохранять в избранное.",
         "schemes_title": "Связанные векторные схемы",
         "attest_title": "Упоминания в источниках",
+        "related_carpets": "Связанные ковры",
+        "related_patterns": "Связанные узоры и мотивы",
+        "school_carpets": "Ковры этой школы",
+        "school_patterns": "Узоры этой школы",
+        "sub_schools": "Подшколы",
+        "parent_school": "Основная группа",
+        "infobox_title": "Справка",
+        "gate_title": "carpets.wiki — Закрытое превью",
+        "gate_desc": "Доступ к энциклопедии и векторному архиву сейчас открыт по приглашениям.",
+        "invite_title": "Запросить приглашение",
+        "invite_name": "Имя и фамилия",
+        "invite_email": "E-mail",
+        "invite_affil": "Роль / организация (исследователь, музей, мастер...)",
+        "invite_note": "Комментарий",
+        "invite_btn": "Отправить запрос",
+        "invite_ok": "Заявка принята! После одобрения мы пришлём код приглашения.",
+        "invite_code_lbl": "Код приглашения",
         "no_results": "Ничего не найдено.",
     },
 }
 
 _CSS = """
-:root{--bg:#fff;--alt:#f6f7f8;--card:#fff;--text:#151515;--soft:#5a6066;--line:#d8dce0;--accent:#8a3b12;--link:#0645ad;--warn:#fff4d6;--warnline:#e0b84d}
-@media(prefers-color-scheme:dark){:root{--bg:#111315;--alt:#181b1e;--card:#16191c;--text:#eaecef;--soft:#a2a9b1;--line:#2d3238;--accent:#e39a6a;--link:#8ab4f8;--warn:#2d2512;--warnline:#8a6d1b}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 'Noto Sans','DejaVu Sans',system-ui,sans-serif}
-a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
-header{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;padding:12px 24px;border-bottom:1px solid var(--line);background:var(--alt)}
-header .brand{font:700 20px 'Noto Serif',Georgia,serif;color:var(--text)}
-header nav{display:flex;flex-wrap:wrap;gap:12px}
-header nav a{color:var(--text);font-size:14px;font-weight:500}
-.langs{margin-left:auto;display:flex;gap:6px;align-items:center}
-.langs a,.pill{padding:3px 9px;border:1px solid var(--line);border-radius:5px;font-size:13px;color:var(--text)}
-.langs a[aria-current]{background:var(--text);color:var(--bg)}
-main{max-width:1100px;margin:24px auto;padding:0 20px 64px}
-h1{font:700 28px/1.25 'Noto Serif',Georgia,serif;margin:0 0 6px}
-h2{font:600 20px 'Noto Serif',Georgia,serif;margin:24px 0 10px;border-bottom:1px solid var(--line);padding-bottom:4px}
-.sub{color:var(--soft);margin:0 0 18px}
-.searchbar{display:flex;gap:8px;margin:16px 0 24px}
-.searchbar input{flex:1;padding:10px 14px;font:inherit;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text)}
-.btn{padding:8px 16px;font:inherit;font-weight:600;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;cursor:pointer}
-.btn.sec{background:var(--alt);color:var(--text);border-color:var(--line)}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:18px 0 28px}
-.stat{border:1px solid var(--line);border-radius:8px;padding:14px;background:var(--card)}
-.stat b{display:block;font-size:24px;color:var(--accent)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
-.card{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--card);display:flex;flex-direction:column;gap:6px}
-.card img,.card object{width:100%;height:170px;object-fit:contain;background:var(--alt);border-radius:4px}
-.blocks{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:16px}@media(max-width:780px){.blocks{grid-template-columns:1fr}}
-.block{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--card)}
-.review{background:var(--warn);border:1px solid var(--warnline);border-radius:6px;padding:10px 14px;margin:0 0 16px;font-size:14px}
-dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:0;font-size:14px}
-dt{color:var(--soft)}dd{margin:0}
-.tag{display:inline-block;font-size:12px;padding:1px 7px;border:1px solid var(--line);border-radius:4px;background:var(--alt);margin:2px 4px 2px 0}
-form.box{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--alt);margin-top:24px;display:grid;gap:10px;max-width:620px}
-form.box input,form.box select,form.box textarea{width:100%;padding:8px 10px;font:inherit;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--text)}
+:root {
+  --font-sans: 'Noto Sans', 'IBM Plex Sans', 'DejaVu Sans', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Noto Serif', 'DejaVu Serif', Georgia, serif;
+  --bg: #ffffff;
+  --alt: #f8f9fa;
+  --card: #ffffff;
+  --text: #141414;
+  --soft: #54595d;
+  --line: #c8ccd1;
+  --line-strong: #a2a9b1;
+  --accent: #8a3b12;
+  --link: #0645ad;
+  --warn: #fff4d6;
+  --warnline: #e0b84d;
+  --ok-bg: #e8f5e9;
+  --ok-line: #66bb6a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101112;
+    --alt: #18191a;
+    --card: #16181a;
+    --text: #eaecef;
+    --soft: #a2a9b1;
+    --line: #36383a;
+    --line-strong: #54595d;
+    --accent: #e39a6a;
+    --link: #8ab4f8;
+    --warn: #2d2512;
+    --warnline: #8a6d1b;
+    --ok-bg: #152617;
+    --ok-line: #3d7a42;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101112;
+  --alt: #18191a;
+  --card: #16181a;
+  --text: #eaecef;
+  --soft: #a2a9b1;
+  --line: #36383a;
+  --line-strong: #54595d;
+  --accent: #e39a6a;
+  --link: #8ab4f8;
+  --warn: #2d2512;
+  --warnline: #8a6d1b;
+  --ok-bg: #152617;
+  --ok-line: #3d7a42;
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.62;
+}
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+header.masthead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--alt);
+}
+header.masthead .brand {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+header.masthead .brand small {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--soft);
+}
+header.masthead form.top-search {
+  display: flex;
+  flex: 1;
+  min-width: 200px;
+  max-width: 420px;
+  margin-left: auto;
+}
+header.masthead form.top-search input {
+  flex: 1;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 13.5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px 0 0 3px;
+  background: var(--bg);
+  color: var(--text);
+}
+header.masthead form.top-search button {
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 13px;
+  border: 1px solid var(--line-strong);
+  border-left: none;
+  border-radius: 0 3px 3px 0;
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.pill, .theme-btn {
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--text);
+  background: var(--card);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.pill[aria-current="page"] {
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+  font-weight: 600;
+}
+
+.layout {
+  display: flex;
+  max-width: 1240px;
+  margin: 0 auto;
+  align-items: flex-start;
+}
+nav.side {
+  width: 200px;
+  flex-shrink: 0;
+  padding: 18px 14px;
+  border-right: 1px solid var(--line);
+  font-size: 13px;
+  position: sticky;
+  top: 0;
+}
+nav.side h5 {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--soft);
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+nav.side ul { list-style: none; margin: 0 0 18px; padding: 0; }
+nav.side li { margin-bottom: 4px; }
+nav.side li a { color: var(--link); }
+nav.side li a.active { font-weight: 700; color: var(--text); }
+nav.side .stat-line { color: var(--soft); font-size: 12px; margin-bottom: 3px; }
+@media (max-width: 820px) {
+  .layout { flex-direction: column; }
+  nav.side { width: 100%; position: static; border-right: none; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 14px 24px; }
+  nav.side ul { margin-bottom: 0; }
+}
+
+main {
+  flex: 1;
+  min-width: 0;
+  padding: 22px 26px 72px;
+}
+h1 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 29px;
+  line-height: 1.25;
+  margin: 0 0 6px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 6px;
+}
+h2 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 20px;
+  margin: 26px 0 10px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 4px;
+}
+.sub { color: var(--soft); margin: 0 0 14px; font-size: 14px; }
+.searchbar { display: flex; gap: 8px; margin: 14px 0 22px; }
+.searchbar input {
+  flex: 1;
+  padding: 9px 13px;
+  font: inherit;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--bg);
+  color: var(--text);
+}
+.btn {
+  padding: 8px 16px;
+  font: inherit;
+  font-weight: 600;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.btn.sec {
+  background: var(--alt);
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 16px 0 24px;
+}
+.stat {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 12px 14px;
+  background: var(--alt);
+  display: block;
+  color: var(--text);
+}
+.stat:hover { border-color: var(--accent); text-decoration: none; }
+.stat b { display: block; font-size: 23px; color: var(--accent); font-family: var(--font-serif); }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.card {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 12px;
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text);
+}
+.card:hover { border-color: var(--line-strong); }
+.card img, .card object {
+  width: 100%;
+  height: 160px;
+  object-fit: contain;
+  background: var(--alt);
+  border-radius: 4px;
+}
+.scheme-img { background: #fff !important; padding: 4px; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .scheme-img { filter: invert(1) hue-rotate(180deg); background: #000 !important; }
+}
+:root[data-theme="dark"] .scheme-img { filter: invert(1) hue-rotate(180deg); background: #000 !important; }
+
+.article-wrap { display: flex; gap: 26px; align-items: flex-start; flex-wrap: wrap; }
+.article-body { flex: 1; min-width: 280px; }
+.infobox {
+  width: 270px;
+  flex-shrink: 0;
+  border: 1px solid var(--line-strong);
+  font-size: 13px;
+  background: var(--alt);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.infobox .ib-title {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  text-align: center;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line-strong);
+  font-weight: 700;
+  background: var(--card);
+}
+.infobox .ib-img { padding: 8px; text-align: center; background: var(--card); border-bottom: 1px solid var(--line); }
+.infobox .ib-img img { max-width: 100%; max-height: 220px; object-fit: contain; }
+.infobox table { width: 100%; border-collapse: collapse; }
+.infobox th, .infobox td { padding: 6px 9px; text-align: left; vertical-align: top; border-top: 1px solid var(--line); }
+.infobox th { font-weight: 600; width: 38%; color: var(--soft); }
+@media (max-width: 720px) { .infobox { width: 100%; } }
+
+.blocks { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 16px; }
+@media (max-width: 780px) { .blocks { grid-template-columns: 1fr; } }
+.block { border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; background: var(--card); }
+.review { background: var(--warn); border: 1px solid var(--warnline); border-radius: 6px; padding: 10px 14px; margin: 0 0 16px; font-size: 14px; }
+.notice-ok { background: var(--ok-bg); border: 1px solid var(--ok-line); border-radius: 6px; padding: 10px 14px; margin: 0 0 16px; font-size: 14px; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; font-size: 14px; }
+dt { color: var(--soft); }
+dd { margin: 0; }
+.tag {
+  display: inline-block;
+  font-size: 12px;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--alt);
+  margin: 2px 4px 2px 0;
+  color: var(--text);
+}
+a.tag:hover { border-color: var(--accent); text-decoration: none; }
+form.box {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 16px;
+  background: var(--alt);
+  margin-top: 16px;
+  display: grid;
+  gap: 10px;
+  max-width: 540px;
+}
+form.box h3 { margin: 0 0 4px; font-family: var(--font-serif); }
+form.box label { display: grid; gap: 4px; font-size: 13.5px; }
+form.box input, form.box select, form.box textarea {
+  width: 100%;
+  padding: 8px 10px;
+  font: inherit;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+}
+.gate-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 16px; }
+@media (max-width: 780px) { .gate-grid { grid-template-columns: 1fr; } }
 """
+
+_THEME_INIT_JS = """<script>(function(){try{var t=localStorage.getItem('cp_theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();</script>"""
+_THEME_TOGGLE_JS = """<script>
+function cpToggleTheme(){
+  var r=document.documentElement;
+  var cur=r.getAttribute('data-theme');
+  var isDark=cur==='dark'||(!cur&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+  var nxt=isDark?'light':'dark';
+  r.setAttribute('data-theme',nxt);
+  try{localStorage.setItem('cp_theme',nxt);}catch(e){}
+}
+</script>"""
 
 
 def _lp(lang: str) -> str:
     return "" if lang == "az" else f"/{lang}"
+
+
+def _url(px: str, path: str) -> str:
+    if not path.startswith("/"):
+        path = "/" + path
+    return f"{px}{path}"
 
 
 def _e(s: Any) -> str:
@@ -196,39 +604,85 @@ def _render_page(
     user: Optional[Dict[str, Any]] = None,
     noindex: bool = False,
     jsonld: Optional[Dict[str, Any]] = None,
+    px: str = "",
+    counts: Optional[Dict[str, int]] = None,
+    active_nav: str = "",
+    hide_sidebar: bool = False,
 ) -> HTMLResponse:
     u = UI[lang]
     lp = _lp(lang)
-    canon = f"{BASE_URL}{lp}{path_no_lang}"
+    base_with_px = f"{BASE_URL}{px}"
+    canon = f"{base_with_px}{lp}{path_no_lang}"
     hreflangs = (
         f'<link rel="canonical" href="{_e(canon)}">\n'
-        f'<link rel="alternate" hreflang="az" href="{_e(BASE_URL + path_no_lang)}">\n'
-        f'<link rel="alternate" hreflang="en" href="{_e(BASE_URL + "/en" + path_no_lang)}">\n'
-        f'<link rel="alternate" hreflang="ru" href="{_e(BASE_URL + "/ru" + path_no_lang)}">\n'
-        f'<link rel="alternate" hreflang="x-default" href="{_e(BASE_URL + path_no_lang)}">'
+        f'<link rel="alternate" hreflang="az" href="{_e(base_with_px + path_no_lang)}">\n'
+        f'<link rel="alternate" hreflang="en" href="{_e(base_with_px + "/en" + path_no_lang)}">\n'
+        f'<link rel="alternate" hreflang="ru" href="{_e(base_with_px + "/ru" + path_no_lang)}">\n'
+        f'<link rel="alternate" hreflang="x-default" href="{_e(base_with_px + path_no_lang)}">'
     )
-    robots_meta = '<meta name="robots" content="noindex,follow">' if noindex else ""
+    robots_meta = '<meta name="robots" content="noindex,nofollow">' if noindex else ""
     ld_tag = f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>' if jsonld else ""
 
     auth_links = ""
     if user:
-        auth_links += f'<a class="pill" href="{lp}/profile">{_e(user["username"])}</a>'
+        auth_links += f'<a class="pill" href="{_url(px, lp + "/profile")}">{_e(user["username"])}</a>'
         if user.get("role") in ("editor", "admin"):
-            auth_links += f'<a class="pill" href="{lp}/moderation">{_e(u["nav_mod"])}</a>'
+            auth_links += f'<a class="pill" href="{_url(px, lp + "/moderation")}">{_e(u["nav_mod"])}</a>'
     else:
-        auth_links += f'<a class="pill" href="{lp}/login">{_e(u["nav_login"])}</a>'
-        auth_links += f'<a class="pill" href="{lp}/register">{_e(u["nav_register"])}</a>'
+        auth_links += f'<a class="pill" href="{_url(px, lp + "/login")}">{_e(u["nav_login"])}</a>'
+        auth_links += f'<a class="pill" href="{_url(px, lp + "/invite-request")}">{_e(u["nav_invite"])}</a>'
 
     lang_links = "".join(
-        f'<a href="{_lp(l)}{path_no_lang}"' + (' aria-current="page"' if l == lang else "") + f'>{l.upper()}</a>'
+        f'<a class="pill" href="{_url(px, _lp(l) + path_no_lang)}"' + (' aria-current="page"' if l == lang else "") + f'>{l.upper()}</a>'
         for l in ("az", "en", "ru")
     )
+
+    def _nav_cls(k: str) -> str:
+        return ' class="active"' if active_nav == k else ""
+
+    stats_html = ""
+    if counts:
+        stats_html = f"""
+        <h5>{_e(u["stats_label"])}</h5>
+        <div class="stat-line">{_e(u["stats_concepts"])}: <b>{counts.get("concepts", 0)}</b></div>
+        <div class="stat-line">{_e(u["stats_schemes"])}: <b>{counts.get("schemes", 0)}</b></div>
+        <div class="stat-line">{_e(u["stats_carpets"])}: <b>{counts.get("carpets", 0)}</b></div>
+        <div class="stat-line">{_e(u["stats_schools"])}: <b>{counts.get("schools", 0)}</b></div>
+        <div class="stat-line">{_e(u["stats_sources"])}: <b>{counts.get("sources", 0)}</b></div>
+        """
+
+    sidebar_html = "" if hide_sidebar else f"""
+    <nav class="side" aria-label="Sidebar">
+      <div>
+        <h5>{_e(u["nav_sections"])}</h5>
+        <ul>
+          <li><a href="{_url(px, lp + "/")}"{_nav_cls("home")}>{_e(u["nav_home"])}</a></li>
+          <li><a href="{_url(px, lp + "/naxis/")}"{_nav_cls("naxis")}>{_e(u["nav_patterns"])}</a></li>
+          <li><a href="{_url(px, lp + "/xalca/")}"{_nav_cls("xalca")}>{_e(u["nav_carpets"])}</a></li>
+          <li><a href="{_url(px, lp + "/mekteb/")}"{_nav_cls("mekteb")}>{_e(u["nav_schools"])}</a></li>
+          <li><a href="{_url(px, lp + "/menbe/")}"{_nav_cls("menbe")}>{_e(u["nav_sources"])}</a></li>
+        </ul>
+      </div>
+      <div>{stats_html}</div>
+      <div style="margin-top:14px">
+        <h5>{_e(u["theme_label"])}</h5>
+        <button type="button" class="theme-btn" onclick="cpToggleTheme()">☀ / ☾ {_e(u["theme_toggle"])}</button>
+      </div>
+    </nav>
+    """
+
+    top_search = "" if hide_sidebar else f"""
+    <form class="top-search" action="{_url(px, lp + "/axtar")}" method="get">
+      <input type="search" name="q" placeholder="{_e(u["search_ph"])}" aria-label="{_e(u["search_btn"])}">
+      <button type="submit">{_e(u["search_btn"])}</button>
+    </form>
+    """
 
     doc = f"""<!doctype html>
 <html lang="{lang}">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{_e(title)} — {_e(u["brand"])}</title>
 {robots_meta}
 {hreflangs}
@@ -236,20 +690,27 @@ def _render_page(
 <meta property="og:type" content="website">
 <meta property="og:url" content="{_e(canon)}">
 {ld_tag}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+{_THEME_INIT_JS}
 <style>{_CSS}</style>
 </head>
 <body>
-<header>
-  <a class="brand" href="{lp}/">{_e(u["brand"])}</a>
-  <nav>
-    <a href="{lp}/naxis/">{_e(u["nav_patterns"])}</a>
-    <a href="{lp}/xalca/">{_e(u["nav_carpets"])}</a>
-    <a href="{lp}/mekteb/">{_e(u["nav_schools"])}</a>
-    <a href="{lp}/menbe/">{_e(u["nav_sources"])}</a>
-  </nav>
-  <div class="langs">{auth_links}{lang_links}</div>
+<header class="masthead">
+  <a class="brand" href="{_url(px, lp + "/")}">{_e(u["brand"])}<small>{_e(u["tagline"])}</small></a>
+  {top_search}
+  <div class="controls">
+    <button type="button" class="theme-btn" onclick="cpToggleTheme()" title="{_e(u["theme_toggle"])}">☀ / ☾</button>
+    {auth_links}
+    {lang_links}
+  </div>
 </header>
-<main>{body_html}</main>
+<div class="layout">
+  {sidebar_html}
+  <main>{body_html}</main>
+</div>
+{_THEME_TOGGLE_JS}
 </body>
 </html>"""
     return HTMLResponse(doc)
@@ -258,34 +719,87 @@ def _render_page(
 def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
     db = CarpetpediaDB(db_path)
     db.bootstrap_from_repo(force=False)
-    app = FastAPI(title="Carpetpedia (Ковровое ДНК v1)")
+    admin_user = (os.environ.get("CARPETPEDIA_ADMIN_USER") or "admin").strip()
+    admin_pass = (os.environ.get("CARPETPEDIA_ADMIN_PASSWORD") or "").strip()
+    if admin_pass:
+        db.ensure_admin_user(admin_user, admin_pass)
+
+    app = FastAPI(title="carpets.wiki")
     app.state.db = db
 
     def _current_user(cp_session: Optional[str]) -> Optional[Dict[str, Any]]:
         return db.get_session_user(cp_session)
 
+    def _school_name_map(lang: str) -> Dict[str, str]:
+        out: Dict[str, str] = {}
+        for sc in db.list_schools():
+            out[sc["slug"]] = _loc_json(sc["names_json"], lang) or sc["slug"]
+        return out
+
+    def _gate_response(lang: str, px: str, path_no_lang: str, invite_ok: bool = False) -> HTMLResponse:
+        u = UI[lang]
+        lp = _lp(lang)
+        cnt = db.counts()
+        ok_banner = f'<div class="notice-ok">{_e(u["invite_ok"])}</div>' if invite_ok else ""
+        body = f"""
+        <h1>{_e(u["gate_title"])}</h1>
+        <p class="sub">{_e(u["gate_desc"])}</p>
+        {ok_banner}
+        <div class="stats">
+          <div class="stat"><b>{cnt["concepts"]}</b>{_e(u["stats_concepts"])}</div>
+          <div class="stat"><b>{cnt["schemes"]}</b>{_e(u["stats_schemes"])}</div>
+          <div class="stat"><b>{cnt["carpets"]}</b>{_e(u["stats_carpets"])}</div>
+          <div class="stat"><b>{cnt["schools"]}</b>{_e(u["stats_schools"])}</div>
+          <div class="stat"><b>{cnt["sources"]}</b>{_e(u["stats_sources"])}</div>
+        </div>
+        <div class="gate-grid">
+          <form class="box" method="post" action="{_url(px, "/login")}">
+            <h3>{_e(u["nav_login"])}</h3>
+            <label>Email / Username<input name="login" required></label>
+            <label>Password<input type="password" name="password" required></label>
+            <button class="btn" type="submit">{_e(u["nav_login"])}</button>
+            <p class="sub" style="margin:4px 0 0"><a href="{_url(px, lp + "/register")}">{_e(u["nav_register"])}</a></p>
+          </form>
+          <form class="box" method="post" action="{_url(px, "/invite-request")}">
+            <h3>{_e(u["invite_title"])}</h3>
+            <input type="hidden" name="lang" value="{lang}">
+            <label>{_e(u["invite_name"])}<input name="name" required minlength="2"></label>
+            <label>{_e(u["invite_email"])}<input type="email" name="email" required></label>
+            <label>{_e(u["invite_affil"])}<input name="affiliation"></label>
+            <label>{_e(u["invite_note"])}<textarea name="note" rows="2"></textarea></label>
+            <button class="btn sec" type="submit">{_e(u["invite_btn"])}</button>
+          </form>
+        </div>
+        """
+        return _render_page(lang, u["gate_title"], body, path_no_lang, user=None, noindex=True, px=px, counts=cnt, hide_sidebar=True)
+
     @app.get("/health")
     def health() -> JSONResponse:
-        return JSONResponse({"ok": True, "counts": db.counts()})
+        return JSONResponse({"ok": True, "counts": db.counts(), "gate_mode": _gate_mode()})
 
     @app.get("/robots.txt", response_class=PlainTextResponse)
-    def robots_txt() -> PlainTextResponse:
-        return PlainTextResponse(f"User-agent: *\nAllow: /\nSitemap: {BASE_URL}/sitemap.xml\n")
+    def robots_txt(request: Request) -> PlainTextResponse:
+        px = _req_prefix(request)
+        if _gate_mode() == "invite":
+            return PlainTextResponse("User-agent: *\nDisallow: /\n")
+        return PlainTextResponse(f"User-agent: *\nAllow: /\nSitemap: {BASE_URL}{px}/sitemap.xml\n")
 
     @app.get("/sitemap.xml")
-    def sitemap_xml() -> Response:
+    def sitemap_xml(request: Request) -> Response:
+        px = _req_prefix(request)
         urls: List[str] = []
-        for l in ("az", "en", "ru"):
-            lp = _lp(l)
-            for p in ("/", "/naxis/", "/xalca/", "/mekteb/", "/menbe/"):
-                urls.append(f"{BASE_URL}{lp}{p}")
-        for sc in db.list_schools():
+        if _gate_mode() != "invite":
             for l in ("az", "en", "ru"):
-                urls.append(f"{BASE_URL}{_lp(l)}/mekteb/{sc['slug']}")
-        for c in db.list_carpets(limit=200):
-            if c["status"] == "published":
+                lp = _lp(l)
+                for p in ("/", "/naxis/", "/xalca/", "/mekteb/", "/menbe/"):
+                    urls.append(f"{BASE_URL}{px}{lp}{p}")
+            for sc in db.list_schools():
                 for l in ("az", "en", "ru"):
-                    urls.append(f"{BASE_URL}{_lp(l)}/xalca/{c['slug']}")
+                    urls.append(f"{BASE_URL}{px}{_lp(l)}/mekteb/{sc['slug']}")
+            for c in db.list_carpets(limit=200):
+                if c["status"] == "published":
+                    for l in ("az", "en", "ru"):
+                        urls.append(f"{BASE_URL}{px}{_lp(l)}/xalca/{c['slug']}")
         body = "".join(f"<url><loc>{_e(u)}</loc></url>" for u in urls)
         xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>'
         return Response(content=xml, media_type="application/xml")
@@ -293,7 +807,9 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
     # ---------- SVG / JSON Export (T-007 + T-015) ----------
 
     @app.get("/sxem/{fid}.svg")
-    def scheme_svg(fid: str) -> Response:
+    def scheme_svg(fid: str, cp_session: Optional[str] = Cookie(default=None)) -> Response:
+        if _gate_mode() == "invite" and not _current_user(cp_session):
+            raise HTTPException(status_code=401, detail="Invitation or login required")
         sch = db.get_scheme(fid)
         if not sch or not sch["publishable_svg"]:
             raise HTTPException(status_code=404, detail="Scheme not found or blocked")
@@ -302,7 +818,9 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
         return Response(content=svg_str, media_type="image/svg+xml")
 
     @app.get("/sxem/{fid}.json")
-    def scheme_json(fid: str) -> JSONResponse:
+    def scheme_json(fid: str, cp_session: Optional[str] = Cookie(default=None)) -> JSONResponse:
+        if _gate_mode() == "invite" and not _current_user(cp_session):
+            raise HTTPException(status_code=401, detail="Invitation or login required")
         sch = db.get_scheme(fid)
         if not sch or not sch["publishable_svg"]:
             raise HTTPException(status_code=404, detail="Scheme not found or blocked")
@@ -312,19 +830,34 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
 
     # ---------- Home & Search ----------
 
-    def _home(lang: str, cp_session: Optional[str]) -> HTMLResponse:
+    def _home(lang: str, request: Request, cp_session: Optional[str]) -> HTMLResponse:
+        px = _req_prefix(request)
+        user = _current_user(cp_session)
+        if _gate_mode() == "invite" and not user:
+            return _gate_response(lang, px, "/")
         u = UI[lang]
         lp = _lp(lang)
         cnt = db.counts()
         concepts = db.list_concepts(limit=8)
         carpets = db.list_carpets(limit=8)
+        schools = db.list_schools()
+        sc_counts = db.get_school_counts()
+
+        sc_cards = "".join(
+            f'<a class="card" href="{_url(px, lp + "/mekteb/" + _e(s["slug"]))}">'
+            f'<b>{_e(_loc_json(s["names_json"], lang))}</b>'
+            f'<span class="sub">{sc_counts.get(s["slug"], {}).get("carpets", 0)} {_e(u["nav_carpets"].lower())} · '
+            f'{sc_counts.get(s["slug"], {}).get("concepts", 0)} {_e(u["nav_patterns"].lower())}</span></a>'
+            for s in schools
+        )
         c_cards = "".join(
-            f'<a class="card" href="{lp}/naxis/{_e(c["slug"])}"><b>{_e(c["headword"])}</b>'
+            f'<a class="card" href="{_url(px, lp + "/naxis/" + _e(c["slug"]))}"><b>{_e(c["headword"])}</b>'
+            f'<span class="tag">{_e(c["ctype"])}</span>'
             f'<span class="sub">{_e(c["meaning_ru"] if lang == "ru" else c["meaning_en"])}</span></a>'
             for c in concepts
         )
         r_cards = "".join(
-            f'<a class="card" href="{lp}/xalca/{_e(r["slug"])}">'
+            f'<a class="card" href="{_url(px, lp + "/xalca/" + _e(r["slug"]))}">'
             + (f'<img src="{_e(r["img"])}" loading="lazy" alt="">' if r["img"] else "") +
             f'<b>{_e(r[f"title_{lang}"] or r["title_en"])}</b>'
             f'<span class="tag">{_e(r["license"] or "open")}</span></a>'
@@ -333,60 +866,66 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
         body = f"""
         <h1>{_e(u["brand"])}</h1>
         <p class="sub">{_e(u["tagline"])}</p>
-        <form class="searchbar" action="{lp}/axtar" method="get">
+        <form class="searchbar" action="{_url(px, lp + "/axtar")}" method="get">
           <input name="q" placeholder="{_e(u["search_ph"])}" required>
           <button class="btn" type="submit">{_e(u["search_btn"])}</button>
         </form>
         <div class="stats">
-          <div class="stat"><b>{cnt["concepts"]}</b>{_e(u["stats_concepts"])}</div>
-          <div class="stat"><b>{cnt["schemes"]}</b>{_e(u["stats_schemes"])}</div>
-          <div class="stat"><b>{cnt["carpets"]}</b>{_e(u["stats_carpets"])}</div>
-          <div class="stat"><b>{cnt["schools"]}</b>{_e(u["stats_schools"])}</div>
-          <div class="stat"><b>{cnt["sources"]}</b>{_e(u["stats_sources"])}</div>
+          <a class="stat" href="{_url(px, lp + "/naxis/")}"><b>{cnt["concepts"]}</b>{_e(u["stats_concepts"])}</a>
+          <a class="stat" href="{_url(px, lp + "/naxis/")}"><b>{cnt["schemes"]}</b>{_e(u["stats_schemes"])}</a>
+          <a class="stat" href="{_url(px, lp + "/xalca/")}"><b>{cnt["carpets"]}</b>{_e(u["stats_carpets"])}</a>
+          <a class="stat" href="{_url(px, lp + "/mekteb/")}"><b>{cnt["schools"]}</b>{_e(u["stats_schools"])}</a>
+          <a class="stat" href="{_url(px, lp + "/menbe/")}"><b>{cnt["sources"]}</b>{_e(u["stats_sources"])}</a>
         </div>
+        <h2>{_e(u["nav_schools"])}</h2>
+        <div class="grid">{sc_cards}</div>
         <h2>{_e(u["nav_patterns"])}</h2>
         <div class="grid">{c_cards}</div>
         <h2>{_e(u["nav_carpets"])}</h2>
         <div class="grid">{r_cards}</div>
         """
-        return _render_page(lang, u["brand"], body, "/", _current_user(cp_session))
+        return _render_page(lang, u["brand"], body, "/", user, px=px, counts=cnt, active_nav="home")
 
     @app.get("/", response_class=HTMLResponse)
-    def home_az(cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
-        return _home("az", cp_session)
+    def home_az(request: Request, cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
+        return _home("az", request, cp_session)
 
     @app.get("/en/", response_class=HTMLResponse)
     @app.get("/en", response_class=HTMLResponse)
-    def home_en(cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
-        return _home("en", cp_session)
+    def home_en(request: Request, cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
+        return _home("en", request, cp_session)
 
     @app.get("/ru/", response_class=HTMLResponse)
     @app.get("/ru", response_class=HTMLResponse)
-    def home_ru(cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
-        return _home("ru", cp_session)
+    def home_ru(request: Request, cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
+        return _home("ru", request, cp_session)
 
-    def _search_page(lang: str, q: str, cp_session: Optional[str]) -> HTMLResponse:
+    def _search_page(lang: str, q: str, request: Request, cp_session: Optional[str]) -> HTMLResponse:
+        px = _req_prefix(request)
+        user = _current_user(cp_session)
+        if _gate_mode() == "invite" and not user:
+            return _gate_response(lang, px, "/axtar")
         u = UI[lang]
         lp = _lp(lang)
         res = db.search(q)
         c_html = "".join(
-            f'<a class="card" href="{lp}/naxis/{_e(c["slug"])}"><b>{_e(c["headword"])}</b>'
+            f'<a class="card" href="{_url(px, lp + "/naxis/" + _e(c["slug"]))}"><b>{_e(c["headword"])}</b>'
             f'<span class="sub">{_e(c["meaning_ru"] if lang == "ru" else c["meaning_en"])}</span></a>'
             for c in res["concepts"]
         )
         r_html = "".join(
-            f'<a class="card" href="{lp}/xalca/{_e(r["slug"])}"><b>{_e(r[f"title_{lang}"] or r["title_en"])}</b>'
+            f'<a class="card" href="{_url(px, lp + "/xalca/" + _e(r["slug"]))}"><b>{_e(r[f"title_{lang}"] or r["title_en"])}</b>'
             f'<span class="sub">{_e(r["institution"])}</span></a>'
             for r in res["carpets"]
         )
         s_html = "".join(
-            f'<a class="card" href="{lp}/mekteb/{_e(s["slug"])}"><b>{_e(_loc_json(s["names_json"], lang))}</b></a>'
+            f'<a class="card" href="{_url(px, lp + "/mekteb/" + _e(s["slug"]))}"><b>{_e(_loc_json(s["names_json"], lang))}</b></a>'
             for s in res["schools"]
         )
         empty = f'<p>{_e(u["no_results"])}</p>' if not (c_html or r_html or s_html) else ""
         body = f"""
         <h1>{_e(u["search_btn"])}: {_e(q)}</h1>
-        <form class="searchbar" action="{lp}/axtar" method="get">
+        <form class="searchbar" action="{_url(px, lp + "/axtar")}" method="get">
           <input name="q" value="{_e(q)}" placeholder="{_e(u["search_ph"])}">
           <button class="btn" type="submit">{_e(u["search_btn"])}</button>
         </form>
@@ -395,69 +934,118 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
         {"<h2>" + _e(u["nav_carpets"]) + "</h2><div class='grid'>" + r_html + "</div>" if r_html else ""}
         {"<h2>" + _e(u["nav_schools"]) + "</h2><div class='grid'>" + s_html + "</div>" if s_html else ""}
         """
-        return _render_page(lang, f"{u['search_btn']}: {q}", body, f"/axtar?q={quote_plus(q)}", _current_user(cp_session), noindex=True)
+        return _render_page(lang, f"{u['search_btn']}: {q}", body, f"/axtar?q={quote_plus(q)}", user, noindex=True, px=px, counts=db.counts())
 
     @app.get("/axtar", response_class=HTMLResponse)
-    def search_az(q: str = Query(""), cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
-        return _search_page("az", q, cp_session)
+    def search_az(request: Request, q: str = Query(""), cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
+        return _search_page("az", q, request, cp_session)
 
     @app.get("/en/axtar", response_class=HTMLResponse)
-    def search_en(q: str = Query(""), cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
-        return _search_page("en", q, cp_session)
+    def search_en(request: Request, q: str = Query(""), cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
+        return _search_page("en", q, request, cp_session)
 
     @app.get("/ru/axtar", response_class=HTMLResponse)
-    def search_ru(q: str = Query(""), cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
-        return _search_page("ru", q, cp_session)
+    def search_ru(request: Request, q: str = Query(""), cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
+        return _search_page("ru", q, request, cp_session)
 
     # ---------- Concepts / Patterns (/naxis/) ----------
 
-    def _concept_list(lang: str, page: int, cp_session: Optional[str]) -> HTMLResponse:
+    def _concept_list(lang: str, page: int, request: Request, cp_session: Optional[str]) -> HTMLResponse:
+        px = _req_prefix(request)
+        user = _current_user(cp_session)
+        if _gate_mode() == "invite" and not user:
+            return _gate_response(lang, px, "/naxis/")
         u = UI[lang]
         lp = _lp(lang)
         items = db.list_concepts(limit=60, offset=max(0, page) * 60)
         cards = "".join(
-            f'<a class="card" href="{lp}/naxis/{_e(c["slug"])}"><b>{_e(c["headword"])}</b>'
+            f'<a class="card" href="{_url(px, lp + "/naxis/" + _e(c["slug"]))}"><b>{_e(c["headword"])}</b>'
             f'<span class="tag">{_e(c["ctype"])}</span>'
             f'<span class="sub">{_e(c["meaning_ru"] if lang == "ru" else c["meaning_en"])}</span></a>'
             for c in items
         )
-        pager = f'<p style="margin-top:18px"><a class="pill" href="{lp}/naxis/?p={page+1}">Next →</a></p>'
-        return _render_page(lang, u["nav_patterns"], f"<h1>{_e(u['nav_patterns'])}</h1><div class='grid'>{cards}</div>{pager}", "/naxis/", _current_user(cp_session))
+        pager = f'<p style="margin-top:18px"><a class="pill" href="{_url(px, lp + "/naxis/?p=" + str(page + 1))}">Next →</a></p>'
+        return _render_page(lang, u["nav_patterns"], f"<h1>{_e(u['nav_patterns'])}</h1><div class='grid'>{cards}</div>{pager}", "/naxis/", user, px=px, counts=db.counts(), active_nav="naxis")
 
-    def _concept_detail(lang: str, slug: str, cp_session: Optional[str]) -> HTMLResponse:
+    def _concept_detail(lang: str, slug: str, request: Request, cp_session: Optional[str]) -> HTMLResponse:
+        px = _req_prefix(request)
+        user = _current_user(cp_session)
+        if _gate_mode() == "invite" and not user:
+            return _gate_response(lang, px, f"/naxis/{slug}")
         c = db.get_concept(slug)
         if not c:
             raise HTTPException(status_code=404, detail="Concept not found")
         u = UI[lang]
         lp = _lp(lang)
-        user = _current_user(cp_session)
+        sc_names = _school_name_map(lang)
         names = json.loads(c["names_json"] or "[]")
         atts = json.loads(c["attestations_json"] or "[]")
         roles = list((json.loads(c["roles_json"] or "{}")).keys())
-        schools = list((json.loads(c["schools_json"] or "{}")).keys())
+        schools_raw = list((json.loads(c["schools_json"] or "{}")).keys())
+        pub_schemes = [s for s in (c.get("schemes") or []) if s["publishable_svg"]]
+        rel_carpets = db.list_related_carpets_for_concept(c, limit=8)
 
         names_tags = "".join(f'<span class="tag">{_e(n.get("lang"))}: {_e(n.get("v"))}</span>' for n in names[:12])
+        school_links = "".join(
+            f'<a class="tag" href="{_url(px, lp + "/mekteb/" + _e(db.normalize_school_slug(sc)))}">'
+            f'{_e(sc_names.get(db.normalize_school_slug(sc), sc))}</a>'
+            for sc in schools_raw
+        )
+        role_tags = "".join(f'<span class="tag">{_e(r)}</span>' for r in roles)
+
+        first_svg = pub_schemes[0] if pub_schemes else None
+        ib_img = (
+            f'<div class="ib-img"><img class="scheme-img" src="{_url(px, "/sxem/" + _e(first_svg["id"]) + ".svg")}" alt="{_e(c["headword"])}"></div>'
+            if first_svg else ""
+        )
+        infobox = f"""
+        <aside class="infobox">
+          <div class="ib-title">{_e(c["headword"])}</div>
+          {ib_img}
+          <table>
+            <tr><th>Type</th><td>{_e(c["ctype"])}</td></tr>
+            <tr><th>{_e(u["nav_schools"])}</th><td>{school_links or "—"}</td></tr>
+            <tr><th>Roles</th><td>{role_tags or "—"}</td></tr>
+            <tr><th>{_e(u["stats_schemes"])}</th><td>{len(pub_schemes)}</td></tr>
+          </table>
+        </aside>
+        """
+
         sch_html = "".join(
-            f'<div class="card"><img src="/sxem/{_e(s["id"])}.svg" alt="{_e(s["az_name"] or s["id"])}" loading="lazy">'
+            f'<div class="card"><img class="scheme-img" src="{_url(px, "/sxem/" + _e(s["id"]) + ".svg")}" alt="{_e(s["az_name"] or s["id"])}" loading="lazy">'
             f'<b>{_e(s["az_name"] or s["ru_name"] or s["id"])}</b>'
-            f'<span class="sub">{s["w"]}×{s["h"]} · <a href="/sxem/{_e(s["id"])}.svg">SVG</a> · <a href="/sxem/{_e(s["id"])}.json">JSON</a></span></div>'
-            for s in c.get("schemes") or [] if s["publishable_svg"]
+            f'<span class="sub">{s["w"]}×{s["h"]} · <a href="{_url(px, "/sxem/" + _e(s["id"]) + ".svg")}">SVG</a> · <a href="{_url(px, "/sxem/" + _e(s["id"]) + ".json")}">JSON</a></span></div>'
+            for s in pub_schemes
+        )
+        rc_html = "".join(
+            f'<a class="card" href="{_url(px, lp + "/xalca/" + _e(r["slug"]))}">'
+            + (f'<img src="{_e(r["img"])}" loading="lazy" alt="">' if r["img"] else "") +
+            f'<b>{_e(r[f"title_{lang}"] or r["title_en"])}</b>'
+            f'<span class="sub">{_e(r["institution"])}</span></a>'
+            for r in rel_carpets
         )
         att_html = "".join(
-            f'<div style="border-top:1px solid var(--line);padding:8px 0"><b>{_e(a.get("source_id"))}</b> — {_e(a.get("where"))}'
+            f'<div style="border-top:1px solid var(--line);padding:8px 0">'
+            f'<a href="{_url(px, lp + "/menbe/" + _e(a.get("source_id")))}"><b>{_e(a.get("source_id"))}</b></a> — {_e(a.get("where"))}'
             f'{"<blockquote>" + _e(a["quote"]) + "</blockquote>" if a.get("quote") else ""}</div>'
             for a in atts[:20]
         )
-        ugc_form = _ugc_block(lang, lp, user, "concept", c["id"], ["meaning_en", "meaning_ru", "attribution"])
+        ugc_form = _ugc_block(lang, lp, px, user, "concept", c["id"], ["meaning_en", "meaning_ru", "attribution"])
         body = f"""
         <h1>{_e(c["headword"])}</h1>
         <p class="sub">{_e(c["meaning_ru"] if lang == "ru" else c["meaning_en"])}</p>
-        <div>{names_tags}</div>
-        <div style="margin-top:8px">{"".join(f'<span class="tag">{_e(r)}</span>' for r in roles + schools)}</div>
-        {"<h2>" + _e(u["schemes_title"]) + "</h2><div class='grid'>" + sch_html + "</div>" if sch_html else ""}
-        <h2>{_e(u["attest_title"])}</h2>
-        <div>{att_html or "—"}</div>
-        {ugc_form}
+        <div class="article-wrap">
+          <div class="article-body">
+            <div>{names_tags}</div>
+            <div style="margin-top:8px">{school_links} {role_tags}</div>
+            {"<h2>" + _e(u["schemes_title"]) + "</h2><div class='grid'>" + sch_html + "</div>" if sch_html else ""}
+            {"<h2>" + _e(u["related_carpets"]) + "</h2><div class='grid'>" + rc_html + "</div>" if rc_html else ""}
+            <h2>{_e(u["attest_title"])}</h2>
+            <div>{att_html or "—"}</div>
+            {ugc_form}
+          </div>
+          {infobox}
+        </div>
         """
         return _render_page(
             lang,
@@ -466,71 +1054,132 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
             f"/naxis/{c['slug']}",
             user,
             jsonld={"@context": "https://schema.org", "@type": "DefinedTerm", "name": c["headword"]},
+            px=px,
+            counts=db.counts(),
+            active_nav="naxis",
         )
 
     for _l in ("az", "en", "ru"):
         _lpfx = _lp(_l)
-        app.add_api_route(f"{_lpfx}/naxis/", lambda p=0, cp_session=None, _lg=_l: _concept_list(_lg, p, cp_session), methods=["GET"], response_class=HTMLResponse)
-        app.add_api_route(f"{_lpfx}/naxis/{{slug}}", lambda slug, cp_session=None, _lg=_l: _concept_detail(_lg, slug, cp_session), methods=["GET"], response_class=HTMLResponse)
+
+        def _mk_clist(_lg: str = _l):
+            def _h(request: Request, p: int = 0, cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
+                return _concept_list(_lg, p, request, cp_session)
+            return _h
+
+        def _mk_cdetail(_lg: str = _l):
+            def _h(slug: str, request: Request, cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
+                return _concept_detail(_lg, slug, request, cp_session)
+            return _h
+
+        app.add_api_route(f"{_lpfx}/naxis/", _mk_clist(), methods=["GET"], response_class=HTMLResponse)
+        app.add_api_route(f"{_lpfx}/naxis/{{slug}}", _mk_cdetail(), methods=["GET"], response_class=HTMLResponse)
 
     # ---------- Carpets (/xalca/) ----------
 
-    def _carpet_list(lang: str, page: int, cp_session: Optional[str]) -> HTMLResponse:
+    def _carpet_list(lang: str, page: int, request: Request, cp_session: Optional[str]) -> HTMLResponse:
+        px = _req_prefix(request)
+        user = _current_user(cp_session)
+        if _gate_mode() == "invite" and not user:
+            return _gate_response(lang, px, "/xalca/")
         u = UI[lang]
         lp = _lp(lang)
         items = db.list_carpets(limit=48, offset=max(0, page) * 48)
         cards = "".join(
-            f'<a class="card" href="{lp}/xalca/{_e(r["slug"])}">'
+            f'<a class="card" href="{_url(px, lp + "/xalca/" + _e(r["slug"]))}">'
             + (f'<img src="{_e(r["img"])}" loading="lazy" alt="">' if r["img"] else "") +
             f'<b>{_e(r[f"title_{lang}"] or r["title_en"])}</b>'
             f'<span class="sub">{_e(r["institution"])} · {_e(r["date_label"])}</span></a>'
             for r in items
         )
-        pager = f'<p style="margin-top:18px"><a class="pill" href="{lp}/xalca/?p={page+1}">Next →</a></p>'
-        return _render_page(lang, u["nav_carpets"], f"<h1>{_e(u['nav_carpets'])}</h1><div class='grid'>{cards}</div>{pager}", "/xalca/", _current_user(cp_session))
+        pager = f'<p style="margin-top:18px"><a class="pill" href="{_url(px, lp + "/xalca/?p=" + str(page + 1))}">Next →</a></p>'
+        return _render_page(lang, u["nav_carpets"], f"<h1>{_e(u['nav_carpets'])}</h1><div class='grid'>{cards}</div>{pager}", "/xalca/", user, px=px, counts=db.counts(), active_nav="xalca")
 
-    def _carpet_detail(lang: str, slug: str, cp_session: Optional[str]) -> HTMLResponse:
+    def _carpet_detail(lang: str, slug: str, request: Request, cp_session: Optional[str]) -> HTMLResponse:
+        px = _req_prefix(request)
+        user = _current_user(cp_session)
+        if _gate_mode() == "invite" and not user:
+            return _gate_response(lang, px, f"/xalca/{slug}")
         r = db.get_carpet(slug)
         if not r:
             raise HTTPException(status_code=404, detail="Carpet not found")
         u = UI[lang]
         lp = _lp(lang)
-        user = _current_user(cp_session)
+        sc_names = _school_name_map(lang)
         title = r.get(f"title_{lang}") or r["title_en"]
         attrs = json.loads(r["attrs_json"] or "[]")
         is_pub = r["status"] == "published"
         review_banner = f'<div class="review">{_e(u["review_note"])}</div>' if not is_pub else ""
+
+        norm_school = db.normalize_school_slug(r["school_slug"] or "")
+        school_link = (
+            f'<a class="tag" href="{_url(px, lp + "/mekteb/" + _e(norm_school))}">{_e(sc_names.get(norm_school, norm_school))}</a>'
+            if norm_school else "—"
+        )
+        rel_concepts = db.list_related_concepts_for_carpet(r, limit=14)
+        rel_concepts_html = "".join(
+            f'<a class="tag" href="{_url(px, lp + "/naxis/" + _e(c["slug"]))}">{_e(c["headword"])}</a>'
+            for c in rel_concepts
+        )
+        peer_carpets = [x for x in (db.list_carpets_for_school(norm_school, limit=7) if norm_school else []) if x["id"] != r["id"]][:6]
+        peer_html = "".join(
+            f'<a class="card" href="{_url(px, lp + "/xalca/" + _e(x["slug"]))}">'
+            + (f'<img src="{_e(x["img"])}" loading="lazy" alt="">' if x["img"] else "") +
+            f'<b>{_e(x[f"title_{lang}"] or x["title_en"])}</b></a>'
+            for x in peer_carpets
+        )
+
         attr_rows = "".join(
             f'<div style="border-top:1px solid var(--line);padding:8px 0">'
-            f'<b>{_e(a.get("author"))}</b> ({_e(a.get("source_id"))}) · <span class="tag">{_e(a.get("status"))}</span>'
+            f'<b>{_e(a.get("author"))}</b> (<a href="{_url(px, lp + "/menbe/" + _e(a.get("source_id")))}">{_e(a.get("source_id"))}</a>) · <span class="tag">{_e(a.get("status"))}</span>'
             + (f'<div><a href="{_e(a["source_url"])}" target="_blank" rel="noopener">{_e(a["source_url"])}</a></div>' if a.get("source_url") else "")
             + f'</div>'
             for a in attrs
         )
-        img_tag = f'<img src="{_e(r["img"])}" style="max-width:100%;max-height:460px;border-radius:8px" alt="{_e(title)}">' if r["img"] else ""
-        ugc_form = _ugc_block(lang, lp, user, "carpet", r["id"], ["title_az", "title_en", "title_ru", "attribution"])
+        ib_img = f'<div class="ib-img"><img src="{_e(r["img"])}" alt="{_e(title)}"></div>' if r["img"] else ""
+        infobox = f"""
+        <aside class="infobox">
+          <div class="ib-title">{_e(u["infobox_title"])}</div>
+          {ib_img}
+          <table>
+            <tr><th>{_e(u["nav_schools"])}</th><td>{school_link}</td></tr>
+            <tr><th>Institution</th><td>{_e(r["institution"] or "—")}</td></tr>
+            <tr><th>Date</th><td>{_e(r["date_label"] or "—")}</td></tr>
+            <tr><th>Inv</th><td>{_e(r["inv"] or "—")}</td></tr>
+            <tr><th>Dimensions</th><td>{_e(r["dims"] or "—")}</td></tr>
+            <tr><th>License</th><td>{_e(r["license"] or "—")}</td></tr>
+          </table>
+        </aside>
+        """
+        ugc_form = _ugc_block(lang, lp, px, user, "carpet", r["id"], ["title_az", "title_en", "title_ru", "attribution"])
         body = f"""
         {review_banner}
         <h1>{_e(title)}</h1>
-        <p class="sub">{_e(r["institution"])} · {_e(r["date_label"])}</p>
-        {img_tag}
-        <div class="blocks">
-          <section class="block" id="h-phys">
-            <h2>{_e(u["phys_block"])}</h2>
-            <dl>
-              <dt>ID</dt><dd>{_e(r["id"])}</dd>
-              <dt>Inv</dt><dd>{_e(r["inv"] or "—")}</dd>
-              <dt>Dimensions</dt><dd>{_e(r["dims"] or "—")}</dd>
-              <dt>License</dt><dd>{_e(r["license"] or "—")}</dd>
-              <dt>URL</dt><dd>{'<a href="' + _e(r["url"]) + '" target="_blank" rel="noopener">Museum record</a>' if r["url"] else "—"}</dd>
-            </dl>
-          </section>
-          <section class="block" id="h-attr">
-            <h2>{_e(u["attr_block"])}</h2>
-            {attr_rows or "—"}
-          </section>
+        <p class="sub">{_e(r["institution"])} · {_e(r["date_label"])} · {school_link}</p>
+        <div class="article-wrap">
+          <div class="article-body">
+            <div class="blocks">
+              <section class="block" id="h-phys">
+                <h2>{_e(u["phys_block"])}</h2>
+                <dl>
+                  <dt>ID</dt><dd>{_e(r["id"])}</dd>
+                  <dt>Inv</dt><dd>{_e(r["inv"] or "—")}</dd>
+                  <dt>Dimensions</dt><dd>{_e(r["dims"] or "—")}</dd>
+                  <dt>License</dt><dd>{_e(r["license"] or "—")}</dd>
+                  <dt>URL</dt><dd>{'<a href="' + _e(r["url"]) + '" target="_blank" rel="noopener">Museum record</a>' if r["url"] else "—"}</dd>
+                </dl>
+              </section>
+              <section class="block" id="h-attr">
+                <h2>{_e(u["attr_block"])}</h2>
+                {attr_rows or "—"}
+              </section>
+            </div>
+            {"<h2>" + _e(u["related_patterns"]) + "</h2><div>" + rel_concepts_html + "</div>" if rel_concepts_html else ""}
+            {"<h2>" + _e(u["school_carpets"]) + "</h2><div class='grid'>" + peer_html + "</div>" if peer_html else ""}
+            {ugc_form}
+          </div>
+          {infobox}
         </div>
-        {ugc_form}
         """
         return _render_page(
             lang,
@@ -540,75 +1189,209 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
             user,
             noindex=(not is_pub),
             jsonld={"@context": "https://schema.org", "@type": "VisualArtwork", "name": title},
+            px=px,
+            counts=db.counts(),
+            active_nav="xalca",
         )
 
     for _l in ("az", "en", "ru"):
         _lpfx = _lp(_l)
-        app.add_api_route(f"{_lpfx}/xalca/", lambda p=0, cp_session=None, _lg=_l: _carpet_list(_lg, p, cp_session), methods=["GET"], response_class=HTMLResponse)
-        app.add_api_route(f"{_lpfx}/xalca/{{slug}}", lambda slug, cp_session=None, _lg=_l: _carpet_detail(_lg, slug, cp_session), methods=["GET"], response_class=HTMLResponse)
+
+        def _mk_rlist(_lg: str = _l):
+            def _h(request: Request, p: int = 0, cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
+                return _carpet_list(_lg, p, request, cp_session)
+            return _h
+
+        def _mk_rdetail(_lg: str = _l):
+            def _h(slug: str, request: Request, cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
+                return _carpet_detail(_lg, slug, request, cp_session)
+            return _h
+
+        app.add_api_route(f"{_lpfx}/xalca/", _mk_rlist(), methods=["GET"], response_class=HTMLResponse)
+        app.add_api_route(f"{_lpfx}/xalca/{{slug}}", _mk_rdetail(), methods=["GET"], response_class=HTMLResponse)
 
     # ---------- Schools (/mekteb/) & Sources (/menbe/) ----------
 
-    def _school_list(lang: str, cp_session: Optional[str]) -> HTMLResponse:
+    def _school_list(lang: str, request: Request, cp_session: Optional[str]) -> HTMLResponse:
+        px = _req_prefix(request)
+        user = _current_user(cp_session)
+        if _gate_mode() == "invite" and not user:
+            return _gate_response(lang, px, "/mekteb/")
         u = UI[lang]
         lp = _lp(lang)
         items = db.list_schools()
+        sc_counts = db.get_school_counts()
         cards = "".join(
-            f'<a class="card" href="{lp}/mekteb/{_e(s["slug"])}"><b>{_e(_loc_json(s["names_json"], lang))}</b>'
+            f'<a class="card" href="{_url(px, lp + "/mekteb/" + _e(s["slug"]))}"><b>{_e(_loc_json(s["names_json"], lang))}</b>'
+            f'<span class="tag">{sc_counts.get(s["slug"], {}).get("carpets", 0)} {_e(u["nav_carpets"].lower())} · '
+            f'{sc_counts.get(s["slug"], {}).get("concepts", 0)} {_e(u["nav_patterns"].lower())}</span>'
             f'<span class="sub">{_e(_loc_json(s["desc_json"], lang)[:140])}</span></a>'
             for s in items
         )
-        return _render_page(lang, u["nav_schools"], f"<h1>{_e(u['nav_schools'])}</h1><div class='grid'>{cards}</div>", "/mekteb/", _current_user(cp_session))
+        return _render_page(lang, u["nav_schools"], f"<h1>{_e(u['nav_schools'])}</h1><div class='grid'>{cards}</div>", "/mekteb/", user, px=px, counts=db.counts(), active_nav="mekteb")
 
-    def _school_detail(lang: str, slug: str, cp_session: Optional[str]) -> HTMLResponse:
+    def _school_detail(lang: str, slug: str, request: Request, cp_session: Optional[str]) -> HTMLResponse:
+        px = _req_prefix(request)
+        user = _current_user(cp_session)
+        if _gate_mode() == "invite" and not user:
+            return _gate_response(lang, px, f"/mekteb/{slug}")
         s = db.get_school(slug)
         if not s:
             raise HTTPException(status_code=404, detail="School not found")
+        u = UI[lang]
+        lp = _lp(lang)
         name = _loc_json(s["names_json"], lang)
         desc = _loc_json(s["desc_json"], lang)
-        return _render_page(lang, name, f"<h1>{_e(name)}</h1><p>{_e(desc)}</p>", f"/mekteb/{s['slug']}", _current_user(cp_session))
+        all_schools = db.list_schools()
+        sc_names = {x["slug"]: (_loc_json(x["names_json"], lang) or x["slug"]) for x in all_schools}
+        parent_slug = db.normalize_school_slug(s.get("parent_id") or "")
+        parent_html = (
+            f'<a class="tag" href="{_url(px, lp + "/mekteb/" + _e(parent_slug))}">{_e(sc_names.get(parent_slug, parent_slug))}</a>'
+            if parent_slug and parent_slug in sc_names else "—"
+        )
+        children = [x for x in all_schools if db.normalize_school_slug(x.get("parent_id") or "") == s["slug"]]
+        children_html = "".join(
+            f'<a class="tag" href="{_url(px, lp + "/mekteb/" + _e(ch["slug"]))}">{_e(_loc_json(ch["names_json"], lang))}</a>'
+            for ch in children
+        )
+        carpets = db.list_carpets_for_school(s["slug"], limit=24)
+        concepts = db.list_concepts_for_school(s["slug"], limit=40)
 
-    def _source_list(lang: str, cp_session: Optional[str]) -> HTMLResponse:
+        c_html = "".join(
+            f'<a class="card" href="{_url(px, lp + "/xalca/" + _e(r["slug"]))}">'
+            + (f'<img src="{_e(r["img"])}" loading="lazy" alt="">' if r["img"] else "") +
+            f'<b>{_e(r[f"title_{lang}"] or r["title_en"])}</b>'
+            f'<span class="sub">{_e(r["institution"])} · {_e(r["date_label"])}</span></a>'
+            for r in carpets
+        )
+        p_html = "".join(
+            f'<a class="tag" href="{_url(px, lp + "/naxis/" + _e(c["slug"]))}">{_e(c["headword"])}</a>'
+            for c in concepts
+        )
+        infobox = f"""
+        <aside class="infobox">
+          <div class="ib-title">{_e(name)}</div>
+          <table>
+            <tr><th>{_e(u["parent_school"])}</th><td>{parent_html}</td></tr>
+            {"<tr><th>" + _e(u["sub_schools"]) + "</th><td>" + children_html + "</td></tr>" if children_html else ""}
+            <tr><th>{_e(u["nav_carpets"])}</th><td>{len(carpets)}</td></tr>
+            <tr><th>{_e(u["nav_patterns"])}</th><td>{len(concepts)}</td></tr>
+          </table>
+        </aside>
+        """
+        body = f"""
+        <h1>{_e(name)}</h1>
+        <div class="article-wrap">
+          <div class="article-body">
+            <p>{_e(desc)}</p>
+            {"<h2>" + _e(u["school_patterns"]) + "</h2><div>" + p_html + "</div>" if p_html else ""}
+            {"<h2>" + _e(u["school_carpets"]) + "</h2><div class='grid'>" + c_html + "</div>" if c_html else ""}
+          </div>
+          {infobox}
+        </div>
+        """
+        return _render_page(lang, name, body, f"/mekteb/{s['slug']}", user, px=px, counts=db.counts(), active_nav="mekteb")
+
+    def _source_list(lang: str, request: Request, cp_session: Optional[str]) -> HTMLResponse:
+        px = _req_prefix(request)
+        user = _current_user(cp_session)
+        if _gate_mode() == "invite" and not user:
+            return _gate_response(lang, px, "/menbe/")
         u = UI[lang]
         lp = _lp(lang)
         items = db.list_sources()
         cards = "".join(
-            f'<a class="card" href="{lp}/menbe/{_e(s["slug"])}"><b>{_e(_loc_json(s["title_json"], lang) or s["id"])}</b>'
+            f'<a class="card" href="{_url(px, lp + "/menbe/" + _e(s["slug"]))}"><b>{_e(_loc_json(s["title_json"], lang) or s["id"])}</b>'
             f'<span class="sub">{_e(s["author"])} ({_e(s["year"] or "")})</span></a>'
             for s in items
         )
-        return _render_page(lang, u["nav_sources"], f"<h1>{_e(u['nav_sources'])}</h1><div class='grid'>{cards}</div>", "/menbe/", _current_user(cp_session))
+        return _render_page(lang, u["nav_sources"], f"<h1>{_e(u['nav_sources'])}</h1><div class='grid'>{cards}</div>", "/menbe/", user, px=px, counts=db.counts(), active_nav="menbe")
 
-    def _source_detail(lang: str, slug: str, cp_session: Optional[str]) -> HTMLResponse:
+    def _source_detail(lang: str, slug: str, request: Request, cp_session: Optional[str]) -> HTMLResponse:
+        px = _req_prefix(request)
+        user = _current_user(cp_session)
+        if _gate_mode() == "invite" and not user:
+            return _gate_response(lang, px, f"/menbe/{slug}")
         s = db.get_source(slug)
         if not s:
             raise HTTPException(status_code=404, detail="Source not found")
+        u = UI[lang]
+        lp = _lp(lang)
         title = _loc_json(s["title_json"], lang) or s["id"]
-        body = f"<h1>{_e(title)}</h1><dl><dt>Author</dt><dd>{_e(s['author'])}</dd><dt>Year</dt><dd>{_e(s['year'] or '—')}</dd><dt>Type</dt><dd>{_e(s['source_type'])}</dd></dl>"
-        return _render_page(lang, title, body, f"/menbe/{s['slug']}", _current_user(cp_session))
+        links = db.get_source_links(s["id"], limit=24)
+        c_tags = "".join(
+            f'<a class="tag" href="{_url(px, lp + "/naxis/" + _e(c["slug"]))}">{_e(c["headword"])}</a>'
+            for c in links["concepts"]
+        )
+        r_cards = "".join(
+            f'<a class="card" href="{_url(px, lp + "/xalca/" + _e(r["slug"]))}">'
+            + (f'<img src="{_e(r["img"])}" loading="lazy" alt="">' if r["img"] else "") +
+            f'<b>{_e(r[f"title_{lang}"] or r["title_en"])}</b></a>'
+            for r in links["carpets"]
+        )
+        s_cards = "".join(
+            f'<div class="card"><img class="scheme-img" src="{_url(px, "/sxem/" + _e(sc["id"]) + ".svg")}" loading="lazy" alt="">'
+            f'<b>{_e(sc["az_name"] or sc["ru_name"] or sc["id"])}</b></div>'
+            for sc in links["schemes"]
+        )
+        body = f"""
+        <h1>{_e(title)}</h1>
+        <dl>
+          <dt>ID</dt><dd>{_e(s['id'])}</dd>
+          <dt>Author</dt><dd>{_e(s['author'])}</dd>
+          <dt>Year</dt><dd>{_e(s['year'] or '—')}</dd>
+          <dt>Type</dt><dd>{_e(s['source_type'])}</dd>
+          {"<dt>URL</dt><dd><a href='" + _e(s['url']) + "' target='_blank' rel='noopener'>" + _e(s['url']) + "</a></dd>" if s.get("url") else ""}
+        </dl>
+        {"<h2>" + _e(u["nav_patterns"]) + "</h2><div>" + c_tags + "</div>" if c_tags else ""}
+        {"<h2>" + _e(u["nav_carpets"]) + "</h2><div class='grid'>" + r_cards + "</div>" if r_cards else ""}
+        {"<h2>" + _e(u["schemes_title"]) + "</h2><div class='grid'>" + s_cards + "</div>" if s_cards else ""}
+        """
+        return _render_page(lang, title, body, f"/menbe/{s['slug']}", user, px=px, counts=db.counts(), active_nav="menbe")
 
     for _l in ("az", "en", "ru"):
         _lpfx = _lp(_l)
-        app.add_api_route(f"{_lpfx}/mekteb/", lambda cp_session=None, _lg=_l: _school_list(_lg, cp_session), methods=["GET"], response_class=HTMLResponse)
-        app.add_api_route(f"{_lpfx}/mekteb/{{slug}}", lambda slug, cp_session=None, _lg=_l: _school_detail(_lg, slug, cp_session), methods=["GET"], response_class=HTMLResponse)
-        app.add_api_route(f"{_lpfx}/menbe/", lambda cp_session=None, _lg=_l: _source_list(_lg, cp_session), methods=["GET"], response_class=HTMLResponse)
-        app.add_api_route(f"{_lpfx}/menbe/{{slug}}", lambda slug, cp_session=None, _lg=_l: _source_detail(_lg, slug, cp_session), methods=["GET"], response_class=HTMLResponse)
 
-    # ---------- Auth, Profile & UGC Premoderation ----------
+        def _mk_slist(_lg: str = _l):
+            def _h(request: Request, cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
+                return _school_list(_lg, request, cp_session)
+            return _h
 
-    def _ugc_block(lang: str, lp: str, user: Optional[Dict[str, Any]], etype: str, eid: str, fields: List[str]) -> str:
+        def _mk_sdetail(_lg: str = _l):
+            def _h(slug: str, request: Request, cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
+                return _school_detail(_lg, slug, request, cp_session)
+            return _h
+
+        def _mk_srclist(_lg: str = _l):
+            def _h(request: Request, cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
+                return _source_list(_lg, request, cp_session)
+            return _h
+
+        def _mk_srcdetail(_lg: str = _l):
+            def _h(slug: str, request: Request, cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
+                return _source_detail(_lg, slug, request, cp_session)
+            return _h
+
+        app.add_api_route(f"{_lpfx}/mekteb/", _mk_slist(), methods=["GET"], response_class=HTMLResponse)
+        app.add_api_route(f"{_lpfx}/mekteb/{{slug}}", _mk_sdetail(), methods=["GET"], response_class=HTMLResponse)
+        app.add_api_route(f"{_lpfx}/menbe/", _mk_srclist(), methods=["GET"], response_class=HTMLResponse)
+        app.add_api_route(f"{_lpfx}/menbe/{{slug}}", _mk_srcdetail(), methods=["GET"], response_class=HTMLResponse)
+
+    # ---------- Auth, Invite Requests, Profile & UGC Premoderation ----------
+
+    def _ugc_block(lang: str, lp: str, px: str, user: Optional[Dict[str, Any]], etype: str, eid: str, fields: List[str]) -> str:
         u = UI[lang]
         if not user:
-            return f'<p style="margin-top:20px"><a href="{lp}/login">{_e(u["login_req"])}</a></p>'
+            return f'<p style="margin-top:20px"><a href="{_url(px, lp + "/login")}">{_e(u["login_req"])}</a></p>'
         opts = "".join(f'<option value="{_e(f)}">{_e(f)}</option>' for f in fields)
         return f"""
-        <form class="box" method="post" action="/api/favorites/toggle">
+        <form class="box" method="post" action="{_url(px, "/api/favorites/toggle")}">
           <input type="hidden" name="entity_type" value="{_e(etype)}">
           <input type="hidden" name="entity_id" value="{_e(eid)}">
-          <input type="hidden" name="next" value="{lp}/{'naxis' if etype == 'concept' else 'xalca'}/{_e(eid)}">
+          <input type="hidden" name="next" value="{_url(px, lp + "/" + ("naxis" if etype == "concept" else "xalca") + "/" + _e(eid))}">
           <button class="btn sec" type="submit">{_e(u["fav_btn"])}</button>
         </form>
-        <form class="box" method="post" action="/api/proposals">
+        <form class="box" method="post" action="{_url(px, "/api/proposals")}">
           <h3>{_e(u["suggest_title"])}</h3>
           <input type="hidden" name="entity_type" value="{_e(etype)}">
           <input type="hidden" name="entity_id" value="{_e(eid)}">
@@ -619,30 +1402,87 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
         </form>
         """
 
+    @app.get("/invite-request", response_class=HTMLResponse)
+    @app.get("/en/invite-request", response_class=HTMLResponse)
+    @app.get("/ru/invite-request", response_class=HTMLResponse)
+    def invite_request_page(request: Request, ok: int = 0, cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
+        px = _req_prefix(request)
+        lang = "en" if request.url.path.startswith("/en") else ("ru" if request.url.path.startswith("/ru") else "az")
+        u = UI[lang]
+        ok_banner = f'<div class="notice-ok">{_e(u["invite_ok"])}</div>' if ok else ""
+        body = f"""
+        <h1>{_e(u["invite_title"])}</h1>
+        {ok_banner}
+        <form class="box" method="post" action="{_url(px, "/invite-request")}">
+          <input type="hidden" name="lang" value="{lang}">
+          <label>{_e(u["invite_name"])}<input name="name" required minlength="2"></label>
+          <label>{_e(u["invite_email"])}<input type="email" name="email" required></label>
+          <label>{_e(u["invite_affil"])}<input name="affiliation"></label>
+          <label>{_e(u["invite_note"])}<textarea name="note" rows="3"></textarea></label>
+          <button class="btn" type="submit">{_e(u["invite_btn"])}</button>
+        </form>
+        """
+        return _render_page(lang, u["invite_title"], body, "/invite-request", _current_user(cp_session), noindex=True, px=px, counts=db.counts(), hide_sidebar=(_gate_mode() == "invite"))
+
+    @app.post("/invite-request")
+    def invite_request_post(
+        request: Request,
+        name: str = Form(...),
+        email: str = Form(...),
+        affiliation: str = Form(""),
+        note: str = Form(""),
+        lang: str = Form("az"),
+    ) -> RedirectResponse:
+        px = _req_prefix(request)
+        if lang not in ("az", "en", "ru"):
+            lang = "az"
+        try:
+            db.create_invite_request(name, email, affiliation, note)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        return RedirectResponse(_url(px, _lp(lang) + "/invite-request?ok=1"), status_code=303)
+
     @app.get("/register", response_class=HTMLResponse)
     @app.get("/en/register", response_class=HTMLResponse)
     @app.get("/ru/register", response_class=HTMLResponse)
     def register_page(request: Request, cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
+        px = _req_prefix(request)
         lang = "en" if request.url.path.startswith("/en") else ("ru" if request.url.path.startswith("/ru") else "az")
+        u = UI[lang]
+        invite_field = (
+            f'<label>{_e(u["invite_code_lbl"])}<input name="invite_code" required placeholder="CP-XXXXXX"></label>'
+            if _gate_mode() == "invite"
+            else f'<label>{_e(u["invite_code_lbl"])} (optional)<input name="invite_code" placeholder="CP-XXXXXX"></label>'
+        )
         body = f"""
-        <h1>{_e(UI[lang]["nav_register"])}</h1>
-        <form class="box" method="post" action="/register">
+        <h1>{_e(u["nav_register"])}</h1>
+        <form class="box" method="post" action="{_url(px, "/register")}">
           <label>Email<input type="email" name="email" required></label>
           <label>Username<input name="username" required minlength="2"></label>
           <label>Password<input type="password" name="password" required minlength="6"></label>
-          <button class="btn" type="submit">{_e(UI[lang]["nav_register"])}</button>
+          {invite_field}
+          <button class="btn" type="submit">{_e(u["nav_register"])}</button>
         </form>
         """
-        return _render_page(lang, UI[lang]["nav_register"], body, "/register", _current_user(cp_session), noindex=True)
+        return _render_page(lang, u["nav_register"], body, "/register", _current_user(cp_session), noindex=True, px=px, counts=db.counts(), hide_sidebar=(_gate_mode() == "invite"))
 
     @app.post("/register")
-    def register_post(email: str = Form(...), username: str = Form(...), password: str = Form(...)) -> RedirectResponse:
+    def register_post(
+        request: Request,
+        email: str = Form(...),
+        username: str = Form(...),
+        password: str = Form(...),
+        invite_code: str = Form(""),
+    ) -> RedirectResponse:
+        px = _req_prefix(request)
+        if _gate_mode() == "invite" and not db.verify_invite_code(invite_code):
+            raise HTTPException(status_code=403, detail="Valid invite code required")
         try:
             u = db.create_user(email, username, password, role="user")
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc))
         tok = db.create_session(u["id"])
-        resp = RedirectResponse("/profile", status_code=303)
+        resp = RedirectResponse(_url(px, "/profile"), status_code=303)
         resp.set_cookie(COOKIE_NAME, tok, httponly=True, samesite="lax")
         return resp
 
@@ -650,32 +1490,48 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
     @app.get("/en/login", response_class=HTMLResponse)
     @app.get("/ru/login", response_class=HTMLResponse)
     def login_page(request: Request, cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
+        px = _req_prefix(request)
         lang = "en" if request.url.path.startswith("/en") else ("ru" if request.url.path.startswith("/ru") else "az")
+        u = UI[lang]
+        lp = _lp(lang)
         body = f"""
-        <h1>{_e(UI[lang]["nav_login"])}</h1>
-        <form class="box" method="post" action="/login">
-          <label>Email / Username<input name="login" required></label>
-          <label>Password<input type="password" name="password" required></label>
-          <button class="btn" type="submit">{_e(UI[lang]["nav_login"])}</button>
-        </form>
+        <h1>{_e(u["nav_login"])}</h1>
+        <div class="gate-grid">
+          <form class="box" method="post" action="{_url(px, "/login")}">
+            <label>Email / Username<input name="login" required></label>
+            <label>Password<input type="password" name="password" required></label>
+            <button class="btn" type="submit">{_e(u["nav_login"])}</button>
+            <p class="sub" style="margin:4px 0 0"><a href="{_url(px, lp + "/register")}">{_e(u["nav_register"])}</a></p>
+          </form>
+          <form class="box" method="post" action="{_url(px, "/invite-request")}">
+            <h3>{_e(u["invite_title"])}</h3>
+            <input type="hidden" name="lang" value="{lang}">
+            <label>{_e(u["invite_name"])}<input name="name" required minlength="2"></label>
+            <label>{_e(u["invite_email"])}<input type="email" name="email" required></label>
+            <label>{_e(u["invite_affil"])}<input name="affiliation"></label>
+            <button class="btn sec" type="submit">{_e(u["invite_btn"])}</button>
+          </form>
+        </div>
         """
-        return _render_page(lang, UI[lang]["nav_login"], body, "/login", _current_user(cp_session), noindex=True)
+        return _render_page(lang, u["nav_login"], body, "/login", _current_user(cp_session), noindex=True, px=px, counts=db.counts(), hide_sidebar=(_gate_mode() == "invite"))
 
     @app.post("/login")
-    def login_post(login: str = Form(...), password: str = Form(...)) -> RedirectResponse:
+    def login_post(request: Request, login: str = Form(...), password: str = Form(...)) -> RedirectResponse:
+        px = _req_prefix(request)
         u = db.authenticate(login, password)
         if not u:
             raise HTTPException(status_code=401, detail="Invalid credentials")
         tok = db.create_session(u["id"])
-        resp = RedirectResponse("/profile", status_code=303)
+        resp = RedirectResponse(_url(px, "/profile"), status_code=303)
         resp.set_cookie(COOKIE_NAME, tok, httponly=True, samesite="lax")
         return resp
 
     @app.post("/logout")
-    def logout_post(cp_session: Optional[str] = Cookie(default=None)) -> RedirectResponse:
+    def logout_post(request: Request, cp_session: Optional[str] = Cookie(default=None)) -> RedirectResponse:
+        px = _req_prefix(request)
         if cp_session:
             db.delete_session(cp_session)
-        resp = RedirectResponse("/", status_code=303)
+        resp = RedirectResponse(_url(px, "/"), status_code=303)
         resp.delete_cookie(COOKIE_NAME)
         return resp
 
@@ -683,9 +1539,10 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
     @app.get("/en/profile", response_class=HTMLResponse)
     @app.get("/ru/profile", response_class=HTMLResponse)
     def profile_page(request: Request, cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
+        px = _req_prefix(request)
         user = _current_user(cp_session)
         if not user:
-            return RedirectResponse("/login", status_code=303)
+            return RedirectResponse(_url(px, "/login"), status_code=303)
         lang = "en" if request.url.path.startswith("/en") else ("ru" if request.url.path.startswith("/ru") else "az")
         favs = db.list_favorites(user["id"])
         props = db.list_proposals(status=None, user_id=user["id"])
@@ -696,11 +1553,11 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
         )
         body = f"""
         <h1>{_e(user["username"])} ({_e(user["role"])})</h1>
-        <form method="post" action="/logout"><button class="btn sec" type="submit">Logout</button></form>
+        <form method="post" action="{_url(px, "/logout")}"><button class="btn sec" type="submit">Logout</button></form>
         <h2>Favorites</h2><ul>{fav_html or "<li>—</li>"}</ul>
         <h2>My proposals</h2><ul>{prop_html or "<li>—</li>"}</ul>
         """
-        return _render_page(lang, UI[lang]["nav_profile"], body, "/profile", user, noindex=True)
+        return _render_page(lang, UI[lang]["nav_profile"], body, "/profile", user, noindex=True, px=px, counts=db.counts())
 
     @app.post("/api/favorites/toggle")
     def api_toggle_fav(
@@ -737,22 +1594,41 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
     @app.get("/en/moderation", response_class=HTMLResponse)
     @app.get("/ru/moderation", response_class=HTMLResponse)
     def moderation_page(request: Request, cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
+        px = _req_prefix(request)
         user = _current_user(cp_session)
         if not user or user.get("role") not in ("editor", "admin"):
             raise HTTPException(status_code=403, detail="Editor role required")
         lang = "en" if request.url.path.startswith("/en") else ("ru" if request.url.path.startswith("/ru") else "az")
         pending = db.list_proposals(status="pending")
+        invites = db.list_invite_requests(status="pending")
         rows = "".join(
             f'<div class="card"><b>#{p["id"]} · {_e(p["entity_type"])}/{_e(p["entity_id"])}.{_e(p["field"])}</b>'
             f'<div>{_e(p["proposed_value"])}</div>'
             f'<div class="sub">Source: {_e(p["source_ref"])} · By: {_e(p["author_name"])}</div>'
-            f'<form method="post" action="/api/moderation/{p["id"]}/decide" style="display:flex;gap:8px">'
+            f'<form method="post" action="{_url(px, "/api/moderation/" + str(p["id"]) + "/decide")}" style="display:flex;gap:8px">'
             f'<button class="btn" name="decision" value="approved" type="submit">Approve</button>'
             f'<button class="btn sec" name="decision" value="rejected" type="submit">Reject</button>'
             f'</form></div>'
             for p in pending
         )
-        return _render_page(lang, UI[lang]["nav_mod"], f"<h1>{_e(UI[lang]['nav_mod'])}</h1><div class='grid'>{rows or '<p>No pending proposals.</p>'}</div>", "/moderation", user, noindex=True)
+        inv_rows = "".join(
+            f'<div class="card"><b>#{inv["id"]} · {_e(inv["name"])}</b>'
+            f'<div class="sub">{_e(inv["email"])} · {_e(inv["affiliation"])}</div>'
+            f'<div>{_e(inv["note"])}</div>'
+            f'<form method="post" action="{_url(px, "/api/moderation/invites/" + str(inv["id"]) + "/decide")}" style="display:flex;gap:8px">'
+            f'<button class="btn" name="decision" value="approved" type="submit">Approve</button>'
+            f'<button class="btn sec" name="decision" value="rejected" type="submit">Reject</button>'
+            f'</form></div>'
+            for inv in invites
+        )
+        body = f"""
+        <h1>{_e(UI[lang]['nav_mod'])}</h1>
+        <h2>Proposals</h2>
+        <div class="grid">{rows or '<p>No pending proposals.</p>'}</div>
+        <h2>Invite requests</h2>
+        <div class="grid">{inv_rows or '<p>No pending invite requests.</p>'}</div>
+        """
+        return _render_page(lang, UI[lang]["nav_mod"], body, "/moderation", user, noindex=True, px=px, counts=db.counts())
 
     @app.post("/api/moderation/{pid}/decide")
     def api_decide_proposal(
@@ -768,6 +1644,23 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
         if not ok:
             raise HTTPException(status_code=404, detail="Proposal not found or already decided")
         return JSONResponse({"ok": True, "id": pid, "decision": decision})
+
+    @app.post("/api/moderation/invites/{iid}/decide")
+    def api_decide_invite(
+        iid: int,
+        decision: str = Form(...),
+        cp_session: Optional[str] = Cookie(default=None),
+    ) -> JSONResponse:
+        user = _current_user(cp_session)
+        if not user or user.get("role") not in ("editor", "admin"):
+            raise HTTPException(status_code=403, detail="Editor role required")
+        code = db.decide_invite_request(iid, user["id"], decision)
+        if code is None:
+            raise HTTPException(status_code=404, detail="Invite request not found or already decided")
+        return JSONResponse({"ok": True, "id": iid, "decision": decision, "invite_code": code})
+
+    from . import carpetpedia_extensions as _ce
+    _ce.install_carpetpedia_extensions(app, db=db)
 
     return app
 

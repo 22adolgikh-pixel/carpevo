@@ -1,0 +1,165 @@
+/* T-016, T-019, T-057: /m Micro-markup UI extensions */
+(function () {
+  "use strict";
+
+  function qs(name) {
+    return new URLSearchParams(window.location.search).get(name) || "";
+  }
+
+  function initGuestMode() {
+    var tok = qs("guest");
+    if (!tok) return;
+    fetch("/api/expert/verify?token=" + encodeURIComponent(tok))
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(function (info) {
+        var banner = document.getElementById("me-guest-banner");
+        if (!banner) {
+          banner = document.createElement("div");
+          banner.id = "me-guest-banner";
+          banner.style.cssText = "background:#ecfeff;border-bottom:1px solid #06b6d4;color:#155e75;padding:6px 12px;font-size:13px;text-align:center;";
+          document.body.prepend(banner);
+        }
+        banner.textContent = "🎓 Гостевой режим эксперта: " + (info.display_name || info.expert_id) + " (только «Экспертиза»)";
+        document.querySelectorAll("[data-mode='mech'], #modeMech, .mech-only").forEach(function (el) {
+          el.style.display = "none";
+        });
+      })
+      .catch(function () {});
+  }
+
+  function injectPanels() {
+    var host = document.querySelector(".tabs, #tabs, nav") || document.body;
+    if (!document.getElementById("me-trans-btn")) {
+      var tb = document.createElement("button");
+      tb.id = "me-trans-btn";
+      tb.type = "button";
+      tb.textContent = "🌐 Переводы";
+      tb.style.cssText = "margin:2px 4px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;cursor:pointer;font-size:12px;";
+      tb.onclick = openTranslationCard;
+      host.appendChild(tb);
+    }
+    if (!document.getElementById("me-fam-btn")) {
+      var fb = document.createElement("button");
+      fb.id = "me-fam-btn";
+      fb.type = "button";
+      fb.textContent = "🧬 Семьи";
+      fb.style.cssText = "margin:2px 4px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;cursor:pointer;font-size:12px;";
+      fb.onclick = openKinshipCard;
+      host.appendChild(fb);
+    }
+    if (!qs("guest") && !document.getElementById("me-invite-btn")) {
+      var ib = document.createElement("button");
+      ib.id = "me-invite-btn";
+      ib.type = "button";
+      ib.textContent = "🔗 Инвайт эксперту";
+      ib.style.cssText = "margin:2px 4px;padding:4px 8px;border:1px solid #0284c7;color:#0284c7;border-radius:6px;background:#f0f9ff;cursor:pointer;font-size:12px;";
+      ib.onclick = function () {
+        var name = window.prompt("Имя эксперта:", "Guest Expert");
+        if (!name) return;
+        fetch("/api/expert/invites", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ display_name: name, regions: ["caucasus"] })
+        }).then(function (r) { return r.json(); }).then(function (d) {
+          if (d.invite_url) window.prompt("Гостевая ссылка (скопируйте):", window.location.origin + d.invite_url);
+        });
+      };
+      host.appendChild(ib);
+    }
+  }
+
+  function ensureCardBox(id) {
+    var el = document.getElementById(id);
+    if (!el) {
+      el = document.createElement("div");
+      el.id = id;
+      el.style.cssText = "max-width:640px;margin:12px auto;padding:14px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-size:14px;";
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function openTranslationCard() {
+    fetch("/api/micro/translation_next")
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var box = ensureCardBox("me-trans-panel");
+        if (d.done || !d.item) {
+          box.innerHTML = "<b>🌐 Переводы:</b> очередь пуста (" + (d.stats ? d.stats.verified : 0) + " verified).";
+          return;
+        }
+        var it = d.item;
+        box.innerHTML =
+          "<div style='display:flex;justify-content:space-between'><b>🌐 Проверка перевода: " + it.id + "</b><button type='button' onclick='this.closest(\"#me-trans-panel\").remove()'>✕</button></div>" +
+          "<div style='margin:8px 0;display:grid;gap:6px'>" +
+          "<label>AZ: <input id='me-tr-az' style='width:100%' value='" + String(it.az || "").replace(/'/g, "&#39;") + "'></label>" +
+          "<label>EN: <input id='me-tr-en' style='width:100%' value='" + String(it.en || "").replace(/'/g, "&#39;") + "'></label>" +
+          "<label>RU: <input id='me-tr-ru' style='width:100%' value='" + String(it.ru || "").replace(/'/g, "&#39;") + "'></label>" +
+          "</div>" +
+          "<div style='display:flex;gap:8px'>" +
+          "<button type='button' id='me-tr-ok'>✓ Верно (verified)</button>" +
+          "<button type='button' id='me-tr-skip'>Пропустить</button>" +
+          "</div>";
+        document.getElementById("me-tr-ok").onclick = function () {
+          var who = localStorage.getItem("cps_who") || window.prompt("Ваш логин редактора:", "editor_az") || "";
+          if (!who) return;
+          localStorage.setItem("cps_who", who);
+          fetch("/api/micro/translation_vote", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              id: it.id,
+              decision: "edit",
+              reviewer: who,
+              az: document.getElementById("me-tr-az").value,
+              en: document.getElementById("me-tr-en").value,
+              ru: document.getElementById("me-tr-ru").value
+            })
+          }).then(openTranslationCard);
+        };
+        document.getElementById("me-tr-skip").onclick = openTranslationCard;
+      });
+  }
+
+  function openKinshipCard() {
+    fetch("/api/micro/kinship_next")
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var box = ensureCardBox("me-fam-panel");
+        if (d.done || !d.pair) {
+          box.innerHTML = "<b>🧬 Семьи схем:</b> все пары проверены.";
+          return;
+        }
+        var p = d.pair;
+        box.innerHTML =
+          "<div style='display:flex;justify-content:space-between'><b>🧬 Одна семья? (осталось " + d.remaining + ")</b><button type='button' onclick='this.closest(\"#me-fam-panel\").remove()'>✕</button></div>" +
+          "<div style='margin:8px 0'>Схемы: <code>" + p.a + "</code> ↔ <code>" + p.b + "</code> (sim=" + p.sim + ")</div>" +
+          "<div style='display:flex;gap:8px'>" +
+          "<button type='button' id='me-fam-yes'>✓ Одна семья</button>" +
+          "<button type='button' id='me-fam-no'>✕ Разные</button>" +
+          "<button type='button' id='me-fam-skip'>Пропустить</button>" +
+          "</div>";
+        function send(vote) {
+          fetch("/api/micro/kinship_vote", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pair_key: p.pair_key, vote: vote, who: localStorage.getItem("cps_who") || "expert" })
+          }).then(openKinshipCard);
+        }
+        document.getElementById("me-fam-yes").onclick = function () { send("same_family"); };
+        document.getElementById("me-fam-no").onclick = function () { send("different"); };
+        document.getElementById("me-fam-skip").onclick = function () { send("skip"); };
+      });
+  }
+
+  function init() {
+    initGuestMode();
+    injectPanels();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();

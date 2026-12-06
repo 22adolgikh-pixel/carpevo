@@ -7222,3 +7222,5 @@ def install(app, DATA, D_WORK):
         return dchk
 
     threading.Thread(target=repair_parts, daemon=True).start()   # после того как определены img_path и остальное
+    from . import studio_extensions as _se
+    _se.install_extensions(app, DATA, D_WORK, load_rug=load, d_rugs=D_RUGS)
