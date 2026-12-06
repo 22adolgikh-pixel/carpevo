@@ -449,9 +449,9 @@
    "id": "m6b149884e649278_0",
    "box": [
     0.04615,
-    0.10449,
-    0.07692,
-    0.05859
+    0.09276,
+    0.08311,
+    0.10491
    ],
    "zone": "other",
    "motif": "",
@@ -459,7 +459,7 @@
    "scheme": "t156_f03",
    "group": "m6b149884e649278_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "эталон: zülfələm",
    "machine": 1,
    "score": 0.885,
@@ -563,7 +563,11 @@
      0.10449
     ]
    ],
-   "sam": 0.911
+   "sam": 0.911,
+   "fixed_by": "dolgikh",
+   "fixed_at": 1796557399,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1796557399
   },
   {
    "id": "m6b149884e649278_1",
@@ -579,7 +583,7 @@
    "scheme": "t156_f03",
    "group": "m6b149884e649278_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "эталон: zülfələm",
    "machine": 1,
    "score": 0.87,
@@ -772,10 +776,10 @@
   {
    "id": "m6b149884e649278_2",
    "box": [
-    0.87552,
-    0.4209,
-    0.07692,
-    0.17383
+    0.87562,
+    0.31426,
+    0.07783,
+    0.23674
    ],
    "zone": "other",
    "motif": "",
@@ -783,7 +787,7 @@
    "scheme": "t156_f03",
    "group": "m6b149884e649278_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "эталон: zülfələm",
    "machine": 1,
    "score": 0.869,
@@ -855,7 +859,11 @@
      0.44238
     ]
    ],
-   "sam": 0.87
+   "sam": 0.87,
+   "fixed_by": "dolgikh",
+   "fixed_at": 1796557399,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1796557399
   },
   {
    "id": "m6b149884e649278_3",
@@ -871,7 +879,7 @@
    "scheme": "t156_f03",
    "group": "m6b149884e649278_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "эталон: zülfələm",
    "machine": 1,
    "score": 0.859,
@@ -955,7 +963,9 @@
      0.30078
     ]
    ],
-   "sam": 0.893
+   "sam": 0.893,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1796557399
   },
   {
    "id": "m6b149884e649278_4",
@@ -971,7 +981,7 @@
    "scheme": "t156_f03",
    "group": "m6b149884e649278_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "эталон: zülfələm",
    "machine": 1,
    "score": 0.853,
@@ -1119,7 +1129,7 @@
   }
  ],
  "created": 1794547278,
- "updated": 1796511884,
+ "updated": 1796557399,
  "cat": {
   "title": "Xaiça. “ Çələbi” . Qarabağ qrupu. Azərbaycan. Bərdə. XVII əsr. Yun. Xovlu. Şəxsi kolleksiya",
   "museum": "Private collection",
@@ -1263,6 +1273,41 @@
      "a": "skip",
      "w": 0,
      "t": 1795462961
+    }
+   },
+   "m6b149884e649278_3": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1796557399
+    }
+   },
+   "m6b149884e649278_1": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796557399
+    }
+   },
+   "m6b149884e649278_4": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796557399
+    }
+   },
+   "m6b149884e649278_0": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1796557399
+    }
+   },
+   "m6b149884e649278_2": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1796557399
     }
    }
   }
