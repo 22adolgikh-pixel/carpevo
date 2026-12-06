@@ -5492,12 +5492,16 @@ def install(app, DATA, D_WORK):
             H, W = a.shape[:2]; x0, y0 = int(x * W), int(y * H); x1, y1 = max(x0 + 4, int((x + w) * W)), max(y0 + 4, int((y + h) * H))
             crop = a[y0:y1, x0:x1]
             # T-038: сколько узлов в рамке — по измеренному масштабу, паспорту или типу / школе; схемы переранжируются по размеру
-            est = None
+            # T-041: зона выделения (field / border) по layout.field или явному параметру
+            est, zone = None, b.get("zone") or None
             try:
                 r0 = load(rid) or {}; sc0 = scale_of(r0, W, H); q0, _ = pal_quad(r0)
                 est = KS.selection_knots(r0, [x, y, w, h], W, H, rug_box=KS.quad_box(q0), px_per_knot=(sc0[0], sc0[1]) if sc0 else None)
+                if not zone:
+                    import zone_search as ZS
+                    zone = ZS.detect_box_zone(r0, [x, y, w, h])
             except Exception as e: print("knot_scale:", e)
-            shape_index(); sch = SH.match_schemes(crop, limit=8, est=est)
+            shape_index(); sch = SH.match_schemes(crop, limit=8, est=est, zone=zone)
             for c in sch:
                 d = BYID.get(c["motif"]) if c["motif"] else None
                 if d: c.update(az=d["az"], ru=d["ru"], tr=d["tr"])
@@ -5517,7 +5521,7 @@ def install(app, DATA, D_WORK):
                 for c in near:
                     d = BYID.get(c["motif"]) if c["motif"] else None
                     if d: c.update(az=d["az"], ru=d["ru"], tr=d["tr"])
-            return {"schemes": sch, "marks": near, "n_schemes": len(SH._idx["ids"]), "est": KS.short_est(est)}
+            return {"schemes": sch, "marks": near, "n_schemes": len(SH._idx["ids"]), "est": KS.short_est(est), "zone": zone}
         return await run_in_threadpool(heavy, work, "подсказка по форме")
 
     @app.get("/api/knot_scale/report")

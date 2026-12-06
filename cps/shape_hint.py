@@ -14,7 +14,7 @@ import numpy as np, cv2
 
 N, BINS, SIDE = 6, 8, 48
 TF = [(a, f) for f in (0, 1) for a in (0, 90, 180, 270)]
-_idx = {"t": 0, "ids": [], "X": None, "meta": {}, "ar": None, "sig": "", "kwh": None}   # kwh — размер схемы в узлах (T-038)
+_idx = {"t": 0, "ids": [], "X": None, "meta": {}, "ar": None, "sig": "", "kwh": None, "zones": None}   # kwh — размер схемы в узлах (T-038), zones — border/field (T-041)
 
 
 def _png_wh(p):
@@ -118,17 +118,23 @@ def build_index(d_out, schemes, cache_path=None):
                 x = np.stack([desc_scheme(a, ang, fl) for ang, fl in TF]).astype(np.float16)
                 ar = np.float32(a.shape[1] / a.shape[0])
             ids.append(fid); X.append(x); AR.append(ar); MT.append(mt); KWH.append(_png_wh(os.path.join(d_out, fid + ".png")))
+        try:
+            import zone_search as ZS
+        except ImportError:
+            from cps import zone_search as ZS
+        zones = [ZS.scheme_zone(fid, schemes.get(fid), wh, role=(schemes.get(fid) or {}).get("role")) for fid, wh in zip(ids, KWH)]
         _idx.update(t=time.time(), ids=ids, X=np.stack(X).astype(np.float32) if X else np.zeros((0, len(TF), N * N * BINS), np.float32),
-                    ar=np.array(AR, np.float32), meta=schemes, sig=sig, kwh=KWH)
+                    ar=np.array(AR, np.float32), meta=schemes, sig=sig, kwh=KWH, zones=zones)
         if cache_path and ids:
             try: np.savez(cache_path, ids=np.array(ids), mt=np.array(MT, np.float64), X=np.stack(X).astype(np.float16), ar=np.array(AR, np.float32))
             except Exception: pass
         return _idx
 
 
-def match_schemes(crop_bgr, limit=10, est=None):
-    """→ [{id, name, motif, score, angle, flip, kw, kh, size_f}] — лучшие схемы, по одной на узор (название).
-    est — оценка размера рамки в узлах (knot_scale.selection_knots, T-038): порядок — по форме × близости размера."""
+def match_schemes(crop_bgr, limit=10, est=None, zone=None):
+    """→ [{id, name, motif, score, angle, flip, kw, kh, size_f, zone}] — лучшие схемы, по одной на узор (название).
+    est — оценка размера рамки в узлах (knot_scale.selection_knots, T-038): порядок — по форме × близости размера.
+    zone — зона выделения ('border' | 'field', T-041): буст схемам своей зоны."""
     if _idx["X"] is None or not len(_idx["ids"]): return []
     q = desc_photo(crop_bgr); h, w = crop_bgr.shape[:2]; arq = w / max(1, h)
     S = _idx["X"] @ q                                           # [схем, 8 положений]
@@ -143,13 +149,20 @@ def match_schemes(crop_bgr, limit=10, est=None):
         try: import knot_scale
         except ImportError: from cps import knot_scale
         sf = np.array([knot_scale.size_factor(est, wh) if wh[0] else 1.0 for wh in kwh], np.float32)
-    order = np.argsort(-(sc * sf)); out = []; seen = set()
+    zones = _idx.get("zones") or ["field"] * len(sc)
+    zf = np.ones(len(sc), np.float32)
+    if zone:
+        try: import zone_search as ZS
+        except ImportError: from cps import zone_search as ZS
+        zf = np.array([ZS.zone_factor(zone, sz) for sz in zones], np.float32)
+    order = np.argsort(-(sc * sf * zf)); out = []; seen = set()
     for i in order:
         fid = _idx["ids"][i]; m = _idx["meta"].get(fid) or {}
         key = m.get("motif") or (m.get("name") or fid).strip().lower()
         if key in seen: continue
         seen.add(key); a, f = TF[int(best[i])]
         out.append({"id": fid, "name": m.get("name") or "", "motif": m.get("motif") or "", "done": bool(m.get("done")),
-                    "score": round(float(sc[i]), 3), "angle": a, "flip": f, "kw": int(kwh[i][0]), "kh": int(kwh[i][1]), "size_f": round(float(sf[i]), 3)})
+                    "score": round(float(sc[i]), 3), "angle": a, "flip": f, "kw": int(kwh[i][0]), "kh": int(kwh[i][1]),
+                    "size_f": round(float(sf[i]), 3), "zone": zones[i]})
         if len(out) >= limit: break
     return out
