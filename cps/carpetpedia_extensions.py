@@ -10,10 +10,12 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Body, Query
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from . import editorial_engine as EE
 from . import latif_registry as LR
+from . import loom_sandbox as LS
+from . import school_atlas as SA
 
 ALLOWED_UGC_LICENSES = {"CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0", "PDM-1.0"}
 
@@ -80,6 +82,8 @@ def _page_shell(lang: str, title: str, h1: str, body_html: str) -> HTMLResponse:
         f'<nav style="display:flex;gap:12px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid #e2e8f0;font-family:Noto Sans,sans-serif">'
         f'<a href="{prefix or "/"}">carpets.wiki</a>'
         f'<a href="{prefix}/meqale">Articles</a>'
+        f'<a href="{prefix}/atlas">Atlas</a>'
+        f'<a href="{prefix}/loom">Loom</a>'
         f'<a href="{prefix}/latif">Latif AI</a>'
         f'<a href="{prefix}/quiz">Quiz</a>'
         f'<a href="{prefix}/puzzle">Puzzle</a>'
@@ -385,8 +389,58 @@ def install_carpetpedia_extensions(app: Any, db: Any = None, data_dir: Optional[
             )
         return _page_shell(lang, f"{h1} — carpets.wiki", h1, "".join(cards))
 
+    # ---- T-079: Interactive Carpet Loom Sandbox ----
+    @router.get("/api/loom/generate.svg")
+    def api_loom_generate_svg(
+        school: str = "karabakh",
+        medallions: int = 3,
+        border_pct: int = 18,
+        motif_style: str = "stepped",
+    ):
+        svg = LS.generate_loom_svg(
+            school=school,
+            medallions=medallions,
+            border_pct=border_pct,
+            motif_style=motif_style,
+        )
+        return Response(content=svg, media_type="image/svg+xml")
+
+    def _render_loom(lang: str) -> HTMLResponse:
+        h = {"az": "Xalça konstruktoru (Loom Sandbox)", "en": "Carpet Loom Sandbox", "ru": "Конструктор ковров (Loom Sandbox)"}[lang]
+        return _page_shell(lang, f"{h} — carpets.wiki", h, LS.render_loom_page_body(lang))
+
+    # ---- T-080: Interactive School & Motif Atlas ----
+    @router.get("/api/atlas/schools")
+    def api_atlas_schools():
+        return SA.build_atlas_data()
+
+    def _render_atlas(lang: str) -> HTMLResponse:
+        h = {"az": "Azərbaycan xalçaçılıq məktəbləri atlası", "en": "Atlas of Carpet Weaving Schools", "ru": "Атлас школ ковроткачества"}[lang]
+        return _page_shell(lang, f"{h} — carpets.wiki", h, SA.render_atlas_html(lang))
+
+    # ---- T-085: Dynamic Sitemap (strictly excludes review/noindex articles) ----
+    @router.get("/sitemap-dynamic.xml")
+    def api_sitemap_dynamic():
+        base = "https://carpets.wiki"
+        urls = []
+        for pref in ("", "/en", "/ru"):
+            for path in ("", "/atlas", "/loom", "/latif", "/quiz", "/puzzle", "/methodology", "/pro", "/naxis/filter"):
+                urls.append(f"{base}{pref}{path or '/'}")
+        # Only include published editorial articles (never review/draft!)
+        for art in EE.load_articles():
+            if art.get("status") == "published" and art.get("verified_by"):
+                slug = art["slug"]
+                urls.append(f"{base}/meqale/{slug}")
+                urls.append(f"{base}/en/articles/{slug}")
+                urls.append(f"{base}/ru/articles/{slug}")
+        body = "".join(f"<url><loc>{html.escape(u)}</loc></url>" for u in urls)
+        xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>'
+        return Response(content=xml, media_type="application/xml")
+
     # Register localized routes for az (default), en, ru
     for lang, prefix in (("az", ""), ("en", "/en"), ("ru", "/ru")):
+        router.add_api_route(f"{prefix}/loom", (lambda l=lang: _render_loom(l)), methods=["GET"], response_class=HTMLResponse)
+        router.add_api_route(f"{prefix}/atlas", (lambda l=lang: _render_atlas(l)), methods=["GET"], response_class=HTMLResponse)
         router.add_api_route(f"{prefix}/meqale", (lambda l=lang: _render_articles_index(l)), methods=["GET"], response_class=HTMLResponse)
         router.add_api_route(f"{prefix}/meqale/{{slug}}", (lambda slug, l=lang: _render_article_detail(l, slug)), methods=["GET"], response_class=HTMLResponse)
         router.add_api_route(f"{prefix}/articles", (lambda l=lang: _render_articles_index(l)), methods=["GET"], response_class=HTMLResponse)

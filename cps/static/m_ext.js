@@ -47,6 +47,25 @@
       fb.onclick = openKinshipCard;
       host.appendChild(fb);
     }
+    if (!document.getElementById("me-bands-btn")) {
+      var bb = document.createElement("button");
+      bb.id = "me-bands-btn";
+      bb.type = "button";
+      bb.textContent = "▭ Каймы";
+      bb.style.cssText = "margin:2px 4px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;cursor:pointer;font-size:12px;";
+      bb.onclick = openBandsCard;
+      host.appendChild(bb);
+    }
+    if (!document.getElementById("me-latif-pill")) {
+      var lp = document.createElement("span");
+      lp.id = "me-latif-pill";
+      lp.style.cssText = "margin:2px 6px;padding:3px 8px;border-radius:12px;background:#f0fdfa;border:1px solid #0f766e;color:#0f766e;font-size:11px;display:inline-block;";
+      lp.textContent = "🧠 Latif";
+      host.appendChild(lp);
+      fetch("/api/latif/status").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        if (d) lp.textContent = "🧠 Latif " + d.ready_count + "/" + d.components_count;
+      }).catch(function () {});
+    }
     if (!qs("guest") && !document.getElementById("me-invite-btn")) {
       var ib = document.createElement("button");
       ib.id = "me-invite-btn";
@@ -149,6 +168,43 @@
         document.getElementById("me-fam-yes").onclick = function () { send("same_family"); };
         document.getElementById("me-fam-no").onclick = function () { send("different"); };
         document.getElementById("me-fam-skip").onclick = function () { send("skip"); };
+      });
+  }
+
+  function openBandsCard() {
+    fetch("/api/micro/bands_next")
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var box = ensureCardBox("me-bands-panel");
+        if (d.done || !d.item) {
+          box.innerHTML = "<b>▭ Ленты кайм:</b> очередь пуста.";
+          return;
+        }
+        var it = d.item;
+        box.innerHTML =
+          "<div style='display:flex;justify-content:space-between'><b>▭ Ленты кайм: " + it.id + " (осталось " + d.remaining + ")</b><button type='button' onclick='this.closest(\"#me-bands-panel\").remove()'>✕</button></div>" +
+          "<div style='margin:8px 0;display:grid;gap:6px'>" +
+          "<label>Границы слоёв (cuts 0..1): <input id='me-bd-cuts' style='width:100%' value='" + (it.suggested_cuts || [0.22, 0.78]).join(",") + "'></label>" +
+          "<label>Типы колец (stripe,main,minor): <input id='me-bd-rings' style='width:100%' value='" + (it.suggested_rings || ["stripe", "main", "minor"]).join(",") + "'></label>" +
+          "</div><div style='display:flex;gap:8px'>" +
+          "<button type='button' id='me-bd-ok'>✓ Слои верны</button>" +
+          "<button type='button' id='me-bd-skip'>Пропустить</button></div>";
+        document.getElementById("me-bd-ok").onclick = function () {
+          var cuts = document.getElementById("me-bd-cuts").value.split(",").map(function (v) { return parseFloat(v.trim()); }).filter(function (v) { return !isNaN(v); });
+          var rings = document.getElementById("me-bd-rings").value.split(",").map(function (v) { return v.trim(); }).filter(Boolean);
+          fetch("/api/micro/bands_vote", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ rid: it.id, decision: "ok", cuts: cuts, rings: rings, who: localStorage.getItem("cps_who") || "operator" })
+          }).then(openBandsCard);
+        };
+        document.getElementById("me-bd-skip").onclick = function () {
+          fetch("/api/micro/bands_vote", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ rid: it.id, decision: "skip", cuts: [], rings: [], who: localStorage.getItem("cps_who") || "operator" })
+          }).then(openBandsCard);
+        };
       });
   }
 

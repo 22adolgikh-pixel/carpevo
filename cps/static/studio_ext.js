@@ -53,6 +53,8 @@
     if (frBtn) frBtn.textContent = t("ext.fringe_suspects", "⚠️ Бахрома / перекос");
     var latBtn = document.getElementById("se-latif-btn");
     if (latBtn) latBtn.textContent = t("ext.latif_ai", "🧠 Latif AI");
+    var pasBtn = document.getElementById("se-pass-btn");
+    if (pasBtn) pasBtn.textContent = t("ext.scheme_passport", "🔍 Паспорт 1 183 схем");
   }
 
   function injectLangSwitcher() {
@@ -126,6 +128,16 @@
       latBtn.textContent = t("ext.latif_ai", "🧠 Latif AI");
       latBtn.onclick = openLatifModal;
       anchor.appendChild(latBtn);
+    }
+
+    if (!document.getElementById("se-pass-btn")) {
+      var pasBtn = document.createElement("button");
+      pasBtn.id = "se-pass-btn";
+      pasBtn.type = "button";
+      pasBtn.className = tblBtn ? tblBtn.className : "";
+      pasBtn.textContent = t("ext.scheme_passport", "🔍 Паспорт 1 183 схем");
+      pasBtn.onclick = openPassportModal;
+      anchor.appendChild(pasBtn);
     }
 
     if (!document.getElementById("se-tbl-filters")) {
@@ -218,6 +230,45 @@
     } else {
       applyCatalogDomFilters();
     }
+  }
+
+  function openPassportModal() {
+    var box = document.getElementById("se-pass-modal");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "se-pass-modal";
+      box.style.cssText = "position:fixed;inset:8%;background:#fff;border:1px solid #94a3b8;border-radius:10px;padding:16px;z-index:9999;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.25);";
+      document.body.appendChild(box);
+    }
+    box.innerHTML =
+      "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px'><b>🔍 Паспорт 1 183 схем (T-070 / T-081)</b>" +
+      "<button type='button' onclick='this.closest(\"#se-pass-modal\").remove()'>✕</button></div>" +
+      "<div style='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px'>" +
+      "<input id='se-p-q' placeholder='Поиск ID/названия...' style='padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px'>" +
+      "<select id='se-p-role'><option value=''>Все роли</option><option value='border'>Кайма (border)</option><option value='motif'>Мотив (motif)</option></select>" +
+      "<select id='se-p-bw'><option value=''>Ч/б + Цвет</option><option value='1'>Только ч/б</option><option value='0'>Только цвет</option></select>" +
+      "<button type='button' id='se-p-go'>Найти</button></div>" +
+      "<div id='se-p-res' style='font-size:13px'>Загрузка...</div>";
+
+    function search() {
+      var q = document.getElementById("se-p-q").value || "";
+      var role = document.getElementById("se-p-role").value || "";
+      var bw = document.getElementById("se-p-bw").value || "";
+      var u = "/api/schemes/passport?limit=60&q=" + encodeURIComponent(q) + "&role=" + encodeURIComponent(role) + (bw ? "&bw=" + bw : "");
+      fetch(u).then(function (r) { return r.json(); }).then(function (d) {
+        var rows = (d.items || []).map(function (it) {
+          var twins = (it.bw_color_twins || []).join(", ");
+          return "<tr><td><code>" + it.id + "</code></td><td>" + it.w + "×" + it.h + "</td><td>" + it.role + "</td><td>" +
+            (it.tags || []).slice(0, 4).join(", ") + "</td><td>" + twins + "</td><td>" +
+            "<a href='/api/patterns/" + encodeURIComponent(it.id) + "/td_bundle.zip'>TD ZIP</a></td></tr>";
+        }).join("");
+        document.getElementById("se-p-res").innerHTML =
+          "<p>Найдено: <b>" + d.matched + "</b> из " + d.total_indexed + "</p>" +
+          "<table style='width:100%;border-collapse:collapse'><thead><tr><th>ID</th><th>Узлы</th><th>Роль</th><th>Теги</th><th>Ч/б↔Цвет</th><th>Экспорт</th></tr></thead><tbody>" + rows + "</tbody></table>";
+      });
+    }
+    document.getElementById("se-p-go").onclick = search;
+    search();
   }
 
   function openLatifModal() {

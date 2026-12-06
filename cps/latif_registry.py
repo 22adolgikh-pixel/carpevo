@@ -29,6 +29,7 @@ def get_latif_status(repo_root: Optional[Path] = None) -> Dict[str, Any]:
 
     corner_meta = _safe_json(models_dir / "corner_refine_v7.json") or {}
     wool_dino = _safe_json(eval_dir / "wool_dino_gold_results.json") or {}
+    wool_mlp = _safe_json(eval_dir / "wool_mlp_results.json") or {}
     twins_map = _safe_json(data_dir / "twins_canonical_map.json") or {}
     kinship = _safe_json(models_dir / "scheme_kinship.json") or {}
     field_preds = _safe_json(eval_dir / "t043_field_net_gold_preds.json")
@@ -79,19 +80,21 @@ def get_latif_status(repo_root: Optional[Path] = None) -> Dict[str, Any]:
         {
             "id": "latif_motif_search",
             "stage": 4,
-            "name": {"az": "Naxış axtarışı (DINOv3 + Wool Bridge)", "en": "Motif Retrieval (DINOv3 + Wool Bridge)", "ru": "Поиск узоров (DINOv3 + Wool Bridge)"},
+            "name": {"az": "Naxış axtarışı (DINOv3 + Wool MLP)", "en": "Motif Retrieval (DINOv3 + Wool MLP)", "ru": "Поиск узоров (DINOv3 + Wool MLP)"},
             "purpose": {
-                "az": "Real xalça fraqmentinin 1 183 sxemlə müqayisəsi",
-                "en": "Cross-domain matching of wool crops against 1,183 pattern diagrams",
-                "ru": "Сопоставление кропов ковра с библиотекой из 1 183 схем",
+                "az": "Real xalça fraqmentinin 1 183 sxemlə müqayisəsi (InfoNCE proyektoru)",
+                "en": "Cross-domain matching of wool crops against 1,183 pattern diagrams (InfoNCE projector)",
+                "ru": "Сопоставление кропов ковра с 1 183 схемами (InfoNCE MLP-проектор)",
             },
-            "weights_present": (models_dir / "scheme_kinship.json").exists(),
+            "weights_present": (models_dir / "wool_mlp_projector.pt").exists() or (models_dir / "scheme_kinship.json").exists(),
             "metrics": {
                 "backbone": wool_dino.get("backbone"),
-                "b0_flat_hit10": (wool_dino.get("B0_flat_dino") or {}).get("hit10"),
-                "b2_wool_ks_fam_hit10": (wool_dino.get("B2_wool_ks_fam") or {}).get("hit10"),
-                "b2_wool_ks_fam_mrr": (wool_dino.get("B2_wool_ks_fam") or {}).get("mrr"),
-                "kinship_bw_color_pairs": len(kinship.get("bw_color_pairs") or []),
+                "mlp_weights": (models_dir / "wool_mlp_projector.pt").exists(),
+                "zero_shot_hit1": (wool_mlp.get("B2_zero_shot_wool") or {}).get("hit1"),
+                "mlp_oof_hit1": (wool_mlp.get("C1_mlp_infonce_oof") or {}).get("hit1"),
+                "mlp_oof_hit10": (wool_mlp.get("C1_mlp_infonce_oof") or {}).get("hit10"),
+                "mlp_oof_mrr": (wool_mlp.get("C1_mlp_infonce_oof") or {}).get("mrr"),
+                "kinship_bw_color_pairs": int(kinship.get("bw_color_pair_count") or len(kinship.get("bw_color_pairs") or [])),
             },
         },
         {

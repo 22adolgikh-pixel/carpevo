@@ -153,15 +153,19 @@ def _head(lang: str, title: str, desc: str, kind: Optional[str], slug: Optional[
     if jsonld:
         ld = '<script type="application/ld+json">' + json.dumps(jsonld, ensure_ascii=False).replace("</", "<\\/") + "</script>"
     robots = "index,follow" if indexable else "noindex,follow"
+    short_desc = desc.strip()
+    if len(short_desc) > 155:
+        cut = short_desc[:154].rsplit(" ", 1)[0].rstrip(".,;:- ")
+        short_desc = (cut or short_desc[:154]) + "…"
     return (
         f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         f"<title>{_e(title)}" + ("" if t('nav.encyclopedia', lang) in title else f" · {_e(t('nav.encyclopedia', lang))}") + "</title>"
-        f'<meta name="description" content="{_e(desc[:300])}">'
+        f'<meta name="description" content="{_e(short_desc)}">'
         f'<meta name="robots" content="{robots}">'
         f'<link rel="canonical" href="{_e(url_for(kind, slug, lang))}">{alts}'
         f'<meta property="og:type" content="{og_type}"><meta property="og:title" content="{_e(title)}">'
-        f'<meta property="og:description" content="{_e(desc[:300])}"><meta property="og:url" content="{_e(url_for(kind, slug, lang))}">'
+        f'<meta property="og:description" content="{_e(short_desc)}"><meta property="og:url" content="{_e(url_for(kind, slug, lang))}">'
         f'<meta property="og:locale" content="{ {"az": "az_AZ", "en": "en_US", "ru": "ru_RU"}[lang] }">{og_img}'
         '<link rel="preconnect" href="https://fonts.googleapis.com">'
         '<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700&family=Noto+Serif:wght@600;700&display=swap" rel="stylesheet">'

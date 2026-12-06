@@ -344,6 +344,20 @@
 - **`T-074` [Hydrogen] `done` — Зачистка нейминга `Карпетпедия` → `carpets.wiki` и брендинг `Latif` в шаблонах/ops**
 - **`T-075` [Hydrogen] `done` — Комплексные unit-тесты (`test_block_k_modules.py`, `test_pbr_pile_render.py`: 25/25 venv + 58/58 python3 + 145/145 SVG + `provenance_check`)**
 
+### Блок L: Ночной пакет к большому релизу `v12.85` (добавлено 2026-12-07)
+- **`T-076` [Hydrogen] `done` — Обновление реестра `Latif` (`wool_mlp_projector.pt`, `Hit@1 63.2%`, `MRR 0.6987`) + живой бейдж `🧠 Latif` в `/m`**
+- **`T-077` [Carbon-Neon] `review` — Расширение редакционного раздела `carpets.wiki` до 7 статей с интерактивными SVG-декодерами (`review`/`noindex`, 100% на `sources.json`)**
+- **`T-078` [Hydrogen] `done` — Пакетный экспорт Pro (`cps/batch_export.py` + `POST /api/export/pack.zip`: SVG + JSON + `catalog.csv` + `ATTRIBUTION.txt`)**
+- **`T-079` [Carbon-Neon] `done` — Интерактивный конструктор ковров «Loom Sandbox» (`cps/loom_sandbox.py` + `/loom`, `/en/loom`, `/ru/loom` + скачивание `<path>` SVG)**
+- **`T-080` [Hydrogen] `done` — Интерактивный атлас школ и мотивов (`cps/school_atlas.py` + `/atlas`, `/en/atlas`, `/ru/atlas` на базе `data/schools_catalog.json`)**
+- **`T-081` [Hydrogen] `done` — Фасетный поисковик «Паспорт 1 183 схем» в Studio UI (`studio_ext.js`: роль, ч/б↔цвет, теги формы, узлы `W×H`, TD ZIP)**
+- **`T-082` [Hydrogen] `done` — Карточка разметки лент кайм (`bands`) в `/m` (`cps/bands_micro.py` + `/api/micro/bands_next`, `/api/micro/bands_vote` + вкладка в `m_ext.js`, из `T-040`)**
+- **`T-083` [Hydrogen] `done` — Pre-release валидатор данных, JSON-моделей, секретов и SVG (`cps/tools/health_data_check.py`: 35 JSON, 7 статей, 145 SVG, 103 файла, 0 ошибок)**
+- **`T-084` [Hydrogen] `done` — SEO-полировка `cps/public_pages.py` (обрезка `meta description` ≤ 155 симв.: 22 → 0 предупреждений) и пересборка `cps/deploy/site`**
+- **`T-085` [Hydrogen] `done` — Динамический `/sitemap-dynamic.xml` на `carpets.wiki` (строго без `noindex`/`review` статей)**
+- **`T-086` [Hydrogen] `done` — Подготовка Release Notes и чек-листа утреннего деплоя `v12.85` (`docs/RELEASE_V12_85_NOTES.md`)**
+- **`T-087` [Hydrogen] `done` — Полный регрессионный прогон (`43/43` venv + `58/58` python3 = `101/101` OK + `health_data_check` 0 ошибок)**
+
 ---
 
 ## Фаза 2 — carpets.wiki на VPS, сообщество и веб-интерактив

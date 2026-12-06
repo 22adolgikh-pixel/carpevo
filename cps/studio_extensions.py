@@ -24,6 +24,8 @@ from fastapi import APIRouter, Body
 from fastapi.responses import JSONResponse, Response
 
 from . import band_zone as BZ
+from . import bands_micro as BM
+from . import batch_export as BE
 from . import carpet_naming as CN
 from . import expert_triage as ET
 from . import gold_gaps as GG
@@ -50,6 +52,7 @@ def install_extensions(
     invites_path = os.path.join(DATA, "expert_invites.json")
     kinship_votes_path = os.path.join(DATA, "kinship_votes.jsonl")
     trans_log_path = os.path.join(DATA, "translation_reviews.jsonl")
+    bands_log_path = os.path.join(DATA, "bands_reviews.jsonl")
 
     def _load_rug_safe(rid: str) -> Optional[Dict[str, Any]]:
         if load_rug is not None:
@@ -523,6 +526,46 @@ def install_extensions(
             return Response(content=buf.getvalue(), media_type="image/png")
         except Exception as e:
             return JSONResponse({"error": str(e)}, status_code=501)
+
+    # ---- T-082: Border bands (/m) queue ----
+    @router.get("/api/micro/bands_next")
+    def api_micro_bands_next():
+        return BM.next_bands_item(d_rugs=rugs_dir, log_path=bands_log_path)
+
+    @router.post("/api/micro/bands_vote")
+    def api_micro_bands_vote(body: dict = Body(default={})):
+        res = BM.submit_bands_vote(
+            rid=str(body.get("rid") or ""),
+            cuts=list(body.get("cuts") or []),
+            rings=list(body.get("rings") or []),
+            who=str(body.get("who") or "operator"),
+            decision=str(body.get("decision") or "ok"),
+            d_rugs=rugs_dir,
+            log_path=bands_log_path,
+        )
+        if not res.get("ok"):
+            return JSONResponse(res, status_code=400)
+        return res
+
+    # ---- T-078: Pro Batch Export ZIP ----
+    @router.post("/api/export/pack.zip")
+    def api_export_pack_zip(body: dict = Body(default={})):
+        ids = list(body.get("ids") or [])
+        if not ids:
+            return JSONResponse({"error": "ids_required"}, status_code=400)
+        schemes = []
+        for fid in ids[:50]:
+            mat = _load_scheme_matrix(str(fid))
+            if mat:
+                schemes.append({**mat, "id": str(fid)})
+        if not schemes:
+            return JSONResponse({"error": "no_valid_schemes"}, status_code=404)
+        blob = BE.build_batch_export_zip(schemes, pack_name=str(body.get("name") or "carpevo_pro_pack"))
+        return Response(
+            content=blob,
+            media_type="application/zip",
+            headers={"Content-Disposition": 'attachment; filename="carpevo_pro_pack.zip"'},
+        )
 
     # ---- T-023 / Static JS & i18n serving ----
     @router.get("/api/studio_ext.js")
