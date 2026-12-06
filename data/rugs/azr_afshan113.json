@@ -191,7 +191,7 @@
    "scheme": "t120_f02",
    "group": "gclker_t120_f02_azr_afshan11",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: сверху↔снизу",
    "angle": 180,
    "flip": 1,
@@ -226,7 +226,7 @@
    "scheme": "t120_f02",
    "group": "gclker_t120_f02_azr_afshan11",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: напротив (180°)",
    "angle": 180,
    "flip": 0,
@@ -261,7 +261,7 @@
    "scheme": "t120_f02",
    "group": "gclker_t120_f02_azr_afshan11",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: сверху↔снизу",
    "angle": 180,
    "flip": 1,
@@ -296,7 +296,7 @@
    "scheme": "t120_f02",
    "group": "gclker_t120_f02_azr_afshan11",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -305,8 +305,8 @@
    "xfer": "",
    "by": "машина (поиск по образцу, сеть)",
    "at": 1796587005,
-   "confirmed_by": "",
-   "confirmed_at": 0,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1796587154,
    "rf": 1,
    "rf_s": 0.543,
    "box0": [
@@ -331,7 +331,7 @@
    "scheme": "",
    "group": "gclker_t106_f04_azr_afshan11",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: слева↔справа",
    "angle": 0,
    "flip": 1,
@@ -366,7 +366,7 @@
    "scheme": "",
    "group": "gclker_t106_f04_azr_afshan11",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: сверху↔снизу",
    "angle": 180,
    "flip": 1,
@@ -401,7 +401,7 @@
    "scheme": "",
    "group": "gclker_t106_f04_azr_afshan11",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "парное место: напротив (180°)",
    "angle": 180,
    "flip": 0,
@@ -410,8 +410,8 @@
    "xfer": "",
    "by": "машина (симметрия ковра)",
    "at": 1796587066,
-   "confirmed_by": "",
-   "confirmed_at": 0,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1796587173,
    "rf": 1,
    "rf_s": 0.613
   },
@@ -429,7 +429,7 @@
    "scheme": "",
    "group": "gclker_t106_f04_azr_afshan11",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "парное место: слева↔справа",
    "angle": 0,
    "flip": 1,
@@ -438,8 +438,8 @@
    "xfer": "",
    "by": "машина (симметрия ковра)",
    "at": 1796587066,
-   "confirmed_by": "",
-   "confirmed_at": 0,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1796587173,
    "rf": 1,
    "rf_s": 0.59,
    "box0": [
@@ -464,7 +464,7 @@
    "scheme": "",
    "group": "gclker_t106_f04_azr_afshan11",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -499,7 +499,7 @@
    "scheme": "",
    "group": "gclker_t106_f04_azr_afshan11",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -527,7 +527,7 @@
    "scheme": "",
    "group": "gclker_t106_f04_azr_afshan11",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -562,7 +562,7 @@
    "scheme": "",
    "group": "gclker_t106_f04_azr_afshan11",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -597,7 +597,7 @@
    "scheme": "",
    "group": "gclker_t106_f04_azr_afshan11",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -621,11 +621,46 @@
   {
    "id": "m17965870665e",
    "box": [
+    0.53846,
+    0.28744,
+    0.07459,
+    0.02412
+   ],
+   "zone": "other",
+   "motif": "",
+   "motif_text": "",
+   "scheme": "",
+   "group": "gclker_t106_f04_azr_afshan11",
+   "certainty": "maybe",
+   "status": "proposed",
+   "note": "",
+   "angle": 0,
+   "flip": 0,
+   "machine": "embed",
+   "score": 0.941,
+   "xfer": "",
+   "by": "машина (поиск по образцу, сеть)",
+   "at": 1796587066,
+   "confirmed_by": "",
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.447,
+   "box0": [
     0.53697,
     0.25411,
     0.07151,
     0.04018
    ],
+   "rf_moved": 0.356
+  },
+  {
+   "id": "m17965870666e",
+   "box": [
+    0.33242,
+    0.46809,
+    0.08516,
+    0.0461
+   ],
    "zone": "other",
    "motif": "",
    "motif_text": "",
@@ -642,16 +677,25 @@
    "by": "машина (поиск по образцу, сеть)",
    "at": 1796587066,
    "confirmed_by": "",
-   "confirmed_at": 0
-  },
-  {
-   "id": "m17965870666e",
-   "box": [
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 1.0,
+   "box0": [
     0.28878,
     0.46997,
     0.08414,
     0.04727
    ],
+   "rf_moved": 0.526
+  },
+  {
+   "id": "m17965870667e",
+   "box": [
+    0.24451,
+    0.11702,
+    0.10989,
+    0.03546
+   ],
    "zone": "other",
    "motif": "",
    "motif_text": "",
@@ -663,46 +707,29 @@
    "angle": 0,
    "flip": 0,
    "machine": "embed",
-   "score": 0.941,
+   "score": 0.938,
    "xfer": "",
    "by": "машина (поиск по образцу, сеть)",
    "at": 1796587066,
    "confirmed_by": "",
-   "confirmed_at": 0
-  },
-  {
-   "id": "m17965870667e",
-   "box": [
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.551,
+   "box0": [
     0.23269,
     0.12333,
     0.08414,
     0.04727
    ],
-   "zone": "other",
-   "motif": "",
-   "motif_text": "",
-   "scheme": "",
-   "group": "gclker_t106_f04_azr_afshan11",
-   "certainty": "maybe",
-   "status": "proposed",
-   "note": "",
-   "angle": 0,
-   "flip": 0,
-   "machine": "embed",
-   "score": 0.938,
-   "xfer": "",
-   "by": "машина (поиск по образцу, сеть)",
-   "at": 1796587066,
-   "confirmed_by": "",
-   "confirmed_at": 0
+   "rf_moved": 0.327
   },
   {
    "id": "m17965870668e",
    "box": [
-    0.54118,
-    0.61178,
-    0.08414,
-    0.04727
+    0.56868,
+    0.58392,
+    0.08242,
+    0.04728
    ],
    "zone": "other",
    "motif": "",
@@ -720,15 +747,24 @@
    "by": "машина (поиск по образцу, сеть)",
    "at": 1796587066,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.952,
+   "box0": [
+    0.54118,
+    0.61178,
+    0.08414,
+    0.04727
+   ],
+   "rf_moved": 0.458
   },
   {
    "id": "m17965870669e",
    "box": [
-    0.46805,
-    0.71146,
-    0.1295,
-    0.04276
+    0.5974,
+    0.69553,
+    0.09091,
+    0.04888
    ],
    "zone": "other",
    "motif": "",
@@ -746,15 +782,24 @@
    "by": "машина (поиск по образцу, сеть)",
    "at": 1796587066,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.723,
+   "box0": [
+    0.46805,
+    0.71146,
+    0.1295,
+    0.04276
+   ],
+   "rf_moved": 0.856
   },
   {
    "id": "m179658706610e",
    "box": [
-    0.46805,
-    0.46915,
-    0.1295,
-    0.04276
+    0.57468,
+    0.46788,
+    0.08766,
+    0.05028
    ],
    "zone": "other",
    "motif": "",
@@ -772,41 +817,59 @@
    "by": "машина (поиск по образцу, сеть)",
    "at": 1796587066,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.69,
+   "box0": [
+    0.46805,
+    0.46915,
+    0.1295,
+    0.04276
+   ],
+   "rf_moved": 0.662
   },
   {
    "id": "m179658706611e",
    "box": [
+    0.19481,
+    0.58659,
+    0.08117,
+    0.0433
+   ],
+   "zone": "other",
+   "motif": "",
+   "motif_text": "",
+   "scheme": "",
+   "group": "gclker_t106_f04_azr_afshan11",
+   "certainty": "maybe",
+   "status": "proposed",
+   "note": "",
+   "angle": 0,
+   "flip": 0,
+   "machine": "embed",
+   "score": 0.935,
+   "xfer": "",
+   "by": "машина (поиск по образцу, сеть)",
+   "at": 1796587066,
+   "confirmed_by": "",
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.594,
+   "box0": [
     0.20904,
     0.59743,
     0.1295,
     0.04276
    ],
-   "zone": "other",
-   "motif": "",
-   "motif_text": "",
-   "scheme": "",
-   "group": "gclker_t106_f04_azr_afshan11",
-   "certainty": "maybe",
-   "status": "proposed",
-   "note": "",
-   "angle": 0,
-   "flip": 0,
-   "machine": "embed",
-   "score": 0.935,
-   "xfer": "",
-   "by": "машина (поиск по образцу, сеть)",
-   "at": 1796587066,
-   "confirmed_by": "",
-   "confirmed_at": 0
+   "rf_moved": 0.308
   },
   {
    "id": "m179658706612e",
    "box": [
-    0.33421,
-    0.70097,
-    0.09928,
-    0.05578
+    0.32686,
+    0.70293,
+    0.08091,
+    0.04463
    ],
    "zone": "other",
    "motif": "",
@@ -824,15 +887,24 @@
    "by": "машина (поиск по образцу, сеть)",
    "at": 1796587066,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.58,
+   "box0": [
+    0.33421,
+    0.70097,
+    0.09928,
+    0.05578
+   ],
+   "rf_moved": 0.17
   },
   {
    "id": "m179658706613e",
    "box": [
-    0.59755,
-    0.72571,
-    0.1295,
-    0.04276
+    0.5974,
+    0.69553,
+    0.09091,
+    0.04888
    ],
    "zone": "other",
    "motif": "",
@@ -850,7 +922,16 @@
    "by": "машина (поиск по образцу, сеть)",
    "at": 1796587066,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.723,
+   "box0": [
+    0.59755,
+    0.72571,
+    0.1295,
+    0.04276
+   ],
+   "rf_moved": 0.258
   },
   {
    "id": "m179658706614e",
@@ -1115,10 +1196,10 @@
   {
    "id": "m17965871000s",
    "box": [
-    0.67692,
-    0.74814,
-    0.11445,
-    0.06137
+    0.66071,
+    0.70353,
+    0.09286,
+    0.04762
    ],
    "zone": "other",
    "motif": "develeperi",
@@ -1136,15 +1217,24 @@
    "by": "машина (симметрия ковра)",
    "at": 1796587100,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.566,
+   "box0": [
+    0.67692,
+    0.74814,
+    0.11445,
+    0.06137
+   ],
+   "rf_moved": 0.508
   },
   {
    "id": "m17965871001s",
    "box": [
-    0.21803,
-    0.75474,
-    0.11632,
-    0.05901
+    0.18493,
+    0.76514,
+    0.10616,
+    0.05318
    ],
    "zone": "other",
    "motif": "develeperi",
@@ -1162,15 +1252,24 @@
    "by": "машина (симметрия ковра)",
    "at": 1796587100,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.41,
+   "box0": [
+    0.21803,
+    0.75474,
+    0.11632,
+    0.05901
+   ],
+   "rf_moved": 0.334
   },
   {
    "id": "m17965871000e",
    "box": [
-    0.23928,
-    0.40923,
-    0.12175,
-    0.06256
+    0.26909,
+    0.41471,
+    0.10545,
+    0.0579
    ],
    "zone": "other",
    "motif": "develeperi",
@@ -1188,15 +1287,24 @@
    "by": "машина (поиск по образцу, сеть)",
    "at": 1796587100,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.401,
+   "box0": [
+    0.23928,
+    0.40923,
+    0.12175,
+    0.06256
+   ],
+   "rf_moved": 0.18
   },
   {
    "id": "m17965871001e",
    "box": [
-    0.65542,
-    0.41948,
-    0.10318,
-    0.05302
+    0.57538,
+    0.47745,
+    0.09538,
+    0.03581
    ],
    "zone": "other",
    "motif": "develeperi",
@@ -1214,15 +1322,24 @@
    "by": "машина (поиск по образцу, сеть)",
    "at": 1796587100,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.463,
+   "box0": [
+    0.65542,
+    0.41948,
+    0.10318,
+    0.05302
+   ],
+   "rf_moved": 0.944
   },
   {
    "id": "m17965871002e",
    "box": [
-    0.6518,
-    0.64999,
-    0.12309,
-    0.04444
+    0.67593,
+    0.64589,
+    0.09259,
+    0.04775
    ],
    "zone": "other",
    "motif": "develeperi",
@@ -1240,15 +1357,24 @@
    "by": "машина (поиск по образцу, сеть)",
    "at": 1796587100,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.793,
+   "box0": [
+    0.6518,
+    0.64999,
+    0.12309,
+    0.04444
+   ],
+   "rf_moved": 0.075
   },
   {
    "id": "m17965871003e",
    "box": [
-    0.24151,
-    0.64999,
-    0.12309,
-    0.04444
+    0.23765,
+    0.64721,
+    0.10185,
+    0.05305
    ],
    "zone": "other",
    "motif": "develeperi",
@@ -1266,15 +1392,24 @@
    "by": "машина (поиск по образцу, сеть)",
    "at": 1796587100,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.781,
+   "box0": [
+    0.24151,
+    0.64999,
+    0.12309,
+    0.04444
+   ],
+   "rf_moved": 0.118
   },
   {
    "id": "m17965871004e",
    "box": [
-    0.27986,
-    0.43008,
-    0.12175,
-    0.06256
+    0.37091,
+    0.40532,
+    0.12364,
+    0.06103
    ],
    "zone": "other",
    "motif": "develeperi",
@@ -1292,11 +1427,20 @@
    "by": "машина (поиск по образцу, сеть)",
    "at": 1796587100,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.537,
+   "box0": [
+    0.27986,
+    0.43008,
+    0.12175,
+    0.06256
+   ],
+   "rf_moved": 0.784
   }
  ],
  "created": 1791736137,
- "updated": 1796587100,
+ "updated": 1796587173,
  "cat": {
   "title": "afshan113",
   "museum": "",
@@ -1516,6 +1660,99 @@
      "a": "t120_f02",
      "w": 2,
      "t": 1796308265
+    }
+   }
+  },
+  "marks": {
+   "m17965870050e": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1796587154
+    }
+   },
+   "m17965870051s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796587154
+    }
+   },
+   "m17965870050s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796587154
+    }
+   },
+   "m17965870052s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796587154
+    }
+   },
+   "m17965870662s": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1796587173
+    }
+   },
+   "m17965870663s": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1796587173
+    }
+   },
+   "m17965870662e": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796587173
+    }
+   },
+   "m17965870660e": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796587173
+    }
+   },
+   "m17965870661e": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796587173
+    }
+   },
+   "m17965870661s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796587173
+    }
+   },
+   "m17965870664e": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796587173
+    }
+   },
+   "m17965870660s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796587173
+    }
+   },
+   "m17965870663e": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796587173
     }
    }
   }
