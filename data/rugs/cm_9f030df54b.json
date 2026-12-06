@@ -20,10 +20,10 @@
   {
    "id": "m6b11e75ee722818_0",
    "box": [
-    0.46099,
-    0.19824,
-    0.09456,
-    0.03418
+    0.43294,
+    0.17919,
+    0.16028,
+    0.06926
    ],
    "zone": "other",
    "motif": "develeperi",
@@ -31,7 +31,7 @@
    "scheme": "t120_f02",
    "group": "m6b11e75ee722818_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "эталон: dəvələpiri",
    "machine": 1,
    "score": 0.783,
@@ -91,7 +91,11 @@
      0.19824
     ]
    ],
-   "sam": 0.904
+   "sam": 0.904,
+   "fixed_by": "dolgikh",
+   "fixed_at": 1796585504,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1796585504
   },
   {
    "id": "m6b11e75ee722818_1",
@@ -107,7 +111,7 @@
    "scheme": "t120_f02",
    "group": "m6b11e75ee722818_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "эталон: dəvələpiri",
    "machine": 1,
    "score": 0.779,
@@ -239,7 +243,7 @@
    "scheme": "t120_f02",
    "group": "m6b11e75ee722818_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "эталон: dəvələpiri",
    "machine": 1,
    "score": 0.751,
@@ -299,7 +303,7 @@
   }
  ],
  "created": 1791870032,
- "updated": 1796335461,
+ "updated": 1796585504,
  "cat": {
   "title": "Xilə-Əfşan xalçası, Azərbaycan Tarix Muzeyi, XIX əsr",
   "museum": "",
@@ -423,6 +427,29 @@
       0.97982
      ]
     ]
+   }
+  },
+  "marks": {
+   "m6b11e75ee722818_1": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796585504
+    }
+   },
+   "m6b11e75ee722818_2": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1796585504
+    }
+   },
+   "m6b11e75ee722818_0": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1796585504
+    }
    }
   }
  },
