@@ -1382,40 +1382,40 @@
   "name": "dəvələpiri",
   "eval": {
    "A": {
-    "recall": 0.15,
-    "iou": 0.411,
-    "hits": 9.8,
-    "n": 20
+    "recall": 0.107,
+    "iou": 0.324,
+    "hits": 7.8,
+    "n": 28
    },
    "B": {
-    "recall": 0.3,
-    "iou": 0.433,
-    "hits": 7.0,
-    "n": 20
+    "recall": 0.286,
+    "iou": 0.398,
+    "hits": 6.0,
+    "n": 28
    },
    "C": {
-    "recall": 0.3,
-    "iou": 0.276,
-    "hits": 6.5,
-    "n": 20
+    "recall": 0.214,
+    "iou": 0.236,
+    "hits": 4.8,
+    "n": 28
    },
    "D": {
-    "recall": 0.0,
-    "iou": 0.025,
-    "hits": 0.2,
-    "n": 20
+    "recall": 0.036,
+    "iou": 0.048,
+    "hits": 0.5,
+    "n": 28
    },
    "E": {
-    "recall": 0.15,
-    "iou": 0.141,
-    "hits": 10.2,
-    "n": 20
+    "recall": 0.107,
+    "iou": 0.14,
+    "hits": 8.8,
+    "n": 28
    }
   },
   "cfg": "B",
-  "npos": 20,
-  "rugs": 4,
-  "at": 1796508276
+  "npos": 28,
+  "rugs": 6,
+  "at": 1796594796
  },
  "m:qivrim-2": {
   "name": "Qıvrım",
@@ -1542,5 +1542,21 @@
   "npos": 8,
   "rugs": 1,
   "at": 1796512776
+ },
+ "m:mismar#1": {
+  "name": "Mismar · форма 1",
+  "eval": {},
+  "cfg": "C",
+  "npos": 4,
+  "rugs": 1,
+  "at": 1796594844
+ },
+ "m:mismar#2": {
+  "name": "Mismar · форма 2",
+  "eval": {},
+  "cfg": "C",
+  "npos": 4,
+  "rugs": 1,
+  "at": 1796594846
  }
 }
