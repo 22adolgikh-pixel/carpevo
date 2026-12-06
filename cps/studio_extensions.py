@@ -27,6 +27,9 @@ from . import band_zone as BZ
 from . import carpet_naming as CN
 from . import expert_triage as ET
 from . import gold_gaps as GG
+from . import latif_registry as LR
+from . import scheme_passport as SP
+from . import touchdesigner_export as TDE
 from . import translation_queue as TQ
 
 
@@ -93,39 +96,37 @@ def install_extensions(
     @router.get("/api/scheme_tags")
     def api_scheme_tags():
         data = _load_kinship()
-        tag_labels = data.get("tags", {})
+        tag_labels = data.get("tag_catalog") or data.get("tags") or {}
         try:
             from . import scheme_kinship as SK
             if hasattr(SK, "TAG_LABELS"):
                 tag_labels = SK.TAG_LABELS
         except Exception:
             pass
+        tags_by_id = data.get("tags_by_id") or {}
+        kin_map = data.get("kinship") or data.get("schemes") or {}
+        schemes_out = {}
+        for fid in set(tags_by_id.keys()) | set(kin_map.keys()):
+            info = kin_map.get(fid) if isinstance(kin_map.get(fid), dict) else {}
+            schemes_out[fid] = {
+                "tags": tags_by_id.get(fid) or info.get("tags") or [],
+                "is_bw": bool(info.get("is_bw", False)),
+                "family_id": info.get("family_id"),
+            }
         return {
             "tags": tag_labels,
-            "schemes": {
-                fid: {
-                    "tags": info.get("tags", []),
-                    "is_bw": info.get("is_bw", False),
-                    "family_id": info.get("family_id"),
-                }
-                for fid, info in (data.get("schemes") or {}).items()
-            },
-            "pair_count": len(data.get("bw_color_pairs") or []),
+            "schemes": schemes_out,
+            "pair_count": int(data.get("bw_color_pair_count") or len(data.get("bw_color_pairs") or [])),
         }
 
     @router.get("/api/scheme_kinship/{fid}")
     def api_scheme_kinship(fid: str):
         data = _load_kinship()
-        schemes = data.get("schemes") or {}
+        schemes = data.get("kinship") or data.get("schemes") or {}
         if fid not in schemes:
             return JSONResponse({"error": "not_found"}, status_code=404)
         info = schemes[fid]
-        fam_id = info.get("family_id")
-        siblings = [
-            {"id": oid, **oinfo}
-            for oid, oinfo in schemes.items()
-            if oid != fid and fam_id and oinfo.get("family_id") == fam_id
-        ]
+        tags = (data.get("tags_by_id") or {}).get(fid) or (info.get("tags") if isinstance(info, dict) else [])
         pairs = [
             p for p in (data.get("bw_color_pairs") or [])
             if p.get("bw_id") == fid or p.get("color_id") == fid or p.get("a") == fid or p.get("b") == fid
@@ -133,7 +134,7 @@ def install_extensions(
         return {
             "id": fid,
             "info": info,
-            "siblings": siblings[:20],
+            "tags": tags,
             "bw_color_pairs": pairs[:10],
         }
 
@@ -356,10 +357,172 @@ def install_extensions(
                 field_elements=field_elements,
                 rug_id=rid,
             )
-            svg, _ = export_pattern_vector(assembled, slug=rid)
+            svg, _ = export_pattern_vector({**assembled, "id": rid, "slug": rid})
             return Response(content=svg, media_type="image/svg+xml")
         except Exception as e:
             return JSONResponse({"error": str(e)}, status_code=422)
+
+    passport_idx = SP.SchemePassportIndex(repo_root=repo_root, work_dir=D_WORK)
+
+    # ---- T-069: Latif Neural Network Registry ----
+    @router.get("/api/latif/status")
+    def api_latif_status():
+        return LR.get_latif_status(repo_root=repo_root)
+
+    # ---- T-070 (T-038): Unified Scheme Passport Index ----
+    @router.get("/api/schemes/passport")
+    def api_schemes_passport(
+        q: str = "",
+        tag: str = "",
+        role: str = "",
+        bw: Optional[str] = None,
+        min_w: int = 0,
+        max_w: int = 0,
+        limit: int = 100,
+    ):
+        bw_val: Optional[bool] = None
+        if bw in ("1", "true", "yes"):
+            bw_val = True
+        elif bw in ("0", "false", "no"):
+            bw_val = False
+        return passport_idx.query(q=q, tag=tag, role=role, bw=bw_val, min_w=min_w, max_w=max_w, limit=limit)
+
+    @router.get("/api/schemes/{fid}/passport")
+    def api_scheme_passport_one(fid: str):
+        item = passport_idx.get(fid)
+        if not item:
+            return JSONResponse({"error": "not_found"}, status_code=404)
+        return item
+
+    # ---- T-071: Fringe Asymmetry Suspects from Gold Pool field predictions ----
+    @router.get("/api/gold/fringe_suspects")
+    def api_gold_fringe_suspects(threshold: float = 0.20):
+        preds_path = repo_root / "eval_out" / "t043_field_net_gold_preds.json"
+        if not preds_path.exists():
+            return {"count": 0, "threshold": threshold, "suspect_ids": [], "items": []}
+        try:
+            raw = json.loads(preds_path.read_text(encoding="utf-8"))
+            preds = raw.get("preds", raw) if isinstance(raw, dict) else {}
+        except Exception:
+            preds = {}
+        suspects = []
+        for rid, rec in (preds.items() if isinstance(preds, dict) else []):
+            if not isinstance(rec, dict) or not rec.get("has_border"):
+                continue
+            box = rec.get("box")
+            if not isinstance(box, (list, tuple)) or len(box) != 4:
+                continue
+            x0, y0, x1, y1 = [float(v) for v in box]
+            mt, mb = y0, 1.0 - y1
+            ml, mr = x0, 1.0 - x1
+            if min(ml, mt, mr, mb) < 0.005:
+                continue
+            tb_asym = abs(mt - mb) / max(0.5 * (mt + mb), 1e-6)
+            lr_asym = abs(ml - mr) / max(0.5 * (ml + mr), 1e-6)
+            if tb_asym >= threshold:
+                suspects.append({
+                    "id": rid,
+                    "tb_asym": round(tb_asym, 4),
+                    "lr_asym": round(lr_asym, 4),
+                    "top_pct": round(mt * 100, 2),
+                    "bot_pct": round(mb * 100, 2),
+                    "smax_pct": rec.get("smax_pct"),
+                })
+        suspects.sort(key=lambda x: -x["tb_asym"])
+        return {
+            "count": len(suspects),
+            "threshold": threshold,
+            "suspect_ids": [s["id"] for s in suspects],
+            "items": suspects[:200],
+        }
+
+    # ---- T-031: TouchDesigner Bundle Export (.zip) ----
+    def _load_scheme_matrix(fid: str) -> Optional[Dict[str, Any]]:
+        wp = os.path.join(D_WORK, f"{fid}.json")
+        if os.path.exists(wp):
+            try:
+                wdata = json.loads(Path(wp).read_text(encoding="utf-8"))
+                mat = wdata.get("matrix") or {}
+                if mat.get("rows"):
+                    return {**mat, "id": fid, "palette": mat.get("palette") or wdata.get("palette") or ["#1f3152", "#a62c28", "#efe6d2"]}
+            except Exception:
+                pass
+        bp = repo_root / "cps" / "pixel_schemes_bundle_v2.json"
+        if bp.exists():
+            try:
+                raw = json.loads(bp.read_text(encoding="utf-8"))
+                schemes = raw.get("items") if isinstance(raw, dict) and "items" in raw else (
+                    raw.get("schemes", raw) if isinstance(raw, dict) else raw
+                )
+                if isinstance(schemes, dict) and fid in schemes:
+                    s = schemes[fid]
+                    mat = s.get("matrix") or s
+                    if mat.get("rows"):
+                        return mat
+                elif isinstance(schemes, list):
+                    for s in schemes:
+                        if isinstance(s, dict) and str(s.get("id")) == fid:
+                            mat = s.get("matrix") or s
+                            if mat.get("rows"):
+                                return mat
+            except Exception:
+                pass
+        return None
+
+    @router.get("/api/patterns/{fid}/td_bundle.zip")
+    def api_pattern_td_bundle(fid: str):
+        sch = _load_scheme_matrix(fid)
+        if not sch:
+            return JSONResponse({"error": "scheme_not_found"}, status_code=404)
+        blob = TDE.build_td_bundle_zip(sch, slug=fid)
+        return Response(
+            content=blob,
+            media_type="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="carpevo_td_{fid}.zip"'},
+        )
+
+    @router.get("/api/rugs/{rid}/td_bundle.zip")
+    def api_rug_td_bundle(rid: str):
+        r = _load_rug_safe(rid)
+        if not r:
+            return JSONResponse({"error": "rug_not_found"}, status_code=404)
+        # Fallback lightweight schematic matrix if full assembler unavailable
+        rows = ["1" * 40] * 4 + ["11" + "2" * 36 + "11"] * 48 + ["1" * 40] * 4
+        sch = {"w": 40, "h": 56, "rows": rows, "palette": ["#1f3152", "#a62c28", "#efe6d2"]}
+        try:
+            from . import rug_assembler as RA
+            assembled = RA.assemble_rug(w_knots=int(r.get("knots_w") or 80), h_knots=int(r.get("knots_h") or 120), rug_id=rid)
+            if assembled.get("rows"):
+                sch = assembled
+        except Exception:
+            pass
+        blob = TDE.build_td_bundle_zip(sch, slug=rid)
+        return Response(
+            content=blob,
+            media_type="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="carpevo_td_{rid}.zip"'},
+        )
+
+    # ---- T-030: 8K PBR Wool Pile Preview & Spec ----
+    @router.get("/api/patterns/{fid}/pbr_preview.png")
+    def api_pattern_pbr_preview(fid: str, long_side: int = 512, age: float = 0.12):
+        sch = _load_scheme_matrix(fid)
+        if not sch:
+            return JSONResponse({"error": "scheme_not_found"}, status_code=404)
+        try:
+            import io
+            from PIL import Image
+            from . import pbr_pile_render as PBR
+            from .wool_synth import rows_to_matrix
+            mat = rows_to_matrix(sch["rows"], w=sch.get("w"), h=sch.get("h"))
+            pal = sch.get("palette") or ["#1f3152", "#a62c28", "#efe6d2"]
+            side = max(128, min(2048, int(long_side)))
+            maps = PBR.render_pbr_maps(mat, pal, PBR.PBRRenderConfig(target_long_side=side, age=float(age)))
+            buf = io.BytesIO()
+            Image.fromarray(maps["albedo"]).save(buf, format="PNG")
+            return Response(content=buf.getvalue(), media_type="image/png")
+        except Exception as e:
+            return JSONResponse({"error": str(e)}, status_code=501)
 
     # ---- T-023 / Static JS & i18n serving ----
     @router.get("/api/studio_ext.js")

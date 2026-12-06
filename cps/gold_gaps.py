@@ -65,7 +65,8 @@ def compute_gold_gaps(
     if os.path.exists(dict_path):
         try:
             with open(dict_path, encoding="utf-8") as f:
-                items = json.load(f)
+                raw_d = json.load(f)
+            items = raw_d.get("items", []) if isinstance(raw_d, dict) else raw_d
             if isinstance(items, list):
                 all_compositions = [
                     str(it.get("id")).lower()

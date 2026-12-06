@@ -8,9 +8,11 @@
     displayNames: null,
     twins: null,
     gaps: null,
+    fringe: null,
     schemeTags: null,
     hideDups: false,
     onlyGaps: false,
+    onlyFringe: false,
     missingFilter: "",
     activeTag: ""
   };
@@ -45,6 +47,12 @@
     if (incBtn) incBtn.textContent = t("ext.incubator", "🧬 Инкубатор");
     var asmBtn = document.getElementById("se-asm-btn");
     if (asmBtn) asmBtn.textContent = t("ext.assemble_svg", "🧩 Собрать ковёр (SVG)");
+    var tdBtn = document.getElementById("se-td-btn");
+    if (tdBtn) tdBtn.textContent = t("ext.td_bundle", "🎛️ TouchDesigner ZIP");
+    var frBtn = document.getElementById("se-fringe-btn");
+    if (frBtn) frBtn.textContent = t("ext.fringe_suspects", "⚠️ Бахрома / перекос");
+    var latBtn = document.getElementById("se-latif-btn");
+    if (latBtn) latBtn.textContent = t("ext.latif_ai", "🧠 Latif AI");
   }
 
   function injectLangSwitcher() {
@@ -100,6 +108,26 @@
       anchor.appendChild(incBtn);
     }
 
+    if (!document.getElementById("se-fringe-btn")) {
+      var frBtn = document.createElement("button");
+      frBtn.id = "se-fringe-btn";
+      frBtn.type = "button";
+      frBtn.className = tblBtn ? tblBtn.className : "";
+      frBtn.textContent = t("ext.fringe_suspects", "⚠️ Бахрома / перекос");
+      frBtn.onclick = toggleFringeFilter;
+      anchor.appendChild(frBtn);
+    }
+
+    if (!document.getElementById("se-latif-btn")) {
+      var latBtn = document.createElement("button");
+      latBtn.id = "se-latif-btn";
+      latBtn.type = "button";
+      latBtn.className = tblBtn ? tblBtn.className : "";
+      latBtn.textContent = t("ext.latif_ai", "🧠 Latif AI");
+      latBtn.onclick = openLatifModal;
+      anchor.appendChild(latBtn);
+    }
+
     if (!document.getElementById("se-tbl-filters")) {
       var bar = document.createElement("div");
       bar.id = "se-tbl-filters";
@@ -132,12 +160,14 @@
     var rows = document.querySelectorAll(".rgtbl tbody tr, .rgcard, [data-rid]");
     var gapSet = state.onlyGaps && state.gaps ? new Set(state.gaps.priority_rug_ids || []) : null;
     var dupSet = state.hideDups && state.twins ? new Set(state.twins.hidden_ids || []) : null;
+    var frSet = state.onlyFringe && state.fringe ? new Set(state.fringe.suspect_ids || []) : null;
 
     rows.forEach(function (el) {
       var rid = el.getAttribute("data-rid") || el.getAttribute("data-id") || "";
       var show = true;
       if (gapSet && rid && !gapSet.has(rid)) show = false;
       if (dupSet && rid && dupSet.has(rid)) show = false;
+      if (frSet && rid && !frSet.has(rid)) show = false;
       if (show && state.missingFilter) {
         var txt = (el.textContent || "").toLowerCase();
         if (state.missingFilter === "no_quad" && txt.indexOf("угл") === -1 && el.getAttribute("data-quad") === "1") show = false;
@@ -174,6 +204,44 @@
     } else {
       applyCatalogDomFilters();
     }
+  }
+
+  function toggleFringeFilter() {
+    state.onlyFringe = !state.onlyFringe;
+    var btn = document.getElementById("se-fringe-btn");
+    if (btn) btn.style.outline = state.onlyFringe ? "2px solid #d97706" : "";
+    if (state.onlyFringe && !state.fringe) {
+      fetch("/api/gold/fringe_suspects")
+        .then(function (r) { return r.json(); })
+        .then(function (d) { state.fringe = d; applyCatalogDomFilters(); })
+        .catch(function () {});
+    } else {
+      applyCatalogDomFilters();
+    }
+  }
+
+  function openLatifModal() {
+    fetch("/api/latif/status")
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var box = document.getElementById("se-latif-modal");
+        if (!box) {
+          box = document.createElement("div");
+          box.id = "se-latif-modal";
+          box.style.cssText = "position:fixed;inset:12%;background:#fff;border:1px solid #94a3b8;border-radius:10px;padding:16px;z-index:9999;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.25);";
+          document.body.appendChild(box);
+        }
+        var rows = (d.components || []).map(function (c) {
+          var nm = (c.name && c.name[state.lang]) || c.id;
+          var st = c.weights_present ? "🟢 Ready" : "🟡 Pipeline";
+          return "<tr><td>" + c.stage + "</td><td><b>" + nm + "</b></td><td>" + st + "</td><td><code>" + JSON.stringify(c.metrics || {}) + "</code></td></tr>";
+        }).join("");
+        box.innerHTML = "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px'><b>🧠 Latif AI (" +
+          (d.ready_count || 0) + "/" + (d.components_count || 0) + ")</b>" +
+          "<button type='button' onclick='this.closest(\"#se-latif-modal\").remove()'>✕</button></div>" +
+          "<table style='width:100%;border-collapse:collapse;font-size:13px'><thead><tr><th>#</th><th>Module</th><th>Status</th><th>Metrics</th></tr></thead><tbody>" + rows + "</tbody></table>";
+      })
+      .catch(function () {});
   }
 
   function openIncubatorModal() {
@@ -222,6 +290,18 @@
         if (rid) window.open("/api/rugs/" + encodeURIComponent(rid) + "/assemble.svg", "_blank");
       };
       ed.prepend(asm);
+    }
+    if (!document.getElementById("se-td-btn")) {
+      var td = document.createElement("button");
+      td.id = "se-td-btn";
+      td.type = "button";
+      td.textContent = t("ext.td_bundle", "🎛️ TouchDesigner ZIP");
+      td.style.cssText = "margin:4px;padding:4px 10px;border:1px solid #4f46e5;color:#4f46e5;background:#eef2ff;border-radius:6px;cursor:pointer;font-size:12px;";
+      td.onclick = function () {
+        var rid = ed.getAttribute("data-rid") || window.curRid || "";
+        if (rid) window.open("/api/rugs/" + encodeURIComponent(rid) + "/td_bundle.zip", "_blank");
+      };
+      ed.prepend(td);
     }
   }
 

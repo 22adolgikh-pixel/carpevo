@@ -12,6 +12,9 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Body, Query
 from fastapi.responses import HTMLResponse, JSONResponse
 
+from . import editorial_engine as EE
+from . import latif_registry as LR
+
 ALLOWED_UGC_LICENSES = {"CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0", "PDM-1.0"}
 
 _I18N: Dict[str, Dict[str, str]] = {
@@ -76,6 +79,8 @@ def _page_shell(lang: str, title: str, h1: str, body_html: str) -> HTMLResponse:
     nav = (
         f'<nav style="display:flex;gap:12px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid #e2e8f0;font-family:Noto Sans,sans-serif">'
         f'<a href="{prefix or "/"}">carpets.wiki</a>'
+        f'<a href="{prefix}/meqale">Articles</a>'
+        f'<a href="{prefix}/latif">Latif AI</a>'
         f'<a href="{prefix}/quiz">Quiz</a>'
         f'<a href="{prefix}/puzzle">Puzzle</a>'
         f'<a href="{prefix}/contribute">Contribute</a>'
@@ -194,7 +199,8 @@ def install_carpetpedia_extensions(app: Any, db: Any = None, data_dir: Optional[
         items = []
         if dict_file.exists():
             try:
-                items = json.loads(dict_file.read_text(encoding="utf-8"))
+                raw_d = json.loads(dict_file.read_text(encoding="utf-8"))
+                items = raw_d.get("items", []) if isinstance(raw_d, dict) else raw_d
             except Exception:
                 items = []
         pool = [it for it in items if isinstance(it, dict) and (it.get("schools") or []) and it.get("az")]
@@ -276,17 +282,22 @@ def install_carpetpedia_extensions(app: Any, db: Any = None, data_dir: Optional[
         classes_data = json.loads(classes_p.read_text(encoding="utf-8")) if classes_p.exists() else {}
         kinship_data = json.loads(kinship_p.read_text(encoding="utf-8")) if kinship_p.exists() else {}
 
-        schemes = kinship_data.get("schemes") or {}
+        tags_by_id = kinship_data.get("tags_by_id") or {}
+        kin_map = kinship_data.get("kinship") or kinship_data.get("schemes") or {}
+        all_fids = sorted(set(tags_by_id.keys()) | set(kin_map.keys()))
         matched = []
-        for fid, info in schemes.items():
-            tags = info.get("tags") or []
+        avail_tags = set()
+        for fid in all_fids:
+            info = kin_map.get(fid) if isinstance(kin_map.get(fid), dict) else {}
+            tags = list(tags_by_id.get(fid) or info.get("tags") or [])
+            avail_tags.update(tags)
             if tag and tag not in tags:
                 continue
-            matched.append({"id": fid, "tags": tags, "is_bw": info.get("is_bw", False), "family_id": info.get("family_id")})
+            matched.append({"id": fid, "tags": tags, "is_bw": bool(info.get("is_bw", False)), "family_id": info.get("family_id")})
         return {
             "total": len(matched),
             "classes_count": len(classes_data) if isinstance(classes_data, dict) else 0,
-            "available_tags": sorted({t for info in schemes.values() for t in (info.get("tags") or [])}),
+            "available_tags": sorted(avail_tags),
             "items": matched[:max(1, min(200, limit))],
         }
 
@@ -310,8 +321,77 @@ def install_carpetpedia_extensions(app: Any, db: Any = None, data_dir: Optional[
         )
         return _page_shell(lang, tr["facets_title"], tr["facets_h1"], body)
 
+    # ---- T-020: Editorial Articles & Interactive SVG Decoder ----
+    @router.get("/api/articles")
+    def api_articles():
+        arts = EE.load_articles()
+        return {
+            "count": len(arts),
+            "articles": [
+                {
+                    "slug": a.get("slug"),
+                    "status": a.get("status"),
+                    "title": a.get("title"),
+                    "summary": a.get("summary"),
+                    "tags": a.get("tags") or [],
+                    "has_decoder": bool(a.get("decoder")),
+                }
+                for a in arts
+            ],
+        }
+
+    def _render_articles_index(lang: str) -> HTMLResponse:
+        arts = EE.load_articles()
+        prefix = "" if lang == "az" else f"/{lang}"
+        art_base = f"{prefix}/meqale" if lang == "az" else f"{prefix}/articles"
+        cards = []
+        for a in arts:
+            t = (a.get("title") or {}).get(lang) or a.get("slug")
+            s = (a.get("summary") or {}).get(lang) or ""
+            badge = " · 🧩 SVG Decoder" if a.get("decoder") else ""
+            cards.append(
+                f'<div class="card"><h2 style="margin:0 0 6px"><a href="{art_base}/{html.escape(a["slug"])}">{html.escape(t)}</a></h2>'
+                f'<p style="margin:0;color:#475569">{html.escape(s)}</p>'
+                f'<small style="color:#0f766e">status: {html.escape(str(a.get("status","review")))}{badge}</small></div>'
+            )
+        ui_h = {"az": "Redaksiya məqalələri", "en": "Editorial Articles", "ru": "Редакционные статьи"}[lang]
+        return _page_shell(lang, f"{ui_h} — carpets.wiki", ui_h, "".join(cards) or "<p>No articles yet.</p>")
+
+    def _render_article_detail(lang: str, slug: str) -> HTMLResponse:
+        art = EE.get_article(slug)
+        if not art:
+            return HTMLResponse("<h1>Article not found</h1>", status_code=404)
+        doc, _ = EE.render_article_page(art, lang=lang)
+        return HTMLResponse(content=doc)
+
+    # ---- T-069: Latif Neural Network Public Overview ----
+    @router.get("/api/latif")
+    def api_latif_public():
+        return LR.get_latif_status()
+
+    def _render_latif_page(lang: str) -> HTMLResponse:
+        st = LR.get_latif_status()
+        h1 = (st.get("title") or {}).get(lang) or "Latif AI"
+        cards = []
+        for comp in st.get("components") or []:
+            nm = (comp.get("name") or {}).get(lang) or comp["id"]
+            pr = (comp.get("purpose") or {}).get(lang) or ""
+            badge = "🟢 Ready" if comp.get("weights_present") else "🟡 Pipeline"
+            m_str = ", ".join(f"{k}={v}" for k, v in (comp.get("metrics") or {}).items() if v is not None)
+            cards.append(
+                f'<div class="card"><b>{html.escape(nm)}</b> <span style="float:right">{badge}</span>'
+                f'<p style="margin:6px 0">{html.escape(pr)}</p>'
+                f'<small style="color:#475569">{html.escape(m_str)}</small></div>'
+            )
+        return _page_shell(lang, f"{h1} — carpets.wiki", h1, "".join(cards))
+
     # Register localized routes for az (default), en, ru
     for lang, prefix in (("az", ""), ("en", "/en"), ("ru", "/ru")):
+        router.add_api_route(f"{prefix}/meqale", (lambda l=lang: _render_articles_index(l)), methods=["GET"], response_class=HTMLResponse)
+        router.add_api_route(f"{prefix}/meqale/{{slug}}", (lambda slug, l=lang: _render_article_detail(l, slug)), methods=["GET"], response_class=HTMLResponse)
+        router.add_api_route(f"{prefix}/articles", (lambda l=lang: _render_articles_index(l)), methods=["GET"], response_class=HTMLResponse)
+        router.add_api_route(f"{prefix}/articles/{{slug}}", (lambda slug, l=lang: _render_article_detail(l, slug)), methods=["GET"], response_class=HTMLResponse)
+        router.add_api_route(f"{prefix}/latif", (lambda l=lang: _render_latif_page(l)), methods=["GET"], response_class=HTMLResponse)
         router.add_api_route(f"{prefix}/contribute", (lambda l=lang: _render_contribute(l)), methods=["GET"], response_class=HTMLResponse)
         router.add_api_route(f"{prefix}/audit-log", (lambda l=lang: _render_audit_log(l)), methods=["GET"], response_class=HTMLResponse)
         router.add_api_route(f"{prefix}/quiz", (lambda l=lang: _render_quiz(l)), methods=["GET"], response_class=HTMLResponse)

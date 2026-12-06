@@ -1,0 +1,137 @@
+{
+  "slug": "xalca-strukturu-dekonstruksiya",
+  "status": "review",
+  "verified_by": "",
+  "updated_at": "2026-12-07",
+  "tags": ["structure", "field", "border", "kunc"],
+  "title": {
+    "az": "Xalçanın kompozisiya quruluşu: orta sahə, haşiyələr və künc",
+    "en": "Structural Anatomy of a Pile Carpet: Field, Borders, and Corner Miters",
+    "ru": "Композиционное строение ковра: центральное поле, каймы и угол (кюндж)"
+  },
+  "summary": {
+    "az": "Ənənəvi xovlu xalçanın əsas struktur qatlarının — orta sahə, mədaxil, ana haşiyə, kiçik haşiyə və künc elementlərinin interaktiv sxemi.",
+    "en": "An interactive structural breakdown of a traditional pile carpet showing the central field, guard stripes, main border, minor borders, and corner miters.",
+    "ru": "Интерактивный разбор базовых структурных зон ворсового ковра: центральное поле, разделительные полоски (медахил), главная и малые каймы, углы."
+  },
+  "sections": [
+    {
+      "heading": {
+        "az": "Orta sahə və haşiyə sistemi",
+        "en": "Central Field and Border Hierarchy",
+        "ru": "Центральное поле и система кайм"
+      },
+      "body": {
+        "az": "Klassik kompozisiyada mərkəzi hissə olan orta sahə dörd tərəfdən haşiyə zolaqları ilə əhatələnir: ən geniş zolaq ana haşiyə, onu müşayiət edən dar zolaqlar kiçik haşiyə, bölmə xətləri isə mədaxil adlanır.",
+        "en": "In classic carpet layouts, the central field (orta sahə) is framed on all four sides by border bands: the widest main border (ana haşiyə), flanking minor borders (kiçik haşiyə), and narrow guard stripes (mədaxil).",
+        "ru": "В классической композиции центральное поле (orta sahə) обрамлено с четырёх сторон полосами каймы: широкой главной каймой (ana haşiyə), малыми каймами (kiçik haşiyə) и узкими разделителями (mədaxil)."
+      },
+      "citations": [
+        {
+          "source_id": "src:kerimov_vol1",
+          "locator": "Vol. I (1961), structural ornament plates 1–14"
+        },
+        {
+          "source_id": "src:met_447485",
+          "locator": "Metropolitan Museum of Art, acc. 447485"
+        }
+      ]
+    },
+    {
+      "heading": {
+        "az": "Künc həlli və simmetrik ilmə",
+        "en": "Corner Resolution and Symmetric Knotting",
+        "ru": "Угловой стык (кюндж) и симметричный узел"
+      },
+      "body": {
+        "az": "Dörd tərəfdən gələn haşiyə rapportlarının kəsişmə nöqtəsində toxucu künc (künc naxışı) qurur ki, bu da kompozisiyanın bütövlüyünü qoruyur.",
+        "en": "Where horizontal and vertical border repeats meet, the weaver resolves the turn with a corner motif (künc), preserving geometric continuity across the frame.",
+        "ru": "В местах пересечения горизонтальных и вертикальных лент каймы мастер формирует угловой поворот (künc), сохраняя непрерывность орнаментального раппорта."
+      },
+      "citations": [
+        {
+          "source_id": "src:aic_open_access",
+          "locator": "Art Institute of Chicago Open Access carpet collection"
+        }
+      ]
+    }
+  ],
+  "decoder": {
+    "viewBox": "0 0 400 560",
+    "layers": [
+      {
+        "id": "kicik_hashiye",
+        "color_hex": "#1e3a8a",
+        "label": { "az": "Kiçik haşiyə", "en": "Minor border (kiçik haşiyə)", "ru": "Малая кайма (кичик хашийе)" },
+        "role": { "az": "Xarici çərçivə", "en": "Outer framing band", "ru": "Внешняя обрамляющая полоса" },
+        "note": {
+          "az": "Ana haşiyəni xaricdən və daxildən qoruyan, təkrarlanan kiçik rapportlu zolaq.",
+          "en": "Narrow repeating band framing the main border on its outer and inner sides.",
+          "ru": "Узкая повторяющаяся полоса, обрамляющая главную кайму снаружи и изнутри."
+        },
+        "svg_markup": "<rect x='12' y='12' width='376' height='536' fill='#1e3a8a' rx='2'/>"
+      },
+      {
+        "id": "ana_hashiye",
+        "color_hex": "#fef3c7",
+        "label": { "az": "Ana haşiyə", "en": "Main border (ana haşiyə)", "ru": "Главная кайма (ана хашийе)" },
+        "role": { "az": "Əsas haşiyə zolağı", "en": "Primary border band", "ru": "Основная широкая кайма" },
+        "note": {
+          "az": "Xalçanın ən geniş haşiyə zolağı; xarakterik 1D rapport üzrə dörd tərəf boyu təkrarlanır.",
+          "en": "The widest border band carrying the primary repeating 1D border rapport around all four sides.",
+          "ru": "Самая широкая полоса каймы с основным 1D-раппортом по периметру ковра."
+        },
+        "svg_markup": "<rect x='34' y='34' width='332' height='492' fill='#fef3c7' stroke='#991b1b' stroke-width='4'/>"
+      },
+      {
+        "id": "medaxil",
+        "color_hex": "#0f766e",
+        "label": { "az": "Mədaxil", "en": "Guard stripe (mədaxil)", "ru": "Разделительная полоска (медахил)" },
+        "role": { "az": "Keçid zolağı", "en": "Transition stripe", "ru": "Разделитель поля и каймы" },
+        "note": {
+          "az": "Haşiyə sistemini orta sahədən ayıran nazik kontrast zolaq.",
+          "en": "Slender contrasting stripe separating the border system from the central field.",
+          "ru": "Тонкая контрастная полоса, отделяющая кайму от центрального поля."
+        },
+        "svg_markup": "<rect x='76' y='76' width='248' height='408' fill='#0f766e'/>"
+      },
+      {
+        "id": "orta_sahe",
+        "color_hex": "#991b1b",
+        "label": { "az": "Orta sahə", "en": "Central field (orta sahə)", "ru": "Центральное поле (орта сахе)" },
+        "role": { "az": "Kompozisiyanın mərkəzi", "en": "Primary composition space", "ru": "Основное пространство композиции" },
+        "note": {
+          "az": "Göllər, medalyonlar və doldurucu elementlərin yerləşdiyi əsas fon sahəsi.",
+          "en": "Main ground area hosting medallions (göl), stepped diamonds, and filler motifs.",
+          "ru": "Главный фон ковра, где размещены гёли, медальоны и заполняющие мотивы."
+        },
+        "svg_markup": "<rect x='92' y='92' width='216' height='376' fill='#991b1b'/>"
+      },
+      {
+        "id": "gol_medallion",
+        "color_hex": "#d97706",
+        "motif_slug": "gol",
+        "label": { "az": "Göl (medalyon)", "en": "Göl (central medallion)", "ru": "Гёль (центральный медальон)" },
+        "role": { "az": "Mərkəzi motiv", "en": "Focal field motif", "ru": "Ключевой элемент поля" },
+        "note": {
+          "az": "Orta sahənin oxu boyunca yerləşən çoxbucaqlı və ya pilləli əsas fiqur.",
+          "en": "Polygonal or stepped focal medallion anchored along the vertical axis of the field.",
+          "ru": "Многоугольный или ступенчатый медальон, задающий ритм центрального поля."
+        },
+        "svg_markup": "<polygon points='200,155 268,280 200,405 132,280' fill='#d97706' stroke='#fef3c7' stroke-width='4'/><polygon points='200,210 236,280 200,350 164,280' fill='#1e3a8a'/>"
+      },
+      {
+        "id": "kunc",
+        "color_hex": "#b45309",
+        "label": { "az": "Künc", "en": "Corner miter (künc)", "ru": "Угловой элемент (кюндж)" },
+        "role": { "az": "Künc birləşməsi", "en": "Border corner junction", "ru": "Стык лент каймы" },
+        "note": {
+          "az": "Üfüqi və şaquli haşiyə zolaqlarının kəsişməsində qurulan xüsusi künc motivi.",
+          "en": "Dedicated corner motif joining vertical and horizontal border tracks.",
+          "ru": "Особый угловой мотив в месте поворота горизонтальной и вертикальной кайм."
+        },
+        "svg_markup": "<rect x='34' y='34' width='42' height='42' fill='#b45309'/><rect x='324' y='34' width='42' height='42' fill='#b45309'/><rect x='34' y='484' width='42' height='42' fill='#b45309'/><rect x='324' y='484' width='42' height='42' fill='#b45309'/>"
+      }
+    ]
+  }
+}

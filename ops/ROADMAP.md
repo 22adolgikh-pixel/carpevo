@@ -335,6 +335,15 @@
 - **`T-067` [Hydrogen] `done` — Единый роутер расширений `cps/studio_extensions.py` (подключение в `cps/rugs.py` в 1 строку)**
 - **`T-068` [Hydrogen] `done` — Сводный регрессионный прогон тестов, синтаксиса и `provenance_check.py`**
 
+### Блок K: Нейросеть `Latif`, редакционный движок, 8K PBR, TouchDesigner и интеграция апдейтов (добавлено 2026-12-07)
+- **`T-069` [Carbon-Neon] `done` — Реестр и дашборд нейросети `Latif` (`cps/latif_registry.py` + `/api/latif/status` + `/latif` на `carpets.wiki`)**
+- **`T-070` [Hydrogen] `done` — Единый паспорт 1 183 схем (`cps/scheme_passport.py`, доводка `T-038`: классы + фасеты + форма + родство + узлы)**
+- **`T-071` [Hydrogen] `done` — Интеграция `fringe_asymmetry` (апдейт соседнего чата) в Studio API и табличный фильтр (`⚠️ Бахрома / перекос`)**
+- **`T-072` [Hydrogen] `done` — Диакритический аудит схем Керимова (`cps/tools/t028_diacritic_audit.py`, 1 060 записей, 20 дублей `az`, 12 диакритических коллизий)**
+- **`T-073` [Hydrogen] `done` — Кнопки TouchDesigner ZIP, `🧠 Latif AI` и `⚠️ Бахрома` в Studio UI (`cps/static/studio_ext.js`)**
+- **`T-074` [Hydrogen] `done` — Зачистка нейминга `Карпетпедия` → `carpets.wiki` и брендинг `Latif` в шаблонах/ops**
+- **`T-075` [Hydrogen] `done` — Комплексные unit-тесты (`test_block_k_modules.py`, `test_pbr_pile_render.py`: 25/25 venv + 58/58 python3 + 145/145 SVG + `provenance_check`)**
+
 ---
 
 ## Фаза 2 — carpets.wiki на VPS, сообщество и веб-интерактив
@@ -344,14 +353,14 @@
     1. Сервис поднят на `https://carpets.wiki` (контейнер рядом с `cps`), БД SQLite импортирует 100% понятий графа, 1 183 SVG-схемы и 🟢-ковры; проверка `cps/provenance_check.py` зелёная.
     2. Работают языки `az` (дефолт `/`), `en` (`/en/`), `ru` (`/ru/`), кросс-язычный поиск без диакритики, регистрация/вход и отправка правок в премодерацию.
     3. SEO-аудит (`hreflang`, `canonical`, JSON-LD, `sitemap.xml`, `robots.txt`) проходит без ошибок.
-- `T-020` [Carbon-Neon] — Движок редакционных статей carpets.wiki + интерактивные схемы «декодирования» (hover/click по слоям SVG ковра).
+- **`T-020` [Carbon-Neon] `review`** — Движок редакционных статей `carpets.wiki` + интерактивные схемы «декодирования» (hover/click по слоям SVG ковра): `cps/editorial_engine.py`, `data/articles/*.json` (2 статьи со ссылками на `sources.json`, `noindex` до проверки редактором), маршруты `/meqale`, `/en/articles`, `/ru/articles`.
 - `T-021` [Hydrogen] `done` — Расширенный UGC-портал: загрузка пользовательских фото ковров + аудит-лог правок (базовая регистрация и правки — в `T-042`).
 - `T-023` [Hydrogen] `done` — Полный перевод интерфейса Studio (`cps/index.html`, `cps/m.html`, ~14 000 строк) на `i18n` с дефолтом `az` (перенесено из `T-006`).
 - `T-022` [Hydrogen] `done` — Веб-интерактив для вовлечения: викторина «Угадай школу/узор», пазл-конструктор раппортов, живые SVG/Canvas-узоры.
 
 ## Фаза 3 — 8K-рендер, TouchDesigner, монетизация и масштаб (контур)
-- `T-030` [Carbon-Neon] — Апгрейд `cps/wool_synth.py` + `cps/rug_to_scheme.py` до честного 8K (7680px) PBR-рендера ворса (GPU/Blender Cycles или CUDA-шейдер на Colab/сервере) без искажения орнамента.
-- `T-031` [Carbon-Neon] — Экспорт-пакет для TouchDesigner (`.tox` шаблон + JSON геометрии/палитры/слоёв + real-time API).
+- **`T-030` [Carbon-Neon] `done`** — 8K (7680px) PBR-движок ворса (`cps/pbr_pile_render.py`: Albedo/Normal/Roughness/Height, стрип-тайлинг `5160×7740` за 1.12 с на CPU, `şirazə`/`saçaq`, Blender Cycles скрипт + `cps/tools/colab/t030_8k_pbr_colab.py`, `eval_out/t030_pbr_8k_report.md`).
+- **`T-031` [Carbon-Neon] `done`** — Экспорт-пакет для TouchDesigner (`cps/touchdesigner_export.py`: ZIP с `manifest.json`, `pattern.svg`, `geometry.json`, `palette.csv`, `instances.csv`, `td_loader.py` + API `/api/patterns/{fid}/td_bundle.zip` и `/api/rugs/{rid}/td_bundle.zip`).
 - `T-032` [Hydrogen] `done` — Монетизация и грантовая витрина: Pro-тарифы Studio (пакетный SVG/8K), нативные партнёрские блоки, страница методологии и открытых данных для грантов НКО, расширение географии (Кавказ, Иран, Центральная Азия, Анатолия).
 
 - **`T-040` [Hydrogen] `review` — Чистка Студии, сложность схем, углы как в /m, родство схем (2026-12-06, v12.80)**

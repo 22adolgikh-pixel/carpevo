@@ -48,7 +48,9 @@ def run_audit(
         try:
             from cps.vector_export import export_pattern_vector
             raw = json.loads(Path(bundle_path).read_text(encoding="utf-8"))
-            schemes = raw.get("schemes", raw) if isinstance(raw, dict) else raw
+            schemes = raw.get("items") if isinstance(raw, dict) and "items" in raw else (
+                raw.get("schemes", raw) if isinstance(raw, dict) else raw
+            )
             if isinstance(schemes, dict):
                 items = list(schemes.items())[:100]
             elif isinstance(schemes, list):
@@ -61,7 +63,7 @@ def run_audit(
                 mat = sch.get("matrix") or sch
                 if not mat.get("rows"):
                     continue
-                svg, _ = export_pattern_vector(mat, slug=sid)
+                svg, _ = export_pattern_vector({**mat, "id": sid, "slug": sid})
                 checked_bundle += 1
                 errors.extend(validate_svg_text(svg, f"bundle:{sid}"))
         except Exception as e:

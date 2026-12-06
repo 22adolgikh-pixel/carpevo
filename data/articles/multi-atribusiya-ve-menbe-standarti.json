@@ -1,0 +1,70 @@
+{
+  "slug": "multi-atribusiya-ve-menbe-standarti",
+  "status": "review",
+  "verified_by": "",
+  "updated_at": "2026-12-07",
+  "tags": ["methodology", "provenance", "karabakh", "attribution"],
+  "title": {
+    "az": "Fiziki obyekt və multi-atribusiya: carpets.wiki metodologiyası",
+    "en": "Physical Object vs. Multi-Attribution: The carpets.wiki Standard",
+    "ru": "Физический объект и мульти-атрибуция: стандарт carpets.wiki"
+  },
+  "summary": {
+    "az": "Eyni xalçanın ölçülə bilən fiziki xüsusiyyətləri ilə müxtəlif muzey və tədqiqatçıların atribusiyalarının necə ayrıldığı barədə izah.",
+    "en": "How carpets.wiki separates verifiable physical weave metrics from differing museum and scholarly attributions.",
+    "ru": "Как в carpets.wiki разделены измеримые физические характеристики ковра и разные музейные или книжные атрибуции."
+  },
+  "sections": [
+    {
+      "heading": {
+        "az": "Fiziki pasport vs. elmi şərhlər",
+        "en": "Physical Record vs. Scholarly Opinions",
+        "ru": "Физический паспорт и список атрибуций"
+      },
+      "body": {
+        "az": "Hər bir xalça vahid fiziki obyekt kimi qeydə alınır (ölçü, ilmə sıxlığı, struktur, rəng palitrası), regional və tarixi atribusiyalar isə mənbə göstərilməklə ayrıca siyahıda saxlanılır.",
+        "en": "Each carpet is stored as a single physical record (dimensions, knot density, weave structure, measured palette), while regional and chronological attributions are preserved as separate cited entries.",
+        "ru": "Каждый ковёр хранится как единый физический объект (размеры, плотность узлов, структура, измеренная палитра), а региональные и хронологические атрибуции ведутся отдельным списком со ссылками на источники."
+      },
+      "citations": [
+        {
+          "source_id": "src:cleveland_open_access",
+          "locator": "Cleveland Museum of Art Open Access collection records"
+        },
+        {
+          "source_id": "src:met_447485",
+          "locator": "Metropolitan Museum of Art, acc. 447485"
+        }
+      ]
+    }
+  ],
+  "decoder": {
+    "viewBox": "0 0 400 220",
+    "layers": [
+      {
+        "id": "physical_layer",
+        "color_hex": "#0f766e",
+        "label": { "az": "Fiziki qat (ölçülər)", "en": "Physical layer (measured)", "ru": "Физический слой (измерения)" },
+        "role": { "az": "Dəyişməz faktlar", "en": "Objective physical metrics", "ru": "Объективные параметры объекта" },
+        "note": {
+          "az": "Ölçü, ilmə tipi, ilmə sıxlığı, künc geometriyası və ölçülmüş rəng zolağı.",
+          "en": "Dimensions, knot type, knot density, rectified geometry, and measured color strip.",
+          "ru": "Размеры, тип узла, плотность, выпрямленная геометрия и измеренная палитра."
+        },
+        "svg_markup": "<rect x='20' y='24' width='168' height='172' rx='10' fill='#ccfbf1' stroke='#0f766e' stroke-width='3'/><text x='104' y='115' text-anchor='middle' font-size='14' fill='#0f766e'>PHYSICAL</text>"
+      },
+      {
+        "id": "attribution_layer",
+        "color_hex": "#7c3aed",
+        "label": { "az": "Atribusiyalar (mənbələr)", "en": "Attributions (cited)", "ru": "Атрибуции (со ссылками)" },
+        "role": { "az": "Muzey və kitab rəyləri", "en": "Museum & scholarly citations", "ru": "Мнения музеев и исследователей" },
+        "note": {
+          "az": "Müxtəlif muzey və müəlliflərin məktəb, tarix və simvolika şərhləri bərabər şəkildə göstərilir.",
+          "en": "Multiple museum and author attributions (school, date range, provenance) shown side by side with exact citations.",
+          "ru": "Атрибуции разных музеев и авторов (школа, датировка, трактовка) показаны рядом с точными ссылками."
+        },
+        "svg_markup": "<rect x='212' y='24' width='168' height='172' rx='10' fill='#ede9fe' stroke='#7c3aed' stroke-width='3'/><text x='296' y='115' text-anchor='middle' font-size='14' fill='#7c3aed'>ATTRIBUTIONS[]</text>"
+      }
+    ]
+  }
+}

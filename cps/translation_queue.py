@@ -17,10 +17,12 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
 
-def _load_dict(dict_path: str) -> List[Dict[str, Any]]:
+def _load_dict(dict_path: str) -> tuple[Any, List[Dict[str, Any]]]:
     with open(dict_path, encoding="utf-8") as f:
-        data = json.load(f)
-    return data if isinstance(data, list) else []
+        raw = json.load(f)
+    if isinstance(raw, dict) and isinstance(raw.get("items"), list):
+        return raw, raw["items"]
+    return raw, raw if isinstance(raw, list) else []
 
 
 def next_translation_item(
@@ -29,7 +31,7 @@ def next_translation_item(
     skip_ids: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """Return the next dictionary item needing human az/en/ru translation verification."""
-    items = _load_dict(dict_path)
+    _, items = _load_dict(dict_path)
     reviewed_ids = set(skip_ids or [])
     if os.path.exists(log_path):
         try:
@@ -107,7 +109,7 @@ def submit_translation_vote(
     if decision not in ("approve", "edit", "skip"):
         return {"ok": False, "error": "invalid_decision"}
 
-    items = _load_dict(dict_path)
+    raw, items = _load_dict(dict_path)
     target = next((it for it in items if str(it.get("id")) == str(item_id)), None)
     if not target:
         return {"ok": False, "error": "not_found"}
@@ -129,7 +131,7 @@ def submit_translation_vote(
         target["verified_by"] = reviewer_clean
         target["verified_at"] = ts
         with open(dict_path, "w", encoding="utf-8") as f:
-            json.dump(items, f, ensure_ascii=False, indent=2)
+            json.dump(raw, f, ensure_ascii=False, indent=2)
 
     Path(log_path).parent.mkdir(parents=True, exist_ok=True)
     log_rec = {
