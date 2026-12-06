@@ -212,3 +212,4 @@
   - `T-050` (`cps/carpet_naming.py`): единая маска названий и уникальных кодов `{az, en, ru}` с сохранением `original_filename` и `source_id`.
   - `T-051` (`cps/index.html`): табличный вид каталога (`#rgTblBtn`, `.rgtbl`).
   - `T-052` (`cps/pipeline_gates.py`, `cps/rugs.py`): гейт `require_quad` для очередей элементов при `pool=gold`/`require_quad=1` и фильтр `guest=1`.
+- **Релиз `v12.84` (PR #28):** оба CI-чека (`CPS tests` + `Public Carpetpedia CI`) прошли зелёными, PR #28 смерджен в `cps-v5`, ветка `exp/google-stack` синхронизирована с `origin/cps-v5`. Проверены живые эндпоинты `https://studio.carpets.wiki/api/open/rugs` (`200 OK`) и `https://carpets.wiki/` (`200 OK`).
