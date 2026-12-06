@@ -12,7 +12,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.environ.get("CPS_DATA") or os.path.join(HERE, "data")
 # веса лежат на Диске (carpet-dna/models, доступ «по ссылке»); сервер скачивает их сам в DATA при первом обращении
 # v11.78: v2 (15.11, 610 ковров). Файл v2 на Диске должен быть открыт «по ссылке»; пока его нет — работает v1 (если уже скачан или доступен).
-DRIVES = {5: {"pt": "1DDCUh-R7_6dC9SR0S3LWRCrmC31_hfPU", "json": "16omxlzwwLLjE0r-4OJTHzG8aAIpiuaRk"},   # v12.01: v5 (21.11, 986 ковров в обучении; окна до 50 %, старт из рамки фото)
+DRIVES = {7: {"pt": "1xdi9V5ji65URj6gsH1mFgEOjIcUAEoJJ", "json": "1lLl22LQ0TtTk5TQgCA51zob5bTh0wtT0"},   # v12.83: v7 (06.12, 1 524 в обучении, 2 019 меток)
+          5: {"pt": "1DDCUh-R7_6dC9SR0S3LWRCrmC31_hfPU", "json": "16omxlzwwLLjE0r-4OJTHzG8aAIpiuaRk"},   # v12.01: v5 (21.11, 986 ковров в обучении; окна до 50 %, старт из рамки фото)
           4: {"pt": "1UZClNDLRwGwKIoF4lZTuWd3CAY1gi1RL", "json": "1WNzINrCxPfVEcA7o2TbMKCAdVfKBK1oV"},   # v11.95: v4 (19.11, 886 ковров в обучении, 1 201 метка в наборе)
           3: {"pt": "1Np4KD3-NfaCn6gkGPgminSOlCK3-PefS", "json": "1-kzO7jZoc3W5kdo4o2D5UZQVsJmEvpex"},   # v11.83: v3 (16.11, 610 ковров в обучении)
           2: {"pt": "1WFHexCSUZgnAGKza3Bu-_325-zdXOJQC", "json": "10kmffekFWnX6zqqfg5XnsPi7eFDdd3BH"},
@@ -22,7 +23,7 @@ VERSION = 5          # версия загруженных весов (меня�
 
 
 def _path():
-    for v in (6, 5, 4, 3, 2, 1):                                                 # v11.94: v4+ — загружаются из студии («Загрузить» → «веса углов»)
+    for v in (8, 7, 6, 5, 4, 3, 2, 1):                                                 # v11.94: v4+ — загружаются из студии («Загрузить» → «веса углов»)
         for p in (os.path.join(DATA, f"corner_refine_v{v}.pt"), os.path.join(HERE, "models", f"corner_refine_v{v}.pt")):
             if os.path.exists(p): return p
     return None
