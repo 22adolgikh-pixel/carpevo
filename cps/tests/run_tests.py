@@ -250,8 +250,8 @@ def t04b_rug_quad(pg, ctx):
     """v11.30: 4 угла ковра → выпрямление → каймы на выпрямленном; контрольный набор"""
     pg.click('#tab-rugs'); pg.wait_for_timeout(1200)
     pg.evaluate("rugOpen('persp_1')"); pg.wait_for_timeout(1500)
-    pg.keyboard.press('z'); pg.wait_for_timeout(400)
-    assert pg.is_visible('#rgQAuto'), 'в «Поле и каймы» нет кнопки «найти 4 угла»'
+    assert pg.evaluate("R.step") == 'rectify', 'ковёр без углов не открылся на шаге 1 (Выпрямление)'
+    assert pg.is_visible('#rgQAuto'), 'на шаге 1 нет кнопки «найти 4 угла»'
     pg.click('#rgQAuto'); pg.wait_for_timeout(2500)
     q = pg.evaluate("R.rug.layout&&R.rug.layout.quad")
     assert q and len(q) == 4, 'углы не найдены'
@@ -286,50 +286,10 @@ def t04b_rug_quad(pg, ctx):
     assert e.get('wavy'), f'галочка «края кривые» не сохранилась: {e}'
     pg.uncheck('#rgSide [data-edge="wavy"]'); pg.wait_for_timeout(800)
     assert not (get(ctx['url'] + 'api/rugs/' + urllib.parse.quote(rid0)).get('edge') or {}).get('wavy'), 'галочка не снимается'
-    pg.evaluate("R.layOld=true;document.querySelectorAll('details.tlold').forEach(d=>d.open=true)")   # v12.04: каймы шагами — в свёрнутом «устарело»
-    pg.click('#rgLayAuto'); pg.wait_for_timeout(2500)
-    for _ in range(25):                                                                  # v12.78: панель сама строит сетку для «② Граница поля» — тяжёлая очередь сервера может быть занята
-        if pg.evaluate("(R.rug.layout.bounds||[]).length"): break
-        pg.wait_for_timeout(600)
-    nb = pg.evaluate("R.rug.layout.bounds.length"); assert nb >= 1, 'на выпрямленном ковре не найдено ни одной границы каймы'
-    bx = pg.evaluate("R.rug.layout.bounds.map(b=>b.ix)"); by = pg.evaluate("R.rug.layout.bounds.map(b=>b.iy)")
-    assert any(abs(v - 0.12) < 0.02 for v in bx) and any(abs(v - 60 / 700) < 0.02 for v in by), f'граница кайма/поле не найдена: ix={bx}, iy={by} (ждали ≈0.12 и ≈0.086)'
-    assert pg.evaluate("layZoneAt(R.rug.layout,0.5,0.5)") == 'field', 'центр ковра не попадает в поле'
-    assert pg.evaluate("layZoneAt(R.rug.layout,0.03,0.03)") is None, 'фон за углом ковра считается ковром'
-    # v11.33: два шага — на шаге 1 видна и берётся мышью только линия поля (последняя), на шаге 2 — все; «＋ слой» режет каймы
-    pg.evaluate("laySetStep(1)"); pg.wait_for_timeout(200)
-    assert pg.evaluate("document.querySelectorAll('#rgSvg path[fill-rule=evenodd]').length") >= 1, 'на шаге 1 нет заливки «все каймы»'
-    assert pg.is_visible('#rgStep2'), 'нет переключателя шагов'
-    pg.evaluate("laySetStep(2)"); pg.wait_for_timeout(200)
-    nb0 = pg.evaluate("R.rug.layout.bounds.length"); pg.click('#rgLayAdd'); pg.wait_for_timeout(300)
-    assert pg.evaluate("R.rug.layout.bounds.length") == nb0 + 1, '«＋ слой» не добавляет линию'
-    assert pg.evaluate("R.rug.layout.bounds.every((b,i,a)=>i==0||a[i-1].ix<=b.ix)"), 'линии после добавления слоя не по порядку'
-    pg.evaluate("R.layBound=R.rug.layout.bounds.length-2;layRemove(R.rug.layout)"); pg.wait_for_timeout(200)
-    # v11.31: рамка элемента поверх линии каймы не мешает выбрать и удалить линию (кликом, Delete и кнопкой)
-    def line_pt(i):
-        return pg.evaluate(f"""(()=>{{const L=R.rug.layout,b=L.bounds[{i}],[x,y]=layToImg(L,b.ix,0.5),V=document.getElementById('rgView').getBoundingClientRect();
-          return [V.left+R.ox+x*R.iw*R.z, V.top+R.oy+y*R.ih*R.z];}})()""")
-    pg.evaluate("""(()=>{const L=R.rug.layout,b=L.bounds[0],[x,y]=layToImg(L,b.ix,0.5);
-      R.rug.marks.push({id:'mz1',box:[x-0.03,y-0.05,0.06,0.1],zone:'border',motif:'',motif_text:'кайма',scheme:'',group:'',certainty:'sure',status:'proposed',note:'',angle:0,flip:0});rugDraw();})()""")
-    n0 = pg.evaluate("R.rug.layout.bounds.length"); x, y = line_pt(0)
-    pg.mouse.click(x, y); pg.wait_for_timeout(300)
-    assert pg.evaluate("R.layBound") == 0, 'клик по линии каймы под рамкой элемента не выбирает линию'
-    assert pg.evaluate("R.sel") is None, 'в режиме зон клик выбрал рамку элемента вместо линии'
-    pg.keyboard.press('Delete'); pg.wait_for_timeout(300)
-    assert pg.evaluate("R.rug.layout.bounds.length") == n0 - 1, 'Delete не удаляет выбранную линию каймы'
-    assert pg.evaluate("R.rug.layout.rings.length") == n0, 'после удаления линии число полос не сходится'
-    if n0 - 1 >= 1:
-        x, y = line_pt(0); pg.mouse.click(x, y); pg.wait_for_timeout(300)
-        assert pg.is_visible('#rgLayRm'), 'нет кнопки «✕ выбранную линию»'
-        pg.click('#rgLayRm'); pg.wait_for_timeout(300)
-        assert pg.evaluate("R.rug.layout.bounds.length") == n0 - 2, 'кнопка не удаляет линию'
-    pg.evaluate("R.rug.marks=R.rug.marks.filter(m=>m.id!=='mz1');rugSaveSoon()")
-    pg.evaluate("R.layOld=true;document.querySelectorAll('details.tlold').forEach(d=>d.open=true)")   # v12.04: каймы шагами — в свёрнутом «устарело»
-    pg.click('#rgLayAuto'); pg.wait_for_timeout(2500)
-    # перетаскивание линии: типы полос едут вместе с линиями
-    rg0 = pg.evaluate("R.rug.layout.rings.slice()"); x, y = line_pt(0)
-    pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 15, y, steps=4); pg.mouse.up(); pg.wait_for_timeout(400)
-    assert pg.evaluate("R.rug.layout.status") == 'edited', 'линия каймы не перетаскивается'
+    # шаг 2: Поля и каймы по выпрямленному ковру; контрольный набор
+    pg.click('#rgNextStep2'); pg.wait_for_timeout(1200)
+    assert pg.evaluate("R.step") == 'structure' and pg.evaluate("rugRectOn()"), 'шаг 2 не переключил на выпрямленный ковёр'
+    pg.wait_for_selector('#rgFld', timeout=10000)
     pg.check('#rgCtl'); pg.wait_for_timeout(1500)
     r = json.load(urllib.request.urlopen(ctx['url'] + 'api/rugs/persp_1'))
     assert r.get('control') is True, 'отметка «контрольный набор» не сохранилась'
@@ -959,32 +919,33 @@ def t20_twin_verdicts_v118(pg, ctx):
 def t21_rug_editor_zones(pg, ctx):
     """v11.9: слева «Узоры» (вкладки), над фото панель инструментов, справа только выбранная рамка; пояснения — в «i»."""
     pg.goto(ctx['url']); pg.wait_for_timeout(2000)
-    pg.click('#tab-rugs'); pg.wait_for_timeout(1200); pg.evaluate("rugOpen('vam_1')"); pg.wait_for_timeout(1500)
+    pg.click('#tab-rugs'); pg.wait_for_timeout(1200); pg.evaluate("rugOpen('vam_1')"); pg.wait_for_timeout(1500); pg.evaluate("rugSetStep('patterns')"); pg.wait_for_timeout(400)
     tb = pg.query_selector('.rgtb').bounding_box(); v = pg.query_selector('#rgView').bounding_box()
     assert tb['x'] - v['x'] < 30 and tb['y'] - v['y'] < 30 and tb['height'] > tb['width'], 'панель инструментов не слева сверху столбиком (как у узоров)'
     assert pg.evaluate("document.getElementById('rgFindRep').disabled"), 'кнопки элемента активны без выбранной рамки'
-    assert pg.evaluate("document.querySelectorAll('#rgPassBtn,#rgPassBtn2').length") == 1, 'кнопка «Паспорт» на экране не одна'
+    assert pg.evaluate("document.querySelectorAll('#rgPassBtnTop').length") == 1, 'кнопки «Паспорт» нет в степпере'
+    assert not pg.query_selector('#rgLeft'), 'второй сайдбар #rgLeft должен быть убран'
+    assert pg.query_selector('#rgSide').bounding_box()['width'] >= 430, 'единый сайдбар должен быть широким (≥ 430 px)'
     title = pg.evaluate("R.rug.title")
-    for sel in ('#rgLeft', '#rgSide', '#sbar'):
+    for sel in ('#rgSide', '#sbar'):
         assert title not in (pg.text_content(sel) or ''), f'название ковра повторяется в {sel}'
-    # v11.19: всё про фото целиком — справа, когда рамка не выбрана
-    for sel in ('#rgSide #rgTZones', '#rgSide #rgTbHide', '#rgSide #rgColBy', '#rgSide #rgDim'): assert pg.is_visible(sel), f'справа нет {sel}'
-    assert pg.is_visible('header #rgPassBtn'), 'кнопки «Паспорт ковра» нет в шапке у названия'
+    # всё про фото и поиск узоров — в едином широком сайдбаре #rgSide
+    for sel in ('#rgSide #rgTbHide', '#rgSide #rgColBy', '#rgSide #rgDim', '#rgSteps [data-step="structure"]'): assert pg.is_visible(sel), f'нет {sel}'
     # пояснения спрятаны за «i»
     assert pg.evaluate("[...document.querySelectorAll('#rgSide .hint')].every(h=>h.offsetParent===null)"), 'пояснения видны без «i»'
     pg.click('#rgSide .ib-i'); pg.wait_for_timeout(150); assert pg.evaluate("[...document.querySelectorAll('#rgSide .hint')].some(h=>h.offsetParent!==null)"), '«i» не раскрывает пояснение'
-    # новая рамка → слева «Похожие», справа рамка, кнопки элемента активны
+    # новая рамка → справа в широком сайдбаре «Похожие», карточка рамки, кнопки элемента активны
     x, y = v['x'] + v['width'] * .45, v['y'] + v['height'] * .45
     pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 50, y + 50, steps=5); pg.mouse.up(); pg.wait_for_timeout(2500)
-    assert pg.evaluate("R.lib") == 'shape' and pg.is_visible('#rgShape'), 'у новой рамки без названия слева не открылись «Похожие»'
+    assert pg.evaluate("R.lib") == 'shape' and pg.is_visible('#rgShape'), 'у новой рамки без названия не открылись «Похожие»'
     assert not pg.evaluate("document.getElementById('rgFindRep').disabled"), 'кнопки элемента не включились'
     # «Все схемы»: клик назначает схему выбранной рамке
-    pg.click('#rgLibTabs [role=tab]:nth-child(2)'); pg.click('#rgLeft .rgscope [data-lib="all"]'); pg.wait_for_timeout(400)
+    pg.click('#rgLibTabs [role=tab]:nth-child(2)'); pg.click('#rgSide .rgscope [data-lib="all"]'); pg.wait_for_timeout(400)
     if pg.query_selector('#rgLibAll .rgsch'):
         f = pg.evaluate("document.querySelector('#rgLibAll .rgsch').dataset.f"); pg.click('#rgLibAll .rgsch'); pg.wait_for_timeout(400)
         assert pg.evaluate("R.sel.scheme") == f, 'клик по схеме в «Все схемы» не назначает её рамке'
-    pg.click('#rgLibTabs [role=tab]:nth-child(2)'); pg.click('#rgLeft .rgscope [data-lib="ker"]'); pg.wait_for_timeout(800); assert pg.is_visible('#rgKerType'), 'во вкладке «Керимов» нет выбора типа ковра'
-    pg.click('#rgLeft [data-lib="rug"]'); pg.wait_for_timeout(300); assert pg.evaluate("document.querySelectorAll('#rgLeft .rgallit').length") >= 1, 'во вкладке «На ковре» нет элементов'
+    pg.click('#rgLibTabs [role=tab]:nth-child(2)'); pg.click('#rgSide .rgscope [data-lib="ker"]'); pg.wait_for_timeout(800); assert pg.is_visible('#rgKerType'), 'во вкладке «Керимов» нет выбора типа ковра'
+    pg.click('#rgSide [data-lib="rug"]'); pg.wait_for_timeout(300); assert pg.evaluate("document.querySelectorAll('#rgSide .rgallit').length") >= 1, 'во вкладке «На ковре» нет элементов'
     pg.keyboard.press('r'); pg.wait_for_timeout(200); assert pg.evaluate("!!R.repeatOf"), 'R (повтор) перестал работать'
     pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     pg.screenshot(path=f'{OUT}/13_rug_zones.png')
@@ -995,20 +956,21 @@ def t21_rug_editor_zones(pg, ctx):
 def t22_rug_mark_panel_v1115(pg, ctx):
     """v11.15: справа фото и схема рядом, зона списком, «Верно / Неверно → следующая» только у названной рамки; поиск узора слева"""
     u = ctx['url']; pg.goto(u); pg.wait_for_timeout(2000)
-    pg.click('#tab-rugs'); pg.wait_for_timeout(1000); pg.evaluate("rugOpen('vam_3')"); pg.wait_for_timeout(1500)
+    pg.click('#tab-rugs'); pg.wait_for_timeout(1000); pg.evaluate("rugOpen('vam_3')"); pg.wait_for_timeout(1500); pg.evaluate("rugSetStep('patterns')"); pg.wait_for_timeout(400)
     v = pg.query_selector('#rgView').bounding_box(); x, y = v['x'] + v['width'] * .45, v['y'] + v['height'] * .5
     pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 50, y + 50, steps=5); pg.mouse.up(); pg.wait_for_timeout(2500)
     assert pg.query_selector('#rgOk') and pg.query_selector('#rgNo'), 'у рамки без названия нет «Верно / Неверно» (с v11.67 проверять можно и без названия)'
     assert pg.is_visible('#rgSide .rghead2 .pair'), 'нет пары «на фото / схема»'
     assert pg.is_visible('#rgZone') and not pg.query_selector('#rgSide [data-z]'), 'зона не выпадающим списком'
-    assert not pg.query_selector('#rgSide #rgMotQ') and pg.is_visible('#rgLeft #rgMotQ'), 'поиск узора не слева'
-    assert not pg.query_selector('#rgSide #rgSchList'), 'список схем остался справа'
+    assert pg.is_visible('#rgSide #rgMotQ'), 'поиск узора должен быть в едином сайдбаре #rgSide'
+    assert not pg.query_selector('#rgSide #rgSchList'), 'список схем не должен дублироваться без мотива'
     pg.select_option('#rgZone', 'medallion'); pg.wait_for_timeout(300); assert pg.evaluate("R.sel.zone") == 'medallion', 'зона из списка не ставится'
     pg.keyboard.press('3'); pg.wait_for_timeout(200); assert pg.evaluate("R.sel.zone") == 'spandrel', 'клавиша 3 не ставит зону'
-    pg.click('#rgLibTabs [role=tab]:nth-child(2)'); pg.click('#rgLeft .rgscope [data-lib="all"]'); pg.wait_for_timeout(400)
+    pg.click('#rgLibTabs [role=tab]:nth-child(2)'); pg.click('#rgSide .rgscope [data-lib="all"]'); pg.wait_for_timeout(400)
     if pg.query_selector('#rgLibAll .rgsch'):
         pg.click('#rgLibAll .rgsch'); pg.wait_for_timeout(500)
         assert pg.is_visible('#rgOk') and pg.is_visible('#rgSide .rghead2 figure img[src^="/out/"]'), 'после выбора схемы нет схемы рядом с фото или кнопок проверки'
+        assert pg.is_visible('#rgRefineBox'), 'после выбора схемы нет кнопки «Довести рамку по схеме»'
         n0 = pg.evaluate("R.sel.id"); pg.evaluate("R.rug.marks.push({...R.sel,id:'mX',box:[0.1,0.1,0.05,0.05],status:'proposed'})")
         pg.click('#rgOk'); pg.wait_for_timeout(600)
         assert pg.evaluate(f"R.rug.marks.find(m=>m.id==='{n0}').status") == 'confirmed' and pg.evaluate("R.sel.id") != n0, '«Верно → следующая» не отметило и не перешло'
@@ -1715,8 +1677,8 @@ def t40_rect_dups_m_v1173(pg, ctx):
     t0 = ts[0]; post('api/micro/answer', {'type': 'same', 'rid': t0['rid'], 'other': t0['other'], 'a': 'same'})
     d = get('api/rugs/' + t0['rid']); assert (d.get('same_ok') or {}).get(t0['other'], {}).get('ok') is True, f"«тот же» не записался: {d.get('same_ok')}"
     j = get('api/micro/next?n=12&k=rsame'); assert not [t for t in j['tasks'] if {t['rid'], t['other']} == {'frieze_1', 'frieze_copy'}], 'отвеченная пара вернулась в очередь'
-    pg.goto(ctx['url'] + 'm?k=rsame'); pg.wait_for_timeout(1500)
-    assert pg.evaluate("[...document.querySelectorAll('#chips button')].some(b=>b.dataset.k==='rsame')"), 'нет кнопки «новые дубли» в /m'
+    pg.goto(ctx['url'] + 'm'); pg.wait_for_timeout(1500)
+    assert not pg.query_selector('#modes [data-m="arch"]'), 'устаревшая вкладка «💀 Архив» должна быть убрана из /m'
     errors_ok(ctx, '/m новые дубли v11.73')
 
 
@@ -2547,65 +2509,9 @@ def t59_edge_card_v1236(pg, ctx):
     get = lambda path: _j.load(U.urlopen(ctx['url'] + path))
     j = get('api/micro/next?n=12&k=edge')
     assert [t for t in j['tasks'] if t['rid'] == 'edgerug'], f"нет карточки «край»: {[t['rid'] for t in j['tasks']]} left={j['left']}"
-    pg.goto(ctx['url'] + 'm?k=edge'); pg.wait_for_timeout(1500)
-    for _ in range(12):
-        if pg.evaluate("S.tasks[S.i]&&S.tasks[S.i].rid") == 'edgerug': break
-        pg.evaluate("S.i++;show()"); pg.wait_for_timeout(300)
-    pg.wait_for_selector('.kxh', timeout=15000); pg.wait_for_timeout(800)
-    if pg.evaluate("$('kx_eg').checked"): pg.click('#kx_eg'); pg.wait_for_timeout(300)   # v12.55: край машины ставится сразу; снятая галочка — только углы
-    n = pg.evaluate("document.querySelectorAll('.kxh').length"); assert n == 4, f'ручек {n}, ожидалось 4 (сначала только углы)'
-    im = pg.query_selector('#kx_ew img').bounding_box()
-    hs = [pg.query_selector(f'.kxh[data-k="c"][data-i="{i}"]').bounding_box() for i in range(4)]
-    assert all(im['x'] - 20 <= h['x'] <= im['x'] + im['width'] + 20 and im['y'] - 20 <= h['y'] <= im['y'] + im['height'] + 20 for h in hs), f'углы вне картинки: {im} {hs}'
-    pg.screenshot(path=os.path.join(OUT, 't59_edge.png'))
-    # v12.42: сначала только углы; тап по линии — узел; тап по узлу — «✕ убрать»; удержание узла без движения его НЕ убирает
-    wb = pg.query_selector('#kx_ew').bounding_box(); pad = pg.evaluate("__kx().D.pad"); a0 = pad / (1 + 2 * pad); fw_ = 1 / (1 + 2 * pad)
-    P = lambda x, y: (wb['x'] + (a0 + x * fw_) * wb['width'], wb['y'] + (a0 + y * fw_) * wb['height'])
-    pg.mouse.click(*P(0.5, 0.0)); pg.wait_for_timeout(300)
-    assert pg.evaluate("__kx().V.top.length") == 1, f'узел не добавился: {pg.evaluate("__kx().V.top")}'
-    h = pg.query_selector('.kxh[data-k="top"][data-i="0"]').bounding_box()
-    pg.mouse.move(h['x'] + h['width'] / 2, h['y'] + h['height'] / 2); pg.mouse.down(); pg.wait_for_timeout(1000)
-    pg.mouse.move(h['x'] + h['width'] / 2, h['y'] + h['height'] / 2 + im['height'] * 0.04, steps=5)
-    assert pg.evaluate("!$('kx_loupe').hidden && !!$('kx_loupe').querySelector('img')"), 'нет лупы при перетаскивании узла'
-    pg.screenshot(path=os.path.join(OUT, 't59_edge_loupe.png')); pg.mouse.up(); pg.wait_for_timeout(200)
-    assert pg.evaluate("__kx().V.top.length") == 1 and pg.evaluate("__kx().V.top[0][1]") > 0.01, f'узел пропал или не сдвинулся: {pg.evaluate("__kx().V.top")}'
-    assert pg.evaluate("$('kx_loupe').hidden"), 'лупа не прячется после перетаскивания'
-    pg.mouse.click(*P(0.62, 1.0)); pg.wait_for_timeout(300)
-    assert pg.evaluate("__kx().V.bot.length") == 1, 'узел снизу не добавился'
-    pg.click('.kxh[data-k="bot"][data-i="0"]'); pg.wait_for_timeout(300)
-    assert pg.query_selector('.kxdel'), 'после тапа по узлу нет кнопки «убрать»'
-    pg.screenshot(path=os.path.join(OUT, 't59_edge_del.png'))
-    pg.click('.kxdel'); pg.wait_for_timeout(300)
-    assert pg.evaluate("__kx().V.bot.length") == 0, 'узел не убрался кнопкой'
-    c = pg.query_selector('.kxh[data-k="c"][data-i="1"]').bounding_box()
-    pg.mouse.move(c['x'] + c['width'] / 2, c['y'] + c['height'] / 2); pg.mouse.down(); pg.mouse.move(c['x'] + c['width'] / 2 + wb['width'] * 0.03, c['y'] + c['height'] / 2, steps=5); pg.mouse.up(); pg.wait_for_timeout(200)
-    assert pg.evaluate("__kx().V.c[1][0]") > 1.01, f'угол не сдвинулся: {pg.evaluate("__kx().V.c")}'
-    # v12.45: угол тянется далеко за рамку (было не дальше 12 %)
-    c = pg.query_selector('.kxh[data-k="c"][data-i="0"]').bounding_box(); wb = pg.query_selector('#kx_ew').bounding_box()
-    pg.mouse.move(c['x'] + c['width'] / 2, c['y'] + c['height'] / 2); pg.mouse.down(); pg.mouse.move(c['x'] + c['width'] / 2 - wb['width'] * 0.15, c['y'] + c['height'] / 2, steps=6); pg.mouse.up(); pg.wait_for_timeout(200)
-    assert pg.evaluate("__kx().V.c[0][0]") < -0.15, f'угол не тянется дальше 12 %: {pg.evaluate("__kx().V.c[0]")}'
-    pg.click('.kxz button[data-z="0"]')
-    # v12.45: увеличение внутри редактора — узлы того же размера, узел тянется и при увеличении
-    hb0 = pg.query_selector('.kxh[data-k="top"][data-i="0"]').bounding_box()
-    pg.click('.kxz button[data-z="+"]'); pg.wait_for_timeout(100); assert pg.inner_text('.kxzv').strip() == '150%', f'масштаб «＋»: {pg.inner_text(".kxzv")}'
-    pg.click('.kxz button[data-z="0"]'); hb0 = pg.query_selector('.kxh[data-k="top"][data-i="0"]').bounding_box()
-    pg.mouse.move(hb0['x'] + hb0['width'] / 2, hb0['y'] + hb0['height'] / 2); pg.mouse.wheel(0, -540); pg.wait_for_timeout(300)    # колесо — увеличение у курсора
-    zv = pg.inner_text('.kxzv').strip(); assert int(zv.rstrip('%')) >= 200, f'колесо не увеличило: {zv}'
-    hb = pg.query_selector('.kxh[data-k="top"][data-i="0"]').bounding_box(); wb2 = pg.query_selector('#kx_ew').bounding_box()
-    assert abs(hb['width'] - hb0['width']) < 1 and wb2['width'] > wb['width'] * 2, f'при увеличении узел вырос или картинка не увеличилась: {hb} {wb2}'
-    y0 = pg.evaluate("__kx().V.top[0][1]"); pg.mouse.move(hb['x'] + hb['width'] / 2, hb['y'] + hb['height'] / 2); pg.mouse.down(); pg.mouse.move(hb['x'] + hb['width'] / 2, hb['y'] + hb['height'] / 2 + 30, steps=5); pg.mouse.up()
-    y1 = pg.evaluate("__kx().V.top[0][1]"); assert 0 < y1 - y0 < 0.06, f'при увеличении узел сдвинулся неверно: {y0} → {y1}'
-    pg.screenshot(path=os.path.join(OUT, 't59_edge_zoom.png'))
-    # пробел — результат поверх редактора
-    pg.keyboard.down('Space'); pg.wait_for_function("__kxsp()", timeout=20000); pg.screenshot(path=os.path.join(OUT, 't59_edge_space.png')); pg.keyboard.up('Space'); pg.wait_for_timeout(200)
-    assert not pg.evaluate("__kxsp()") and pg.inner_text('.kxzv').strip() == zv, 'после пробела не вернулся редактор с тем же масштабом'
-    pg.click('.kxz button[data-z="0"]')
-    pg.click('#kx_etabs button[data-t="res"]'); pg.wait_for_selector('#kx_ebody img[src^="data:"]', timeout=20000)
-    pg.click('#kx_ed'); pg.wait_for_timeout(1500)
-    f = get('api/rugs/edgerug').get('edge_fix') or {}
-    assert f.get('v') == 2 and len(f.get('top') or []) == 1 and f['top'][0][1] > 0.01 and not f.get('bot') and f['c'][1][0] > 1.01 and f['c'][0][0] < -0.15, f'правка края не записалась: {f}'
-    assert not [t for t in get('api/micro/next?n=12&k=edge')['tasks'] if t['rid'] == 'edgerug'], 'отвеченный ковёр вернулся в очередь «край»'
-    errors_ok(ctx, '/m край v12.36')
+    pg.goto(ctx['url'] + 'm'); pg.wait_for_timeout(1200)
+    assert not pg.query_selector('#modes [data-m="arch"]') and not pg.query_selector('#chips [data-k="edge"]'), 'устаревший режим «💀 край» должен быть убран из UI /m'
+    errors_ok(ctx, '/m край API без 💀 UI')
 
 
 @test
@@ -2717,13 +2623,13 @@ def t63_lib_tabs_and_classes(pg, ctx):
     api_sc = get(ctx['url'] + 'api/scheme_classes')
     assert isinstance(api_sc.get('classes'), list) and isinstance(api_sc.get('fig'), dict), api_sc
     pg.goto(ctx['url']); pg.wait_for_timeout(2000)
-    pg.click('#tab-rugs'); pg.wait_for_timeout(1200); pg.evaluate("rugOpen('vam_1')"); pg.wait_for_timeout(1500)
-    assert pg.evaluate("document.querySelectorAll('#rgLibTabs [role=tab]').length") == 2, 'вкладок слева должно быть две: «На ковре» и «Узоры»'
+    pg.click('#tab-rugs'); pg.wait_for_timeout(1200); pg.evaluate("rugOpen('vam_1')"); pg.wait_for_timeout(1500); pg.evaluate("rugSetStep('patterns')"); pg.wait_for_timeout(400)
+    assert pg.evaluate("document.querySelectorAll('#rgLibTabs [role=tab]').length") == 2, 'вкладок должно быть две: «На ковре» и «Узоры»'
     pg.click('#rgLibTabs [role=tab]:nth-child(2)'); pg.wait_for_timeout(500)
-    assert pg.evaluate("document.querySelectorAll('#rgLeft .rgscope [data-lib]').length") == 3, 'в «Узорах» нет фильтра Все / Керимов / Похожие'
+    assert pg.evaluate("document.querySelectorAll('#rgSide .rgscope [data-lib]').length") == 3, 'в «Узорах» нет фильтра Все / Керимов / Похожие'
     for k in ('ker', 'shape', 'all'):
-        pg.click(f'#rgLeft .rgscope [data-lib="{k}"]'); pg.wait_for_timeout(400)
-        assert pg.evaluate("R.lib") == k and pg.evaluate("document.querySelectorAll('#rgLeft .rgscope .on').length") == 1, k
+        pg.click(f'#rgSide .rgscope [data-lib="{k}"]'); pg.wait_for_timeout(400)
+        assert pg.evaluate("R.lib") == k and pg.evaluate("document.querySelectorAll('#rgSide .rgscope .on').length") == 1, k
     pg.evaluate("R.fltOpen=true;rugLibAll()"); pg.wait_for_timeout(600)   # v12.80: фильтры свёрнуты в «Фильтры»
     n0 = pg.evaluate("document.querySelectorAll('#rgLibAll .rgsch').length")
     if api_sc['classes']:
@@ -2737,12 +2643,12 @@ def t63_lib_tabs_and_classes(pg, ctx):
     if api_sc['classes']:
         assert pg.query_selector('#rgLibAll [data-cls="_none"]'), 'нет кнопки «без рубрики»'
     # текстовый фильтр не должен переезжать на другой ковёр (поле поиска там пустое)
-    pg.evaluate("R.libQ='zzzqq'"); pg.evaluate("rugOpen('persp_1')"); pg.wait_for_timeout(1500)
+    pg.evaluate("R.libQ='zzzqq'"); pg.evaluate("rugOpen('persp_1')"); pg.wait_for_timeout(1500); pg.evaluate("rugSetStep('patterns')"); pg.wait_for_timeout(400)
     assert pg.evaluate("R.libQ") == '', 'поисковый запрос остался от прошлого ковра'
     # фасеты формы и размера: API и фильтр в «Все»
     fa = get(ctx['url'] + 'api/scheme_facets')
     assert fa['keys'] == ['cx', 'size', 'asp', 'fill', 'sym'] and fa['facets'] and fa['fig'], 'нет фасетов формы'
-    pg.click('#rgLibTabs [role=tab]:nth-child(2)'); pg.click('#rgLeft .rgscope [data-lib="all"]'); pg.wait_for_timeout(900)
+    pg.click('#rgLibTabs [role=tab]:nth-child(2)'); pg.click('#rgSide .rgscope [data-lib="all"]'); pg.wait_for_timeout(900)
     assert pg.query_selector('#rgLibAll [data-fac]'), 'нет кнопок размера и формы'
     n1 = pg.evaluate("document.querySelectorAll('#rgLibAll .rgsch').length")
     pg.evaluate("R.fltOpen=true;rugLibAll()"); pg.wait_for_timeout(300)
@@ -2779,9 +2685,10 @@ def t64_studio_field_bands_v1278(pg, ctx):
     assert j['cands'] and j['w'] > 0 and not j['field'], f'нет линий поля в Студии: {j.get("cands")}'
     k = min(range(len(j['cands'])), key=lambda i: abs(j['cands'][i]['pct'] - 16))
     pg.goto(u); pg.wait_for_timeout(1800); pg.click('#tab-rugs'); pg.wait_for_timeout(1000)
-    pg.evaluate("rugOpen('fieldrug3')"); pg.wait_for_timeout(1500); pg.evaluate("rugZones(true)")
+    pg.evaluate("rugOpen('fieldrug3')"); pg.wait_for_timeout(1500)
+    assert pg.evaluate("R.step") == 'structure', 'ковёр с углами без поля должен автоматически открыться на шаге 2 (Поля и каймы)'
     pg.wait_for_selector('#rgFld [data-fcand]', timeout=15000)
-    assert pg.query_selector('#rgFld svg polyline'), 'в Студии не нарисованы линии поля'
+    pg.wait_for_selector('#rgSvg polyline', timeout=10000)
     pg.screenshot(path=os.path.join(OUT, 't64_field.png'))
     pg.click(f'#rgFld [data-fcand="{k}"]'); pg.wait_for_timeout(1500)
     F = (get(u + 'api/rugs/fieldrug3').get('layout') or {}).get('field') or {}
@@ -2798,17 +2705,21 @@ def t64_studio_field_bands_v1278(pg, ctx):
     B = (get(u + 'api/rugs/fieldrug3').get('layout') or {}).get('bands') or {}
     assert len(B.get('cuts') or []) == 1 and len(B.get('rings') or []) == 2 and B.get('status') == 'confirmed', f'слои кайм не сохранились: {B}'
     assert pg.evaluate("document.querySelectorAll('#rgBands .rgring').length") == 2, 'подписи слоёв не нарисованы'
-    # ручная граница: 4 угла, тянем левый верхний
-    pg.click('#rgFldDraw'); pg.wait_for_selector('#rgFld circle[data-fc]', timeout=3000)
-    pg.query_selector('#rgFldStage').scroll_into_view_if_needed(); pg.wait_for_timeout(200)
-    c0 = pg.query_selector('#rgFld circle[data-fc="0"]').bounding_box(); st = pg.query_selector('#rgFldStage').bounding_box()
+    # ручная граница: 4 угла прямо на большом выпрямленном холсте (#rgSvg), тянем левый верхний
+    pg.click('#rgFldDraw'); pg.wait_for_selector('#rgSvg circle[data-fc]', timeout=3000)
+    pg.wait_for_timeout(200)
+    c0 = pg.query_selector('#rgSvg circle[data-fc="0"]').bounding_box(); im = pg.query_selector('#rgImg').bounding_box()
     pg.mouse.move(c0['x'] + c0['width'] / 2, c0['y'] + c0['height'] / 2); pg.mouse.down()
-    pg.mouse.move(st['x'] + st['width'] * 0.25, st['y'] + st['height'] * 0.25, steps=6); pg.mouse.up(); pg.wait_for_timeout(200)
+    pg.mouse.move(im['x'] + im['width'] * 0.25, im['y'] + im['height'] * 0.25, steps=6); pg.mouse.up(); pg.wait_for_timeout(200)
     pg.click('#rgFldSave'); pg.wait_for_timeout(1500)
     F2 = (get(u + 'api/rugs/fieldrug3').get('layout') or {}).get('field') or {}
     n_ = len(F2.get('curves', {}).get('top') or [1])
     assert F2.get('src') == 'hand2' and abs(F2['curves']['top'][n_ // 2] / F2['h'] - 0.25) < 0.04, f'ручная граница поля не записалась: {F2.get("src")} {F2.get("nodes")} top={F2["curves"]["top"][n_ // 2] / F2["h"]:.3f}'
     assert (get(u + 'api/rugs/fieldrug3').get('micro') or {}).get('field'), 'голос Студии не записан (карточка /m спросила бы снова)'
+    # После выполнения выпрямления и поля/кайм повторное открытие карточки сразу пропускает шаги 1 и 2 и открывает шаг 3 (Узоры)
+    pg.evaluate("rugOpen('fieldrug3')"); pg.wait_for_timeout(1500)
+    assert pg.evaluate("R.step") == 'patterns', f'карточка с готовым полем и каймами должна открываться сразу на шаге 3 (patterns), получено: {pg.evaluate("R.step")}'
+    assert pg.query_selector('#rgSvg polyline'), 'на шаге 3 должен рисоваться оверлей поля поверх выпрямленного ковра'
     errors_ok(ctx, 't64')
 
 
@@ -2863,6 +2774,23 @@ def t62_vector_export_api(pg, ctx):
     assert pat.get('schema') == 'carpets.wiki/pattern/v1'
     assert all(pat.get('names', {}).get(k) for k in ('az', 'en', 'ru'))
     assert len(pat.get('palette') or []) >= 1
+
+
+@test
+def t66_rug_editor_3steps(pg, ctx):
+    """T-092..T-096: 3-шаговый редактор ковра (Выпрямление → Поля и каймы → Узоры), единый широкий сайдбар и удаление 💀-инструментов."""
+    u = ctx['url']
+    pg.goto(u); pg.wait_for_timeout(1800); pg.click('#tab-rugs'); pg.wait_for_timeout(1000)
+    pg.evaluate("rugOpen('persp_1')"); pg.wait_for_timeout(1200)
+    assert not pg.query_selector('#rgLeft'), 'второй сайдбар #rgLeft должен отсутствовать'
+    assert pg.query_selector('#rgSide').bounding_box()['width'] >= 430, 'ширина сайдбара должна быть ≥ 430 px'
+    assert pg.evaluate("document.querySelectorAll('#rgSteps [data-step]').length") == 3, 'в степпере должно быть 3 шага'
+    assert not pg.query_selector('#rgLayAuto') and not pg.query_selector('#rgElt') and not pg.query_selector('#rgTZones'), 'старые инструменты не удалены'
+    pg.evaluate("rugSetStep('patterns')"); pg.wait_for_timeout(400)
+    assert pg.is_visible('#rgNeedQuad'), 'на шаге 3 без 4 углов должно быть приглашение поставить углы на шаге 1'
+    pg.click('#rgGoStep1'); pg.wait_for_timeout(400)
+    assert pg.evaluate("R.step") == 'rectify', 'кнопка перехода к шагу 1 не сработала'
+    errors_ok(ctx, 't66')
 
 
 def main():

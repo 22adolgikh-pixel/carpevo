@@ -17,9 +17,9 @@ class TestMobileModesAndRings(unittest.TestCase):
         self.assertIn('id="modes"', html)
         self.assertIn("⚙️ Механика", html)
         self.assertIn("🎓 Экспертиза", html)
-        self.assertIn("💀 Архив", html)
+        self.assertNotIn("💀 Архив", html)
         self.assertIn("кучи ⭐", html)
-        self.assertIn("💀 край", html)
+        self.assertNotIn("💀 край", html)
         self.assertIn("rt-donut", html)
 
         # Verify all inline <script> blocks in m.html parse cleanly in Chromium & render donuts/chips
