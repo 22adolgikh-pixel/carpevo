@@ -271,20 +271,29 @@ def mesh_rectify_safe(img, quad, side=1200, fix=None):
     → (картинка, сведения; choice 'mesh'|'rect'|'human', q_rect, q_mesh, curves_full — что нашла сетка на всех сторонах)"""
     from rug_rect import rectify
     canvas, valid, geo = rectify_padded(img, quad, side, pad=fix_pad(fix) if fix else 0.07)
+    if fix:
+        n = 64
+        c2d = curves2d_from_fix(fix, n)
+        curves = curves_from_fix(fix, geo, n)
+        out = coons_warp(canvas, geo, curves, c2d)
+        sh = min(geo["W"], geo["H"])
+        rng = {k: float((v.max() - v.min()) / sh * 100) for k, v in curves.items()}
+        info = {"geo": geo, "curves": {k: v.tolist() for k, v in curves.items()}, "range_pct": rng,
+                "strength": {k: 1.0 for k in curves}, "curves_full": {},
+                "edge2d": {k: [[round(float(a), 5), round(float(b), 5)] for a, b in v] for k, v in c2d.items()},
+                "fringe": fringe_score(out), "choice": "human"}
+        return out, info
     curves, strength = edge_curves(canvas, valid, geo)
     n = len(curves["top"]); full = {k: v.tolist() for k, v in curves.items()}
-    c2d = curves2d_from_fix(fix, n) if fix else None
-    if fix: curves = curves_from_fix(fix, geo, n)
-    else: curves = {**curves, "top": np.zeros(n), "bot": np.zeros(n)}
+    c2d = None
+    curves = {**curves, "top": np.zeros(n), "bot": np.zeros(n)}
     out = coons_warp(canvas, geo, curves, c2d)
     sh = min(geo["W"], geo["H"])
     rng = {k: float((v.max() - v.min()) / sh * 100) for k, v in curves.items()}
     info = {"geo": geo, "curves": {k: v.tolist() for k, v in curves.items()}, "range_pct": rng, "strength": strength, "curves_full": full}
-    if c2d: info["edge2d"] = {k: [[round(float(a), 5), round(float(b), 5)] for a, b in v] for k, v in c2d.items()}
     rect = rectify(img, quad, side=side)
     if rect.shape[:2] != out.shape[:2]: rect = cv2.resize(rect, (out.shape[1], out.shape[0]), interpolation=cv2.INTER_AREA)
     info["fringe"] = fringe_score(rect)
-    if fix: info["choice"] = "human"; return out, info
     qr, qm = quality(rect), quality(out)
     info["q_rect"], info["q_mesh"] = qr, qm
     if mesh_better(qr, qm): info["choice"] = "mesh"; return out, info

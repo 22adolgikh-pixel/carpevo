@@ -6,7 +6,7 @@ Provides:
   - `expand_search_keys(query)`: returns primary key + canonical cross-lingual equivalents
     (e.g. `karabakh` <-> `qarabag`, `ganja` <-> `gence`, `xalca` <-> `carpet`).
   - `matches_query(record, query)` & `search_records(records, query)`: reusable search API
-    for `dictionary.json`, `schema_v2`, and Studio/Carpetpedia.
+    for `dictionary.json`, `schema_v2`, and Studio/carpets.wiki.
 
 Must stay 100% behaviorally identical to `cps/az_search.js`.
 """

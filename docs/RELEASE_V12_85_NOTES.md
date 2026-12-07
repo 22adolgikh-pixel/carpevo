@@ -24,4 +24,4 @@
 1. Проверить, завершился ли параллельный ML-чат (`wool_mlp_projector.pt`, `scheme_fit.py`, `audit_policy.py`) и закоммитить его изменения на `exp/google-stack`.
 2. Создать PR-ветку `pr/big-update-v12-85` от `origin/cps-v5` и перенести коммиты через `git cherry-pick`.
 3. Поднять `#appVer` в `cps/index.html` с `v12.84` → `v12.85` (только в PR-ветке!).
-4. Открыть PR через `gh pr create --base cps-v5`, дождаться зелёных `CPS tests` и `Public Carpetpedia CI`, смерджить по команде владельца.
+4. Открыть PR через `gh pr create --base cps-v5`, дождаться зелёных `CPS tests` и `Public carpets.wiki CI`, смерджить по команде владельца.

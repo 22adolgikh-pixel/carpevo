@@ -5561,7 +5561,7 @@ def install(app, DATA, D_WORK):
                     d = BYID.get(c["motif"]) if c["motif"] else None
                     if d: c.update(az=d["az"], ru=d["ru"], tr=d["tr"])
             return {"schemes": sch, "marks": near, "n_schemes": len(SH._idx["ids"]), "est": KS.short_est(est), "zone": zone}
-        return await run_in_threadpool(heavy, work, "подсказка по форме")
+        return await run_in_threadpool(work)
 
     @app.get("/api/knot_scale/report")
     def api_knot_scale_report(pool: str = "gold", save: int = 1):

@@ -1,4 +1,4 @@
-"""Lightweight FastAPI router/app for public Carpetpedia i18n routes (`/`, `/en/`, `/ru/`, `/sitemap.xml`, `/robots.txt`) (`T-006`, `T-012`)."""
+"""Lightweight FastAPI router/app for public carpets.wiki i18n routes (`/`, `/en/`, `/ru/`, `/sitemap.xml`, `/robots.txt`) (`T-006`, `T-012`)."""
 from __future__ import annotations
 
 import json

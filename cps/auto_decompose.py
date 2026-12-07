@@ -49,14 +49,24 @@ def _iou(a: List[float], b: List[float]) -> float:
     return inter / max(aw * ah + bw * bh - inter, 1e-6)
 
 
+def _erode3(mask: np.ndarray) -> np.ndarray:
+    """Fast 3x3 binary erosion in pure numpy to separate touching medallions."""
+    p = np.pad(mask, 1, mode="constant", constant_values=False)
+    return (
+        p[:-2, :-2] & p[:-2, 1:-1] & p[:-2, 2:]
+        & p[1:-1, :-2] & p[1:-1, 1:-1] & p[1:-1, 2:]
+        & p[2:, :-2] & p[2:, 1:-1] & p[2:, 2:]
+    )
+
+
 def _connected_motif_boxes(
     mask: np.ndarray,
     fx: float,
     fy: float,
     fw: float,
     fh: float,
-    min_area_frac: float = 0.015,
-    max_area_frac: float = 0.65,
+    min_area_frac: float = 0.012,
+    max_area_frac: float = 0.24,
 ) -> List[Tuple[float, List[float]]]:
     """Extract tight normalized bounding boxes of connected foreground blobs inside field mask."""
     mh, mw = mask.shape
@@ -91,7 +101,7 @@ def _connected_motif_boxes(
         bh = (max_y - min_y + 1) / max(1.0, float(mh))
         area_frac = len(q) / max(1.0, total)
         box_area = bw * bh
-        if area_frac < min_area_frac or box_area > max_area_frac or bw < 0.06 or bh < 0.06:
+        if area_frac < min_area_frac or box_area > max_area_frac or bw < 0.06 or bh < 0.06 or bw > 0.62 or bh > 0.45:
             continue
         box = [
             round(fx + (min_x / mw) * fw, 4),
@@ -129,10 +139,15 @@ def auto_decompose_carpet(
     lab = _rgb_to_lab(small)
     bg_lab = np.median(lab.reshape(-1, 3), axis=0)
     dist = np.linalg.norm(lab - bg_lab[None, None, :], axis=-1)
-    thr = float(max(12.0, np.percentile(dist, 68)))
-    fg_mask = dist >= thr
-
-    cands = _connected_motif_boxes(fg_mask, fx, fy, fw, fh)
+    cands: List[Tuple[float, List[float]]] = []
+    for pct, use_erode in ((68, False), (76, True), (84, True)):
+        thr = float(max(12.0, np.percentile(dist, pct)))
+        fg_mask = dist >= thr
+        if use_erode:
+            fg_mask = _erode3(fg_mask)
+        cands = _connected_motif_boxes(fg_mask, fx, fy, fw, fh)
+        if cands:
+            break
     picked: List[Dict[str, Any]] = []
     ts_tag = int(time.time())
     for idx, (area, box) in enumerate(cands):
