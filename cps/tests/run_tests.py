@@ -793,7 +793,7 @@ def t18_feedback_v116(pg, ctx):
     pg.keyboard.up(' '); pg.wait_for_timeout(200)
     assert pg.evaluate("getComputedStyle(document.getElementById('rgSvg')).opacity") == '1', 'рамки не вернулись после пробела'
     # вариант элемента
-    pg.click('#rgSide [data-var="detail"]'); pg.wait_for_timeout(1500)
+    pg.click('#rgLeft [data-var="detail"]'); pg.wait_for_timeout(1500)
     sid = pg.evaluate("R.sel.id")
     assert [m for m in get(u + 'api/rugs/border_rep')['marks'] if m['id'] == sid][0].get('variant') == 'detail', 'вариант элемента не сохранился'
     pg.screenshot(path=f'{OUT}/16_focus_variant.png')
@@ -899,6 +899,7 @@ def t20_twin_verdicts_v118(pg, ctx):
     pg.click('#rgTwinAsk [data-vd="sim"]'); pg.wait_for_timeout(1200)
     ok = (get(u + 'api/rugs/kerimov_vol3_p100_1').get('same_ok') or {}).get('met_123') or {}
     assert ok.get('similar') and ok.get('ok') is False, f'«≈ похожи» не записалось: {ok}'
+    pg.click('#rgPassBtnTop'); pg.wait_for_timeout(250)
     assert (pg.text_content(tw + ' .st') or '').strip() == '≈', 'значок «≈» не появился на миниатюре'
     assert not pg.query_selector('#rgTwinAsk'), 'вопрос не исчез после ответа'
     assert pg.evaluate("R.rug.id") == 'kerimov_vol3_p100_1', 'ответ открыл другой ковёр'
@@ -907,7 +908,7 @@ def t20_twin_verdicts_v118(pg, ctx):
     pg.click('#rgPassBtnTop'); pg.wait_for_timeout(300)
     pg.click('#rgTwinQ'); pg.wait_for_timeout(300)
     pg.click('#rgTwinAsk [data-vd="later"]'); pg.wait_for_timeout(300); assert not pg.query_selector('#rgTwinAsk'), '«позже» не убрало вопрос'
-    pg.evaluate("rugPassClose();rugOpen('met_123')"); pg.wait_for_timeout(1200); pg.evaluate("rugOpen('kerimov_vol3_p100_1')"); pg.wait_for_timeout(1500)
+    pg.evaluate("rugOpen('met_123')"); pg.wait_for_timeout(1200); pg.evaluate("rugOpen('kerimov_vol3_p100_1')"); pg.wait_for_timeout(1500)
     assert not pg.query_selector('#rgTwinAsk'), 'после «позже» вопрос снова появился в этом же запуске'
     pg.evaluate("R.twinLater.clear();rugTwinAsk()"); pg.wait_for_timeout(200)
     pg.click('#rgTwinAsk [data-vd="ok"]'); pg.wait_for_timeout(1200)
@@ -972,16 +973,16 @@ def t22_rug_mark_panel_v1115(pg, ctx):
     v = pg.query_selector('#rgView').bounding_box(); x, y = v['x'] + v['width'] * .45, v['y'] + v['height'] * .5
     pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 50, y + 50, steps=5); pg.mouse.up(); pg.wait_for_timeout(2500)
     assert pg.query_selector('#rgOk') and pg.query_selector('#rgNo'), 'у рамки без названия нет «Верно / Неверно» (с v11.67 проверять можно и без названия)'
-    assert pg.is_visible('#rgSide .rghead2 .pair'), 'нет пары «на фото / схема»'
-    assert pg.is_visible('#rgZone') and not pg.query_selector('#rgSide [data-z]'), 'зона не выпадающим списком'
-    assert pg.is_visible('#rgSide #rgMotQ'), 'поиск узора должен быть в едином сайдбаре #rgSide'
-    assert not pg.query_selector('#rgSide #rgSchList'), 'список схем не должен дублироваться без мотива'
+    assert pg.is_visible('#rgLeft .rghead2 .pair'), 'нет пары «на фото / схема»'
+    assert pg.is_visible('#rgZone') and not pg.query_selector('#rgLeft [data-z]'), 'зона не выпадающим списком'
+    assert pg.is_visible('#rgSide #rgMotQ'), 'поиск узора должен быть в правом сайдбаре #rgSide'
+    assert not pg.query_selector('#rgLeft #rgSchList'), 'список схем не должен дублироваться без мотива'
     pg.select_option('#rgZone', 'medallion'); pg.wait_for_timeout(300); assert pg.evaluate("R.sel.zone") == 'medallion', 'зона из списка не ставится'
     pg.keyboard.press('3'); pg.wait_for_timeout(200); assert pg.evaluate("R.sel.zone") == 'spandrel', 'клавиша 3 не ставит зону'
     pg.click('#rgLibTabs [role=tab]:nth-child(2)'); pg.click('#rgSide .rgscope [data-lib="all"]'); pg.wait_for_timeout(400)
     if pg.query_selector('#rgLibAll .rgsch'):
         pg.click('#rgLibAll .rgsch'); pg.wait_for_timeout(500)
-        assert pg.is_visible('#rgOk') and pg.is_visible('#rgSide .rghead2 figure img[src^="/out/"]'), 'после выбора схемы нет схемы рядом с фото или кнопок проверки'
+        assert pg.is_visible('#rgOk') and pg.is_visible('#rgLeft .rghead2 figure img[src^="/out/"]'), 'после выбора схемы нет схемы рядом с фото или кнопок проверки'
         assert pg.is_visible('#rgRefineBox'), 'после выбора схемы нет кнопки «Довести рамку по схеме»'
         n0 = pg.evaluate("R.sel.id"); pg.evaluate("R.rug.marks.push({...R.sel,id:'mX',box:[0.1,0.1,0.05,0.05],status:'proposed'})")
         pg.click('#rgOk'); pg.wait_for_timeout(600)

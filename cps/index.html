@@ -2948,7 +2948,7 @@ function rugStrip(){
   if(nq)h+=`<button class="sm rgtwq" id="rgTwinQ" data-tip="ответить, тот же ли это ковёр (по одному или «ни один» сразу)">? двойники: ${nq} не проверено</button>`;
   E.innerHTML=h;
   E.querySelectorAll('[data-open]').forEach(e=>e.onclick=()=>{if(e.classList.contains('cur'))return;if($('rgPassBox'))rugPassClose();rugOpen(e.dataset.open);});
-  $('rgTwinQ')&&($('rgTwinQ').onclick=()=>{R.twinLater&&R.twinLater.delete(r.id);R.twinAsk=true;rugTwinAsk();});
+  $('rgTwinQ')&&($('rgTwinQ').onclick=()=>{if($('rgPassBox'))rugPassClose();R.twinLater&&R.twinLater.delete(r.id);R.twinAsk=true;rugTwinAsk();});
   const act=async(b,msg)=>{try{if(R.saveT)await rugSaveNow();R.rug=await api('/api/rugs/'+encodeURIComponent(r.id)+'/group',b);stat(msg,'ok');await rugsLoadList();rugRender();}catch(e){fail(e);}};
   $('rgGCover')&&($('rgGCover').onclick=()=>act({act:'cover'},'обложка ковра — этот снимок'));
   $('rgGOut')&&($('rgGOut').onclick=()=>{if(confirm(`Этот снимок — не этот ковёр?\nОн станет отдельной карточкой, связи «тот же» с ${G.length-1} снимк${G.length-1<5?'ами':'ами'} ленты отметятся «другой ковёр».`))act({act:'out'},'снимок исключён: теперь отдельный ковёр');});
