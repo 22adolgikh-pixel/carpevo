@@ -167,12 +167,29 @@ def scheme_svg(s, max_w=None):
     return ''.join(out)
 
 
+SIDE_SCHOOLS = [(sid, ru) for sid, ru, _az, _groups in SCHOOL_TYPES]
+SIDE_STATS = {
+    'concepts': DB.execute('SELECT COUNT(*) FROM concepts').fetchone()[0],
+    'schemes': DB.execute('SELECT COUNT(*) FROM schemes').fetchone()[0],
+    'photos': DB.execute('SELECT COUNT(*) FROM photos').fetchone()[0],
+}
+
+
 def render(request, name, **ctx):
     status = 404 if name == '404.html' else 200
     px = _prefix(request)
     if 'crop_style' in ctx:
         ctx['crop_style'] = lambda r, x, y, bw, bh, size=150, _px=px: crop_style(r, x, y, bw, bh, size, px=_px)
-    ctx.update(school=school, INFO=INFO, path=request.url.path, CLASSES=CLASSES, TYPE_RU=TYPE_RU, P=px)
+    ctx.update(
+        school=school,
+        INFO=INFO,
+        path=request.url.path,
+        CLASSES=CLASSES,
+        TYPE_RU=TYPE_RU,
+        P=px,
+        SIDE_SCHOOLS=SIDE_SCHOOLS,
+        SIDE_STATS=SIDE_STATS,
+    )
     return templates.TemplateResponse(request, name, ctx, status_code=status)
 
 

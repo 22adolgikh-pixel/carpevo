@@ -7,7 +7,7 @@
 <label>Показывать<select name="has"><option value="marks" {{'selected' if f.has=='marks'}}>с размеченными элементами</option><option value="scheme" {{'selected' if f.has=='scheme'}}>со связью со схемами</option><option value="open" {{'selected' if f.has=='open'}}>с открытой лицензией</option><option value="all" {{'selected' if f.has=='all'}}>все</option></select></label>
 <button class="btn">Показать</button></form>
 <div class="grid g2">{% for r in rows %}<a class="card" href="{{P}}/rug/{{r.id}}">
-{% if img_ok[r.id] %}<div style="height:150px;background:#e9e0d0 url({{P}}/rugimg/{{r.id}}) center/cover no-repeat;border-radius:6px;margin-bottom:.5rem"></div>{% endif %}
+{% if img_ok[r.id] %}<div style="height:150px;background:var(--thumb-bg) url({{P}}/rugimg/{{r.id}}) center/cover no-repeat;border-radius:4px;margin-bottom:.5rem"></div>{% endif %}
 <b>{{r.title or r.id}}</b><div class="meta">{{school(r.school) if r.school else ''}} {{r.date or ''}}</div>
 <div>{% if r.n_marks %}<span class="chip ok">рамок {{r.n_marks}}</span>{% endif %}{% if r.n_scheme %}<span class="chip ok">со схемой {{r.n_scheme}}</span>{% endif %}{% if not r.open %}<span class="chip warn">фото не публикуется</span>{% endif %}</div></a>{% endfor %}</div>
 {% set qs = [] %}{% for k,v in f.items() %}{% if v %}{% set _ = qs.append(k~'='~(v|urlencode)) %}{% endif %}{% endfor %}
