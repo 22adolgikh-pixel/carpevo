@@ -305,6 +305,7 @@ def t04_rug_grid_and_editor(pg, ctx):
     pg.screenshot(path=f'{OUT}/04_rug_grid.png')
     pg.click('.rgcard[data-id="vam_2"]'); pg.wait_for_timeout(1500)
     assert pg.evaluate("R.view") == 'edit', 'ковёр не открылся в редакторе'
+    pg.click('.rgstep[data-step="patterns"]'); pg.wait_for_timeout(400)
     bb = pg.query_selector('#rgView').bounding_box(); x, y = bb['x'] + bb['width'] * .45, bb['y'] + bb['height'] * .4
     before = pg.evaluate("R.rug.marks.length")
     pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 50, y + 50, steps=5); pg.mouse.up(); pg.wait_for_timeout(2500)
@@ -664,6 +665,7 @@ def t16_motif_search(pg, ctx):
     # интерфейс: выбрать рамку, G — окно поиска, ✓ на первой находке
     pg.click('#tab-rugs'); pg.wait_for_timeout(1200)
     pg.evaluate("rugOpen('vam_0')"); pg.wait_for_timeout(1500)
+    pg.evaluate("rugSetStep('patterns')"); pg.wait_for_timeout(400)
     pg.evaluate("rugSelect(R.rug.marks.find(m=>m.id==='mStar'))"); pg.wait_for_timeout(300)
     assert pg.is_visible('#rgMotSearch'), 'у выбранной рамки нет кнопки «найти на других коврах»'
     pg.keyboard.press('g'); pg.wait_for_timeout(2500)
@@ -722,6 +724,7 @@ def t17_feedback_v115(pg, ctx):
     j = post(u + 'api/rugs/vam_3/shape_hint', {'box': [(230 - 40) / 330, (140 - 40) / 420, 80 / 330, 80 / 420]})
     assert len(j['schemes']) >= 3 and j['n_schemes'] >= 3, f'подсказка по форме пустая: {j}'
     pg.evaluate("rugOpen('vam_3')"); pg.wait_for_timeout(1500)
+    pg.evaluate("rugSetStep('patterns')"); pg.wait_for_timeout(400)
     pg.evaluate("(()=>{const m={id:'mNew',box:[190/330,100/420,80/330,80/420],zone:'field',status:'proposed',motif:'',motif_text:'',scheme:'',group:'',angle:0,flip:0};R.rug.marks.push(m);rugSelect(m);})()".replace('190/330,100/420', '(230-40)/330,(140-40)/420'))
     pg.wait_for_timeout(2500)
     assert pg.is_visible('#rgShape [data-hs="0"]'), 'у новой рамки без названия нет подсказок по форме'
@@ -756,6 +759,7 @@ def t18_feedback_v116(pg, ctx):
     pg.click('#rgTree [data-kind="carpets"]'); pg.wait_for_timeout(300)
     # скрыть
     pg.evaluate("rugOpen('vam_4')"); pg.wait_for_timeout(1400)
+    pg.evaluate("rugSetStep('patterns')"); pg.wait_for_timeout(400)
     pg.keyboard.press('Escape'); pg.wait_for_timeout(200); pg.click('#rgTbHide'); pg.wait_for_timeout(300); pg.click('#modal [data-hr="0"]'); pg.wait_for_timeout(1500)
     assert get(u + 'api/rugs/vam_4').get('hidden'), 'фото не скрылось'
     assert 'vam_4' not in pg.evaluate("R.list.filter(r=>rugKindOf(r)==='carpets').map(r=>r.id)"), 'скрытое фото осталось среди ковров'
@@ -763,6 +767,7 @@ def t18_feedback_v116(pg, ctx):
     assert not get(u + 'api/rugs/vam_4').get('hidden'), '«вернуть» не вернуло фото'
     # автоповторы после новой рамки — только «точно такие же»
     pg.evaluate("rugOpen('border_rep')"); pg.wait_for_timeout(1500)
+    pg.evaluate("rugSetStep('patterns')"); pg.wait_for_timeout(400)
     pg.evaluate("R.rug.marks=[];rugSaveSoon();"); pg.wait_for_timeout(900)
     pg.evaluate("(()=>{const m={id:'mA',box:[20/300,120/620,80/300,80/620],zone:'border',status:'proposed',motif:'',motif_text:'',scheme:'',group:'',angle:0,flip:0};R.rug.marks.push(m);rugSelect(m);rugFindRepeats(m,true);})()")
     pg.wait_for_timeout(3500)
@@ -984,6 +989,7 @@ def t23_tab_group_sweep(pg, ctx):
     """v11.16: Tab — только внутри группы выбранного элемента и сначала непроверенные; клик мимо рамки выбор не снимает; Shift+протяжка убирает машинные рамки"""
     pg.goto(ctx['url']); pg.wait_for_timeout(2000)
     pg.click('#tab-rugs'); pg.wait_for_timeout(1200); pg.evaluate("rugOpen('border_rep')"); pg.wait_for_timeout(1500)
+    pg.evaluate("rugSetStep('patterns')"); pg.wait_for_timeout(400)
     pg.evaluate("""(()=>{const mk=(id,x,y,g,st,mach)=>({id,box:[x,y,0.08,0.05],zone:'field',status:st,motif:'',motif_text:'',scheme:'',group:g,angle:0,flip:0,machine:mach,certainty:'sure'});
       R.rug.marks=[mk('a1',.1,.1,'a1','confirmed',0),mk('a2',.3,.1,'a1','proposed',1),mk('a3',.5,.1,'a1','proposed',1),mk('b1',.1,.5,'b1','proposed',0),mk('b2',.3,.5,'b1','proposed',1)];
       rugSelect(R.rug.marks[0]);rugDraw();rugSide();})()""")
@@ -1042,6 +1048,7 @@ def t24_people_schemes_twins_v1118(pg, ctx):
     pg.select_option('#rgFCheck', ''); pg.wait_for_timeout(300)
     # «Все схемы» в редакторе: счётчик всех схем, не обрезано до 150
     pg.evaluate("rugOpen('vam_1')"); pg.wait_for_timeout(1500)
+    pg.evaluate("rugSetStep('patterns')"); pg.wait_for_timeout(400)
     pg.click('#rgLibTabs [data-lib="all"]'); pg.wait_for_timeout(500)
     tx = pg.evaluate("document.getElementById('rgLibAll').innerText")
     assert 'схем:' in tx, 'нет счётчика схем во «Все схемы»'
@@ -1067,6 +1074,7 @@ def t25_friezes_v1119(pg, ctx):
     b = max(j['bands'], key=lambda b: len(b['boxes']))
     assert len(b['boxes']) >= 12 and b['tile'].startswith('data:image'), f'мало повторов каймы: {len(b["boxes"])}'
     pg.goto(u); pg.wait_for_timeout(1800); pg.click('#tab-rugs'); pg.wait_for_timeout(1000); pg.evaluate("rugOpen('frieze_1')"); pg.wait_for_timeout(1500)
+    pg.evaluate("rugSetStep('patterns')"); pg.wait_for_timeout(400)
     pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     pg.click('#rgFriez'); pg.wait_for_selector('#modal [data-fz]', timeout=30000)
     n0 = pg.evaluate("R.rug.marks.length"); pg.click('#modal [data-fz]'); pg.wait_for_timeout(800)
@@ -1170,7 +1178,7 @@ def t29_etalon_v1124(pg, ctx):
     def box(cx, cy, W, H=420): return [(cx - 40) / W, (cy - 40) / H, 80 / W, 80 / H]
     mk = lambda i, b: {'id': 'et' + i, 'box': b, 'zone': 'field', 'status': 'confirmed', 'motif_text': 'звезда-эталон'}
     for rid, b in (('vam_0', box(150, 200, 300)), ('vam_3', box(230, 140, 330)), ('vam_star', box(160, 220, 320))):
-        r = get(u + f'api/rugs/{rid}'); post(u + f'api/rugs/{rid}', {'composition': 'pirebedil', 'marks': [m for m in r['marks'] if not m['id'].startswith('et')] + [mk(rid, b)]})
+        r = get(u + f'api/rugs/{rid}'); post(u + f'api/rugs/{rid}', {'composition': 'pirebedil', 'hidden': '', 'fragment': False, 'marks': [m for m in r['marks'] if not m['id'].startswith('et')] + [mk(rid, b)]})
     for rid in ('vam_5', 'vam_1'): post(u + f'api/rugs/{rid}', {'composition': 'pirebedil', 'marks': [], 'hidden': ''})   # звезду на vam_5 мог отметить t16, скрыть — t27
     E = get(u + 'api/etalon'); e = next((x for x in E['elements'] if x['key'] == 't:звезда-эталон'), None)
     assert e and e['npos'] == 3 and e['types'].get('pirebedil') == 3, f'элемент не собран из ✓ рамок: {e}'
@@ -1218,7 +1226,7 @@ def t30_sam_contour(pg, ctx):
     except Exception as e: ok = '400' in str(e)
     assert ok, 'segment без SAM должен отвечать 400'
     pg.goto(u); pg.wait_for_timeout(1500); pg.click('#tab-rugs'); pg.wait_for_timeout(1000)
-    pg.evaluate("rugOpen('vam_2')"); pg.wait_for_selector('#rgTMagic', timeout=10000); pg.wait_for_timeout(800)
+    pg.evaluate("rugOpen('vam_2')"); pg.wait_for_timeout(1200); pg.evaluate("rugSetStep('patterns')"); pg.wait_for_selector('#rgTMagic', timeout=10000); pg.wait_for_timeout(800)
     assert pg.evaluate("document.querySelectorAll('#rgSvg polygon').length") == 0, 'контур невыбранной рамки рисуется (каша)'
     pg.evaluate("rugSelect(R.rug.marks.find(m=>m.id==='samt'))"); pg.wait_for_timeout(200)
     assert pg.evaluate("document.querySelectorAll('#rgSvg polygon').length") == 1, 'контур выбранной рамки не нарисован'
@@ -1466,7 +1474,7 @@ def t36_micro_more_cards(pg, ctx):
     # телефон: проходим по одной карточке каждого вида
     mc = pg.context.browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True); m = mc.new_page()
     errs = []; m.on('pageerror', lambda e: errs.append(str(e)))
-    m.goto(u + 'm?k=' + K); m.wait_for_selector('.q', timeout=15000)
+    m.goto(u + 'm?k=marks,name,comp,tw'); m.wait_for_selector('.q', timeout=15000)
     assert m.eval_on_selector_all('#chips button.on', 'e=>e.length') == 4, 'кнопки видов карточек не отражают выбор'
     seen = set()
     for _ in range(14):
@@ -1572,6 +1580,7 @@ def t38_rect_view_v1170(pg, ctx):
     """v11.70: выпрямленный вид (T): картинка /rugrect/, рамка, нарисованная на ровном ковре, ложится на фото по 4 углам; непроверенные — бледно/скрыть (N)"""
     pg.goto(ctx['url']); pg.wait_for_timeout(2000)
     pg.click('#tab-rugs'); pg.wait_for_timeout(1200); pg.evaluate("rugOpen('border_rep')"); pg.wait_for_timeout(1500)
+    pg.evaluate("rugSetStep('patterns')"); pg.wait_for_timeout(400)
     pg.evaluate("""(async()=>{R.rug.marks=[];R.rug.layout={quad:[[.06,.05],[.95,.09],[.92,.95],[.08,.91]],quad_status:'confirmed',bounds:[],rings:[],status:'auto',carpet:[.05,.05,.9,.9]};rugSaveSoon();await rugSaveNow();await rugRectify();})()""")
     pg.wait_for_timeout(800); pg.keyboard.press('t'); pg.wait_for_timeout(1500)
     assert '/rugrect/' in pg.evaluate("document.getElementById('rgImg').src"), 'T не включил выпрямленный ковёр'
@@ -1611,11 +1620,10 @@ def t39_rect_working_v1172(pg, ctx):
         pg.wait_for_timeout(900)
     pg.evaluate("rugOpen('frieze_1')"); pg.wait_for_timeout(1800)
     assert '/rugrect/' in pg.evaluate("document.getElementById('rgImg').src"), 'редактор не открыл выпрямленный ковёр по подтверждённым углам'
-    pg.keyboard.press('t'); pg.wait_for_timeout(900)
-    assert pg.evaluate("localStorage.getItem('cpsRect')") == '0', 'выбор «обычное фото» не запомнился'
-    pg.evaluate("rugOpen('tall_1')"); pg.wait_for_timeout(1500)
-    assert '/rugimg/' in pg.evaluate("document.getElementById('rgImg').src"), 'после T редактор всё равно открывает выпрямленный'
-    pg.keyboard.press('t'); pg.wait_for_timeout(600)
+    pg.evaluate("rugSetStep('rectify')"); pg.wait_for_timeout(900)
+    assert '/rugimg/' in pg.evaluate("document.getElementById('rgImg').src"), 'на шаге 1 должен быть исходник /rugimg/'
+    pg.evaluate("rugSetStep('patterns')"); pg.wait_for_timeout(900)
+    assert '/rugrect/' in pg.evaluate("document.getElementById('rgImg').src"), 'на шаге 3 должен быть выпрямленный /rugrect/'
     # миниатюры
     rd = lambda u: cv2.imdecode(np.frombuffer(U.urlopen(ctx['url'] + u).read(), np.uint8), 1)
     a, b = rd('rugthumb/persp_1.jpg'), rd('rugthumb/persp_1.jpg?raw=1')
@@ -1632,6 +1640,7 @@ def t39_rect_working_v1172(pg, ctx):
     dbg = {i: (lambda r: [(r.get('layout') or {}).get('quad_status'), r.get('hidden'), r.get('dup_of'), r.get('split_into')])(_j.load(U.urlopen(ctx['url'] + 'api/rugs/' + i))) for i in ('tall_1', 'persp_1')}
     assert s['pool'] >= 2 and {'tall_1', 'persp_1'} <= set(ids), f'похожие по выпрямленным: {dbg} {ids}'
     pg.evaluate("rugOpen('frieze_1')"); pg.wait_for_timeout(1500)
+    pg.evaluate("rugSetStep('patterns')"); pg.wait_for_timeout(400)
     pg.click('#rgSim'); pg.wait_for_timeout(1500)
     assert pg.evaluate("document.querySelectorAll('#modal [data-simok]').length") >= 1, 'окно похожих ковров пустое'
     pg.screenshot(path=f'{OUT}/rect_similar.png')
@@ -2688,7 +2697,7 @@ def t64_studio_field_bands_v1278(pg, ctx):
     pg.evaluate("rugOpen('fieldrug3')"); pg.wait_for_timeout(1500)
     assert pg.evaluate("R.step") == 'structure', 'ковёр с углами без поля должен автоматически открыться на шаге 2 (Поля и каймы)'
     pg.wait_for_selector('#rgFld [data-fcand]', timeout=15000)
-    pg.wait_for_selector('#rgSvg polyline', timeout=10000)
+    pg.wait_for_function("document.querySelectorAll('#rgSvg polyline').length >= 4", timeout=10000)
     pg.screenshot(path=os.path.join(OUT, 't64_field.png'))
     pg.click(f'#rgFld [data-fcand="{k}"]'); pg.wait_for_timeout(1500)
     F = (get(u + 'api/rugs/fieldrug3').get('layout') or {}).get('field') or {}
@@ -2731,7 +2740,7 @@ def t65_scheme_shapes_and_similar(pg, ctx):
     fid = next(iter(sh['fig'])); sim = get(u + 'api/scheme_similar/' + urllib.parse.quote(fid))
     assert sim['id'] == fid and isinstance(sim['items'], list) and all(0 <= x['s'] <= 1 and x['id'] != fid for x in sim['items']), sim
     pg.goto(u); pg.wait_for_timeout(1800); pg.click('#tab-rugs'); pg.wait_for_timeout(1000); pg.evaluate("rugOpen('vam_1')"); pg.wait_for_timeout(1500)
-    pg.evaluate("R.lib='all';R.lscope='all';R.fltOpen=true;rugLeft()"); pg.wait_for_timeout(1500)
+    pg.evaluate("rugSetStep('patterns');R.lib='all';R.lscope='all';R.fltOpen=true;rugLeft()"); pg.wait_for_timeout(1500)
     assert pg.query_selector('#rgLibAll [data-shp]'), 'нет ряда «форма»'
     s0 = sh['shapes'][0]['k']; pg.click(f'#rgLibAll [data-shp="{s0}"]'); pg.wait_for_timeout(400)
     ids = pg.evaluate("[...document.querySelectorAll('#rgLibAll .rgsch')].map(e=>e.dataset.f)")
@@ -2780,6 +2789,7 @@ def t62_vector_export_api(pg, ctx):
 def t66_rug_editor_3steps(pg, ctx):
     """T-092..T-096: 3-шаговый редактор ковра (Выпрямление → Поля и каймы → Узоры), единый широкий сайдбар и удаление 💀-инструментов."""
     u = ctx['url']
+    post(u + 'api/rugs/persp_1', {'layout': None})
     pg.goto(u); pg.wait_for_timeout(1800); pg.click('#tab-rugs'); pg.wait_for_timeout(1000)
     pg.evaluate("rugOpen('persp_1')"); pg.wait_for_timeout(1200)
     assert not pg.query_selector('#rgLeft'), 'второй сайдбар #rgLeft должен отсутствовать'
