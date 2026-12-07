@@ -22,10 +22,12 @@ def _safe_json(p: Path) -> Optional[Any]:
 
 def get_latif_status(repo_root: Optional[Path] = None) -> Dict[str, Any]:
     """Build real-time status snapshot for the `Latif` neural network ensemble."""
-    root = repo_root or Path(__file__).resolve().parent.parent
-    models_dir = root / "cps" / "models"
-    eval_dir = root / "eval_out"
-    data_dir = root / "data"
+    here = Path(__file__).resolve().parent
+    root = repo_root or here.parent
+    # Works both in git repo (`repo/cps/models`) and inside Docker (`/app/models`)
+    models_dir = (root / "cps" / "models") if (root / "cps" / "models").exists() else (here / "models")
+    eval_dir = (root / "eval_out") if (root / "eval_out").exists() else (here / "eval_out")
+    data_dir = (root / "data") if (root / "data").exists() else (here / "data")
 
     corner_meta = _safe_json(models_dir / "corner_refine_v7.json") or {}
     wool_dino = _safe_json(eval_dir / "wool_dino_gold_results.json") or {}

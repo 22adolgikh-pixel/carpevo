@@ -75,7 +75,7 @@ def get_showcase_30() -> JSONResponse:
 def create_public_app() -> FastAPI:
     from cps.public_pages import make_router  # T-010: /xalca, /naxis, /mekteb, /menbe in az/en/ru
 
-    app = FastAPI(title="Carpetpedia Public")
+    app = FastAPI(title="carpets.wiki Public")
     app.include_router(router)
     app.include_router(make_router())
     return app

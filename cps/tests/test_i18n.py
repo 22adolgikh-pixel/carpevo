@@ -61,8 +61,10 @@ class TestI18nFramework(unittest.TestCase):
             home = render_public_page("az")
 
         # Default `/` must use Azerbaijani title & no Russian
-        self.assertIn("Karpetpediya", home)
+        self.assertIn("carpets.wiki", home)
         self.assertNotIn("Карпетпедия", home)
+        self.assertNotIn("Karpetpediya", home)
+        self.assertNotIn("Carpetpedia", home)
 
     def test_studio_html_has_az_default_and_i18n_switcher(self) -> None:
         for rel in ("cps/index.html", "cps/m.html"):

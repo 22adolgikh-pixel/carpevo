@@ -304,13 +304,12 @@ def install_extensions(
     # ---- T-061: Twins canonical map ----
     @router.get("/api/twins/canonical")
     def api_twins_canonical():
-        cand = repo_root / "data" / "twins_canonical_map.json"
-        if cand.exists():
-            try:
-                data = json.loads(cand.read_text(encoding="utf-8"))
-                return data
-            except Exception:
-                pass
+        for cand in (repo_root / "data" / "twins_canonical_map.json", Path(DATA) / "twins_canonical_map.json"):
+            if cand.exists():
+                try:
+                    return json.loads(cand.read_text(encoding="utf-8"))
+                except Exception:
+                    pass
         return {"clusters": [], "hidden_ids": [], "master_by_id": {}, "summary": {"clusters": 0, "hidden": 0}}
 
     # ---- T-062: Gold Pool gaps ----
@@ -476,7 +475,9 @@ def install_extensions(
                     return {**mat, "id": fid, "palette": mat.get("palette") or wdata.get("palette") or ["#1f3152", "#a62c28", "#efe6d2"]}
             except Exception:
                 pass
-        bp = repo_root / "cps" / "pixel_schemes_bundle_v2.json"
+        bp = Path(__file__).resolve().parent / "pixel_schemes_bundle_v2.json"
+        if not bp.exists():
+            bp = repo_root / "cps" / "pixel_schemes_bundle_v2.json"
         if bp.exists():
             try:
                 raw = json.loads(bp.read_text(encoding="utf-8"))
