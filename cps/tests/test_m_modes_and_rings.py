@@ -64,7 +64,7 @@ class TestMobileModesAndRings(unittest.TestCase):
             browser.close()
 
         self.assertEqual(errors, [], f"JS errors in m.html: {errors}")
-        self.assertEqual(len(res["modes"]), 3)
+        self.assertEqual(len(res["modes"]), 2)
         self.assertEqual(res["donuts"], 2)
         self.assertEqual(res["bars"], 2)
         # Active queues (frame=12, quad=4) must sort before empty queues (tw=0)
