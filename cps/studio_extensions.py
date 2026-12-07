@@ -731,6 +731,183 @@ def install_extensions(
         res = SF.refine_box_with_scheme(rgb, box, sch, pad_frac=pad_frac, carpet_palette=pal)
         return {"ok": True, "rid": rid, **res}
 
+    # ---- T-097: Interactive Recolor Studio UI & ML Etalon Export ----
+    @router.get("/api/schemes/{sid}/matrix")
+    def api_scheme_matrix(sid: str):
+        sch = _load_scheme_matrix(sid)
+        if not sch:
+            return JSONResponse({"ok": False, "error": "scheme_not_found"}, status_code=404)
+        rows = list(sch.get("rows") or [])
+        pal = list(sch.get("palette") or sch.get("pal") or ["#ffffff", "#1a1a1a"])
+        sym_rows = rows
+        try:
+            try:
+                from . import scheme_fit as SF
+            except ImportError:
+                import scheme_fit as SF
+            mat0 = SF.parse_scheme_matrix(sch)
+            sym_mat, _ = SF._split_connected_regions(mat0, outline_idx=1, min_region_px=4)
+            sym_rows = SF.matrix_to_rows(sym_mat)
+        except Exception:
+            pass
+        return {
+            "ok": True,
+            "id": sid,
+            "w": int(sch.get("w") or (len(rows[0]) if rows else 0)),
+            "h": int(sch.get("h") or len(rows)),
+            "palette": pal,
+            "rows": rows,
+            "sym_rows": sym_rows,
+        }
+
+    @router.post("/api/rugs/{rid}/recolor_preview")
+    def api_rug_recolor_preview(rid: str, body: dict = Body(default={})):
+        try:
+            import numpy as np
+            from PIL import Image
+            try:
+                from . import scheme_fit as SF
+            except ImportError:
+                import scheme_fit as SF
+        except Exception as e:
+            return JSONResponse({"ok": False, "error": f"deps_unavailable: {e}"}, status_code=501)
+
+        sid = str(body.get("scheme_id") or body.get("scheme") or "").strip()
+        box = body.get("box")
+        if not sid or not isinstance(box, (list, tuple)) or len(box) != 4:
+            return JSONResponse({"ok": False, "error": "scheme_id_and_box_required"}, status_code=400)
+        sch = _load_scheme_matrix(sid)
+        if not sch:
+            return JSONResponse({"ok": False, "error": "scheme_not_found"}, status_code=404)
+
+        img_p = next(
+            (
+                p
+                for p in (
+                    os.path.join(DATA, "rugs", f"{rid}.jpg"),
+                    os.path.join(DATA, "rug_img", f"{rid}.jpg"),
+                    str(repo_root / "eval_out" / "_t038_ab" / "rugs" / f"{rid}.jpg"),
+                    str(repo_root / "eval_out" / "wave1_rect_cache" / f"{rid}.jpg"),
+                )
+                if os.path.exists(p)
+            ),
+            None,
+        )
+        if not img_p:
+            return JSONResponse({"ok": False, "error": "rug_image_not_found"}, status_code=404)
+
+        rgb = np.asarray(Image.open(img_p).convert("RGB"))
+        H, W = rgb.shape[:2]
+        x, y, w, h = [float(v) for v in box]
+        x0, y0 = max(0, int(round(x * W))), max(0, int(round(y * H)))
+        x1, y1 = min(W, max(x0 + 4, int(round((x + w) * W)))), min(H, max(y0 + 4, int(round((y + h) * H))))
+        crop = rgb[y0:y1, x0:x1]
+        pal_rgb, _ = SF.extract_carpet_palette(rgb, k_max=7)
+        carpet_hex = [SF._rgb_to_hex(c) for c in pal_rgb]
+        res = SF.fit_and_recolor(
+            crop,
+            sch,
+            carpet_palette=SF.extract_carpet_palette(rgb, k_max=7),
+            split_regions=True,
+        )
+        return {
+            "ok": True,
+            "rid": rid,
+            "scheme_id": sid,
+            "carpet_palette": carpet_hex,
+            "palette": res.get("palette") or [],
+            "rows": res.get("rows") or [],
+            "r2": round(float(res.get("r2") or 0.0), 4),
+            "rot_deg": int(res.get("rot_deg") or 0),
+            "flip_h": bool(res.get("flip_h")),
+        }
+
+    @router.post("/api/rugs/{rid}/recolor_save")
+    def api_rug_recolor_save(rid: str, body: dict = Body(default={})):
+        import time as _t
+        sid = str(body.get("scheme_id") or body.get("scheme") or "").strip()
+        rows = body.get("rows")
+        pal = body.get("palette")
+        if not sid or not isinstance(rows, list) or not isinstance(pal, list):
+            return JSONResponse({"ok": False, "error": "scheme_rows_palette_required"}, status_code=400)
+        out_path = Path(DATA) / "recolor_etalons.jsonl"
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        rec = {
+            "rid": rid,
+            "mark_id": str(body.get("mark_id") or ""),
+            "scheme_id": sid,
+            "box": body.get("box") or [],
+            "angle": int(body.get("angle") or 0),
+            "flip": int(body.get("flip") or 0),
+            "palette": [str(c) for c in pal],
+            "rows": [str(r) for r in rows],
+            "who": str(body.get("who") or "studio"),
+            "ts": int(_t.time()),
+        }
+        with out_path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        return {"ok": True, "saved": True, "path": str(out_path)}
+
+    # ---- T-101: One-Click Latif Auto-Decompose ----
+    @router.post("/api/rugs/{rid}/auto_decompose")
+    def api_rug_auto_decompose(rid: str, body: dict = Body(default={})):
+        try:
+            import numpy as np
+            from PIL import Image
+            try:
+                from . import auto_decompose as AD
+            except ImportError:
+                import auto_decompose as AD
+        except Exception as e:
+            return JSONResponse({"ok": False, "error": f"deps_unavailable: {e}"}, status_code=501)
+
+        img_p = next(
+            (
+                p
+                for p in (
+                    os.path.join(DATA, "rugs", f"{rid}.jpg"),
+                    os.path.join(DATA, "rug_img", f"{rid}.jpg"),
+                    str(repo_root / "eval_out" / "_t038_ab" / "rugs" / f"{rid}.jpg"),
+                    str(repo_root / "eval_out" / "wave1_rect_cache" / f"{rid}.jpg"),
+                )
+                if os.path.exists(p)
+            ),
+            None,
+        )
+        if not img_p:
+            return JSONResponse({"ok": False, "error": "rug_image_not_found"}, status_code=404)
+
+        card = body.get("card")
+        if card is None:
+            cjson = os.path.join(DATA, "rugs", f"{rid}.json")
+            if os.path.exists(cjson):
+                try:
+                    card = json.loads(Path(cjson).read_text(encoding="utf-8"))
+                except Exception:
+                    card = {}
+        rgb = np.asarray(Image.open(img_p).convert("RGB"))
+        res = AD.auto_decompose_carpet(rgb, card=card)
+
+        # Enrich with Wool MLP top-1 scheme guess when available (without torch)
+        try:
+            try:
+                from . import wool_scheme_search as WSS
+            except ImportError:
+                import wool_scheme_search as WSS
+            if res["items"] and WSS.get_searcher().available():
+                smeta = {}
+                for it in res["items"]:
+                    cands = WSS.suggest_for_shape_hint(rgb, it["box"], smeta, zone=it.get("zone"), limit=1)
+                    if cands:
+                        it["scheme"] = cands[0].get("id") or ""
+                        it["motif"] = cands[0].get("motif") or ""
+                        it["motif_text"] = cands[0].get("az") or cands[0].get("name") or ""
+                        it["angle"] = int(cands[0].get("angle") or 0)
+                        it["flip"] = int(bool(cands[0].get("flip")))
+        except Exception:
+            pass
+        return {"ok": True, "rid": rid, **res}
+
     # ---- T-023 / Static JS & i18n serving ----
     @router.get("/api/studio_ext.js")
     def api_studio_ext_js():
@@ -748,6 +925,16 @@ def install_extensions(
             return JSONResponse({"error": "unsupported_lang"}, status_code=400)
         p = Path(__file__).resolve().parent / "i18n" / f"studio_{lang}.json"
         return JSONResponse(json.loads(p.read_text(encoding="utf-8")))
+
+    # ---- T-092..T-101: Visual Roadmap page inside Studio ----
+    @router.get("/roadmap")
+    def api_roadmap_page():
+        from fastapi.responses import HTMLResponse
+        try:
+            from . import roadmap_page as RP
+        except ImportError:
+            import roadmap_page as RP
+        return HTMLResponse(RP.render_roadmap_html(repo_root))
 
     app.include_router(router)
     return router

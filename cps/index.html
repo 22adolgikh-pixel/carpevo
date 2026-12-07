@@ -355,6 +355,10 @@ aside{min-height:0}
 #rgPeek .pim{width:100%;aspect-ratio:3/4;object-fit:contain;background:var(--canvas);border-radius:8px}#rgPeek .pt{font-size:15px;font-weight:600;margin:10px 0 2px}#rgPeek .pm{color:var(--mut);font-size:12px}
 #rgPeek .tw{display:flex;gap:8px;align-items:center;padding:6px;border-radius:6px;background:var(--pan2);margin-top:6px;font-size:12px;cursor:pointer;border:0;width:100%;text-align:left;color:var(--tx)}#rgPeek .tw img{width:40px;height:52px;object-fit:cover;border-radius:3px}
 #rgEditV{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 460px}
+#rgLeft{display:none;overflow:auto;border-right:1px solid var(--ln);background:var(--pan);padding:8px 10px}
+#rgEditV.step-patterns{grid-template-columns:280px minmax(0,1fr) 460px}
+#rgEditV.step-patterns #rgLeft{display:block}
+@media(max-width:1280px){#rgEditV.step-patterns{grid-template-columns:240px minmax(0,1fr) 360px}}
 @media(max-width:1100px){#rgEditV{grid-template-columns:minmax(0,1fr) 360px}}
 .rgsteps{flex:none;display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--ln);background:var(--pan);flex-wrap:wrap}
 .rgstep-grp{display:inline-flex;gap:4px;background:var(--bg);padding:3px;border-radius:8px;border:1px solid var(--ln)}
@@ -522,7 +526,7 @@ details.svc .flex{background:var(--pan);border:1px solid var(--ln);border-radius
 </style></head><body>
 
 <header>
-  <div class="hl"><b>Carpet Pattern Studio <small id="appVer" data-tip="версия студии (кода на сервере)">v12.87</small></b><span id="userchip"></span><select id="langSel" aria-label="Language" style="padding:2px 6px;font-size:11px;border-radius:4px;background:var(--pan2);color:var(--tx);border:1px solid var(--ln)"><option value="az">AZ</option><option value="en">EN</option><option value="ru">RU</option></select><button id="bellBtn" class="bell" aria-label="Центр событий" data-tip="Центр событий: что ждёт вашего решения, что сделала система, кто что правил"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6zm-2.5 15.5a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span id="bellN" hidden></span></button></div>
+  <div class="hl"><b>Carpet Pattern Studio <small id="appVer" data-tip="версия студии (кода на сервере)">v12.88</small></b><span id="userchip"></span><select id="langSel" aria-label="Language" style="padding:2px 6px;font-size:11px;border-radius:4px;background:var(--pan2);color:var(--tx);border:1px solid var(--ln)"><option value="az">AZ</option><option value="en">EN</option><option value="ru">RU</option></select><button id="bellBtn" class="bell" aria-label="Центр событий" data-tip="Центр событий: что ждёт вашего решения, что сделала система, кто что правил"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6zm-2.5 15.5a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span id="bellN" hidden></span></button></div>
   <nav id="crumbs" aria-label="Где вы сейчас"></nav>
   <span id="ovbar"><button id="rgPassBtn" class="hdpass" hidden data-tip="Паспорт ковра: название, школа, тип, источник, двойники (I)">ⓘ Паспорт ковра</button><button id="tab-edit" data-tip="Вернуться к рисунку, который вы правили последним">↩ К рисунку</button><button id="tab-grid" data-i18n="studio.nav.grid" data-tip="Геометрия и сетка (Tab — переключить с пикселями)">▦ Şəbəkə</button><button id="tab-pix" data-i18n="studio.nav.pix" data-tip="Пиксели (Tab — переключить с геометрией)">▪ Piksel</button><button id="tab-close" data-tip="Закрыть редактор и вернуться к списку (Esc)">✕ К списку</button></span>
 </header>
@@ -2684,7 +2688,7 @@ async function rugSaveNow(){
   clearTimeout(R.saveT);const r=R.rug;if(!r)return;
   const body={};['title','museum','inv','url','license','place','date','school','composition','technique','size','notes','status'].forEach(k=>body[k]=r[k]);
   body.layout=r.layout||null;if(r.school_suggest===null)body.school_suggest=null;if('obj' in r)body.obj=r.obj||'';if('hidden' in r)body.hidden=r.hidden||'';if('fragment' in r)body.fragment=r.fragment;if('control' in r)body.control=!!r.control;if('eltest' in r)body.eltest=!!r.eltest;
-  body.marks=r.marks.map(m=>({id:m.id,box:m.box,zone:m.zone,motif:m.motif,motif_text:m.motif_text,scheme:m.scheme,group:m.group,certainty:m.certainty,status:m.status,note:m.note,angle:m.angle||0,flip:m.flip||0,machine:m.machine||0,score:m.score||0,xfer:m.xfer||'',variant:m.variant||'',poly:m.poly||null}));
+  body.marks=r.marks.map(m=>({id:m.id,box:m.box,zone:m.zone,motif:m.motif,motif_text:m.motif_text,scheme:m.scheme,group:m.group,certainty:m.certainty,status:m.status,note:m.note,angle:m.angle||0,flip:m.flip||0,machine:m.machine||0,score:m.score||0,xfer:m.xfer||'',variant:m.variant||'',poly:m.poly||null,recolor:m.recolor||null}));
   if(r._multiNo){body.multi_no=1;delete r._multiNo;}
   const v=R.ver;
   try{const n=await api('/api/rugs/'+encodeURIComponent(r.id),body);
@@ -2740,11 +2744,11 @@ function rugRender(){
     ?`${tb('rgTBox','box','Рамка: обведите элемент мышью (B). Повтор выбранного элемента — R')}${tb('rgTHand','hand','Двигать фото (H, или держите пробел)')}${ro?'':tb('rgTMagic','magic','Контур по клику (M): кликните по элементу — машина (SAM) обведёт его форму целиком. V — вариант побольше/поменьше')}
       ${ro?'':`<div class="g" data-need-sel><hr>${tb('rgSamFix','contour','Обвести точно (A): рамка выбранного элемента → контур элемента целиком (SAM). Shift — всю группу повторов')}${tb('rgFindRep','findrep','Найти этот элемент на фото — повторы, в других красках тоже (E)')}${tb('rgMotSearch','glob','Где ещё встречается — на других коврах каталога (G)')}${tb('rgShapeAll','contour','Похожие по форме на других коврах')}</div>`}`
     :`${tb('rgTHand','hand','Двигать фото (H, или держите пробел)')}${tb('rgTFit','fit','Вписать ковёр в экран (F)')}`;
+  const EV=$('rgEditV');if(EV)EV.classList.toggle('step-patterns',step==='patterns'&&R.tool!=='split');
   C.innerHTML=`${stepsHtml}<div id="rgView"><div id="rgStage"><img id="rgImg" src="${rugImgSrc(r)}" draggable="false"><svg id="rgSvg"></svg></div>
     <div class="rgtb" role="toolbar" aria-label="Инструменты разметки" aria-orientation="vertical">${tbHtml}</div>
     ${step!=='rectify'&&!hasQ?`<div id="rgNeedQuad" class="rgpill" style="display:flex;gap:8px;align-items:center"><span>${esc(rgSt('needQuad'))}</span><button class="sm pri" id="rgGoStep1">${esc(rgSt('goS1'))}</button></div>`:''}
-    <div id="rgHint" class="rgpill" hidden></div></div>
-    <div id="rgStrip"></div>`;
+    <div id="rgHint" class="rgpill" hidden></div></div>`;
   $('rgBack').onclick=rugBack;
   $('rgPassBtnTop').onclick=rugPassOpen;
   C.querySelectorAll('.rgfav2').forEach(b=>b.onclick=()=>favSet(b.dataset.fav,!b.classList.contains('on')));
@@ -2762,7 +2766,7 @@ function rugRender(){
   $('rgMotSearch')&&($('rgMotSearch').onclick=()=>sel()&&rugMotifSearch(sel(),'mark'));
   const img=$('rgImg');img.onerror=()=>{if(rugRectOn()&&!img._re){img._re=1;rugRectify().then(()=>{img.src=rugImgSrc(r);});}};img.onload=()=>{R.iw=img.naturalWidth;R.ih=img.naturalHeight;if(R.fitNext){R.fitNext=false;rugFit();}else rugApply();
     if(R.hl&&R.hl.rid===r.id&&!R.hl.shown){R.hl.shown=1;const V=$('rgView'),b=R.hl.box;{const pb=rugPx(b);R.z=Math.min(4,Math.min(V.clientWidth/pb[2],V.clientHeight/pb[3])*0.35);}rugFocus({box:b});}rugDraw();};
-  rugViewEvents();rugTools();rugSide();rugStrip();   // v11.23: вопрос про двойников сам не всплывает (мешал размечать) — кнопка в ленте снизу
+  rugViewEvents();rugTools();rugSide();
 }
 // поле и каймы — отдельный режим: свои инструменты справа, на фото только линии границ
 // v11.72: похожие ковры по выпрямленным картинкам → «тот же ковёр?» (ответ ставится у обоих, как в списке двойников)
@@ -2943,8 +2947,8 @@ function rugStrip(){
   const nq=rro()?0:cand.length+G.filter(x=>x._q).length;
   if(nq)h+=`<button class="sm rgtwq" id="rgTwinQ" data-tip="ответить, тот же ли это ковёр (по одному или «ни один» сразу)">? двойники: ${nq} не проверено</button>`;
   E.innerHTML=h;
-  E.querySelectorAll('[data-open]').forEach(e=>e.onclick=()=>{if(e.classList.contains('cur'))return;rugOpen(e.dataset.open);});
-  $('rgTwinQ')&&($('rgTwinQ').onclick=()=>{R.twinLater&&R.twinLater.delete(r.id);R.twinAsk=true;rugTwinAsk();});
+  E.querySelectorAll('[data-open]').forEach(e=>e.onclick=()=>{if(e.classList.contains('cur'))return;if($('rgPassBox'))rugPassClose();rugOpen(e.dataset.open);});
+  $('rgTwinQ')&&($('rgTwinQ').onclick=()=>{if($('rgPassBox'))rugPassClose();R.twinLater&&R.twinLater.delete(r.id);R.twinAsk=true;rugTwinAsk();});
   const act=async(b,msg)=>{try{if(R.saveT)await rugSaveNow();R.rug=await api('/api/rugs/'+encodeURIComponent(r.id)+'/group',b);stat(msg,'ok');await rugsLoadList();rugRender();}catch(e){fail(e);}};
   $('rgGCover')&&($('rgGCover').onclick=()=>act({act:'cover'},'обложка ковра — этот снимок'));
   $('rgGOut')&&($('rgGOut').onclick=()=>{if(confirm(`Этот снимок — не этот ковёр?\nОн станет отдельной карточкой, связи «тот же» с ${G.length-1} снимк${G.length-1<5?'ами':'ами'} ленты отметятся «другой ковёр».`))act({act:'out'},'снимок исключён: теперь отдельный ковёр');});
@@ -3008,8 +3012,41 @@ function rugPropSet(v){R.propView=v;try{localStorage.setItem('cpsPropView',v);}c
   stat({show:'непроверенные рамки: видны все',faint:'непроверенные рамки других элементов: бледно',hide:'непроверенные рамки других элементов: скрыты'}[v]+' (N — переключить)','ok');}
 const rugRectOn=()=>!!(R.rug&&R.step!=='rectify'&&R.tool!=='split'&&layH(R.rug.layout));
 function rugImgSrc(r){return R.step!=='rectify'&&R.tool!=='split'&&layH(r.layout)?`/rugrect/${encodeURIComponent(r.id)}.jpg?t=${R.rectT||r.updated}`:`/rugimg/${encodeURIComponent(r.id)}.jpg?t=${r.updated}`;}
-function rugD(x,y){return rugRectOn()?layToUV(R.rug.layout,x,y):[x,y];}
-function rugO(u,v){return rugRectOn()?layToImg(R.rug.layout,u,v):[u,v];}
+// T-102: математика кривых краёв (coons_warp) для маппинга координат между исходным фото и выпрямленным мешем
+const EF_EK={top:[0,1],bot:[3,2],left:[0,3],right:[1,2]},EF_SD=['top','bot','left','right'];
+function efSide(V,k){const[a,b]=EF_EK[k],h=k==='top'||k==='bot'?0:1;return[V.c[a],...(V[k]||[]).slice().sort((p,q)=>p[h]-q[h]),V.c[b]];}
+function efEvalSide(P,t,smooth){
+  if(P.length<2)return P[0]||[0,0];
+  const n=P.length-1,u=Math.max(0,Math.min(1,t))*n,i=Math.min(n-1,Math.floor(u)),s=u-i;
+  if(!smooth||P.length<2)return[P[i][0]+(P[i+1][0]-P[i][0])*s,P[i][1]+(P[i+1][1]-P[i][1])*s];
+  const Q=[[2*P[0][0]-P[1][0],2*P[0][1]-P[1][1]],...P,[2*P[n][0]-P[n-1][0],2*P[n][1]-P[n-1][1]]];
+  const p0=Q[i],p1=Q[i+1],p2=Q[i+2],p3=Q[i+3],s2=s*s,s3=s2*s;
+  return[0.5*(2*p1[0]+(-p0[0]+p2[0])*s+(2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*s2+(-p0[0]+3*p1[0]-3*p2[0]+p3[0])*s3),
+         0.5*(2*p1[1]+(-p0[1]+p2[1])*s+(2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*s2+(-p0[1]+3*p1[1]-3*p2[1]+p3[1])*s3)];
+}
+function efCurvePts(V,k,n=40){const P=efSide(V,k),sm=V.mode!=='line',out=[];for(let i=0;i<=n;i++)out.push(efEvalSide(P,i/n,sm));return out;}
+function efCoonsUV(V,u,v){
+  const sm=V.mode!=='line',T=efEvalSide(efSide(V,'top'),u,sm),B=efEvalSide(efSide(V,'bot'),u,sm),L=efEvalSide(efSide(V,'left'),v,sm),Rr=efEvalSide(efSide(V,'right'),v,sm);
+  const c00=V.c[0],c10=V.c[1],c01=V.c[3],c11=V.c[2];
+  return[(1-v)*T[0]+v*B[0]+(1-u)*L[0]+u*Rr[0]-((1-u)*(1-v)*c00[0]+u*(1-v)*c10[0]+(1-u)*v*c01[0]+u*v*c11[0]),
+         (1-v)*T[1]+v*B[1]+(1-u)*L[1]+u*Rr[1]-((1-u)*(1-v)*c00[1]+u*(1-v)*c10[1]+(1-u)*v*c01[1]+u*v*c11[1])];
+}
+function efCoonsInv(V,qx,qy){
+  let u=Math.max(0,Math.min(1,qx)),v=Math.max(0,Math.min(1,qy)),eps=1e-4;
+  for(let it=0;it<6;it++){
+    const [fx,fy]=efCoonsUV(V,u,v),ex=qx-fx,ey=qy-fy;
+    if(ex*ex+ey*ey<1e-10)break;
+    const [ux,uy]=efCoonsUV(V,u+eps,v),[vx,vy]=efCoonsUV(V,u,v+eps);
+    const j11=(ux-fx)/eps,j12=(vx-fx)/eps,j21=(uy-fy)/eps,j22=(vy-fy)/eps,det=j11*j22-j12*j21;
+    if(Math.abs(det)<1e-8)break;
+    u=Math.max(-0.2,Math.min(1.2,u+(ex*j22-ey*j12)/det));
+    v=Math.max(-0.2,Math.min(1.2,v+(ey*j11-ex*j21)/det));
+  }
+  return[u,v];
+}
+const efOf=r=>(r&&r.edge_fix&&r.edge_fix.v===2)?r.edge_fix:null;
+function rugD(x,y){if(!rugRectOn())return[x,y];const[qx,qy]=layToUV(R.rug.layout,x,y),ef=efOf(R.rug);return ef?efCoonsInv(ef,qx,qy):[qx,qy];}
+function rugO(u,v){if(!rugRectOn())return[u,v];const ef=efOf(R.rug),[sx,sy]=ef?efCoonsUV(ef,u,v):[u,v];return layToImg(R.rug.layout,sx,sy);}
 function rugPx(b){if(!rugRectOn())return b.map((v,j)=>v*(j%2?R.ih:R.iw));
   const P=[[b[0],b[1]],[b[0]+b[2],b[1]],[b[0]+b[2],b[1]+b[3]],[b[0],b[1]+b[3]]].map(p=>rugD(p[0],p[1])),xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys);
   return[x0*R.iw,y0*R.ih,(Math.max(...xs)-x0)*R.iw,(Math.max(...ys)-y0)*R.ih];}
@@ -3034,6 +3071,12 @@ function rugViewEvents(){
     if(tg.dataset&&tg.dataset.sp!=null&&R.tool==='split'){const i=+tg.dataset.sp,was=R.spSel===i;R.spSel=i;if(was)R.drag={t:'smove',i,b0:[...R.split[i]],p0:p};rugDraw();rugSide();e.preventDefault();return;}
     if(R.tool==='split'&&rro())return;
     if(R.step==='rectify'){const L=R.rug.layout;if(!L||rro())return;
+      if(tg.dataset&&tg.dataset.efk&&tg.dataset.efi!=null){R.drag={t:'efn',k:tg.dataset.efk,i:+tg.dataset.efi,L};e.preventDefault();return;}
+      if(tg.dataset&&tg.dataset.efs&&R.edgeCurveEdit&&layH(L)){const ef=R.rug.edge_fix||(R.rug.edge_fix={v:2,c:[[0,0],[1,0],[1,1],[0,1]],top:[],bot:[],left:[],right:[],mode:'smooth'});
+        const k=tg.dataset.efs,[qx,qy]=layToUV(L,p.x,p.y),c2=v=>+Math.max(-0.25,Math.min(1.25,v)).toFixed(4);
+        ef[k]=ef[k]||[];if(ef[k].length<8){ef[k].push([c2(qx),c2(qy)]);ef[k].sort((a,b)=>(k==='top'||k==='bot'?a[0]-b[0]:a[1]-b[1]));
+          const idx=ef[k].findIndex(pt=>pt[0]===c2(qx)&&pt[1]===c2(qy));R.drag={t:'efn',k,i:Math.max(0,idx),L,moved:true};rugDraw();rugSide();}
+        e.preventDefault();return;}
       if(tg.dataset&&tg.dataset.q!=null&&L.quad){R.drag={t:'quad',i:+tg.dataset.q,L};e.preventDefault();return;}
       return;}
     if(R.step==='structure'){if(tg.dataset&&tg.dataset.fc!=null&&R.fldEd&&!rro()){R.drag={t:'fldc',i:+tg.dataset.fc,ed:R.fldEd};e.preventDefault();return;}
@@ -3046,6 +3089,8 @@ function rugViewEvents(){
     R.drag={t:e.shiftKey?'sweep':'new',p0:p,p1:p};e.preventDefault();
   };
   V.oncontextmenu=e=>e.preventDefault();
+  V.ondblclick=e=>{const tg=e.target;if(R.step==='rectify'&&R.edgeCurveEdit&&!rro()&&tg.dataset&&tg.dataset.efk&&tg.dataset.efi!=null&&R.rug.edge_fix){
+    R.rug.edge_fix[tg.dataset.efk].splice(+tg.dataset.efi,1);rugDraw();rugSide();rugEdgeSave(false);e.preventDefault();}};
   V.ondragover=e=>{if(R.dragScheme&&!rro()){e.preventDefault();V.classList.add('drop');}};V.ondragleave=()=>V.classList.remove('drop');
   V.ondrop=e=>{V.classList.remove('drop');const ds=R.dragScheme;R.dragScheme=null;if(!ds||rro())return;e.preventDefault();rugDropScheme(ds,rugPt(e));};
   window.addEventListener('mousemove',rugMove);window.addEventListener('mouseup',rugUp);
@@ -3061,6 +3106,8 @@ function rugMove(e){
     d.moved=true;rugDraw();return;}
   if(d.t==='quad'){const c2=v=>Math.max(-0.6,Math.min(1.6,v));   // v11.44: угол можно вынести за край фото (ковёр обрезан кадром)
   d.L.quad[d.i]=[+c2(p.x).toFixed(5),+c2(p.y).toFixed(5)];d.moved=true;rugDraw();return;}
+  if(d.t==='efn'){const ef=R.rug.edge_fix;if(ef&&layH(d.L)){const[qx,qy]=layToUV(d.L,p.x,p.y),c2=v=>+Math.max(-0.25,Math.min(1.25,v)).toFixed(4);
+    ef[d.k][d.i]=[c2(qx),c2(qy)];d.moved=true;rugDraw();}return;}
   const dx=p.x-d.p0.x,dy=p.y-d.p0.y,b=d.b0;
   if(d.t==='smove'){R.split[d.i]=[cl(Math.min(b[0]+dx,1-b[2])),cl(Math.min(b[1]+dy,1-b[3])),b[2],b[3]];rugDraw();return;}
   if(d.t==='sresize'){let[x,y,w,h]=b;if(d.h.includes('l')){x=b[0]+dx;w=b[2]-dx;}if(d.h.includes('r'))w=b[2]+dx;if(d.h.includes('t')){y=b[1]+dy;h=b[3]-dy;}if(d.h.includes('b'))h=b[3]+dy;if(w>0.02&&h>0.02)R.split[d.i]=[cl(x),cl(y),w,h];rugDraw();return;}
@@ -3085,6 +3132,7 @@ function rugUp(){
   if(d.t==='lay'){if(d.moved){layFix(d.L);d.L.status='edited';rugSaveSoon();rugSide();}return;}
   if(d.t==='fldc'){if(d.moved){rugDraw();}return;}
   if(d.t==='quad'){if(d.moved){layQuadBox(d.L);d.L.quad_status='edited';rugSaveSoon();rugRectify();rugSide();}return;}
+  if(d.t==='efn'){if(d.moved&&R.rug.edge_fix){const k=d.k;R.rug.edge_fix[k].sort((a,b)=>(k==='top'||k==='bot'?a[0]-b[0]:a[1]-b[1]));rugEdgeSave(false);}return;}
   if(d.t==='smove'||d.t==='sresize'){rugSide();return;}
   if(d.moved){rugSaveSoon();rugDraw();}
 }
@@ -3159,10 +3207,20 @@ function rugDraw(){
   const svg=$('rgSvg');if(!svg||!R.rug||!R.iw)return;svg.setAttribute('viewBox',`0 0 ${R.iw} ${R.ih}`);svg.setAttribute('width',R.iw);svg.setAttribute('height',R.ih);
   const sw=1.6/R.z,fs=12/R.z,sel=R.sel,grp=sel?(sel.group||sel.id):null;let h='';
   const L=R.rug.layout;
-  // Шаг 1: выпрямление — только 4 угла ковра и контур
+  // Шаг 1: выпрямление — 4 угла ковра и опционально кривые краёв через узлы (T-102)
   if(R.step==='rectify'&&L&&layH(L)){
     const pts=L.quad.map(q=>`${(q[0]*R.iw).toFixed(1)},${(q[1]*R.ih).toFixed(1)}`).join(' '),qok=L.quad_status==='confirmed';
+    const ef=efOf(R.rug);
     h+=`<polygon points="${pts}" fill="none" stroke="#ffe066" stroke-width="${2.2/R.z}" ${qok?'':`stroke-dasharray="${8/R.z} ${5/R.z}"`} style="pointer-events:none" opacity=".95"/>`;
+    if(ef||R.edgeCurveEdit){
+      const V=ef||{v:2,c:[[0,0],[1,0],[1,1],[0,1]],top:[],bot:[],left:[],right:[],mode:'smooth'};
+      EF_SD.forEach(k=>{
+        const cp=efCurvePts(V,k,36).map(p=>layToImg(L,p[0],p[1])).map(q=>`${(q[0]*R.iw).toFixed(1)},${(q[1]*R.ih).toFixed(1)}`).join(' ');
+        h+=`<polyline data-efs="${k}" points="${cp}" fill="none" stroke="#ff9a3c" stroke-width="${2.4/R.z}" style="${R.edgeCurveEdit&&!rro()?'cursor:crosshair':'pointer-events:none'}" opacity=".95"/>`;
+        if(R.edgeCurveEdit&&!rro())(V[k]||[]).forEach((np,idx)=>{const q=layToImg(L,np[0],np[1]),x=q[0]*R.iw,y=q[1]*R.ih;
+          h+=`<circle data-efk="${k}" data-efi="${idx}" cx="${x}" cy="${y}" r="${7.5/R.z}" fill="#ff9a3c" stroke="#000" stroke-width="${1.5/R.z}" style="cursor:move"><title>узел края — тяните; двойной клик — убрать</title></circle>`;});
+      });
+    }
     if(!rro()&&R.tool!=='split'){const rr=9/R.z;L.quad.forEach((q,i)=>{const x=q[0]*R.iw,y=q[1]*R.ih;
       h+=`<circle data-q="${i}" cx="${x}" cy="${y}" r="${rr}" fill="#ffe066" fill-opacity=".85" stroke="#000" stroke-width="${1.5/R.z}" style="cursor:move"><title>угол ковра — тяните</title></circle><circle cx="${x}" cy="${y}" r="${1.8/R.z}" fill="#000" style="pointer-events:none"/>`;});}
   }
@@ -3244,17 +3302,27 @@ function rugName(m){return m._motif?m._motif.az:(m.motif_text||m.scheme||'без
 function rugSetMark(m,patch){const tgt=R.allGroup&&('motif' in patch||'scheme' in patch||'zone' in patch||'motif_text' in patch)?rugGroup(m):[m];tgt.forEach(x=>Object.assign(x,patch));if(patch.zone)R.lastZone=patch.zone;rugSaveSoon();rugDraw();rugSide();}
 // v11: справа — только выбранный элемент; паспорт ковра — во всплывающем окне (кнопка «Паспорт», клавиша I), как у узора
 function rugSide(){
-  const E=$('rgSide');if(!E)return;const r=R.rug;if(!r){E.innerHTML='';return;}
-  if(R.tool==='split'){E.dataset.step='split';rugSplitPanel(E,r);rugSbar();return;}
-  if(R.step==='rectify'){E.dataset.step='rectify';rugRectifyPanel(E,r);rugSbar();return;}
-  if(R.step==='structure'){E.dataset.step='structure';rugStructurePanel(E,r);rugSbar();return;}
-  if(E.dataset.step!=='patterns'||E.dataset.rug!==r.id||!$('rgSideTop')||!$('rgPatLib')){
+  const E=$('rgSide'),L=$('rgLeft');if(!E)return;const r=R.rug;if(!r){E.innerHTML='';if(L)L.innerHTML='';return;}
+  if(R.tool==='split'){if(L)L.innerHTML='';E.dataset.step='split';rugSplitPanel(E,r);rugSbar();return;}
+  if(R.step==='rectify'){if(L)L.innerHTML='';E.dataset.step='rectify';rugRectifyPanel(E,r);rugSbar();return;}
+  if(R.step==='structure'){if(L)L.innerHTML='';E.dataset.step='structure';rugStructurePanel(E,r);rugSbar();return;}
+  if(E.dataset.step!=='patterns'||E.dataset.rug!==r.id||!$('rgPatLib')){
     E.dataset.step='patterns';E.dataset.rug=r.id;
-    E.innerHTML=`<div id="rgSideTop"></div><div id="rgPatLib" class="rgside-lib"></div>`;
+    E.innerHTML=`<div id="rgPatLib" class="rgside-lib" style="border-top:0;padding-top:0;margin-top:0"></div>`;
   }
-  const T=$('rgSideTop');
+  const T=L||E;
   rugSideFill(T,'mark',r);
   $('rgTbSplit')&&($('rgTbSplit').onclick=()=>rugSplitStart(R.rug));
+  $('rgAutoDecomp')&&($('rgAutoDecomp').onclick=async()=>{const r=R.rug;if(!r)return;stat('Latif: авто-разбор ковра…','busy');
+    try{const res=await api('/api/rugs/'+encodeURIComponent(r.id)+'/auto_decompose',{card:r});
+      const items=res.items||[];if(!items.length){stat('не удалось выделить элементы','warn');return;}
+      items.forEach(it=>{
+        const [u,v,uw,vh]=it.box;
+        const box=rugRectOn()?rugBoxFromD(u,v,u+uw,v+vh):it.box;
+        r.marks.push({id:it.id,box,zone:it.zone||'field',motif:it.motif||'',motif_text:it.motif_text||'',scheme:it.scheme||'',group:it.id,certainty:it.certainty||'maybe',status:'proposed',note:'Latif auto',machine:1,score:it.score||0.7,angle:it.angle||0,flip:it.flip||0,by:'Latif'});
+      });
+      rugSaveSoon();rugDraw();rugSide();stat(`✨ Latif добавил ${items.length} элементов (${res.elapsed_ms||0} мс) — проверьте Tab / C / X`,'ok');
+    }catch(e){fail(e);}});
   $('rgFriez')&&($('rgFriez').onclick=()=>rugFriezes(R.rug));
   $('rgSim')&&($('rgSim').onclick=()=>rugSimilar(R.rug));
   $('rgTbHide')&&($('rgTbHide').onclick=()=>{if(R.rug.hidden){R.rug.hidden='';rugSaveSoon();rugRender();}else rugHide(R.rug);});
@@ -3267,9 +3335,9 @@ function rugSide(){
   rugPatLibRender();rugSbar();
 }
 function rugPassOpen(){const r=R.rug;if(!r||R.view!=='edit')return;const W=$('modal');
-  W.innerHTML=`<div class="mbox rgpassm" role="dialog" aria-modal="true" aria-labelledby="rgPassH"><div class="flex" style="margin-bottom:10px;gap:12px"><img src="/rugthumb/${encodeURIComponent(r.id)}.jpg" style="width:44px;height:58px;object-fit:cover;border-radius:4px"><div style="flex:1;min-width:0"><small class="mut" style="text-transform:uppercase;letter-spacing:.06em;font-size:11px">Паспорт ковра</small><div id="rgPassH" style="font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(rugNmFull(r))}</div>${(r._nm||{}).nm?`<small class="mut" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">подпись источника: ${esc(r.title||'')}</small>`:''}<small class="mut">${esc(SRCRU[(r.cat||{}).src]||(r.cat||{}).src||'')}${r.w?' · '+r.w+'×'+r.h:''}</small></div><button class="sm" id="mClose" data-tip="Esc">Закрыть</button></div><div id="rgPassBox"></div></div>`;
+  W.innerHTML=`<div class="mbox rgpassm" role="dialog" aria-modal="true" aria-labelledby="rgPassH"><div class="flex" style="margin-bottom:10px;gap:12px"><img src="/rugthumb/${encodeURIComponent(r.id)}.jpg" style="width:44px;height:58px;object-fit:cover;border-radius:4px"><div style="flex:1;min-width:0"><small class="mut" style="text-transform:uppercase;letter-spacing:.06em;font-size:11px">Паспорт ковра</small><div id="rgPassH" style="font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(rugNmFull(r))}</div>${(r._nm||{}).nm?`<small class="mut" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">подпись источника: ${esc(r.title||'')}</small>`:''}<small class="mut">${esc(SRCRU[(r.cat||{}).src]||(r.cat||{}).src||'')}${r.w?' · '+r.w+'×'+r.h:''}</small></div><button class="sm" id="mClose" data-tip="Esc">Закрыть</button></div><div id="rgPassBox"></div><div id="rgStrip" style="margin-top:12px;border-top:1px solid var(--ln);padding-top:10px;height:auto;flex-wrap:wrap"></div></div>`;
   W.hidden=false;$('mClose').onclick=rugPassClose;W.onclick=e=>{if(e.target===W)rugPassClose();};
-  rugSideFill($('rgPassBox'),'rug',r);}
+  rugSideFill($('rgPassBox'),'rug',r);rugStrip();}
 // ---- v11.7: рабочий лист типа ковра — элементы Керимова и фото этого типа ----
 const TY={q:'',cur:'',el:''};
 async function tyOpen(cid){R.view='types';rugView();await tyList();if(cid||TY.cur||(TY.list[0]||{}).id)tyLoad(cid||TY.cur||TY.list[0].id);}
@@ -3417,6 +3485,92 @@ async function msLabel(x,ok){const bx=x.boxes[x.cur||0],m=MSS.m;
     const was=bx.label;bx.label=ok?'yes':'no';bx.label_mark=j.mark||'';if(ok)bx.marked=true;else if(was==='yes')bx.marked=false;
     stat(ok?`✓ на ковёр «${(x.title||x.rid).slice(0,50)}» добавлена подтверждённая рамка`:'✗ записано: не он','ok');msDraw();}catch(e){fail(e);}}
 async function msGo(x){const bx=x.boxes[x.cur||0];R.hl={rid:x.rid,box:bx.box};if(MSS.close)MSS.close();await rugOpen(x.rid);}
+async function rugRecolorOpen(m){
+  const r=R.rug;if(!r||!m||!m.scheme)return;
+  const W=$('modal');W.hidden=false;
+  W.innerHTML=`<div class="mbox" style="width:min(940px,96vw)" role="dialog" aria-modal="true" aria-labelledby="rcH">
+    <div class="flex" style="margin-bottom:8px;gap:10px"><b id="rcH">🎨 Раскраска узора (слева оригинал · справа схема ${esc(m.scheme)})</b><span class="sp"></span><button class="sm" id="mClose">Закрыть</button></div>
+    <p class="mut" style="margin:0 0 8px;font-size:12px">Кликните по оригиналу слева (пипетка) или выберите цвет из палитры ковра, затем кликайте по узлам/подрегионам схемы справа. Ответ сохраняется в карточке и выгружается в датасет ML.</p>
+    <div id="rcBody"><p class="mut"><span class="spin"></span> загружаю матрицу и палитру…</p></div></div>`;
+  const close=()=>{W.hidden=true;W.innerHTML='';W.onclick=null;};
+  $('mClose').onclick=close;W.onclick=e=>{if(e.target===W)close();};
+  let sch;try{sch=await api('/api/schemes/'+encodeURIComponent(m.scheme)+'/matrix');}catch(e){$('rcBody').innerHTML=`<p style="color:var(--bad)">${esc(e.message||e)}</p>`;return;}
+  let pal=(m.recolor&&m.recolor.palette)?m.recolor.palette.slice():(sch.palette||['#ffffff','#1a1a1a']).slice();
+  let rows=(m.recolor&&m.recolor.rows)?m.recolor.rows.slice():(sch.sym_rows||sch.rows||[]).slice();
+  const h=rows.length,w=rows[0]?rows[0].length:0;
+  const ch='0123456789abcdefghijklmnopqrstuvwxyz';
+  const c2i=c=>{const idx=ch.indexOf(String(c).toLowerCase());return idx>=0?idx:0;};
+  const i2c=i=>ch[Math.max(0,Math.min(ch.length-1,i))];
+  let grid=rows.map(rw=>[...rw].map(c2i));
+  while(pal.length<=Math.max(...grid.flat(),1))pal.push('#888888');
+  let curColor=pal[1]||'#8c2f24',mode='region',carpetPal=[];
+  const cropUrl=`/api/rugs/${encodeURIComponent(r.id)}/crop?b=${m.box.map(v=>v.toFixed(4)).join(',')}&s=360&t=${Date.now()}`;
+  $('rcBody').innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start">
+    <div style="text-align:center;background:#0b0c0f;padding:10px;border-radius:8px;border:1px solid var(--ln)">
+      <div class="mut" style="font-size:11px;margin-bottom:6px">ОРИГИНАЛ НА КОВРЕ (клик — пипетка цвета)</div>
+      <canvas id="rcOrigC" style="max-width:100%;max-height:360px;cursor:crosshair;border-radius:4px"></canvas>
+      <div id="rcPalBar" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px"></div>
+      <div class="rgrow" style="justify-content:center;margin-top:6px"><label class="mut" style="font-size:12px">Свой цвет: <input type="color" id="rcColorPick" value="${esc(curColor)}"></label><span id="rcPickedHex" class="mut" style="font-family:monospace;font-size:12px">${esc(curColor)}</span></div>
+    </div>
+    <div style="text-align:center;background:#0b0c0f;padding:10px;border-radius:8px;border:1px solid var(--ln)">
+      <div class="rgrow" style="justify-content:center;margin:0 0 8px;gap:6px">
+        <button class="sm on" data-rcm="region">Подрегион</button>
+        <button class="sm" data-rcm="sym">Симметрично 4×</button>
+        <button class="sm" data-rcm="px">1 узел</button>
+        <button class="sm" id="rcAutoBtn">✨ Авто-раскраска</button>
+      </div>
+      <canvas id="rcSchC" style="max-width:100%;max-height:360px;image-rendering:pixelated;cursor:pointer;border:1px solid var(--ln);border-radius:4px"></canvas>
+      <div class="rgrow" style="justify-content:center;margin-top:10px;gap:8px">
+        <button class="pri" id="rcSaveBtn">✓ Сохранить раскраску (в ковёр и ML)</button>
+      </div>
+    </div></div>`;
+  const origC=$('rcOrigC'),schC=$('rcSchC'),octx=origC.getContext('2d'),sctx=schC.getContext('2d');
+  const cell=Math.max(4,Math.min(14,Math.floor(340/Math.max(w,h,1))));
+  schC.width=w*cell;schC.height=h*cell;
+  const drawSch=()=>{
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      sctx.fillStyle=pal[grid[y][x]]||'#888';sctx.fillRect(x*cell,y*cell,cell,cell);
+      if(cell>=6){sctx.strokeStyle='rgba(0,0,0,0.12)';sctx.strokeRect(x*cell,y*cell,cell,cell);}
+    }
+  };
+  const renderPal=()=>{
+    const all=[...new Set([...carpetPal,...pal])].slice(0,14);
+    $('rcPalBar').innerHTML=all.map(hx=>`<button type="button" data-hx="${esc(hx)}" style="width:24px;height:24px;border-radius:50%;border:2px solid ${hx.toLowerCase()===curColor.toLowerCase()?'#ffe066':'#444'};background:${esc(hx)};cursor:pointer" title="${esc(hx)}"></button>`).join('');
+    $('rcPalBar').querySelectorAll('[data-hx]').forEach(b=>b.onclick=()=>{curColor=b.dataset.hx;$('rcColorPick').value=curColor;$('rcPickedHex').textContent=curColor;renderPal();});
+  };
+  const oim=new Image();oim.crossOrigin='anonymous';oim.onload=()=>{origC.width=oim.naturalWidth;origC.height=oim.naturalHeight;octx.drawImage(oim,0,0);};oim.src=cropUrl;
+  origC.onclick=e=>{const b=origC.getBoundingClientRect(),x=Math.floor((e.clientX-b.left)*origC.width/b.width),y=Math.floor((e.clientY-b.top)*origC.height/b.height);
+    const d=octx.getImageData(Math.max(0,Math.min(origC.width-1,x)),Math.max(0,Math.min(origC.height-1,y)),1,1).data;
+    const hx='#'+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,'0')).join('');
+    curColor=hx;$('rcColorPick').value=hx;$('rcPickedHex').textContent=hx;renderPal();};
+  $('rcColorPick').oninput=e=>{curColor=e.target.value;$('rcPickedHex').textContent=curColor;renderPal();};
+  $('rcBody').querySelectorAll('[data-rcm]').forEach(b=>b.onclick=()=>{mode=b.dataset.rcm;$('rcBody').querySelectorAll('[data-rcm]').forEach(x=>x.classList.toggle('on',x===b));});
+  const colorIdx=hx=>{let i=pal.findIndex(p=>p.toLowerCase()===hx.toLowerCase());if(i<0){i=pal.length;pal.push(hx);}return i;};
+  schC.onclick=e=>{
+    const b=schC.getBoundingClientRect(),x=Math.floor((e.clientX-b.left)*w/b.width),y=Math.floor((e.clientY-b.top)*h/b.height);
+    if(x<0||y<0||x>=w||y>=h)return;
+    const ni=colorIdx(curColor),oi=grid[y][x];
+    if(mode==='px'){grid[y][x]=ni;}
+    else if(mode==='sym'){[[x,y],[w-1-x,y],[x,h-1-y],[w-1-x,h-1-y]].forEach(([px,py])=>{if(grid[py]&&px>=0&&px<w)grid[py][px]=ni;});}
+    else{const q=[[x,y]],vis=new Set([y+','+x]);while(q.length){const[cx,cy]=q.pop();grid[cy][cx]=ni;
+      [[cx-1,cy],[cx+1,cy],[cx,cy-1],[cx,cy+1]].forEach(([nx,ny])=>{const k=ny+','+nx;if(nx>=0&&nx<w&&ny>=0&&ny<h&&!vis.has(k)&&grid[ny][nx]===oi){vis.add(k);q.push([nx,ny]);}});}}
+    drawSch();
+  };
+  $('rcAutoBtn').onclick=async()=>{stat('подбираю раскраску SchemeFit…','busy');
+    try{const res=await api('/api/rugs/'+encodeURIComponent(r.id)+'/recolor_preview',{box:m.box,scheme:m.scheme});
+      if(res.carpet_palette)carpetPal=res.carpet_palette;
+      if(res.palette&&res.rows&&res.rows.length){pal=res.palette;grid=res.rows.map(rw=>[...rw].map(c2i));drawSch();renderPal();stat('авто-раскраска (R²='+res.r2+')','ok');}
+    }catch(e){fail(e);}};
+  $('rcSaveBtn').onclick=async()=>{
+    const outRows=grid.map(rw=>rw.map(i2c).join(''));
+    m.recolor={palette:pal,rows:outRows};rugSaveSoon();
+    try{await api('/api/rugs/'+encodeURIComponent(r.id)+'/recolor_save',{mark_id:m.id,scheme:m.scheme,box:m.box,angle:m.angle||0,flip:m.flip||0,palette:pal,rows:outRows,who:(window.ME&&ME.name)||'studio'});
+      stat('✓ раскраска сохранена в ковёр и выгружена в ML','ok');close();rugSide();}catch(e){fail(e);}
+  };
+  drawSch();renderPal();
+  try{const res=await api('/api/rugs/'+encodeURIComponent(r.id)+'/recolor_preview',{box:m.box,scheme:m.scheme});
+    if(res&&res.carpet_palette){carpetPal=res.carpet_palette;renderPal();}}catch(_e){}
+}
 function rugPassClose(){const W=$('modal');W.hidden=true;W.innerHTML='';W.onclick=null;if(R.on&&R.view==='edit')rugSide();}
 function rugSideFill(E,side,r){
   let body='';const dis=rro()?'disabled':'';
@@ -3472,6 +3626,7 @@ function rugSideFill(E,side,r){
       body=`<div class="rgform"><div class="rgsec"><b>Ничего не выбрано</b> <span class="hint">Как размечать: 1) обведите один элемент рамкой (B); 2) назовите его — слева «Похожие» подскажут по форме, или найдите в словаре справа; 3) «＋ повтор» (R) — такой же элемент в другом месте, название перейдёт само; 🔍 над фото — машина найдёт повторы; 4) другой человек проверяет: ✓ верно (C) / ✗ неверно (X). Tab — следующая рамка.</span>
         <p class="mut" style="margin:6px 0 0">${n?`На ковре ${ng} ${ng===1?'элемент':'элемента(-ов)'}, рамок ${n}, проверено ${ok}.`:'Рамок пока нет.'}</p></div>
         <div class="rgsec"><h5>Фото и инструменты</h5><div class="rgacts">
+          ${rro()?'':`<button class="sm pri" id="rgAutoDecomp" data-tip="Latif: автоматически выделить медальоны поля и раппорт каймы за 1 клик">✨ Авто-разбор Latif</button>`}
           ${rro()||r.split_from||(r.split_into||[]).length?'':`<button class="sm" id="rgTbSplit">✂ Несколько ковров на фото — разделить <kbd>K</kbd></button>`}
           ${rugRectReady(r)?`<button class="sm" id="rgSim" data-tip="Похожие ковры по выпрямленной картинке — кандидаты в «тот же ковёр»">🔎 Похожие ковры (по выпрямленным)</button>`:''}
           ${rro()?'':`<button class="sm" id="rgFriez" data-tip="Машина сама находит полосы кайм, шаг повтора и «чистый» раппорт каждой">🧩 ⭐ Каймы: найти раппорты</button>`}
@@ -3488,7 +3643,7 @@ function rugSideFill(E,side,r){
       const named=!!(m.motif||m.motif_text||m.scheme);
       body=`<div class="rgform">
         <div class="rgsec rghead2"><div class="pair"><figure><img src="/api/rugs/${encodeURIComponent(r.id)}/crop?b=${m.box.map(v=>v.toFixed(4)).join(',')}&s=200&t=${Date.now()}" alt=""><figcaption>на фото</figcaption></figure>
-            <figure>${m.scheme?`<img src="/out/${encodeURIComponent(m.scheme)}_x12.png" style="transform:rotate(${m.angle||0}deg) scaleX(${m.flip?-1:1})" alt=""><figcaption>схема ${esc(m.scheme)}${rro()?'':' <a href="#" id="rgSchX" aria-label="убрать схему">✕</a>'}</figcaption>`:'<div class="nosch">схема<br>не выбрана</div><figcaption>&nbsp;</figcaption>'}</figure></div>
+            <figure>${m.scheme?`<img src="/out/${encodeURIComponent(m.scheme)}_x12.png" style="transform:rotate(${m.angle||0}deg) scaleX(${m.flip?-1:1})" alt=""><figcaption>схема ${esc(m.scheme)}${rro()?'':' <a href="#" id="rgSchX" aria-label="убрать схему">✕</a>'}</figcaption>${rro()?'':`<button class="sm" id="rgRecolorBtn" style="margin-top:4px;width:100%" data-tip="Слева оригинал с ковра, справа эта схема: раскрасить и сохранить эталон в ML">🎨 Раскрасить${m.recolor?' ✓':''}</button>`}`:'<div class="nosch">схема<br>не выбрана</div><figcaption>&nbsp;</figcaption>'}</figure></div>
           <div class="nm" style="border-left:3px solid ${rugMarkColor(m)};padding-left:7px">${m.motif&&m._motif?esc(m._motif.az)+` <small class="mut">${esc(m._motif.ru||'')}</small>`:(m.motif_text?esc(m.motif_text)+' <small class="mut">(нет в словаре)</small>':'<i class="mut">без названия</i>')}${(m.motif||m.motif_text)&&!rro()?' <a href="#" id="rgMotX" aria-label="убрать название">✕</a>':''}</div>
           <div class="meta"><small class="mut">рамка № ${k}${g.length>1?' · повторов '+g.length:''}</small> ${stt}
           <span class="hint">${named?'':'Название и схему выбирайте слева: поиск сверху, «Похожие» — по форме, «Керимов», «Все схемы». '}${m.xfer?'Перенесено с фото двойника '+esc(m.xfer)+'. ':''}${m.machine&&!m.xfer?'Предложено машиной'+(m.score?', сходство '+Math.round(m.score*100)+'%':'')+(m.certainty==='maybe'?', похоже, но не точно':'')+'. ':''}Отметил(а): ${esc(m.by||'—')}${m.at?', '+new Date(m.at*1000).toLocaleString('ru',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}${m.confirmed_by?'; проверил(а): '+esc(m.confirmed_by):''}${mine&&m.status==='proposed'?'. Лучше, чтобы проверял другой человек.':''}</span></div>
@@ -3578,6 +3733,7 @@ function rugSideFill(E,side,r){
   if(side==='mark'&&R.sel){
     $('rgSchOn')&&($('rgSchOn').onchange=e=>{R.showScheme=e.target.checked;rugDraw();});
     $('rgSchOp')&&($('rgSchOp').oninput=e=>{R.schOp=+e.target.value;rugDraw();});
+    $('rgRecolorBtn')&&($('rgRecolorBtn').onclick=()=>rugRecolorOpen(R.sel));
     $('rgRefineBox')&&($('rgRefineBox').onclick=async()=>{const m=R.sel;if(!m||!m.scheme)return;stat('доводка рамки по схеме…','busy');
       try{const res=await api('/api/rugs/'+encodeURIComponent(r.id)+'/refine_box',{box:m.box,scheme:m.scheme});
         if(res&&res.box){m.box=res.box;delete m.poly;if(res.angle!=null)m.angle=res.angle;if(res.flip!=null)m.flip=res.flip;rugSaveSoon();rugDraw();rugSide();
@@ -3654,20 +3810,37 @@ function rugCornerPaint(){const Z=$('rgCz'),r=R.rug,q=r&&r.layout&&r.layout.quad
   const src=`/rugimg/${encodeURIComponent(r.id)}.jpg`,go=(nw,nh)=>Z.querySelectorAll('.rgczt').forEach(e=>{const k=+e.dataset.k,w=e.clientWidth||70,h=e.clientHeight||70,BW=w*6,BH=BW*nh/nw;
     e.style.backgroundImage=`url("${src}")`;e.style.backgroundSize=`${BW}px ${BH}px`;e.style.backgroundPosition=`${w/2-q[k][0]*BW}px ${h/2-q[k][1]*BH}px`;});
   if(R.czWH&&R.czWH.id===r.id)return go(R.czWH.w,R.czWH.h);const im=new Image();im.onload=()=>{R.czWH={id:r.id,w:im.naturalWidth,h:im.naturalHeight};go(im.naturalWidth,im.naturalHeight);};im.src=src;}
-function rugRectifyPanel(E,r){const L=r.layout,Q=L&&L.quad,qs=L&&L.quad_status;
+async function rugEdgeSave(rebuild=true){
+  const r=R.rug;if(!r||rro())return;
+  try{
+    await api('/api/rugs/'+encodeURIComponent(r.id),{edge_fix:r.edge_fix||null});
+    if(rebuild&&r.layout&&r.layout.quad){await rugRectify();stat(r.edge_fix?'кривые краёв применены, ковёр перестроен':'кривые краёв сброшены','ok');}
+  }catch(e){fail(e);}
+}
+function rugRectifyPanel(E,r){const L=r.layout,Q=L&&L.quad,qs=L&&L.quad_status,ef=efOf(r),nNodes=ef?EF_SD.reduce((s,k)=>s+((ef[k]||[]).length),0):0;
   const qst=!Q?'<i class="mut">не поставлены</i>':(qs==='confirmed'?'<span style="color:var(--ok)">✓ проверены</span>':(qs==='edited'?'поправлены, не подтверждены':'найдены автоматически, проверьте'));
-  E.innerHTML=`<div class="rgform"><div class="rgwarn"><b>① Выпрямление ковра</b><br><small>Поставьте 4 угла ковра (жёлтые точки на фото, без бахромы) и нажмите «✓ углы верны». После этого на шаге ② вы сможете разметить поле и каймы уже на ровном ковре.</small></div>
+  E.innerHTML=`<div class="rgform"><div class="rgwarn"><b>① Выпрямление ковра</b><br><small>Поставьте 4 угла ковра (жёлтые точки на фото, без бахромы) и нажмите «✓ углы верны». Если края волнистые — включите узлы по краям ниже.</small></div>
     <h4 style="margin:8px 0 4px">4 угла ковра</h4>
     <div class="rgrow"><span>${qst}</span></div>
     ${rro()?'':`<div class="rgrow"><button class="sm" id="rgQAuto">⚙ ${Q?'найти углы заново':'найти 4 угла'}</button>${!Q&&L&&L.carpet?'<button class="sm" id="rgQRect">углы = рамка ковра</button>':''}${Q&&qs!=='confirmed'?'<button class="sm pri" id="rgQOk">✓ углы верны</button>':''}</div>`}
     ${Q?`<div class="rgcz" id="rgCz" aria-label="углы крупно">${[0,1,3,2].map(k=>`<button class="rgczt" data-k="${k}" data-tip="угол крупно (×6); клик — приблизить этот угол на фото">${['↖','↗','↘','↙'][k]}</button>`).join('')}</div><small class="mut">крест должен стоять на углу ковра — бахрома не в счёт</small>
+    <h4 style="margin:10px 0 4px">Кривые краёв (узлы)</h4>
+    <div class="rgrow">
+      ${rro()?'':`<button class="sm ${R.edgeCurveEdit?'pri':''}" id="rgEdgeCurveBtn">${R.edgeCurveEdit?'✓ завершить правку узлов':(ef?`〰 править узлы (${nNodes})`:'〰 поправить края узлами')}</button>`}
+      ${!rro()&&ef?`<button class="sm" id="rgEdgeApply" data-tip="Сохранить узлы и перестроить выпрямленный ковёр">⟳ выпрямить по кривым</button><button class="sm" id="rgEdgeCurveClr" style="color:var(--bad)" data-tip="Убрать кривые краёв и вернуться к 4 углам">✕ сбросить</button>`:''}
+    </div>
+    ${R.edgeCurveEdit&&!rro()?`<div class="rgrow"><button class="sm" id="rgEdgeMode">линия: ${(ef&&ef.mode==='line')?'прямые отрезки':'плавная кривая'}</button></div><small class="mut">Кликните по оранжевой стороне на фото — добавить узел; тяните узел на край ворса; двойной клик по узлу — убрать.</small>`:''}
     <div class="rgedge">${Object.entries(EDGERU).map(([k,l])=>`<label><input type="checkbox" data-edge="${k}" ${rro()?'disabled':''} ${((r.edge||{})[k]||[]).length?'checked':''}> ${l}</label>`).join('')}</div>
-    <div class="rgrect"><img id="rgRectImg" alt="выпрямленный ковёр" src="/rugrect/${encodeURIComponent(r.id)}.jpg?t=${R.rectT||0}" style="width:100%;border-radius:6px;background:#0002;min-height:40px"><small class="mut">превью выпрямленного ковра — если края кривые, подвиньте углы</small></div>`:''}
+    <div class="rgrect"><img id="rgRectImg" alt="выпрямленный ковёр" src="/rugrect/${encodeURIComponent(r.id)}.jpg?t=${R.rectT||0}" style="width:100%;border-radius:6px;background:#0002;min-height:40px"><small class="mut">превью выпрямленного ковра — если края кривые, поправьте углы или узлы</small></div>`:''}
     ${rro()||r.split_from||(r.split_into||[]).length?'':`<div class="rgrow" style="margin-top:8px"><button class="sm" id="rgSplitPhoto">✂ Несколько ковров на фото — разделить <kbd>K</kbd></button></div>`}
     <div class="rgrow" style="margin-top:10px"><button class="pri" id="rgNextStep2" ${Q?'':'disabled'}>${esc(rgSt('toS2'))}</button></div></div>`;
   rugCornerPaint();
   E.querySelectorAll('.rgczt').forEach(b=>b.onclick=()=>{const q=(R.rug.layout||{}).quad;if(!q)return;const p=q[+b.dataset.k],d=0.04;rugFocus({box:[Math.max(0,p[0]-d),Math.max(0,p[1]-d),2*d,2*d]});});
   E.querySelectorAll('[data-edge]').forEach(c=>c.onchange=async()=>{const k=c.dataset.edge;try{const j=await api('/api/rugs/'+encodeURIComponent(r.id),{edge_flags:{[k]:c.checked}});r.edge=j.edge||{};stat((c.checked?'отмечено: ':'снято: ')+EDGERU[k],'ok');}catch(e){c.checked=!c.checked;fail(e);}});
+  $('rgEdgeCurveBtn')&&($('rgEdgeCurveBtn').onclick=async()=>{R.edgeCurveEdit=!R.edgeCurveEdit;if(R.edgeCurveEdit&&!r.edge_fix)r.edge_fix={v:2,c:[[0,0],[1,0],[1,1],[0,1]],top:[],bot:[],left:[],right:[],mode:'smooth'};if(!R.edgeCurveEdit&&efOf(r))await rugEdgeSave(true);rugDraw();rugSide();});
+  $('rgEdgeMode')&&($('rgEdgeMode').onclick=()=>{if(!r.edge_fix)return;r.edge_fix.mode=r.edge_fix.mode==='line'?'smooth':'line';rugDraw();rugSide();rugEdgeSave(false);});
+  $('rgEdgeApply')&&($('rgEdgeApply').onclick=()=>rugEdgeSave(true));
+  $('rgEdgeCurveClr')&&($('rgEdgeCurveClr').onclick=async()=>{r.edge_fix=null;R.edgeCurveEdit=false;await rugEdgeSave(true);rugDraw();rugSide();});
   const ri=$('rgRectImg');if(ri)ri.onerror=()=>{ri.onerror=null;if(!rro())rugRectify();};
   $('rgNextStep2')&&($('rgNextStep2').onclick=()=>rugSetStep('structure'));
   $('rgSplitPhoto')&&($('rgSplitPhoto').onclick=()=>rugSplitStart(r));
@@ -4084,7 +4257,7 @@ window.addEventListener('blur',()=>{if(R.on){R.space=false;$('rgSvg')&&$('rgSvg'
     <div id="rgTypesV" style="display:none"><aside id="tyList"></aside><section id="tySheet"></section></div>
     <div id="rgSignsV" style="display:none"></div>
     <div id="rgEtV" style="display:none"><aside id="etTypes"></aside><section id="etMain"></section></div>
-    <div id="rgEditV"><section id="rgCenter"></section><aside id="rgSide"></aside></div>`;
+    <div id="rgEditV"><aside id="rgLeft" aria-label="Элементы и инструменты"></aside><section id="rgCenter"></section><aside id="rgSide"></aside></div>`;
   document.body.appendChild(d);
   $('rgQ').oninput=e=>{R.q=e.target.value;R.gridN=150;rugList();};$('rgSort').onchange=e=>{R.sort=e.target.value;R.gridN=150;rugList();};
   $('rgGoldBtn').onclick=()=>{R.ftraffic=R.ftraffic==='green'?'':'green';R.gridN=150;rugList();};

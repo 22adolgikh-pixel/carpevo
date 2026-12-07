@@ -542,3 +542,53 @@ def to_photo(part, pts, box, fc, geo, edge, quad, e2d=None):
     T = cv2.getPerspectiveTransform(np.float32([[px, py], [px + W, py], [px + W, py + H], [px, py + H]]), np.float32(quad))
     q = cv2.perspectiveTransform(np.float32(p).reshape(-1, 1, 2), T).reshape(-1, 2)
     return [[round(float(a), 5), round(float(b), 5)] for a, b in q]
+
+
+def mesh_boxmap(geo, curves, quad, e2d=None):
+    """Доли исходного фото ↔ доли выпрямленного меша: (fwd, back), каждая — рамка [x,y,w,h] → рамка."""
+    W, H = int(geo["W"]), int(geo["H"])
+    px, py = float(geo["px"]), float(geo["py"])
+    X, Y = coons_warp(None, geo, {k: np.asarray(v, float) for k, v in curves.items()}, e2d)
+    C = np.float32([[px, py], [px + W, py], [px + W, py + H], [px, py + H]])
+    Q = np.float32(quad)
+    T_fwd = cv2.getPerspectiveTransform(C, Q)
+    T_inv = cv2.getPerspectiveTransform(Q, C)
+
+    def _pts8(b):
+        x, y, w, h = float(b[0]), float(b[1]), float(b[2]), float(b[3])
+        return [(x, y), (x + w * 0.5, y), (x + w, y), (x + w, y + h * 0.5),
+                (x + w, y + h), (x + w * 0.5, y + h), (x, y + h), (x, y + h * 0.5)]
+
+    def _bbox(pts):
+        arr = np.asarray(pts, float)
+        x0, y0 = np.clip(arr.min(0), 0.0, 1.0)
+        x1, y1 = np.clip(arr.max(0), 0.0, 1.0)
+        return [round(float(x0), 5), round(float(y0), 5), round(float(max(0.0, x1 - x0)), 5), round(float(max(0.0, y1 - y0)), 5)]
+
+    def back(b):
+        """меш [u,v,w,h] → фото [x,y,w,h]"""
+        m_pts = [(u * W, v * H) for u, v in _pts8(b)]
+        c_pts = _lookup(X, Y, m_pts)
+        q_pts = cv2.perspectiveTransform(np.float32(c_pts).reshape(-1, 1, 2), T_fwd).reshape(-1, 2)
+        return _bbox(q_pts)
+
+    st = max(4, min(W, H) // 80)
+    Xs, Ys = X[::st, ::st], Y[::st, ::st]
+
+    def fwd(b):
+        """фото [x,y,w,h] → меш [u,v,w,h]"""
+        p_pts = np.float32(_pts8(b)).reshape(-1, 1, 2)
+        c_pts = cv2.perspectiveTransform(p_pts, T_inv).reshape(-1, 2)
+        out = []
+        for cx, cy in c_pts:
+            d2 = (Xs - cx) ** 2 + (Ys - cy) ** 2
+            iy, ix = np.unravel_index(int(np.argmin(d2)), Xs.shape)
+            y_c, x_c = iy * st, ix * st
+            y0, y1 = max(0, y_c - st), min(H, y_c + st + 1)
+            x0, x1 = max(0, x_c - st), min(W, x_c + st + 1)
+            loc = (X[y0:y1, x0:x1] - cx) ** 2 + (Y[y0:y1, x0:x1] - cy) ** 2
+            ly, lx = np.unravel_index(int(np.argmin(loc)), loc.shape)
+            out.append(((x0 + lx + 0.5) / W, (y0 + ly + 0.5) / H))
+        return _bbox(out)
+
+    return fwd, back

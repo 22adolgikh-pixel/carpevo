@@ -38,6 +38,26 @@ class TestInsideOutRectify(unittest.TestCase):
         xs_after = [int(np.argmin(out[y, :40, 0])) for y in range(20, 100)]
         self.assertLess(np.std(xs_after), np.std(xs_before) * 0.55)
 
+    def test_preserves_landscape_and_trims_fringe_aspect(self):
+        H, W = 120, 180
+        img = np.full((H, W, 3), 210, dtype=np.uint8)
+        fld = {
+            "w": W,
+            "h": H,
+            "curves": {
+                "left": [25.0] * 24,
+                "right": [25.0] * 24,
+                "top": [10.0] * 24,
+                "bot": [28.0] * 24,
+            },
+        }
+        out, meta = straighten_by_field_curves(img, fld, strength=0.85, card={"size": "120×195 см"})
+        self.assertTrue(meta["applied"])
+        oh, ow = out.shape[:2]
+        self.assertGreater(ow, oh, "Landscape carpet must remain landscape (W > H)")
+        self.assertEqual(ow, W)
+        self.assertIn("passport_", meta["aspect_meta"]["reason"])
+
 
 if __name__ == "__main__":
     unittest.main()

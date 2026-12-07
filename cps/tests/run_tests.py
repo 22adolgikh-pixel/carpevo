@@ -734,13 +734,16 @@ def t17_feedback_v115(pg, ctx):
     pg.click('#rgShape [data-hs="0"]'); pg.wait_for_timeout(400)
     assert pg.evaluate("R.sel.scheme") == sid and pg.evaluate("!!(R.sel.motif||R.sel.motif_text)"), 'клик по подсказке не поставил схему и название'
     pg.keyboard.press('Delete'); pg.wait_for_timeout(1200)
-    # 4) лента двойников: порядок не меняется при переключении
+    # 4) лента двойников в Паспорте: порядок не меняется при переключении (T-103)
     pg.evaluate("rugOpen('kerimov_vol3_p100_1')"); pg.wait_for_timeout(1500)
+    pg.click('#rgPassBtnTop'); pg.wait_for_timeout(300)
     o1 = pg.evaluate("[...document.querySelectorAll('#rgStrip .rgtw')].map(e=>e.dataset.open)")
-    pg.evaluate("rugOpen('met_123')"); pg.wait_for_timeout(1500)
+    pg.evaluate("rugPassClose();rugOpen('met_123')"); pg.wait_for_timeout(1500)
+    pg.click('#rgPassBtnTop'); pg.wait_for_timeout(300)
     o2 = pg.evaluate("[...document.querySelectorAll('#rgStrip .rgtw')].map(e=>e.dataset.open)")
     assert o1 == o2 and len(o1) == 2, f'порядок миниатюр двойников меняется: {o1} → {o2}'
     assert pg.evaluate("document.querySelector('#rgStrip .rgtw.cur').dataset.open") == 'met_123', 'открытое фото не подсвечено'
+    pg.evaluate("rugPassClose()")
     errors_ok(ctx, 'v11.5')
 
 
@@ -790,7 +793,7 @@ def t18_feedback_v116(pg, ctx):
     pg.keyboard.up(' '); pg.wait_for_timeout(200)
     assert pg.evaluate("getComputedStyle(document.getElementById('rgSvg')).opacity") == '1', 'рамки не вернулись после пробела'
     # вариант элемента
-    pg.click('#rgSide [data-var="detail"]'); pg.wait_for_timeout(1500)
+    pg.click('#rgLeft [data-var="detail"]'); pg.wait_for_timeout(1500)
     sid = pg.evaluate("R.sel.id")
     assert [m for m in get(u + 'api/rugs/border_rep')['marks'] if m['id'] == sid][0].get('variant') == 'detail', 'вариант элемента не сохранился'
     pg.screenshot(path=f'{OUT}/16_focus_variant.png')
@@ -885,8 +888,9 @@ def t20_twin_verdicts_v118(pg, ctx):
     pg.click('#tab-rugs'); pg.wait_for_timeout(800)
     pg.evaluate("R.twinLater&&R.twinLater.clear();rugsLoadList()"); pg.wait_for_timeout(600)
     pg.evaluate("rugOpen('kerimov_vol3_p100_1')"); pg.wait_for_timeout(1500)
+    pg.click('#rgPassBtnTop'); pg.wait_for_timeout(300)
     tw = '#rgStrip .rgtw[data-open="met_123"]'
-    # v11.15: вопрос «это тот же ковёр?» — поверх фото, один раз; в ленте только значок
+    # v11.15: вопрос «это тот же ковёр?» — поверх фото, один раз; в ленте Паспорта только значок
     assert not pg.query_selector(tw + ' [data-vd]'), 'кнопки ✓ ≈ ✗ остались в ленте'
     assert not pg.query_selector('#rgTwinAsk'), 'вопрос про двойников всплыл сам — мешает размечать (v11.23)'
     assert pg.is_visible('#rgTwinQ'), 'в ленте нет кнопки «? двойники: … не проверено»'
@@ -895,11 +899,13 @@ def t20_twin_verdicts_v118(pg, ctx):
     pg.click('#rgTwinAsk [data-vd="sim"]'); pg.wait_for_timeout(1200)
     ok = (get(u + 'api/rugs/kerimov_vol3_p100_1').get('same_ok') or {}).get('met_123') or {}
     assert ok.get('similar') and ok.get('ok') is False, f'«≈ похожи» не записалось: {ok}'
+    pg.click('#rgPassBtnTop'); pg.wait_for_timeout(250)
     assert (pg.text_content(tw + ' .st') or '').strip() == '≈', 'значок «≈» не появился на миниатюре'
     assert not pg.query_selector('#rgTwinAsk'), 'вопрос не исчез после ответа'
     assert pg.evaluate("R.rug.id") == 'kerimov_vol3_p100_1', 'ответ открыл другой ковёр'
     post(u + 'api/rugs/kerimov_vol3_p100_1/same', {'other': 'met_123', 'ok': None})
-    pg.evaluate("rugOpen('kerimov_vol3_p100_1')"); pg.wait_for_timeout(1500)
+    pg.evaluate("rugPassClose();rugOpen('kerimov_vol3_p100_1')"); pg.wait_for_timeout(1500)
+    pg.click('#rgPassBtnTop'); pg.wait_for_timeout(300)
     pg.click('#rgTwinQ'); pg.wait_for_timeout(300)
     pg.click('#rgTwinAsk [data-vd="later"]'); pg.wait_for_timeout(300); assert not pg.query_selector('#rgTwinAsk'), '«позже» не убрало вопрос'
     pg.evaluate("rugOpen('met_123')"); pg.wait_for_timeout(1200); pg.evaluate("rugOpen('kerimov_vol3_p100_1')"); pg.wait_for_timeout(1500)
@@ -930,16 +936,17 @@ def t21_rug_editor_zones(pg, ctx):
     assert tb['x'] - v['x'] < 30 and tb['y'] - v['y'] < 30 and tb['height'] > tb['width'], 'панель инструментов не слева сверху столбиком (как у узоров)'
     assert pg.evaluate("document.getElementById('rgFindRep').disabled"), 'кнопки элемента активны без выбранной рамки'
     assert pg.evaluate("document.querySelectorAll('#rgPassBtnTop').length") == 1, 'кнопки «Паспорт» нет в степпере'
-    assert not pg.query_selector('#rgLeft'), 'второй сайдбар #rgLeft должен быть убран'
-    assert pg.query_selector('#rgSide').bounding_box()['width'] >= 430, 'единый сайдбар должен быть широким (≥ 430 px)'
+    assert pg.is_visible('#rgLeft'), 'левый сайдбар #rgLeft должен быть виден на шаге 3 (T-103)'
+    lw, rw = pg.query_selector('#rgLeft').bounding_box()['width'], pg.query_selector('#rgSide').bounding_box()['width']
+    assert rw > lw and rw >= 350, f'правый сайдбар узоров должен быть шире левого: {rw} <= {lw}'
     title = pg.evaluate("R.rug.title")
-    for sel in ('#rgSide', '#sbar'):
+    for sel in ('#rgLeft', '#rgSide', '#sbar'):
         assert title not in (pg.text_content(sel) or ''), f'название ковра повторяется в {sel}'
-    # всё про фото и поиск узоров — в едином широком сайдбаре #rgSide
-    for sel in ('#rgSide #rgTbHide', '#rgSide #rgColBy', '#rgSide #rgDim', '#rgSteps [data-step="structure"]'): assert pg.is_visible(sel), f'нет {sel}'
+    # элементы и инструменты — в #rgLeft, каталог узоров — в широком #rgSide
+    for sel in ('#rgLeft #rgTbHide', '#rgLeft #rgColBy', '#rgLeft #rgDim', '#rgSide #rgPatLib', '#rgSteps [data-step="structure"]'): assert pg.is_visible(sel), f'нет {sel}'
     # пояснения спрятаны за «i»
-    assert pg.evaluate("[...document.querySelectorAll('#rgSide .hint')].every(h=>h.offsetParent===null)"), 'пояснения видны без «i»'
-    pg.click('#rgSide .ib-i'); pg.wait_for_timeout(150); assert pg.evaluate("[...document.querySelectorAll('#rgSide .hint')].some(h=>h.offsetParent!==null)"), '«i» не раскрывает пояснение'
+    assert pg.evaluate("[...document.querySelectorAll('#rgLeft .hint')].every(h=>h.offsetParent===null)"), 'пояснения видны без «i»'
+    pg.click('#rgLeft .ib-i'); pg.wait_for_timeout(150); assert pg.evaluate("[...document.querySelectorAll('#rgLeft .hint')].some(h=>h.offsetParent!==null)"), '«i» не раскрывает пояснение'
     # новая рамка → справа в широком сайдбаре «Похожие», карточка рамки, кнопки элемента активны
     x, y = v['x'] + v['width'] * .45, v['y'] + v['height'] * .45
     pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 50, y + 50, steps=5); pg.mouse.up(); pg.wait_for_timeout(2500)
@@ -966,16 +973,16 @@ def t22_rug_mark_panel_v1115(pg, ctx):
     v = pg.query_selector('#rgView').bounding_box(); x, y = v['x'] + v['width'] * .45, v['y'] + v['height'] * .5
     pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 50, y + 50, steps=5); pg.mouse.up(); pg.wait_for_timeout(2500)
     assert pg.query_selector('#rgOk') and pg.query_selector('#rgNo'), 'у рамки без названия нет «Верно / Неверно» (с v11.67 проверять можно и без названия)'
-    assert pg.is_visible('#rgSide .rghead2 .pair'), 'нет пары «на фото / схема»'
-    assert pg.is_visible('#rgZone') and not pg.query_selector('#rgSide [data-z]'), 'зона не выпадающим списком'
-    assert pg.is_visible('#rgSide #rgMotQ'), 'поиск узора должен быть в едином сайдбаре #rgSide'
-    assert not pg.query_selector('#rgSide #rgSchList'), 'список схем не должен дублироваться без мотива'
+    assert pg.is_visible('#rgLeft .rghead2 .pair'), 'нет пары «на фото / схема»'
+    assert pg.is_visible('#rgZone') and not pg.query_selector('#rgLeft [data-z]'), 'зона не выпадающим списком'
+    assert pg.is_visible('#rgSide #rgMotQ'), 'поиск узора должен быть в правом сайдбаре #rgSide'
+    assert not pg.query_selector('#rgLeft #rgSchList'), 'список схем не должен дублироваться без мотива'
     pg.select_option('#rgZone', 'medallion'); pg.wait_for_timeout(300); assert pg.evaluate("R.sel.zone") == 'medallion', 'зона из списка не ставится'
     pg.keyboard.press('3'); pg.wait_for_timeout(200); assert pg.evaluate("R.sel.zone") == 'spandrel', 'клавиша 3 не ставит зону'
     pg.click('#rgLibTabs [role=tab]:nth-child(2)'); pg.click('#rgSide .rgscope [data-lib="all"]'); pg.wait_for_timeout(400)
     if pg.query_selector('#rgLibAll .rgsch'):
         pg.click('#rgLibAll .rgsch'); pg.wait_for_timeout(500)
-        assert pg.is_visible('#rgOk') and pg.is_visible('#rgSide .rghead2 figure img[src^="/out/"]'), 'после выбора схемы нет схемы рядом с фото или кнопок проверки'
+        assert pg.is_visible('#rgOk') and pg.is_visible('#rgLeft .rghead2 figure img[src^="/out/"]'), 'после выбора схемы нет схемы рядом с фото или кнопок проверки'
         assert pg.is_visible('#rgRefineBox'), 'после выбора схемы нет кнопки «Довести рамку по схеме»'
         n0 = pg.evaluate("R.sel.id"); pg.evaluate("R.rug.marks.push({...R.sel,id:'mX',box:[0.1,0.1,0.05,0.05],status:'proposed'})")
         pg.click('#rgOk'); pg.wait_for_timeout(600)
@@ -2124,6 +2131,7 @@ def t48_one_rug_v1196(pg, ctx):
     post(u + 'api/rugs/og_c/group', {"act": "move", "to": "og_a"})
     pg.goto(u); pg.wait_for_timeout(1500); pg.click('#tab-rugs'); pg.wait_for_timeout(2500)
     pg.evaluate("rugOpen('og_a')"); pg.wait_for_timeout(1500)
+    pg.click('#rgPassBtnTop'); pg.wait_for_timeout(300)
     st = pg.inner_text('#rgStrip'); assert 'этот ковёр · 2 снимка' in st and '★ обложка' in st and 'не этот ковёр' in st, st
     pg.click('#rgGMove'); pg.wait_for_timeout(400); pg.fill('#mvQ', 'og_x'); pg.wait_for_timeout(300)
     pg.click('.rgmv[data-to="og_x"]'); pg.click('#mvGo'); pg.wait_for_timeout(1800)
@@ -2794,11 +2802,14 @@ def t66_rug_editor_3steps(pg, ctx):
     post(u + 'api/rugs/persp_1', {'layout': None})
     pg.goto(u); pg.wait_for_timeout(1800); pg.click('#tab-rugs'); pg.wait_for_timeout(1000)
     pg.evaluate("rugOpen('persp_1')"); pg.wait_for_timeout(1200)
-    assert not pg.query_selector('#rgLeft'), 'второй сайдбар #rgLeft должен отсутствовать'
-    assert pg.query_selector('#rgSide').bounding_box()['width'] >= 430, 'ширина сайдбара должна быть ≥ 430 px'
+    assert not pg.is_visible('#rgLeft'), 'левый сайдбар #rgLeft должен быть скрыт на шаге 1'
+    assert not pg.query_selector('#rgCenter #rgStrip'), 'нижняя лента двойников #rgStrip должна быть убрана из редактора (T-103)'
+    assert pg.query_selector('#rgSide').bounding_box()['width'] >= 430, 'ширина сайдбара на шаге 1 должна быть ≥ 430 px'
     assert pg.evaluate("document.querySelectorAll('#rgSteps [data-step]').length") == 3, 'в степпере должно быть 3 шага'
     assert not pg.query_selector('#rgLayAuto') and not pg.query_selector('#rgElt') and not pg.query_selector('#rgTZones'), 'старые инструменты не удалены'
     pg.evaluate("rugSetStep('patterns')"); pg.wait_for_timeout(400)
+    assert pg.is_visible('#rgLeft'), 'на шаге 3 должен быть левый сайдбар элементов'
+    assert pg.query_selector('#rgSide').bounding_box()['width'] > pg.query_selector('#rgLeft').bounding_box()['width'], 'правый сайдбар узоров должен быть шире левого'
     assert pg.is_visible('#rgNeedQuad'), 'на шаге 3 без 4 углов должно быть приглашение поставить углы на шаге 1'
     pg.click('#rgGoStep1'); pg.wait_for_timeout(400)
     assert pg.evaluate("R.step") == 'rectify', 'кнопка перехода к шагу 1 не сработала'

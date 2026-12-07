@@ -1283,6 +1283,12 @@ def install(app, DATA, D_WORK):
             if b.get("frame") in ("whole", "cropped", "fragment", "not_rug", "unsure", ""): r["frame"] = b["frame"]   # v11.34: вид кадра (этап 0)
             if b.get("tri") in ("auto", "hand", "review", ""): r["tri"] = b["tri"]
             if "control" in b: r["control"] = bool(b["control"])                    # v11.30: в контрольном наборе (мерило разбора)
+            if "edge_fix" in b:                                                     # T-102: правка кривых краёв через узлы из Студии
+                if b["edge_fix"] is None: r.pop("edge_fix", None)
+                else:
+                    fix = _ef_clean(b["edge_fix"])
+                    if not fix: return JSONResponse({"error": "edge_fix?"}, status_code=400)
+                    r["edge_fix"] = {**fix, "by": who, "t": now, "rot": rug_rot(r)}
             if isinstance(b.get("edge_flags"), dict):                               # v12.80: галочки краёв из Студии — как с карточки /m
                 E = r.setdefault("edge", {})
                 for k in ("wavy", "skew", "damaged"):
@@ -1767,15 +1773,24 @@ def install(app, DATA, D_WORK):
         rot = rug_rot(r, q)
         return rot_q(q, rot) if rot else q
 
-    def _rect_write(rid, a, quad):
-        import rug_rect
-        x = rug_rect.rectify(a, quad, 1600)
+    def _rect_write(rid, a, quad, fix=None):
+        import rug_rect, rug_mesh
+        minfo = None
+        if fix:
+            x, minfo = rug_mesh.mesh_rectify_safe(a, quad, 1600, fix)
+        else:
+            x = rug_rect.rectify(a, quad, 1600)
         with _rlock:
             os.makedirs(D_RECT, exist_ok=True); tmp = os.path.join(D_RECT, "%s.%d.tmp.jpg" % (rid, threading.get_ident()))
             cv2.imwrite(tmp, x, [cv2.IMWRITE_JPEG_QUALITY, 90]); os.replace(tmp, os.path.join(D_RECT, rid + ".jpg"))
             try:
                 tq = os.path.join(D_RECT, "%s.%d.tmp.json" % (rid, threading.get_ident()))
-                json.dump({"quad": [[float(u), float(v)] for u, v in quad], "w": int(x.shape[1]), "h": int(x.shape[0]), "t": int(time.time())}, open(tq, "w"))
+                meta = {"quad": [[float(u), float(v)] for u, v in quad], "w": int(x.shape[1]), "h": int(x.shape[0]), "t": int(time.time()), "fix_t": (fix or {}).get("t") or 0}
+                if minfo:
+                    meta["geo"] = minfo.get("geo")
+                    meta["curves"] = minfo.get("curves")
+                    if minfo.get("edge2d"): meta["edge2d"] = minfo["edge2d"]
+                json.dump(meta, open(tq, "w"))
                 os.replace(tq, os.path.join(D_RECT, rid + ".q.json"))
             except OSError: pass
         for f in (os.path.join(D_TH, rid + ".r.jpg"), os.path.join(D_TH, rid + ".rm.jpg")):
@@ -1788,18 +1803,19 @@ def install(app, DATA, D_WORK):
         """путь к выпрямленному ковру (рабочей картинке) или None, если углы не подтверждены / фото нет"""
         rid = os.path.basename(rid); r = r or load(rid); q = rect_quad(r)
         if not q: return None
+        fix = edge_fix_of(r); fix_t = (fix or {}).get("t") or 0
         p = os.path.join(D_RECT, rid + ".jpg")
-        try: cur = json.load(open(os.path.join(D_RECT, rid + ".q.json")))["quad"]
-        except Exception: cur = None
-        if os.path.exists(p) and cur and max(abs(float(a) - float(b)) for u, v in zip(cur, q) for a, b in zip(u, v)) < 1e-5: return p
+        try: qj = json.load(open(os.path.join(D_RECT, rid + ".q.json"))); cur = qj["quad"]; cur_ft = qj.get("fix_t") or 0
+        except Exception: cur, cur_ft = None, 0
+        if os.path.exists(p) and cur and cur_ft == fix_t and max(abs(float(a) - float(b)) for u, v in zip(cur, q) for a, b in zip(u, v)) < 1e-5: return p
         if not build: return None
         with _rlock:                                             # пока ждали замок, другой поток мог уже построить — проверяем ещё раз
-            try: cur = json.load(open(os.path.join(D_RECT, rid + ".q.json")))["quad"]
-            except Exception: cur = None
-            if os.path.exists(p) and cur and max(abs(float(a) - float(b)) for u, v in zip(cur, q) for a, b in zip(u, v)) < 1e-5: return p
+            try: qj = json.load(open(os.path.join(D_RECT, rid + ".q.json"))); cur = qj["quad"]; cur_ft = qj.get("fix_t") or 0
+            except Exception: cur, cur_ft = None, 0
+            if os.path.exists(p) and cur and cur_ft == fix_t and max(abs(float(a) - float(b)) for u, v in zip(cur, q) for a, b in zip(u, v)) < 1e-5: return p
             src = img_path(rid); a = cv2.imread(src) if src else None
             if a is None: return None
-            _rect_write(rid, a, q); return p
+            _rect_write(rid, a, q, fix=fix); return p
 
     def _mark_quad(r, rq):
         """v12.60: рамки хранятся в долях «фото» через ПОВОРОТ-НЕЗАВИСИМЫЙ четырёхугольник (так их ставит студия на выпрямленном ковре); повёрнутый rect_quad
@@ -1807,8 +1823,17 @@ def install(app, DATA, D_WORK):
         q = ((r or {}).get("layout") or {}).get("quad")
         return q if q and len(q) == 4 else rq
 
-    def rect_boxmap(q):
+    def rect_boxmap(q, rid=None, r=None):
         """доли исходного фото ↔ доли выпрямленного ковра: (fwd, back), каждая — рамка [x,y,w,h] → рамка (описанный прямоугольник)"""
+        if rid and (r is None or edge_fix_of(r)):
+            r0 = r or load(rid)
+            if edge_fix_of(r0) and rect_path(rid, r0):
+                try:
+                    qj = json.load(open(os.path.join(D_RECT, os.path.basename(rid) + ".q.json")))
+                    if qj.get("geo") and qj.get("curves"):
+                        import rug_mesh
+                        return rug_mesh.mesh_boxmap(qj["geo"], qj["curves"], q, qj.get("edge2d"))
+                except Exception: pass
         U = np.float32([[0, 0], [1, 0], [1, 1], [0, 1]]); Q = np.float32(q)
         Hf = cv2.getPerspectiveTransform(Q, U); Hb = cv2.getPerspectiveTransform(U, Q)
         def mk(Hm):
@@ -2268,10 +2293,11 @@ def install(app, DATA, D_WORK):
         try: quad = [[max(-0.6, min(1.6, float(v[0]))), max(-0.6, min(1.6, float(v[1])))] for v in b["quad"]][:4]
         except Exception: quad = []
         if not p or len(quad) != 4: return JSONResponse({"error": "нужны 4 угла"}, 400)
+        fix = _ef_clean(b["edge_fix"]) if isinstance(b.get("edge_fix"), dict) else (None if ("edge_fix" in b and b["edge_fix"] is None) else edge_fix_of(load(rid)))
         def work():
             a = cv2.imread(p)
             if a is None: return {"error": "фото не читается"}
-            x = _rect_write(rid, a, quad)
+            x = _rect_write(rid, a, quad, fix=fix)
             out = {"w": int(x.shape[1]), "h": int(x.shape[0]), "t": int(time.time())}
             if b.get("bands"):
                 d = rug_layout.detect(x, full=True); out.update(bounds=d["bounds"], rings=d["rings"])
@@ -2495,7 +2521,7 @@ def install(app, DATA, D_WORK):
         rq = rect_quad(r); rp = rect_path(rid, r) if rq else None; ra = cv2.imread(rp) if rp else None
         _d = {}
         if ra is not None:                                   # v11.72: ищем на выпрямленном ковре (повторы одного размера и наклона), ответ — в долях фото
-            fw, bk = rect_boxmap(_mark_quad(r, rq)); tb = {}
+            fw, bk = rect_boxmap(_mark_quad(r, rq), rid=rid, r=r); tb = {}
             def F(b): x = fw(b); tb[tuple(x)] = b; return x
             c = rug_match.find_repeats(ra, F(box), [fw(b) for b in marks_boxes(r) + rejected], boxes=[F(b) for b in boxes], loose=loose, limit=30 if loose else 60)
             fb = _field_box(rid, r)                                  # v12.56: образец в поле — повторы только в поле; в кайме — только в кайме
@@ -2615,7 +2641,7 @@ def install(app, DATA, D_WORK):
                     r = load(rid); p = img_path(rid); a = cv2.imread(p) if p else None
                     if not r or a is None: return None
                     rq = rect_quad(r); rp = rect_path(rid, r) if rq else None; ra = cv2.imread(rp) if rp else None
-                    if ra is not None: fw, _ = rect_boxmap(_mark_quad(r, rq)); img = ra
+                    if ra is not None: fw, _ = rect_boxmap(_mark_quad(r, rq), rid=rid, r=r); img = ra
                     else: fw = lambda b: b; img = a
                     B = [fw(m["box"]) for m in ms]; hand = [not m.get("machine") for m in ms]
                     row = {"rug": rid, "n": len(ms), "size_px": round(float(np.sqrt(B[0][2] * img.shape[1] * B[0][3] * img.shape[0])), 1)}

@@ -1,0 +1,25 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Loom Sandbox — carpets.wiki (RU)</title><meta name="description" content="Interactive carpet pattern composer and SVG export."><link rel="canonical" href="https://carpets.wiki/ru/loom/"><meta property="og:title" content="Loom Sandbox — carpets.wiki (RU)"></head><body style="font:15px/1.6 system-ui,-apple-system,sans-serif;max-width:960px;margin:24px auto;padding:0 16px"><p><a href="/">carpets.wiki</a> · <a href="/xalca/">xalçalar</a> · <a href="/atlas/">atlas</a> · <a href="/latif/">Latif AI</a></p><h1>Loom Sandbox — carpets.wiki (RU)</h1>
+<div class="card" style="display:grid;grid-template-columns:280px 1fr;gap:18px;align-items:start">
+  <div style="display:grid;gap:10px">
+    <label>Палитра школы:<br><select id="lm-sch" style="width:100%"><option value="karabakh">Карабахская палитра</option><option value="guba_indigo">Губа-Ширван индиго</option><option value="gazakh_madder">Газахский красный</option><option value="tabriz_ivory">Тебриз слоновая кость</option></select></label>
+    <label>Число гёлей: <span id="lm-mv">3</span><br><input id="lm-med" type="range" min="1" max="5" value="3" style="width:100%"></label>
+    <label>Ширина каймы (%): <span id="lm-bv">18</span>%<br><input id="lm-brd" type="range" min="12" max="26" value="18" style="width:100%"></label>
+    <label>Форма:<br><select id="lm-sty" style="width:100%"><option value="stepped">Pilləli romb / Stepped</option><option value="octagon">Səkkizbucaqlı / Octagon</option></select></label>
+    <a id="lm-dl" href="/api/loom/generate.svg?school=karabakh&medallions=3&border_pct=18" download="carpevo_loom.svg" style="display:inline-block;text-align:center;padding:8px 12px;background:#0f766e;color:#fff;border-radius:6px;text-decoration:none">Скачать SVG</a>
+  </div>
+  <div id="lm-preview" style="display:flex;justify-content:center;background:#fff;padding:12px;border:1px solid #cbd5e1;border-radius:8px"></div>
+</div>
+<script>
+(function(){
+  function upd(){
+    var s=document.getElementById('lm-sch').value, m=document.getElementById('lm-med').value, b=document.getElementById('lm-brd').value, st=document.getElementById('lm-sty').value;
+    document.getElementById('lm-mv').textContent=m; document.getElementById('lm-bv').textContent=b;
+    var url='/api/loom/generate.svg?school='+encodeURIComponent(s)+'&medallions='+m+'&border_pct='+b+'&motif_style='+encodeURIComponent(st);
+    document.getElementById('lm-dl').href=url;
+    fetch(url).then(function(r){return r.text();}).then(function(svg){document.getElementById('lm-preview').innerHTML=svg;});
+  }
+  ['lm-sch','lm-med','lm-brd','lm-sty'].forEach(function(id){document.getElementById(id).addEventListener('input',upd);});
+  upd();
+})();
+</script>
+</body></html>

@@ -200,6 +200,71 @@ def _split_connected_regions(mat: np.ndarray, outline_idx: int = 1, min_region_p
     return reg, parent
 
 
+def _merge_symmetric_regions(
+    reg: np.ndarray,
+    parent: Dict[int, int],
+    aligned_lab: Optional[np.ndarray] = None,
+    max_lab_de: float = 18.0,
+) -> Tuple[np.ndarray, Dict[int, int]]:
+    """Group mirror-symmetric sub-regions (left-right, top-bottom, 180-deg) into shared orbit IDs.
+
+    Reduces single-petal noise while keeping concentric rings (center vs inner petals vs outer hooks) distinct.
+    """
+    h, w = reg.shape
+    ids = [int(v) for v in np.unique(reg) if int(v) >= 3]
+    if len(ids) < 2:
+        return reg, parent
+    info: Dict[int, Tuple[int, float, float, int, Optional[np.ndarray]]] = {}
+    for rid in ids:
+        ys, xs = np.nonzero(reg == rid)
+        if len(ys) == 0:
+            continue
+        med_lab = np.median(aligned_lab[reg == rid], axis=0) if aligned_lab is not None else None
+        info[rid] = (parent.get(rid, rid), float(ys.mean()), float(xs.mean()), int(len(ys)), med_lab)
+
+    uf = {rid: rid for rid in ids}
+
+    def find(x: int) -> int:
+        while uf[x] != x:
+            uf[x] = uf[uf[x]]
+            x = uf[x]
+        return x
+
+    def union(a: int, b: int) -> None:
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            lo, hi = min(ra, rb), max(ra, rb)
+            uf[hi] = lo
+
+    tol_y = max(2.0, 0.08 * h)
+    tol_x = max(2.0, 0.08 * w)
+    for i, a in enumerate(ids):
+        pa, ya, xa, na, la = info[a]
+        for b in ids[i + 1 :]:
+            pb, yb, xb, nb, lb = info[b]
+            if pa != pb:
+                continue
+            if abs(na - nb) / max(na, nb, 1) > 0.25:
+                continue
+            if la is not None and lb is not None and float(np.linalg.norm(la - lb)) > max_lab_de:
+                continue
+            # Check L-R mirror, T-B mirror, or 180-deg central symmetry
+            lr = abs(ya - yb) <= tol_y and abs((xa + xb) - (w - 1.0)) <= tol_x
+            tb = abs(xa - xb) <= tol_x and abs((ya + yb) - (h - 1.0)) <= tol_y
+            c180 = abs((xa + xb) - (w - 1.0)) <= tol_x and abs((ya + yb) - (h - 1.0)) <= tol_y
+            if lr or tb or c180:
+                union(a, b)
+
+    out = reg.copy()
+    new_parent: Dict[int, int] = dict(parent)
+    for rid in ids:
+        root = find(rid)
+        if root != rid:
+            out[reg == rid] = root
+            new_parent[root] = parent.get(root, parent.get(rid, root))
+    return out, new_parent
+
+
 def _layer_adjacency(mat: np.ndarray) -> Dict[Tuple[int, int], int]:
     adj: Dict[Tuple[int, int], int] = {}
     for a, b in ((mat[:, :-1], mat[:, 1:]), (mat[:-1, :], mat[1:, :])):
@@ -318,8 +383,12 @@ def extract_carpet_palette(rgb: np.ndarray, k_max: int = 7, min_de: float = 14.0
     centers = [pts_lab_s[int(rng.integers(0, len(pts_lab_s)))]]
     for _ in range(k_max - 1):
         c_arr = np.stack(centers, axis=0)
-        d2 = np.min(np.sum((pts_lab_s[:, None, :] - c_arr[None, :, :]) ** 2, axis=-1), axis=1)
-        probs = d2 / max(float(d2.sum()), 1e-6)
+        d2 = np.min(np.sum((pts_lab_s[:, None, :] - c_arr[None, :, :]) ** 2, axis=-1), axis=1).astype(np.float64)
+        s = float(d2.sum())
+        if s <= 1e-6:
+            break
+        probs = d2 / s
+        probs /= probs.sum()
         centers.append(pts_lab_s[int(rng.choice(len(pts_lab_s), p=probs))])
     centers = np.stack(centers, axis=0)
 
@@ -437,6 +506,7 @@ def fit_scheme_to_crop(
 
     if split_regions and len(np.unique(mat_orig)) <= 4:
         mat, parent_map = _split_connected_regions(mat_orig, outline_idx=1, min_region_px=6)
+        mat, parent_map = _merge_symmetric_regions(mat, parent_map, aligned_lab=aligned_lab, max_lab_de=18.0)
     else:
         mat = mat_orig
         parent_map = {c: c for c in range(max(int(mat_orig.max()), len(orig_palette) - 1) + 1)}

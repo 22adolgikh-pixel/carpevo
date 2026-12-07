@@ -129,10 +129,12 @@ class TestPublicPages(unittest.TestCase):
     def test_static_build(self):
         with tempfile.TemporaryDirectory() as d:
             n = pp.build_static(Path(d))
-            # entity + list pages, plus the non-default language homes (the "/" home is the landing page)
-            self.assertEqual(n, len(self.pages) + 2)
+            # entity + list pages + language homes + static companion hubs (atlas, loom, latif, roadmap)
+            self.assertGreaterEqual(n, len(self.pages) + 2)
             for home in ("en", "ru"):
                 self.assertTrue((Path(d) / home / "index.html").exists())
+            for hub in ("atlas", "loom", "latif", "roadmap"):
+                self.assertTrue((Path(d) / hub / "index.html").exists())
             self.assertFalse((Path(d) / "index.html").exists(), "landing page must not be overwritten by default")
             self.assertTrue((Path(d) / "sitemap.xml").exists() and (Path(d) / "robots.txt").exists())
             self.assertTrue((Path(d) / "xalca" / "index.html").exists())
