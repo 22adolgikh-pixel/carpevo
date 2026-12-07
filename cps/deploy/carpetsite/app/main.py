@@ -167,14 +167,6 @@ def scheme_svg(s, max_w=None):
     return ''.join(out)
 
 
-SIDE_SCHOOLS = [(sid, ru) for sid, ru, _az, _groups in SCHOOL_TYPES]
-SIDE_STATS = {
-    'concepts': DB.execute('SELECT COUNT(*) FROM concepts').fetchone()[0],
-    'schemes': DB.execute('SELECT COUNT(*) FROM schemes').fetchone()[0],
-    'photos': DB.execute('SELECT COUNT(*) FROM photos').fetchone()[0],
-}
-
-
 def render(request, name, **ctx):
     status = 404 if name == '404.html' else 200
     px = _prefix(request)
@@ -184,11 +176,10 @@ def render(request, name, **ctx):
         school=school,
         INFO=INFO,
         path=request.url.path,
+        q_type=request.query_params.get('type', ''),
         CLASSES=CLASSES,
         TYPE_RU=TYPE_RU,
         P=px,
-        SIDE_SCHOOLS=SIDE_SCHOOLS,
-        SIDE_STATS=SIDE_STATS,
     )
     return templates.TemplateResponse(request, name, ctx, status_code=status)
 
@@ -364,7 +355,7 @@ def rug_image(rid: str):
 @app.get('/rugs', response_class=HTMLResponse)
 def rugs(request: Request, sch: str = '', has: str = 'marks', q: str = '', page: int = 1):
     if not have_studio():
-        return render(request, 'rugs.html', rows=[], total=0, page=1, pages=1, f={'sch': sch, 'has': has, 'q': q}, ready=False, thumbs={})
+        return render(request, 'rugs.html', rows=[], total=0, page=1, pages=1, f={'sch': sch, 'has': has, 'q': q}, ready=False, thumbs={}, sc_cnt={}, has_cnt={})
     where, args = [], []
     if sch:
         where.append('school LIKE ?'); args.append(sch + '%')
@@ -381,8 +372,15 @@ def rugs(request: Request, sch: str = '', has: str = 'marks', q: str = '', page:
     pages = max(1, -(-total // 36))
     page = min(max(1, page), pages)
     rows = DB.execute(f'SELECT * FROM rugs {w} ORDER BY n_scheme DESC, n_marks DESC, title LIMIT 36 OFFSET ?', args + [(page - 1) * 36]).fetchall()
+    sc_cnt = {sid: DB.execute('SELECT COUNT(*) FROM rugs WHERE school LIKE ?', (sid + '%',)).fetchone()[0] for sid, _ru, _az, _g in SCHOOL_TYPES}
+    has_cnt = {
+        'marks': DB.execute('SELECT COUNT(*) FROM rugs WHERE n_marks>0').fetchone()[0],
+        'scheme': DB.execute('SELECT COUNT(*) FROM rugs WHERE n_scheme>0').fetchone()[0],
+        'open': DB.execute('SELECT COUNT(*) FROM rugs WHERE open=1').fetchone()[0],
+        'all': DB.execute('SELECT COUNT(*) FROM rugs').fetchone()[0],
+    }
     return render(request, 'rugs.html', rows=rows, total=total, page=page, pages=pages, f={'sch': sch, 'has': has, 'q': q}, ready=True,
-                  img_ok={r['id']: image_ok(r) for r in rows}, school_types=SCHOOL_TYPES)
+                  img_ok={r['id']: image_ok(r) for r in rows}, school_types=SCHOOL_TYPES, sc_cnt=sc_cnt, has_cnt=has_cnt)
 
 
 @app.get('/rug/{rid}', response_class=HTMLResponse)
@@ -475,12 +473,52 @@ def search(request: Request, q: str = ''):
 
 
 # ---------- каталог понятий ----------
+def _concept_cards(rows):
+    if not rows:
+        return []
+    ids = [r['id'] for r in rows]
+    ph = ','.join('?' * len(ids))
+    sch_map = {}
+    for s in DB.execute(f'SELECT concept, scheme FROM scheme_concept WHERE concept IN ({ph})', ids).fetchall():
+        sch_map.setdefault(s['concept'], []).append(s['scheme'])
+    cards = []
+    for r in rows:
+        d = json.loads(r['data'])
+        sids = sch_map.get(r['id']) or d.get('sch') or []
+        ill = d.get('ill') or []
+        thumbs = d.get('ph') or []
+        thumb_file = None
+        if r['type'] != 'ornament' and thumbs:
+            p = DB.execute('SELECT thumb FROM photos WHERE idx=?', (thumbs[0],)).fetchone()
+            if p and p['thumb']:
+                thumb_file = p['thumb']
+        roles = sorted((d.get('r') or {}).items(), key=lambda kv: -kv[1])[:2]
+        cl = [CLASSES[k][2] for k in (d.get('cl') or [])[:2] if k in CLASSES]
+        cards.append({
+            'id': r['id'],
+            'type': r['type'],
+            'headword': r['headword'],
+            'meaning_ru': r['meaning_ru'],
+            'has_desc': r['has_desc'],
+            'n_schemes': len(sids) or len(ill),
+            'first_scheme': sids[0] if sids else (ill[0] if ill else None),
+            'is_ill': bool(not sids and ill),
+            'n_photos': len(thumbs),
+            'thumb_file': thumb_file,
+            'roles': [ROLE_RU.get(k, k) for k, _ in roles],
+            'classes': cl,
+        })
+    return cards
+
+
 @app.get('/concepts', response_class=HTMLResponse)
-def concepts(request: Request, type: str = '', cls: str = '', sch: str = '', has: str = '', q: str = '', page: int = 1):
+def concepts(request: Request, type: str = '', cls: str = '', sch: str = '', has: str = '', q: str = '', sort: str = 'az', page: int = 1):
     where, args = [], []
     if type:
         where.append('c.type=?'); args.append(type)
-    if cls:
+    if cls == '_none':
+        where.append('c.id NOT IN (SELECT concept FROM concept_class)')
+    elif cls:
         where.append('c.id IN (SELECT concept FROM concept_class WHERE cls=?)'); args.append(cls)
     if sch:
         where.append('c.id IN (SELECT concept FROM concept_school WHERE school=?)'); args.append(sch)
@@ -497,14 +535,55 @@ def concepts(request: Request, type: str = '', cls: str = '', sch: str = '', has
     total = DB.execute(f'SELECT COUNT(*) FROM concepts c {w}', args).fetchone()[0]
     pages = max(1, -(-total // PAGE))
     page = min(max(1, page), pages)
-    rows = DB.execute(f'SELECT c.id,c.type,c.headword,c.meaning_ru,c.n_schemes,c.n_photos,c.has_desc FROM concepts c {w} ORDER BY c.headword COLLATE NOCASE LIMIT ? OFFSET ?', args + [PAGE, (page - 1) * PAGE]).fetchall()
-    return render(request, 'concepts.html', rows=rows, total=total, page=page, pages=pages,
-                  f={'type': type, 'cls': cls, 'sch': sch, 'has': has, 'q': q}, school_types=SCHOOL_TYPES)
+    order = {
+        'sch': 'c.n_schemes DESC, c.headword COLLATE NOCASE',
+        'ph': 'c.n_photos DESC, c.headword COLLATE NOCASE',
+        'desc': 'c.has_desc DESC, c.n_schemes DESC, c.headword COLLATE NOCASE',
+    }.get(sort, 'c.headword COLLATE NOCASE')
+    rows = DB.execute(
+        f'SELECT c.id,c.type,c.headword,c.meaning_ru,c.n_schemes,c.n_photos,c.has_desc,c.data FROM concepts c {w} ORDER BY {order} LIMIT ? OFFSET ?',
+        args + [PAGE, (page - 1) * PAGE],
+    ).fetchall()
+    cards = _concept_cards(rows)
+
+    t_where = 'WHERE type=?' if type else ''
+    t_args = [type] if type else []
+    cls_cnt = {r[0]: r[1] for r in DB.execute(
+        f'SELECT cc.cls, COUNT(DISTINCT cc.concept) FROM concept_class cc JOIN concepts c ON c.id=cc.concept {t_where} GROUP BY cc.cls',
+        t_args,
+    ).fetchall()}
+    no_cls_cnt = DB.execute(f'SELECT COUNT(*) FROM concepts c {t_where + (" AND " if t_where else "WHERE ")} c.id NOT IN (SELECT concept FROM concept_class)', t_args).fetchone()[0]
+    sch_cnt = {r[0]: r[1] for r in DB.execute(
+        f'SELECT cs.school, COUNT(DISTINCT cs.concept) FROM concept_school cs JOIN concepts c ON c.id=cs.concept {t_where} GROUP BY cs.school',
+        t_args,
+    ).fetchall()}
+    type_cnt = {r[0]: r[1] for r in DB.execute('SELECT type, COUNT(*) FROM concepts GROUP BY type').fetchall()}
+    has_cnt = {
+        'desc': DB.execute(f'SELECT COUNT(*) FROM concepts {t_where + (" AND " if t_where else "WHERE ")} has_desc=1', t_args).fetchone()[0],
+        'scheme': DB.execute(f'SELECT COUNT(*) FROM concepts {t_where + (" AND " if t_where else "WHERE ")} n_schemes>0', t_args).fetchone()[0],
+        'photo': DB.execute(f'SELECT COUNT(*) FROM concepts {t_where + (" AND " if t_where else "WHERE ")} n_photos>0', t_args).fetchone()[0],
+    }
+
+    return render(
+        request,
+        'concepts.html',
+        cards=cards,
+        total=total,
+        page=page,
+        pages=pages,
+        f={'type': type, 'cls': cls, 'sch': sch, 'has': has, 'q': q, 'sort': sort},
+        school_types=SCHOOL_TYPES,
+        cls_cnt=cls_cnt,
+        no_cls_cnt=no_cls_cnt,
+        sch_cnt=sch_cnt,
+        type_cnt=type_cnt,
+        has_cnt=has_cnt,
+    )
 
 
 def rel_rows(cid):
-    out_ = DB.execute('SELECT r.type, r.b id, c.headword h, c.meaning_ru m FROM relations r JOIN concepts c ON c.id=r.b WHERE r.a=?', (cid,)).fetchall()
-    in_ = DB.execute('SELECT r.type, r.a id, c.headword h, c.meaning_ru m FROM relations r JOIN concepts c ON c.id=r.a WHERE r.b=?', (cid,)).fetchall()
+    out_ = DB.execute('SELECT r.type, r.b id, c.headword h, c.meaning_ru m, r.why FROM relations r JOIN concepts c ON c.id=r.b WHERE r.a=?', (cid,)).fetchall()
+    in_ = DB.execute('SELECT r.type, r.a id, c.headword h, c.meaning_ru m, r.why FROM relations r JOIN concepts c ON c.id=r.a WHERE r.b=?', (cid,)).fetchall()
     return out_, in_
 
 
@@ -545,7 +624,28 @@ def concept(request: Request, cid: str):
     if sids:
         cond = '(m.motif=? OR m.scheme IN (' + ','.join('?' * len(sids)) + '))'; cargs += sids
     found = marks_by_rug(cond, cargs, 24, 4)
-    return render(request, 'concept.html', found=found, crop_style=crop_style, img_ok=image_ok, c=c, out_=out_, in_=in_, schemes=schemes, photos=photos, carriers=carriers, plates=plates,
+    rel_groups_raw = {}
+    for x in out_:
+        rel_groups_raw.setdefault('o:' + x['type'], []).append(x)
+    for x in in_:
+        k = ('o:' + x['type']) if x['type'] in ('synonym', 'spelling_variant', 'alt_name_of') else ('i:' + x['type'])
+        rel_groups_raw.setdefault(k, []).append(x)
+    rel_order = ['o:consists_of', 'i:consists_of', 'o:kind_of', 'i:kind_of', 'o:derived_from', 'i:derived_from',
+                 'o:named_after', 'i:named_after', 'o:related', 'i:related', 'o:alt_name_of', 'o:spelling_variant', 'o:synonym']
+    rel_groups = []
+    for rk in rel_order + [k for k in rel_groups_raw if k not in rel_order]:
+        if rk not in rel_groups_raw:
+            continue
+        direction, rtype = rk.split(':', 1)
+        title = (REL_RU if direction == 'o' else REL_BACK).get(rtype, rtype)
+        rel_groups.append((title, rel_groups_raw[rk]))
+    att_rows = []
+    for sid, items in atts.items():
+        s_short = (srcs.get(sid) or {}).get('short') or sid
+        for a in items:
+            att_rows.append((s_short, a[1] or '', ROLE_RU.get(a[5], a[5]) if len(a) > 5 and a[5] else '', a[3] if len(a) > 3 else '', a[4] if len(a) > 4 else ''))
+    return render(request, 'concept.html', found=found, crop_style=crop_style, img_ok=image_ok, c=c, out_=out_, in_=in_,
+                  rel_groups=rel_groups, att_rows=att_rows, schemes=schemes, photos=photos, carriers=carriers, plates=plates,
                   ill=ill, srcs=srcs, atts=atts, notes=notes, REL_RU=REL_RU, REL_BACK=REL_BACK, BASIS_RU=BASIS_RU, ROLE_RU=ROLE_RU,
                   NAME_KIND_RU=NAME_KIND_RU, LANG_RU=LANG_RU, time=time)
 
@@ -615,7 +715,14 @@ def schemes(request: Request, sch: str = '', q: str = '', linked: str = '', page
     page = min(max(1, page), pages)
     rows = DB.execute(f'SELECT id,name,translation,carpet,school,data FROM schemes {w} ORDER BY id LIMIT 36 OFFSET ?', args + [(page - 1) * 36]).fetchall()
     items = [(r, scheme_svg(json.loads(r['data']))) for r in rows]
-    return render(request, 'schemes.html', items=items, total=total, page=page, pages=pages, f={'sch': sch, 'q': q, 'linked': linked}, school_types=SCHOOL_TYPES)
+    sc_cnt = {r[0]: r[1] for r in DB.execute('SELECT school, COUNT(*) FROM schemes WHERE school IS NOT NULL GROUP BY school').fetchall()}
+    link_cnt = {
+        'all': DB.execute('SELECT COUNT(*) FROM schemes').fetchone()[0],
+        '1': DB.execute('SELECT COUNT(*) FROM schemes WHERE id IN (SELECT scheme FROM scheme_concept)').fetchone()[0],
+        '0': DB.execute('SELECT COUNT(*) FROM schemes WHERE id NOT IN (SELECT scheme FROM scheme_concept)').fetchone()[0],
+    }
+    return render(request, 'schemes.html', items=items, total=total, page=page, pages=pages,
+                  f={'sch': sch, 'q': q, 'linked': linked}, school_types=SCHOOL_TYPES, sc_cnt=sc_cnt, link_cnt=link_cnt)
 
 
 @app.get('/scheme/{sid}.svg')
@@ -654,7 +761,13 @@ def photos(request: Request, sch: str = '', whole: str = '', q: str = '', page: 
     pages = max(1, -(-total // 48))
     page = min(max(1, page), pages)
     rows = DB.execute(f'SELECT idx,title,thumb,school,whole,conf FROM photos {w} ORDER BY idx LIMIT 48 OFFSET ?', args + [(page - 1) * 48]).fetchall()
-    return render(request, 'photos.html', rows=rows, total=total, page=page, pages=pages, f={'sch': sch, 'whole': whole, 'q': q}, school_types=SCHOOL_TYPES)
+    sc_cnt = {r[0]: r[1] for r in DB.execute('SELECT school, COUNT(*) FROM photos WHERE school IS NOT NULL GROUP BY school').fetchall()}
+    none_cnt = DB.execute('SELECT COUNT(*) FROM photos WHERE school IS NULL').fetchone()[0]
+    whole_cnt = DB.execute('SELECT COUNT(*) FROM photos WHERE whole=1').fetchone()[0]
+    all_cnt = DB.execute('SELECT COUNT(*) FROM photos').fetchone()[0]
+    return render(request, 'photos.html', rows=rows, total=total, page=page, pages=pages,
+                  f={'sch': sch, 'whole': whole, 'q': q}, school_types=SCHOOL_TYPES,
+                  sc_cnt=sc_cnt, none_cnt=none_cnt, whole_cnt=whole_cnt, all_cnt=all_cnt)
 
 
 @app.get('/photo/{idx}', response_class=HTMLResponse)

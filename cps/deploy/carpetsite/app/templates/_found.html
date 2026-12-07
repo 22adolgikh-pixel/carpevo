@@ -4,7 +4,7 @@
 <p class="meta">Подтверждённые рамки из Carpet Studio. Фото показываются для ковров с открытой лицензией.</p>
 <div class="grid g2">
 {% for r, ms in found %}
-<div class="card"><a href="{{P}}/rug/{{r.id}}"><b>{{r.title or r.id}}</b></a>
+<div class="card" style="display:block;min-height:auto"><a href="{{P}}/rug/{{r.id}}"><b>{{r.title or r.id}}</b></a>
 <div class="meta">{{school(r.school) if r.school else ''}} {{r.date or ''}} · рамок: {{r.n}}{% if not r.open %} · <span class="chip warn">фото не публикуется</span>{% endif %}</div>
 <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.5rem">
 {% for m in ms %}{% if img_ok(r) %}<a href="{{P}}/rug/{{r.id}}#m-{{m.id}}"><div style="{{crop_style(r,m.x,m.y,m.bw,m.bh,110)}};background-repeat:no-repeat;border:1px solid var(--line);border-radius:4px"></div></a>{% endif %}{% endfor %}

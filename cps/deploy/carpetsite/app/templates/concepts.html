@@ -1,19 +1,98 @@
 {% extends 'base.html' %}{% from '_pager.html' import pager %}
-{% block title %}Понятия{% endblock %}
+{% block title %}{{TYPE_RU[f.type] if f.type in TYPE_RU else 'Понятия'}}{% endblock %}
 {% block body %}
-<h1>Понятия <span class="meta">{{total}}</span></h1>
-<form class="filters" method="get">
-<label>Поиск<input name="q" value="{{f.q}}" placeholder="название или значение"></label>
-<label>Тип<select name="type"><option value="">все</option>{% for k,v in TYPE_RU.items() %}<option value="{{k}}" {{'selected' if f.type==k}}>{{v}}</option>{% endfor %}</select></label>
-<label>По смыслу<select name="cls"><option value="">все</option>{% for id,c in CLASSES.items() %}<option value="{{id}}" {{'selected' if f.cls==id}}>{{c[2]}}</option>{% endfor %}</select></label>
-<label>Школа<select name="sch"><option value="">все</option>{% for sid,ru,az,groups in school_types %}<option value="{{sid}}" {{'selected' if f.sch==sid}}>{{ru}}</option>{% for g,gru,gaz in groups %}<option value="{{g}}" {{'selected' if f.sch==g}}>— {{gru}}</option>{% endfor %}{% endfor %}</select></label>
-<label>Есть<select name="has"><option value="">—</option><option value="desc" {{'selected' if f.has=='desc'}}>описание</option><option value="scheme" {{'selected' if f.has=='scheme'}}>схема</option><option value="photo" {{'selected' if f.has=='photo'}}>фото</option></select></label>
-<button class="btn">Показать</button>
-</form>
-<table><tr><th>Название</th><th>Тип</th><th>Значение</th><th></th></tr>
-{% for r in rows %}<tr><td><a href="{{P}}/concept/{{r.id}}">{{r.headword}}</a></td><td class="meta">{{TYPE_RU[r.type]}}</td><td>{{r.meaning_ru or ''}}</td>
-<td>{% if r.has_desc %}<span class="chip ok">описание</span>{% endif %}{% if r.n_schemes %}<span class="chip">схем {{r.n_schemes}}</span>{% endif %}{% if r.n_photos %}<span class="chip">фото {{r.n_photos}}</span>{% endif %}</td></tr>{% endfor %}
-</table>
-{% set qs = [] %}{% for k,v in f.items() %}{% if v %}{% set _ = qs.append(k~'='~(v|urlencode)) %}{% endif %}{% endfor %}
-{{ pager(page,pages,P~'/concepts'~('?'~qs|join('&') if qs else '')) }}
+{% macro furl(type=f.type, cls=f.cls, sch=f.sch, has=f.has, q=f.q, sort=f.sort) -%}
+{{P}}/concepts{% set ps = [] %}{% if type %}{% set _ = ps.append('type='~(type|urlencode)) %}{% endif %}{% if cls %}{% set _ = ps.append('cls='~(cls|urlencode)) %}{% endif %}{% if sch %}{% set _ = ps.append('sch='~(sch|urlencode)) %}{% endif %}{% if has %}{% set _ = ps.append('has='~(has|urlencode)) %}{% endif %}{% if q %}{% set _ = ps.append('q='~(q|urlencode)) %}{% endif %}{% if sort and sort!='az' %}{% set _ = ps.append('sort='~(sort|urlencode)) %}{% endif %}{{'?'~ps|join('&') if ps else ''}}
+{%- endmacro %}
+
+<div class="layout">
+  <aside class="facets">
+    <form method="get" action="{{P}}/concepts" style="margin-bottom:10px">
+      <input type="hidden" name="type" value="{{f.type}}">
+      <input type="hidden" name="cls" value="{{f.cls}}">
+      <input type="hidden" name="sch" value="{{f.sch}}">
+      <input type="hidden" name="has" value="{{f.has}}">
+      <input type="hidden" name="sort" value="{{f.sort}}">
+      <input type="search" name="q" value="{{f.q}}" placeholder="Фильтр по названию…">
+    </form>
+
+    <h4>Тип</h4>
+    <a class="facet-row {{'on' if not f.type}}" href="{{furl(type='')}}">Все <span class="n">{{type_cnt.values()|sum}}</span></a>
+    {% for k,v in TYPE_RU.items() %}
+    <a class="facet-row {{'on' if f.type==k}}" href="{{furl(type='' if f.type==k else k)}}">{{v}} <span class="n">{{type_cnt.get(k,0)}}</span></a>
+    {% endfor %}
+
+    {% if not f.type or f.type == 'ornament' %}
+    <h4>Смысловой класс <span class="pill auto">авто</span></h4>
+    {% for id,c in CLASSES.items() %}
+    <a class="facet-row {{'on' if f.cls==id}}" href="{{furl(cls='' if f.cls==id else id)}}">{{c[2]}} <span class="n">{{cls_cnt.get(id,0)}}</span></a>
+    {% endfor %}
+    <a class="facet-row {{'on' if f.cls=='_none'}}" href="{{furl(cls='' if f.cls=='_none' else '_none')}}"><i>без класса</i> <span class="n">{{no_cls_cnt}}</span></a>
+    {% endif %}
+
+    <h4>Школа (Керимов)</h4>
+    {% for sid,ru,az,groups in school_types %}
+    <a class="facet-row {{'on' if f.sch==sid}}" href="{{furl(sch='' if f.sch==sid else sid)}}">{{ru}} <span class="n">{{sch_cnt.get(sid,0)}}</span></a>
+      {% for g,gru,gaz in groups %}
+      <a class="facet-row sub {{'on' if f.sch==g}}" href="{{furl(sch='' if f.sch==g else g)}}">{{gru}} <span class="n">{{sch_cnt.get(g,0)}}</span></a>
+      {% endfor %}
+    {% endfor %}
+
+    <h4>Наличие</h4>
+    <a class="facet-row {{'on' if f.has=='desc'}}" href="{{furl(has='' if f.has=='desc' else 'desc')}}">с описанием <span class="n">{{has_cnt.desc}}</span></a>
+    <a class="facet-row {{'on' if f.has=='scheme'}}" href="{{furl(has='' if f.has=='scheme' else 'scheme')}}">только со схемой <span class="n">{{has_cnt.scheme}}</span></a>
+    <a class="facet-row {{'on' if f.has=='photo'}}" href="{{furl(has='' if f.has=='photo' else 'photo')}}">с фото <span class="n">{{has_cnt.photo}}</span></a>
+  </aside>
+
+  <section>
+    <h1>{{TYPE_RU[f.type] if f.type in TYPE_RU else 'Понятия'}}</h1>
+    <div class="note">
+      {% if f.type == 'composition' %}Ковры и композиции — предметы и типы ковров; связь «назван по узору» ведёт к понятию-узору.
+      {% else %}Одна карточка — одно понятие (идея узора). Синонимы, написания из разных книг и переводы собраны внутри карточки.{% endif %}
+    </div>
+    <div class="bar">
+      <span>{{total}} понятий</span>
+      <form method="get" action="{{P}}/concepts" style="display:inline-flex;gap:6px;align-items:center">
+        <input type="hidden" name="type" value="{{f.type}}">
+        <input type="hidden" name="cls" value="{{f.cls}}">
+        <input type="hidden" name="sch" value="{{f.sch}}">
+        <input type="hidden" name="has" value="{{f.has}}">
+        <input type="hidden" name="q" value="{{f.q}}">
+        <span>сортировка <select name="sort" onchange="this.form.submit()">
+          <option value="az" {{'selected' if f.sort=='az'}}>по алфавиту</option>
+          <option value="sch" {{'selected' if f.sort=='sch'}}>по числу схем</option>
+          <option value="ph" {{'selected' if f.sort=='ph'}}>по числу фото</option>
+          <option value="desc" {{'selected' if f.sort=='desc'}}>с описанием</option>
+        </select></span>
+      </form>
+      {% if f.cls or f.sch or f.has or f.q %}<a href="{{furl(cls='',sch='',has='',q='')}}">сбросить фильтры</a>{% endif %}
+    </div>
+
+    <div class="grid">
+      {% for r in cards %}
+      <a class="card" href="{{P}}/concept/{{r.id}}">
+        {% if r.thumb_file %}
+          <span class="th"><img class="ph" loading="lazy" src="{{P}}/thumb/{{r.thumb_file}}" alt="">{% if r.n_photos>1 %}<b class="cnt">{{r.n_photos}}</b>{% endif %}</span>
+        {% elif r.first_scheme %}
+          <span class="th"{% if r.is_ill %} title="узор этого ковра из таблиц Керимова"{% endif %}><img class="sch" loading="lazy" src="{{P}}/scheme/{{r.first_scheme}}.svg" alt="">{% if r.n_schemes>1 %}<b class="cnt">{{r.n_schemes}}</b>{% endif %}</span>
+        {% else %}
+          <span class="th empty"></span>
+        {% endif %}
+        <span>
+          <span class="hw">{{r.headword}}</span>
+          {% if r.meaning_ru %}<div class="mn">{{r.meaning_ru}}</div>{% endif %}
+          <div class="tags">
+            {% if r.has_desc %}<span class="tag" style="color:var(--accent);border-color:var(--accent)">описание</span>{% endif %}
+            {% for rl in r.roles %}<span class="tag">{{rl}}</span>{% endfor %}
+            {% for cl in r.classes %}<span class="tag auto">{{cl}}</span>{% endfor %}
+          </div>
+        </span>
+      </a>
+      {% endfor %}
+    </div>
+
+    {% set qs = [] %}{% for k,v in f.items() %}{% if v and not (k=='sort' and v=='az') %}{% set _ = qs.append(k~'='~(v|urlencode)) %}{% endif %}{% endfor %}
+    {{ pager(page,pages,P~'/concepts'~('?'~qs|join('&') if qs else '')) }}
+  </section>
+</div>
 {% endblock %}
