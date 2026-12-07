@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% from '_pager.html' import pager %}{% block title %}Схемы{% endblock %}{% block body %}
+<h1>Схемы <span class="meta">{{total}}</span></h1>
+<form class="filters" method="get">
+<label>Поиск<input name="q" value="{{f.q}}"></label>
+<label>Школа<select name="sch"><option value="">все</option>{% for sid,ru,az,g in school_types %}<option value="{{sid}}" {{'selected' if f.sch==sid}}>{{ru}}</option>{% endfor %}</select></label>
+<label>Привязка<select name="linked"><option value="">все</option><option value="1" {{'selected' if f.linked=='1'}}>привязаны к понятию</option><option value="0" {{'selected' if f.linked=='0'}}>без привязки</option></select></label>
+<button class="btn">Показать</button></form>
+<div class="grid g3">{% for r,svg in items %}<a class="card" href="{{P}}/scheme/{{r.id}}">{{svg|safe}}<div><b>{{r.name or r.id}}</b></div><div class="meta">{{r.translation or ''}}{% if r.carpet %} · {{r.carpet}}{% endif %}</div></a>{% endfor %}</div>
+{% set qs = [] %}{% for k,v in f.items() %}{% if v %}{% set _ = qs.append(k~'='~(v|urlencode)) %}{% endif %}{% endfor %}
+{{ pager(page,pages,P~'/schemes'~('?'~qs|join('&') if qs else '')) }}
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% from '_pager.html' import pager %}{% block title %}Фото{% endblock %}{% block body %}
+<h1>Фото ковров <span class="meta">{{total}}</span></h1>
+<p class="meta">Миниатюры из открытых музейных коллекций (AIC, Met, Cleveland — CC0; Wikimedia Commons — по лицензии файла). Школа и понятие проставлены ИИ по подписи.</p>
+<form class="filters" method="get">
+<label>Поиск<input name="q" value="{{f.q}}"></label>
+<label>Школа<select name="sch"><option value="">все</option>{% for sid,ru,az,g in school_types %}<option value="{{sid}}" {{'selected' if f.sch==sid}}>{{ru}}</option>{% endfor %}<option value="none" {{'selected' if f.sch=='none'}}>не определена</option></select></label>
+<label>Показывать<select name="whole"><option value="">все</option><option value="1" {{'selected' if f.whole=='1'}}>только целые ковры</option></select></label>
+<button class="btn">Показать</button></form>
+<div class="grid g4">{% for p in rows %}<a href="{{P}}/photo/{{p.idx}}">{% if p.thumb %}<img class="thumb" loading="lazy" src="{{P}}/thumb/{{p.thumb}}" alt="{{p.title}}">{% endif %}<div class="meta">{{p.title}}</div></a>{% endfor %}</div>
+{% set qs = [] %}{% for k,v in f.items() %}{% if v %}{% set _ = qs.append(k~'='~(v|urlencode)) %}{% endif %}{% endfor %}
+{{ pager(page,pages,P~'/photos'~('?'~qs|join('&') if qs else '')) }}
+{% endblock %}

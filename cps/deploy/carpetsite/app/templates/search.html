@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% block title %}Поиск{% endblock %}
+{% block body %}
+<h1>Поиск: «{{q}}»</h1>
+{% if not (res.concept or res.scheme or res.photo) %}<p class="meta">Ничего не найдено.</p>{% endif %}
+{% if res.concept %}<h2>Понятия <span class="meta">{{res.concept|length}}</span></h2>
+{% for r in res.concept[:80] %}<div class="card" style="margin-bottom:.5rem"><a href="{{P}}/concept/{{r.id}}"><b>{{r.title}}</b></a> <span class="meta">{{TYPE_RU[cinfo[r.id].type] if cinfo.get(r.id) else ''}} · {{cinfo[r.id].meaning_ru if cinfo.get(r.id) and cinfo[r.id].meaning_ru else ''}}</span><div class="meta">{{r.sn|safe}}</div></div>{% endfor %}{% endif %}
+{% if res.scheme %}<h2>Схемы <span class="meta">{{res.scheme|length}}</span></h2>
+{% for r in res.scheme[:40] %}<div><a href="{{P}}/scheme/{{r.id}}">{{r.title}}</a> <span class="meta">{{r.sn|safe}}</span></div>{% endfor %}{% endif %}
+{% if res.photo %}<h2>Фото <span class="meta">{{res.photo|length}}</span></h2>
+{% for r in res.photo[:40] %}<div><a href="{{P}}/photo/{{r.id}}">{{r.title}}</a> <span class="meta">{{r.sn|safe}}</span></div>{% endfor %}{% endif %}
+{% endblock %}

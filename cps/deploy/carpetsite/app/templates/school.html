@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% block title %}{{school(key)}}{% endblock %}{% block body %}
+<div class="meta"><a href="{{P}}/schools">Школы</a></div>
+<h1>{{school(key)}}</h1>
+{% if sub %}<div>{% for g,gru,gaz in sub %}<a class="chip" href="{{P}}/school/{{g}}">{{gru}}</a>{% endfor %}</div>{% endif %}
+<p class="meta">Орнаментов: {{orn}} · ковров и изделий: {{carpets|length}} · <a href="{{P}}/concepts?sch={{key}}">все понятия школы</a> · <a href="{{P}}/photos?sch={{key}}">все фото</a></p>
+{% if desc %}<div class="draft">Черновик ИИ по литературе; сверяйте с источником ({{desc.src}}).</div>
+{% for s in desc.sections or [] %}<h3>{{s.title}}</h3><p>{{s.text}}</p>{% endfor %}
+{% for m in desc.more or [] %}<details><summary>Ещё: {{m.src}}</summary>{% for s in m.sections or [] %}<h3>{{s.title}}</h3><p>{{s.text}}</p>{% endfor %}</details>{% endfor %}{% endif %}
+{% if photos %}<h2>Фото</h2><div class="grid g4">{% for p in photos %}<a href="{{P}}/photo/{{p.idx}}"><img class="thumb" loading="lazy" src="{{P}}/thumb/{{p.thumb}}" alt="{{p.title}}" title="{{p.title}}"></a>{% endfor %}</div>{% endif %}
+{% if carpets %}<h2>Ковры и изделия</h2><div class="grid g2">{% for c in carpets %}<a class="card" href="{{P}}/concept/{{c.id}}"><b>{{c.headword}}</b><div class="meta">{{c.meaning_ru or ''}}</div></a>{% endfor %}</div>{% endif %}
+{% endblock %}

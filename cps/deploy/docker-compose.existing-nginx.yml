@@ -42,6 +42,25 @@ services:
         aliases:
           - carpetpedia
 
+  # Закрытый сайт-энциклопедия для carpets.wiki/wiki (carpetsite)
+  wiki:
+    build:
+      context: ../..
+      dockerfile: cps/deploy/carpetsite/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - CARPET_DATA=/data
+      - CARPET_ROOT_PATH=/wiki
+      - CARPET_COOKIE_SECURE=1
+      - CARPET_STUDIO_URL=https://studio.carpets.wiki
+    volumes:
+      - wiki_data:/data
+    networks:
+      existing_nginx_net:
+        aliases:
+          - wiki
+
   # Лендинг carpets.wiki (статичная страница из ./site). Новые файлы в site/ подхватываются
   # после git pull без пересборки. nginx проксирует на http://carpetwiki-site:80 (см. CARPETS_WIKI.md).
   site:
@@ -62,3 +81,4 @@ networks:
 volumes:
   cps_data:
   cps_scans:
+  wiki_data:

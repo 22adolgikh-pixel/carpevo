@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block title %}Источники{% endblock %}{% block body %}
+<h1>Источники</h1>
+<table><tr><th>Кратко</th><th>Автор</th><th>Год</th><th>Название</th><th>Роль</th></tr>
+{% for s in srcs %}<tr><td><b>{{s.short or s.id}}</b></td><td>{{s.author or ''}}</td><td>{{s.year or ''}}</td><td>{{(s.title.ru or s.title.az or s.title.en) if s.title is mapping else s.title}}</td><td class="meta">{{(s.note.ru or s.note.en) if s.note is mapping else (s.note or '')}}</td></tr>{% endfor %}</table>
+{% endblock %}

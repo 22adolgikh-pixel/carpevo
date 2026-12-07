@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% block title %}Школы{% endblock %}{% block body %}
+<h1>Школы</h1><p class="meta">Иерархия по Керимову: тип → группа.</p>
+{% for sid,ru,az,groups in school_types %}
+<div class="card" style="margin:.8rem 0"><h3 style="margin-top:0"><a href="{{P}}/school/{{sid}}">{{ru}}</a> <span class="meta">{{az}}</span></h3>
+<div class="meta">понятий: {{cnt.get(sid,0)}} · фото: {{pcnt.get(sid,0)}}</div>
+{% for g,gru,gaz in groups %}<a class="chip" href="{{P}}/school/{{g}}">{{gru}} · {{cnt.get(g,0)}}</a>{% endfor %}</div>{% endfor %}
+<h3>Другие школы в литературе</h3>
+<a class="chip" href="{{P}}/school/irevan">Иреван</a><a class="chip" href="{{P}}/school/nakhchivan">Нахчыван</a>
+{% endblock %}

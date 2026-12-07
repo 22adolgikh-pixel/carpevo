@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>{% block title %}Ковровое ДНК{% endblock %} · CARPETS.WIKI</title>
+<link rel="stylesheet" href="{{P}}/static/style.css"></head>
+<body>
+<header class="top"><div class="in">
+<a class="brand" href="{{P}}/">CARPETS<span>.WIKI</span></a>
+<nav>
+{% macro nl(href,label) %}<a href="{{P}}{{href}}" class="{{'on' if path==href or (href!='/' and path.startswith(href+'/')) else ''}}">{{label}}</a>{% endmacro %}
+{{nl('/concepts','Понятия')}}{{nl('/schools','Школы')}}{{nl('/schemes','Схемы')}}{{nl('/rugs','Ковры')}}{{nl('/photos','Фото')}}{{nl('/books','Ковры из книг')}}{{nl('/sources','Источники')}}{{nl('/review','Очередь')}}{{nl('/notes','Заметки')}}{{nl('/progress','Студия')}}
+</nav>
+<form class="s" action="{{P}}/search" method="get"><input name="q" placeholder="Поиск: гёль, бута, Куба…" value="{{ q if q is defined else '' }}"><button>Найти</button></form>
+<form class="out" action="{{P}}/logout" method="post"><button style="background:none;color:#bba;border:0;cursor:pointer">выйти</button></form>
+</div></header>
+<main>{% block body %}{% endblock %}</main>
+<footer>Ковровое ДНК · закрытый черновик · данные: сборка {{INFO.commit}}, {{INFO.built}} · ИИ-описания и классы — черновик, сверяйте с источником</footer>
+</body></html>

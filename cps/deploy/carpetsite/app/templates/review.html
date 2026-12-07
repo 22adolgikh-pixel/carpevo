@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% from '_pager.html' import pager %}{% block title %}Очередь проверки{% endblock %}{% block body %}
+<h1>Очередь проверки <span class="meta">{{total}}</span></h1>
+<p class="meta">Решения по слияниям и привязкам, принятые ИИ; ждут подтверждения человеком. Только просмотр.</p>
+{% for r in rows %}<div class="card" style="margin:.5rem 0"><span class="chip">{{r['тип']}}</span><span class="chip {{'ok' if r['уверенность']=='high' else 'warn'}}">{{r['уверенность']}}</span><b>{{r['что']}}</b>
+<div class="meta">{{r['почему']}}</div><div><b>{{r['решение']}}</b></div><div class="meta">{{r['обоснование']}}</div></div>{% endfor %}
+{{ pager(page,pages,P~'/review') }}
+{% endblock %}

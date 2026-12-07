@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% from '_pager.html' import pager %}{% block title %}Ковры из книг{% endblock %}{% block body %}
+<h1>Ковры из книг <span class="meta">{{total}}</span></h1>
+<p class="meta">Описания по таблицам Gans-Ruedin (1986) и др. Сами фото из книг не републикуются.</p>
+<div>{% for s in srcs %}<a class="chip {{'ok' if src==s.src}}" href="{{P}}/books?src={{s.src}}">{{s.src}} · {{s.n}}</a>{% endfor %}<a class="chip" href="{{P}}/books">все</a></div>
+{% for p in rows %}<div class="card" style="margin:.5rem 0"><b>{{p.title_raw}}</b> <span class="meta">{{p.date or ''}} {{p.collection or ''}} {{p.dimensions_cm or ''}} {{('· '~p.group) if p.group else ''}}</span>
+{% if p.design_ru %}<p>{{p.design_ru}}</p>{% endif %}{% if p.borders_ru %}<p class="meta">Каймы: {{p.borders_ru}}</p>{% endif %}
+<div class="meta">{{p.src}} · стр. {{p.printed_page or p.pdf_page}}{% if p.concept %} · <a href="{{P}}/concept/{{p.concept}}">{{p.concept}}</a>{% endif %}</div></div>{% endfor %}
+{{ pager(page,pages,P~'/books'~('?src='~src if src else '')) }}
+{% endblock %}
