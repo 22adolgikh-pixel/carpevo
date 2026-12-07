@@ -1,70 +1,122 @@
 {% extends 'base.html' %}{% from '_found.html' import found_block with context %}{% block title %}{{c.h}}{% endblock %}
-{% macro desc(d, label=None) %}
-<div class="sec-text">
-{% if label %}<h3>{{label}}</h3>{% endif %}
-{% if d.chapter %}<div class="meta">глава: {{d.chapter}}</div>{% endif %}
-{% for s in d.sections or [] %}<h3>{{s.title}}</h3><p>{{s.text}}</p>
-{% if s.pages or s.figs %}<div class="meta">{% if s.pages %}стр.: {{s.pages|join(', ')}}{% endif %}{% if s.figs %} · {{s.figs|join(', ')}}{% endif %}</div>{% endif %}{% endfor %}
+{% macro desc_block(d) %}
+<div class="desc">
+{% if d.chapter %}<div class="muted" style="font-size:12.5px">глава: {{d.chapter}}</div>{% endif %}
+{% for s in d.sections or [] %}<h3>{{s.title}}</h3><p>{{s.text}}
+{% if s.pages or s.figs %}<span class="muted" style="font-size:12px"> — {{d.src}}{% if s.pages %}, с. {{s.pages|join(', ')}}{% endif %}{% if s.figs %} · {{s.figs|join(', ')}}{% endif %}</span>{% endif %}</p>{% endfor %}
 </div>
 {% endmacro %}
 {% block body %}
-<div class="meta"><a href="{{P}}/concepts">Понятия</a> / <a href="{{P}}/concepts?type={{c.t}}">{{TYPE_RU[c.t]}}</a></div>
+<div style="max-width:1050px">
+<div class="muted" style="font-size:13px"><a href="{{P}}/concepts?type={{c.t}}">{{TYPE_RU[c.t]}}</a> · {{TYPE_RU[c.t]}}</div>
 <h1>{{c.h}}</h1>
-<div>
-{% for k,v in c.r.items() %}<span class="chip">{{ROLE_RU.get(k,k)}}{% if v>1 %} ×{{v}}{% endif %}</span>{% endfor %}
-{% for cl in c.cl %}{% if cl in CLASSES %}<a class="chip" href="{{P}}/concepts?cls={{cl}}">{{CLASSES[cl][2]}}</a>{% endif %}{% endfor %}
-{% for k,v in c.sc.items() %}<a class="chip ok" href="{{P}}/school/{{k.split('/')[0]}}">{{school(k)}}</a>{% endfor %}
+<div class="sub1">
+  {% if c.m.ru or c.m.en %}<b>{{c.m.ru or ''}}</b>{% if c.m.en %} · <i>{{c.m.en}}</i>{% endif %}{% else %}Значение не установлено{% endif %}
+  <span class="muted" style="font-size:12px;margin-left:8px">{{BASIS_RU.get(c.mq,c.mq)}}</span>
+  {% if c.mo %}<div class="muted" style="font-size:12px">прежний машинный перевод: «{{c.mo}}»</div>{% endif %}
 </div>
-<div class="two"><div>
-<h2>Значение</h2>
-{% if c.m.ru or c.m.en %}<p><b>{{c.m.ru or ''}}</b>{% if c.m.en %} <span class="meta">· {{c.m.en}}</span>{% endif %}</p>{% else %}<p class="meta">Значение не установлено.</p>{% endif %}
-<div class="meta">{{BASIS_RU.get(c.mq,c.mq)}}{% if c.mo %} · прежний машинный перевод: {{c.mo}}{% endif %}</div>
+<div class="tags" style="margin-top:8px">
+  {% for cl in c.cl %}{% if cl in CLASSES %}<a class="tag auto" href="{{P}}/concepts?cls={{cl}}">{{CLASSES[cl][2]}}</a>{% endif %}{% endfor %}
+  {% for k,v in c.r.items() %}<span class="tag">{{ROLE_RU.get(k,k)}}{% if v>1 %} ×{{v}}{% endif %}</span>{% endfor %}
+  {% for k,v in c.sc.items() %}<a class="tag ok" href="{{P}}/school/{{k.split('/')[0]}}">{{school(k)}}</a>{% endfor %}
+</div>
 
-{% if c.ds %}<h2>Описание</h2><div class="draft">Черновик ИИ по источнику ({{c.ds.src}}), сверяйте со страницами.</div>
-{{desc(c.ds)}}
-{% for m in c.ds.more or [] %}<details open><summary>Ещё: {{m.src}}</summary>{{desc(m)}}</details>{% endfor %}{% endif %}
+{% if photos %}
+<h2>Фото ({{photos|length}}) <span class="pill auto">открытые коллекции</span></h2>
+<div class="pgrid">{% for p in photos %}{% if p.thumb %}
+  <div class="pcard"><a href="{{P}}/photo/{{p.idx}}"><img loading="lazy" src="{{P}}/thumb/{{p.thumb}}" alt="{{p.title or ''}}"></a>
+  <div class="pc"><b>{{(p.title or '')[:80]}}</b><div class="muted">{{school(p.school) if p.school else ''}}</div></div></div>
+{% endif %}{% endfor %}</div>
+{% endif %}
 
-{% if schemes or ill %}<h2>Схемы</h2>
-<div class="grid g2">
-{% for sid,sd,svg in schemes %}<a class="card" href="{{P}}/scheme/{{sid}}">{{svg|safe}}<div class="meta">{{sd.n or sid}}{% if sd.c %} · {{sd.c}}{% endif %}</div></a>{% endfor %}
-{% for sid,sd,svg in ill %}<a class="card" href="{{P}}/scheme/{{sid}}">{{svg|safe}}<div class="meta">узор из таблицы: {{sd.n or sid}}</div></a>{% endfor %}
-</div>{% endif %}
+{% if c.ds %}
+<h2>Описание <span class="pill auto">черновик ИИ · не проверено</span></h2>
+{{desc_block(c.ds)}}
+{% for m in c.ds.more or [] %}<details open style="margin-top:10px"><summary>Ещё: {{m.src}}</summary>{{desc_block(m)}}</details>{% endfor %}
+{% endif %}
 
-{% if photos %}<h2>Фото</h2>
-<div class="grid g4">{% for p in photos %}{% if p.thumb %}<a href="{{P}}/photo/{{p.idx}}"><img class="thumb" loading="lazy" src="{{P}}/thumb/{{p.thumb}}" alt="{{p.title}}" title="{{p.title}}"></a>{% endif %}{% endfor %}</div>{% endif %}
+{% if schemes or ill %}
+<h2>Схемы ({{(schemes|length)+(ill|length)}})</h2>
+<div class="figs">
+  {% for sid,sd,svg in schemes %}
+  <figure><a class="box" href="{{P}}/scheme/{{sid}}">{{svg|safe}}</a><figcaption><b>{{sd.n or sid}}</b>{% if sd.tr %} — «{{sd.tr}}»{% endif %}<br>{% if sd.tb %}Керимов, табл. {{sd.tb}}, рис. {{sd.fg}} · {% endif %}{{sd.w}}×{{sd.h}} узлов</figcaption></figure>
+  {% endfor %}
+  {% for sid,sd,svg in ill %}
+  <figure style="max-width:170px"><a class="box" href="{{P}}/scheme/{{sid}}">{{svg|safe}}</a><figcaption><b>{{sd.n or sid}}</b><br>узор этого ковра в таблицах Керимова</figcaption></figure>
+  {% endfor %}
+</div>
+{% endif %}
 
 {{ found_block(found, crop_style, img_ok) }}
 
-{% if carriers %}<h2>Носители в музеях</h2>
-<table><tr><th>Название</th><th>Дата</th><th>Место</th><th>Музей</th></tr>{% for k in carriers %}<tr><td>{{k.name}}</td><td>{{k.date or ''}}</td><td>{{k.location or ''}}</td><td>{{k.museum or ''}}</td></tr>{% endfor %}</table>{% endif %}
+{% if rel_groups %}
+<h2>Связи</h2>
+<div class="rels">
+  {% for title, L in rel_groups %}
+  <div class="rel{{' wide' if L|length > 6 else ''}}">
+    <h5>{{title}} ({{L|length}})</h5>
+    <div class="list">
+      {% for r in L[:60] %}
+      <a class="card" href="{{P}}/concept/{{r.id}}"><span><span class="hw">{{r.h}}</span>{% if r.m %}<div class="mn">{{r.m}}</div>{% endif %}{% if r.why %}<div class="mn" style="font-size:11.5px">{{r.why}}</div>{% endif %}</span></a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
 
-{% if plates %}<h2>Ковры в книгах</h2>
-{% for p in plates %}<div class="card" style="margin-bottom:.5rem"><b>{{p.title_raw}}</b> <span class="meta">{{p.date or ''}} {{p.collection or ''}} {{p.dimensions_cm or ''}}</span>{% if p.design_ru %}<p>{{p.design_ru}}</p>{% endif %}{% if p.borders_ru %}<p class="meta">Каймы: {{p.borders_ru}}</p>{% endif %}<div class="meta">{{srcs.get(p.src,{}).get('short',p.src)}}, стр. {{p.printed_page or p.pdf_page}}</div></div>{% endfor %}{% endif %}
+{% if c.w %}
+<h2>В западной литературе</h2>
+<table class="t">{% for w in c.w %}<tr><th>{{w[0]}}</th><td>{{w[1]}} <span class="muted">— {{srcs.get(w[2],{}).get('short',w[2])}}</span></td></tr>{% endfor %}</table>
+{% endif %}
 
-{% if c.w %}<h2>В западной литературе</h2>
-<table>{% for w in c.w %}<tr><td><b>{{w[0]}}</b></td><td>{{w[1]}}</td><td class="meta">{{srcs.get(w[2],{}).get('short',w[2])}}</td></tr>{% endfor %}</table>{% endif %}
+<h2>Названия</h2>
+{% set vis_names = [] %}{% set hid_names = [] %}
+{% for n in c.nm %}{% if n[2] in ('misreading','meaning_rejected') %}{% set _ = hid_names.append(n) %}{% else %}{% set _ = vis_names.append(n) %}{% endif %}{% endfor %}
+<table class="t names">{% for n in vis_names %}<tr><th>{{LANG_RU.get(n[1],n[1])}}</th><td>{{n[0]}} <span class="muted" style="font-size:11.5px">· {{NAME_KIND_RU.get(n[2],n[2])}}</span></td></tr>{% endfor %}</table>
+{% if hid_names %}
+<details style="margin-top:6px"><summary>Ошибочные чтения и отклонённые значения ({{hid_names|length}})</summary>
+<table class="t">{% for n in hid_names %}<tr><td>{{n[0]}}</td><td class="muted">{{LANG_RU.get(n[1],n[1])}} · {{NAME_KIND_RU.get(n[2],n[2])}}</td></tr>{% endfor %}</table>
+</details>
+{% endif %}
 
-<h2>Упоминания в источниках</h2>
-{% for sid,items in atts.items() %}<details><summary>{{srcs.get(sid,{}).get('short',sid)}} · {{items|length}}</summary>
-{% for a in items %}<div style="margin:.4rem 0"><span class="meta">{{a[1]}}</span>{% if a[3] %}<div class="quote">{{a[3]}}</div>{% endif %}{% if a[4] %}<div class="meta">{{a[4]}}</div>{% endif %}</div>{% endfor %}</details>{% endfor %}
+<h2>Где встречается</h2>
+<table class="t">
+  {% if c.r %}<tr><th>Роль</th><td>{% for k,v in c.r.items() %}{{ROLE_RU.get(k,k)}}{% if v>1 %} ({{v}}){% endif %}{{', ' if not loop.last}}{% endfor %}</td></tr>{% endif %}
+  {% if c.sc %}<tr><th>Школы</th><td>{% for k,v in c.sc.items() %}<a href="{{P}}/school/{{k.split('/')[0]}}">{{school(k)}}</a> ({{v}}){{', ' if not loop.last}}{% endfor %}</td></tr>{% endif %}
+  {% if c.cs %}<tr><th>Школа ковра</th><td>{{school(c.cs[0])}}{% if c.cs[1] and c.cs[1]!=c.cs[0] %} / {{school(c.cs[1])}}{% endif %} <span class="muted">(уверенность: {{c.cs[2]}})</span>{% if c.cs[3] %}<div class="muted">{{c.cs[3]}}</div>{% endif %}</td></tr>{% endif %}
+  {% if c.src %}<tr><th>Источники</th><td>{% for k,n in c.src.items() %}{{srcs.get(k,{}).get('short',k)}} ({{n}}){{', ' if not loop.last}}{% endfor %}</td></tr>{% endif %}
+  {% if carriers %}<tr><th>Ковры-носители</th><td>{% for k in carriers[:12] %}{{k.name}}{% if k.date %}, {{k.date}}{% endif %}{% if k.location %}, {{k.location}}{% endif %}{% if k.museum %}, {{k.museum}}{% endif %}<br>{% endfor %}</td></tr>{% endif %}
+</table>
+
+{% if plates %}
+<h2>Ковры в книгах ({{plates|length}})</h2>
+{% for p in plates %}<div class="plate"><b>{{p.title_raw}}</b> <div class="muted" style="font-size:12.5px">{{p.date or ''}} {{p.collection or ''}} {{p.dimensions_cm or ''}}</div>{% if p.design_ru %}<p>{{p.design_ru}}</p>{% endif %}{% if p.borders_ru %}<p class="muted">Каймы: {{p.borders_ru}}</p>{% endif %}<div class="muted" style="font-size:12px">{{srcs.get(p.src,{}).get('short',p.src)}}, стр. {{p.printed_page or p.pdf_page}}</div></div>{% endfor %}
+{% endif %}
+
+{% if att_rows %}
+<h2>Упоминания в источниках ({{att_rows|length}})</h2>
+<table class="t"><tr><th>Источник</th><th>Стр.</th><th>Роль</th><th>Цитата / заметка</th></tr>
+{% for s_short, loc, rlbl, quote, note in att_rows[:15] %}
+<tr><td>{{s_short}}</td><td>{{loc}}</td><td>{{rlbl}}</td><td>{% if quote %}«{{quote}}»{% endif %}{% if note %}<div class="muted">{{note}}</div>{% endif %}</td></tr>
+{% endfor %}
+</table>
+{% if att_rows|length > 15 %}
+<details><summary>ещё {{att_rows|length - 15}}</summary>
+<table class="t">
+{% for s_short, loc, rlbl, quote, note in att_rows[15:] %}
+<tr><td>{{s_short}}</td><td>{{loc}}</td><td>{{rlbl}}</td><td>{% if quote %}«{{quote}}»{% endif %}{% if note %}<div class="muted">{{note}}</div>{% endif %}</td></tr>
+{% endfor %}
+</table>
+</details>
+{% endif %}
+{% endif %}
+
+{% if c.x %}<h2>Внешние источники</h2>{% for t,u in c.x %}<div><a href="{{u}}" rel="noreferrer" target="_blank">{{t or u}}</a></div>{% endfor %}{% endif %}
 
 <h2 id="notes">Заметки</h2>
 <form method="post" action="{{P}}/concept/{{c.id}}/note"><textarea name="text" placeholder="Ваша заметка к этому понятию"></textarea><p><button class="btn">Сохранить заметку</button></p></form>
-{% for n in notes %}<div class="card" style="margin:.5rem 0"><div style="white-space:pre-wrap">{{n.text}}</div><div class="meta">{{time.strftime('%d.%m.%Y %H:%M', time.localtime(n.created))}}
+{% for n in notes %}<div class="card block" style="margin:.5rem 0"><div style="white-space:pre-wrap">{{n.text}}</div><div class="meta">{{time.strftime('%d.%m.%Y %H:%M', time.localtime(n.created))}}
 <form class="inline" method="post" action="{{P}}/note/{{n.id}}/delete"><button>удалить</button></form></div></div>{% endfor %}
 </div>
-
-<aside>
-<h2>Названия</h2>
-<table class="names">{% for n in c.nm %}<tr><td>{{n[0]}}</td><td class="meta">{{LANG_RU.get(n[1],n[1])}} · {{NAME_KIND_RU.get(n[2],n[2])}}</td></tr>{% endfor %}</table>
-{% if c.cs %}<h2>Школа ковра</h2><p>{{school(c.cs[0])}}{% if c.cs[1] and c.cs[1]!=c.cs[0] %} / {{school(c.cs[1])}}{% endif %} <span class="chip {{'ok' if c.cs[2]=='high' else 'warn'}}">уверенность: {{c.cs[2]}}</span></p>
-{% if c.cs[3] %}<div class="draft">{{c.cs[3]}}</div>{% endif %}
-<details><summary>основания</summary><ul>{% for e in c.cs[4] %}<li class="meta">{{e}}</li>{% endfor %}</ul></details>{% endif %}
-{% if out_ or in_ %}<h2>Связи</h2>
-{% for r in out_ %}<div><span class="meta">{{REL_RU.get(r.type,r.type)}}</span> <a href="{{P}}/concept/{{r.id}}">{{r.h}}</a>{% if r.m %} <span class="meta">({{r.m}})</span>{% endif %}</div>{% endfor %}
-{% for r in in_ %}<div><span class="meta">{{REL_BACK.get(r.type,r.type)}}:</span> <a href="{{P}}/concept/{{r.id}}">{{r.h}}</a></div>{% endfor %}{% endif %}
-{% if c.mg and c.mg.status!='single' %}<h2>Слияния</h2><div class="meta">{{c.mg.status}}{% if c.mg.rule %} · {{c.mg.rule}}{% endif %}{% if c.mg.renamed %} · раньше: {{c.mg.renamed|join(', ')}}{% endif %}</div>{% endif %}
-{% if c.x %}<h2>Внешние ссылки</h2>{% for t,u in c.x %}<div><a href="{{u}}" rel="noreferrer" target="_blank">{{t or u}}</a></div>{% endfor %}{% endif %}
-<h2>Источники</h2>{% for k,n in c.src.items() %}<div class="meta">{{srcs.get(k,{}).get('short',k)}} · {{n}}</div>{% endfor %}
-</aside></div>
 {% endblock %}

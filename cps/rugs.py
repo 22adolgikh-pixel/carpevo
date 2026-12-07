@@ -5329,9 +5329,14 @@ def install(app, DATA, D_WORK):
             return a
 
     @app.get("/api/rugs/{rid}/crop")
-    def rug_crop(rid: str, b: str = Query(...), s: int = 160, pad: float = 0.0, mark: int = 0):
-        """вырезка рамки; pad — поля вокруг (доля размера рамки), mark=1 — сама рамка обведена (видно, что вокруг)"""
-        a = _img_full(os.path.basename(rid))
+    def rug_crop(rid: str, b: str = Query(...), s: int = 160, pad: float = 0.0, mark: int = 0, rect: int = 0):
+        """вырезка рамки; rect=1 — из выпрямленного ковра (/rugrect), pad — поля вокруг, mark=1 — рамка обведена"""
+        rid_b = os.path.basename(rid)
+        if rect:
+            rp = rect_path(rid_b)
+            a = cv2.imread(rp) if rp else _img_full(rid_b)
+        else:
+            a = _img_full(rid_b)
         if a is None: return Response(status_code=404)
         try: x, y, w, h = [float(v) for v in b.split(",")]
         except Exception: return Response(status_code=400)
@@ -7256,4 +7261,4 @@ def install(app, DATA, D_WORK):
     threading.Thread(target=repair_parts, daemon=True).start()   # после того как определены img_path и остальное
     try: from . import studio_extensions as _se
     except ImportError: import studio_extensions as _se
-    _se.install_extensions(app, DATA, D_WORK, load_rug=load, d_rugs=D_RUGS)
+    _se.install_extensions(app, DATA, D_WORK, load_rug=load, d_rugs=D_RUGS, img_path_fn=img_path, rect_path_fn=rect_path)

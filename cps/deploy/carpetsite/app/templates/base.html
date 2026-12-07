@@ -1,50 +1,39 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>{% block title %}Энциклопедия{% endblock %} · carpets.wiki</title>
+<title>{% block title %}Ковровое ДНК{% endblock %} · carpets.wiki</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600&family=Noto+Serif:wght@600&display=swap" rel="stylesheet">
 <script>(function(){try{var t=localStorage.getItem('cw_theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();</script>
 <link rel="stylesheet" href="{{P}}/static/style.css"></head>
 <body>
-<header class="top"><div class="in">
-<a class="brand" href="{{P}}/">carpets<span>.wiki</span><small>энциклопедия азербайджанского ковроделия</small></a>
-<form class="s" action="{{P}}/search" method="get"><input type="search" name="q" placeholder="Поиск: гёль, бута, Куба…" value="{{ q if q is defined else '' }}"><button>Найти</button></form>
-<div class="head-actions">
-<button type="button" class="theme-btn" onclick="cwToggleTheme()" title="Переключить тему">☀ / ☾</button>
-<form class="out" action="{{P}}/logout" method="post"><button class="out-btn">Выйти</button></form>
-</div>
-</div></header>
-<div class="layout">
-<nav class="side" aria-label="Навигация">
-<div>
-<h5>Разделы</h5>
-<ul>
-{% macro nl(href,label) %}<li><a href="{{P}}{{href}}" class="{{'on' if path==href or (href!='/' and path.startswith(href+'/')) else ''}}">{{label}}</a></li>{% endmacro %}
-{{nl('/','Главная')}}{{nl('/concepts','Понятия')}}{{nl('/schools','Школы')}}{{nl('/schemes','Схемы')}}{{nl('/rugs','Ковры')}}{{nl('/photos','Фото')}}{{nl('/books','Ковры из книг')}}{{nl('/sources','Источники')}}{{nl('/review','Очередь')}}{{nl('/notes','Заметки')}}{{nl('/progress','Студия')}}
-</ul>
-</div>
-{% if SIDE_SCHOOLS %}
-<div>
-<h5>Школы</h5>
-<ul>
-{% for sid,ru in SIDE_SCHOOLS %}<li><a href="{{P}}/school/{{sid}}" class="{{'on' if path=='/school/'~sid else ''}}">{{ru}}</a></li>{% endfor %}
-</ul>
-</div>
-{% endif %}
-{% if SIDE_STATS %}
-<div>
-<h5>Статистика</h5>
-<div class="stat-line">Понятий: <b>{{SIDE_STATS.concepts}}</b></div>
-<div class="stat-line">Схем: <b>{{SIDE_STATS.schemes}}</b></div>
-<div class="stat-line">Фото: <b>{{SIDE_STATS.photos}}</b></div>
-</div>
-{% endif %}
-</nav>
+<header class="top">
+  <a class="logo" href="{{P}}/">carpets<span>.wiki</span></a>
+  <span class="ver">{{INFO.commit}}</span>
+  <nav>
+    {% macro nl(href,label,cond=None) %}<a href="{{P}}{{href}}" class="{{'on' if (cond if cond is not none else (path==href or (href!='/' and path.startswith(href+'/')))) else ''}}">{{label}}</a>{% endmacro %}
+    {{nl('/concepts?type=ornament','Узоры', path=='/concepts' and q_type=='ornament')}}
+    {{nl('/concepts?type=composition','Ковры и композиции', path=='/concepts' and q_type=='composition')}}
+    {{nl('/concepts','Все понятия', path=='/concepts' and not q_type)}}
+    {{nl('/schools','Школы')}}
+    {{nl('/schemes','Схемы')}}
+    {{nl('/rugs','Ковры студии')}}
+    {{nl('/photos','Фото')}}
+    {{nl('/books','Ковры из книг')}}
+    {{nl('/sources','Источники')}}
+    {{nl('/review','Проверка')}}
+    {{nl('/notes','Заметки')}}
+    {{nl('/progress','Студия')}}
+  </nav>
+  <form class="s" action="{{P}}/search" method="get"><input type="search" name="q" placeholder="Поиск: слово, значение…" value="{{ q if q is defined else '' }}"><button>Найти</button></form>
+  <div class="head-actions">
+    <button type="button" class="theme-btn" onclick="cwToggleTheme()" title="Светлая / тёмная тема">☀ / ☾</button>
+    <form class="out" action="{{P}}/logout" method="post"><button class="out-btn">выйти</button></form>
+  </div>
+</header>
 <main>{% block body %}{% endblock %}</main>
-</div>
-<footer>carpets.wiki · закрытый черновик · данные: сборка {{INFO.commit}}, {{INFO.built}} · ИИ-описания и классы — черновик, сверяйте с источником</footer>
+<footer>carpets.wiki · закрытый прототип · сборка {{INFO.commit}}, {{INFO.built}} · данные и связи собраны машиной, сверяйте с источником</footer>
 <script>
 function cwToggleTheme(){
   var r=document.documentElement;

@@ -1,15 +1,51 @@
 {% extends 'base.html' %}{% from '_pager.html' import pager %}{% block title %}Ковры{% endblock %}{% block body %}
-<h1>Ковры из студии <span class="meta">{{total}}</span></h1>
-{% if not ready %}<p>Данные студии ещё не загружены. Откройте <a href="{{P}}/progress">«Прогресс»</a> и нажмите «Обновить из студии».</p>{% else %}
-<form class="filters" method="get">
-<label>Поиск<input name="q" value="{{f.q}}" placeholder="название, id, тип"></label>
-<label>Школа<select name="sch"><option value="">все</option>{% for sid,ru,az,g in school_types %}<option value="{{sid}}" {{'selected' if f.sch==sid}}>{{ru}}</option>{% endfor %}</select></label>
-<label>Показывать<select name="has"><option value="marks" {{'selected' if f.has=='marks'}}>с размеченными элементами</option><option value="scheme" {{'selected' if f.has=='scheme'}}>со связью со схемами</option><option value="open" {{'selected' if f.has=='open'}}>с открытой лицензией</option><option value="all" {{'selected' if f.has=='all'}}>все</option></select></label>
-<button class="btn">Показать</button></form>
-<div class="grid g2">{% for r in rows %}<a class="card" href="{{P}}/rug/{{r.id}}">
-{% if img_ok[r.id] %}<div style="height:150px;background:var(--thumb-bg) url({{P}}/rugimg/{{r.id}}) center/cover no-repeat;border-radius:4px;margin-bottom:.5rem"></div>{% endif %}
-<b>{{r.title or r.id}}</b><div class="meta">{{school(r.school) if r.school else ''}} {{r.date or ''}}</div>
-<div>{% if r.n_marks %}<span class="chip ok">рамок {{r.n_marks}}</span>{% endif %}{% if r.n_scheme %}<span class="chip ok">со схемой {{r.n_scheme}}</span>{% endif %}{% if not r.open %}<span class="chip warn">фото не публикуется</span>{% endif %}</div></a>{% endfor %}</div>
-{% set qs = [] %}{% for k,v in f.items() %}{% if v %}{% set _ = qs.append(k~'='~(v|urlencode)) %}{% endif %}{% endfor %}
-{{ pager(page,pages,P~'/rugs'~('?'~qs|join('&') if qs else '')) }}{% endif %}
+{% macro rfurl(sch=f.sch, has=f.has, q=f.q) -%}
+{{P}}/rugs{% set ps = [] %}{% if sch %}{% set _ = ps.append('sch='~(sch|urlencode)) %}{% endif %}{% if has %}{% set _ = ps.append('has='~(has|urlencode)) %}{% endif %}{% if q %}{% set _ = ps.append('q='~(q|urlencode)) %}{% endif %}{{'?'~ps|join('&') if ps else ''}}
+{%- endmacro %}
+
+{% if not ready %}
+<h1>Ковры из студии</h1>
+<p>Данные студии ещё не загружены. Откройте <a href="{{P}}/progress">«Студия»</a> и нажмите «Обновить из студии».</p>
+{% else %}
+<div class="layout">
+  <aside class="facets">
+    <form method="get" action="{{P}}/rugs" style="margin-bottom:10px">
+      <input type="hidden" name="sch" value="{{f.sch}}">
+      <input type="hidden" name="has" value="{{f.has}}">
+      <input type="search" name="q" value="{{f.q}}" placeholder="Название, id, тип…">
+    </form>
+
+    <h4>Показывать</h4>
+    <a class="facet-row {{'on' if f.has=='marks'}}" href="{{rfurl(has='marks')}}">с размеченными элементами <span class="n">{{has_cnt.marks}}</span></a>
+    <a class="facet-row {{'on' if f.has=='scheme'}}" href="{{rfurl(has='scheme')}}">со связью со схемами <span class="n">{{has_cnt.scheme}}</span></a>
+    <a class="facet-row {{'on' if f.has=='open'}}" href="{{rfurl(has='open')}}">с открытой лицензией <span class="n">{{has_cnt.open}}</span></a>
+    <a class="facet-row {{'on' if f.has=='all'}}" href="{{rfurl(has='all')}}">все <span class="n">{{has_cnt.all}}</span></a>
+
+    <h4>Школа</h4>
+    <a class="facet-row {{'on' if not f.sch}}" href="{{rfurl(sch='')}}">все школы</a>
+    {% for sid,ru,az,g in school_types %}
+    <a class="facet-row {{'on' if f.sch==sid}}" href="{{rfurl(sch='' if f.sch==sid else sid)}}">{{ru}} <span class="n">{{sc_cnt.get(sid,0)}}</span></a>
+    {% endfor %}
+  </aside>
+
+  <section>
+    <h1>Ковры из студии</h1>
+    <div class="bar">
+      <span>{{total}} ковров</span>
+      {% if f.sch or f.q or f.has!='marks' %}<a href="{{rfurl(sch='',has='marks',q='')}}">сбросить фильтры</a>{% endif %}
+    </div>
+    <div class="grid g2">
+      {% for r in rows %}
+      <a class="card" style="display:block;min-height:auto;padding:10px 12px" href="{{P}}/rug/{{r.id}}">
+        {% if img_ok[r.id] %}<div style="height:150px;background:var(--bg-alt) url({{P}}/rugimg/{{r.id}}) center/cover no-repeat;border-radius:4px;margin-bottom:8px"></div>{% endif %}
+        <b>{{r.title or r.id}}</b><div class="meta">{{school(r.school) if r.school else ''}} {{r.date or ''}}</div>
+        <div style="margin-top:4px">{% if r.n_marks %}<span class="chip ok">рамок {{r.n_marks}}</span>{% endif %}{% if r.n_scheme %}<span class="chip ok">со схемой {{r.n_scheme}}</span>{% endif %}{% if not r.open %}<span class="chip warn">фото не публикуется</span>{% endif %}</div>
+      </a>
+      {% endfor %}
+    </div>
+    {% set qs = [] %}{% for k,v in f.items() %}{% if v %}{% set _ = qs.append(k~'='~(v|urlencode)) %}{% endif %}{% endfor %}
+    {{ pager(page,pages,P~'/rugs'~('?'~qs|join('&') if qs else '')) }}
+  </section>
+</div>
+{% endif %}
 {% endblock %}
