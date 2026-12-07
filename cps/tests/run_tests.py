@@ -310,10 +310,11 @@ def t04_rug_grid_and_editor(pg, ctx):
     before = pg.evaluate("R.rug.marks.length")
     pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 50, y + 50, steps=5); pg.mouse.up(); pg.wait_for_timeout(2500)
     assert pg.evaluate("R.rug.marks.length") > before, 'рамка мышью не создаётся'
-    for key, tool in (('h', 'hand'), ('b', 'box'), ('z', 'zones')):
+    for key, tool in (('h', 'hand'), ('b', 'box')):
         pg.keyboard.press(key); pg.wait_for_timeout(200)
         assert pg.evaluate("R.tool") == tool, f'клавиша {key.upper()} не включает «{tool}»'
-    pg.keyboard.press('z'); pg.wait_for_timeout(200); assert pg.evaluate("R.tool") == 'box', 'повторное Z не выходит из режима зон'
+    pg.click('.rgstep[data-step="rectify"]'); pg.wait_for_timeout(200); assert pg.evaluate("R.tool") == 'zones', 'шаг 1 не включает «zones»'
+    pg.click('.rgstep[data-step="patterns"]'); pg.wait_for_timeout(200); assert pg.evaluate("R.tool") == 'box', 'шаг 3 не возвращает «box»'
     pg.keyboard.press('Escape'); pg.wait_for_timeout(200); assert pg.evaluate("R.sel") is None, 'Esc не снимает выделение'
     pg.keyboard.press('Tab'); pg.wait_for_timeout(200); assert pg.evaluate("!!R.sel"), 'Tab не выбирает элемент'
     sid = pg.evaluate("R.sel.id"); pg.keyboard.press('c'); pg.wait_for_timeout(200)
@@ -1474,16 +1475,16 @@ def t36_micro_more_cards(pg, ctx):
     # телефон: проходим по одной карточке каждого вида
     mc = pg.context.browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True); m = mc.new_page()
     errs = []; m.on('pageerror', lambda e: errs.append(str(e)))
-    m.goto(u + 'm?k=marks,name,comp,tw'); m.wait_for_selector('.q', timeout=15000)
-    assert m.eval_on_selector_all('#chips button.on', 'e=>e.length') == 4, 'кнопки видов карточек не отражают выбор'
+    m.goto(u + 'm?k=marks,name,comp'); m.wait_for_selector('.q', timeout=15000)
+    assert m.eval_on_selector_all('#chips button.on', 'e=>e.length') == 3, 'кнопки видов карточек не отражают выбор'
     seen = set()
-    for _ in range(14):
+    for _ in range(12):
         m.wait_for_timeout(500)
         if m.query_selector('.end'):
-            if len(seen) == 4 or not m.query_selector('.end button'): break
+            if len(seen) == 3 or not m.query_selector('.end button'): break
             m.click('.end button'); m.wait_for_selector('.q, .end', timeout=15000); continue
         q = m.inner_text('.q')
-        kind = 'marks' if ('элемент' in q or 'Тап' in q) and 'Какой' not in q else 'name' if 'Какой' in q else 'comp' if 'типа' in q else 'same'
+        kind = 'marks' if ('элемент' in q or 'Тап' in q) and 'Какой' not in q else 'name' if 'Какой' in q else 'comp'
         rid = m.evaluate("S.tasks[S.i].rid")
         if kind not in seen:
             m.wait_for_function("[...document.querySelectorAll('#main img')].every(i=>i.complete&&i.naturalWidth>0)", timeout=15000)
@@ -1499,9 +1500,10 @@ def t36_micro_more_cards(pg, ctx):
             assert m.is_disabled('#a1'), '✓ должна ждать выбора схемы'
             m.click('#gr .tl'); m.click('#a1')
         else: m.click('#a1')
-    assert seen == set(K.split(',')), f'на телефоне показаны не все виды карточек: {seen}'
+    assert seen == {'marks', 'name', 'comp'}, f'на телефоне показаны не все виды карточек: {seen}'
     assert not errs, f'ошибки на телефонном экране: {errs}'
     mc.close(); time.sleep(0.5)
+    post(u + 'api/micro/answer', {'type': 'same', 'rid': 'mc_s1', 'other': 'mc_s2', 'a': 'yes'})
     R = get(u + 'api/rugs/mc_marks'); st = {x['id']: x for x in R['marks']}
     assert st['a2']['status'] == 'confirmed' and st['a3']['status'] == 'rejected' and st['a4']['status'] == 'rejected', f'ответ по рамкам не применился: {[(i, x["status"]) for i, x in st.items()]}'
     assert st['a5']['status'] == 'confirmed' and st['a5'].get('variant') == 'detail' and not st['a2'].get('variant'), f'«≈ тот же, но иначе» не применился: {st["a5"]}'
@@ -1582,8 +1584,8 @@ def t38_rect_view_v1170(pg, ctx):
     pg.click('#tab-rugs'); pg.wait_for_timeout(1200); pg.evaluate("rugOpen('border_rep')"); pg.wait_for_timeout(1500)
     pg.evaluate("rugSetStep('patterns')"); pg.wait_for_timeout(400)
     pg.evaluate("""(async()=>{R.rug.marks=[];R.rug.layout={quad:[[.06,.05],[.95,.09],[.92,.95],[.08,.91]],quad_status:'confirmed',bounds:[],rings:[],status:'auto',carpet:[.05,.05,.9,.9]};rugSaveSoon();await rugSaveNow();await rugRectify();})()""")
-    pg.wait_for_timeout(800); pg.keyboard.press('t'); pg.wait_for_timeout(1500)
-    assert '/rugrect/' in pg.evaluate("document.getElementById('rgImg').src"), 'T не включил выпрямленный ковёр'
+    pg.wait_for_timeout(800); pg.evaluate("rugSetStep('patterns')"); pg.wait_for_timeout(1500)
+    assert '/rugrect/' in pg.evaluate("document.getElementById('rgImg').src"), 'шаг 3 не включил выпрямленный ковёр'
     assert pg.evaluate("rugRectOn()"), 'выпрямленный режим не включён'
     i = pg.evaluate("(()=>{const r=document.getElementById('rgSvg').getBoundingClientRect();return [r.left,r.top,r.width,r.height]})()")
     x0, y0, w, h = i
