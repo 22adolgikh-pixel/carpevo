@@ -150,7 +150,7 @@
 | Key | `az` (латиница) | `en` | `ru` | Статус |
 |---|---|---|---|---|
 | `nav.home` | Ana səhifə | Home | Главная | verified |
-| `nav.encyclopedia` | Karpetpediya | Carpetpedia | Карпетпедия | draft |
+| `nav.encyclopedia` | carpets.wiki | carpets.wiki | carpets.wiki | verified |
 | `nav.studio` | Studiya | Studio | Студия | draft |
 | `nav.carpets` | Xalçalar | Carpets | Ковры | verified |
 | `nav.patterns` | Naxışlar | Patterns | Узоры | draft |

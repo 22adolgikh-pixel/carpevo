@@ -1,0 +1,65 @@
+{
+  "slug": "gence-qazax-hendesi-naxislar",
+  "status": "review",
+  "verified_by": "",
+  "updated_at": "2026-12-07",
+  "tags": ["gence", "qazax", "geometric", "qarmaq"],
+  "title": {
+    "az": "Gəncə-Qazax qrupu: monumental həndəsi formalar və qarmaqlı göllər",
+    "en": "Ganja-Gazakh Group: Monumental Geometry and Hooked Medallions",
+    "ru": "Гянджа-Газахская группа: монументальная геометрия и крючковые гёли"
+  },
+  "summary": {
+    "az": "Gəncə və Qazax məktəblərində iri həndəsi fiqurlar, qarmaqlı romblar, uzun xov və parlaq kontrastlı rəng bloklarının strukturu.",
+    "en": "Structural overview of monumental stepped diamonds, hooked medallions (qarmaq), taller wool pile, and bold color blocking in Ganja-Gazakh weaving.",
+    "ru": "Структура монументальных ступенчатых ромбов, крючковых гёлей (гармаг), высокого ворса и крупных цветовых плоскостей Гянджи и Газаха."
+  },
+  "sections": [
+    {
+      "heading": {
+        "az": "Monumental həndəsə və qarmaq motivləri",
+        "en": "Monumental Geometry and Hook Motifs",
+        "ru": "Монументальная геометрия и мотив гармаг"
+      },
+      "body": {
+        "az": "Qazax və Gəncə xalçalarında naxışlar iri, aydın oxunan həndəsi bloklarla qurulur. Pilləli kənarlar və qarmaq çıxıntıları xalçaya memarlıq sərtliyi və yüksək vizual oxunaqlıq verir.",
+        "en": "Gazakh and Ganja carpets construct their fields from large, legible geometric blocks. Stepped contours and latch-hook projections (qarmaq) give the composition architectural clarity.",
+        "ru": "В газахских и гянджинских коврах орнамент строится из крупных, чётко читаемых геометрических форм. Ступенчатые контуры и крючковые отростки (гармаг) придают композиции архитектурную выразительность."
+      },
+      "citations": [
+        { "source_id": "src:kerimov_vol2", "locator": "Vol. II (1983), Ganja-Gazakh group technical & ornament section" },
+        { "source_id": "src:cleveland_open_access", "locator": "Cleveland Museum of Art Open Access Caucasian rugs" }
+      ]
+    }
+  ],
+  "decoder": {
+    "viewBox": "0 0 400 560",
+    "layers": [
+      {
+        "id": "gazakh_border",
+        "color_hex": "#f0e7d5",
+        "label": { "az": "Açıq həndəsi haşiyə", "en": "Ivory geometric border", "ru": "Светлая геометрическая кайма" },
+        "role": { "az": "Ana haşiyə", "en": "Main border", "ru": "Главная кайма" },
+        "note": { "az": "İri həndəsi rapportlu kontrastlı haşiyə zolağı.", "en": "Bold ivory border framing the red field.", "ru": "Контрастная светлая кайма с крупным геометрическим раппортом." },
+        "svg_markup": "<rect x='16' y='16' width='368' height='528' fill='#f0e7d5' stroke='#221d1e' stroke-width='5'/>"
+      },
+      {
+        "id": "madder_field",
+        "color_hex": "#9e2924",
+        "label": { "az": "Qırmızı orta sahə", "en": "Red central field", "ru": "Красное центральное поле" },
+        "role": { "az": "Orta sahə", "en": "Central field", "ru": "Центральное поле" },
+        "note": { "az": "İri fiqurların aydın seçildiyi təmiz qırmızı fon.", "en": "Uncluttered red ground emphasizing monumental geometric forms.", "ru": "Свободное красное поле, подчёркивающее монументальность гёлей." },
+        "svg_markup": "<rect x='76' y='76' width='248' height='408' fill='#9e2924'/>"
+      },
+      {
+        "id": "hooked_octagon",
+        "color_hex": "#233c61",
+        "motif_slug": "qarmaq",
+        "label": { "az": "Qarmaqlı səkkizbucaqlı göl", "en": "Hooked octagonal medallion", "ru": "Крючковый восьмиугольный гёль" },
+        "role": { "az": "Həndəsi mərkəz", "en": "Geometric centerpiece", "ru": "Геометрический центр" },
+        "note": { "az": "Səkkizbucaqlı kəsik və kənar qarmaq çıxıntıları olan klassik forma.", "en": "Octagonal stepped medallion accented with latch-hook edges.", "ru": "Классический восьмиугольный медальон со ступенчатым контуром." },
+        "svg_markup": "<polygon points='165,160 235,160 275,200 275,360 235,400 165,400 125,360 125,200' fill='#233c61' stroke='#f0e7d5' stroke-width='5'/><rect x='165' y='245' width='70' height='70' fill='#cfa03c'/>"
+      }
+    ]
+  }
+}

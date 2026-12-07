@@ -15,13 +15,22 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from cps.scheme_fit import (
-    _hex_to_rgb,
-    _rgb_to_hex,
-    fit_scheme_to_crop,
-    matrix_to_rows,
-    parse_scheme_matrix,
-)
+try:
+    from cps.scheme_fit import (
+        _hex_to_rgb,
+        _rgb_to_hex,
+        fit_scheme_to_crop,
+        matrix_to_rows,
+        parse_scheme_matrix,
+    )
+except ImportError:
+    from scheme_fit import (
+        _hex_to_rgb,
+        _rgb_to_hex,
+        fit_scheme_to_crop,
+        matrix_to_rows,
+        parse_scheme_matrix,
+    )
 
 
 class PaletteRegistry:

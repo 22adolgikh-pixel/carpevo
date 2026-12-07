@@ -1,0 +1,66 @@
+{
+  "slug": "qarabag-mektebi-atribusiya",
+  "status": "review",
+  "verified_by": "",
+  "updated_at": "2026-12-07",
+  "tags": ["qarabag", "attribution", "karabakh", "medallion"],
+  "title": {
+    "az": "Qarabağ xalçaçılıq məktəbi və muzey atribusiyalarının müqayisəsi",
+    "en": "Karabakh Weaving Tradition and Comparative Museum Attributions",
+    "ru": "Карабахская школа ковроткачества и сравнение музейных атрибуций"
+  },
+  "summary": {
+    "az": "Qarabağ qrupunun iri miqyaslı medalyon kompozisiyaları, zəngin rəng koloritləri və müxtəlif muzey kataloqlarında atribusiya qeydlərinin təhlili.",
+    "en": "Large-scale medallion layouts, saturated color palettes of the Karabakh group, and how differing museum catalog attributions are documented side by side.",
+    "ru": "Крупные медальонные композиции, насыщенный колорит Карабахской группы и параллельная фиксация разных музейных атрибуций."
+  },
+  "sections": [
+    {
+      "heading": {
+        "az": "Kompozisiya miqyası və rəng harmoniyası",
+        "en": "Compositional Scale and Color Harmony",
+        "ru": "Масштаб композиции и колорит"
+      },
+      "body": {
+        "az": "Qarabağ xalçaları iri gölləri, dinamik ritmi və dərin qırmızı, tünd qəhvəyi, sarı və mavi çalarların kontrastlı uyğunluğu ilə fərqlənir. Mübahisəli regional təyinatlar zamanı carpets.wiki hər bir muzeyin və tədqiqatçının atribusiyasını mənbə ilə birlikdə saxlayır.",
+        "en": "Karabakh carpets are noted for bold medallions, dynamic scale, and rich contrasts of deep red, dark brown-black, ochre, and indigo. Where regional attributions differ across catalogs, carpets.wiki preserves every museum and scholarly record alongside its citation.",
+        "ru": "Карабахские ковры выделяются крупными медальонами, выразительной динамикой и глубокими сочетаниями красного, тёмно-коричневого, охры и синего. При расхождениях в региональных атрибуциях carpets.wiki сохраняет все музейные и книжные мнения со ссылками."
+      },
+      "citations": [
+        { "source_id": "src:met_447485", "locator": "Metropolitan Museum of Art, acc. 447485" },
+        { "source_id": "src:aic_open_access", "locator": "Art Institute of Chicago Open Access collection" },
+        { "source_id": "src:kerimov_1983_vol3", "locator": "Vol. III (1983), Karabakh school chapter" }
+      ]
+    }
+  ],
+  "decoder": {
+    "viewBox": "0 0 400 560",
+    "layers": [
+      {
+        "id": "dark_frame",
+        "color_hex": "#211d21",
+        "label": { "az": "Tünd kontur haşiyə", "en": "Dark ground border", "ru": "Тёмная кайма" },
+        "role": { "az": "Haşiyə sistemi", "en": "Border frame", "ru": "Обрамление" },
+        "note": { "az": "Dərin tünd-qəhvəyi fonlu geniş haşiyə.", "en": "Deep dark-brown border framing the vibrant field.", "ru": "Широкая тёмно-коричневая кайма, подчёркивающая яркое поле." },
+        "svg_markup": "<rect x='16' y='16' width='368' height='528' fill='#211d21'/>"
+      },
+      {
+        "id": "red_field",
+        "color_hex": "#a62c28",
+        "label": { "az": "Qırmızı orta sahə", "en": "Deep red central field", "ru": "Глубокое красное поле" },
+        "role": { "az": "Orta sahə", "en": "Central field", "ru": "Центральное поле" },
+        "note": { "az": "İri medalyon kompozisiyalarını daşıyan isti qırmızı fon.", "en": "Warm saturated red ground anchoring bold medallions.", "ru": "Насыщенный красный фон для крупных центральных медальонов." },
+        "svg_markup": "<rect x='74' y='74' width='252' height='412' fill='#a62c28' stroke='#efe6d2' stroke-width='4'/>"
+      },
+      {
+        "id": "bold_medallion",
+        "color_hex": "#d4a23e",
+        "motif_slug": "celebi",
+        "label": { "az": "İri şüalı medalyon", "en": "Large radiating medallion", "ru": "Крупный лучевой медальон" },
+        "role": { "az": "Mərkəzi dominant", "en": "Central focal motif", "ru": "Главная доминанта поля" },
+        "note": { "az": "Qarabağ kompozisiyalarında mərkəzi sahənin böyük hissəsini tutan iri göl.", "en": "Expansive focal medallion occupying the core of the Karabakh field.", "ru": "Крупный медальон, задающий масштаб карабахской композиции." },
+        "svg_markup": "<polygon points='200,130 288,280 200,430 112,280' fill='#243d63' stroke='#d4a23e' stroke-width='6'/><circle cx='200' cy='280' r='36' fill='#d4a23e' stroke='#efe6d2' stroke-width='4'/>"
+      }
+    ]
+  }
+}

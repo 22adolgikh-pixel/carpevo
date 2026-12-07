@@ -1,0 +1,752 @@
+"""T-067: Unified FastAPI extension router for Carpet Studio & /m.
+
+Keeps `cps/rugs.py` lean by isolating new endpoints for:
+- T-016: Human translation verification queue (/api/micro/translation_next, translation_vote)
+- T-019: Guest expert invite tokens (/api/expert/invites, /api/expert/verify)
+- T-053: Display names & codes (/api/rugs/display_names)
+- T-056: Scheme kinship & structural tags (/api/scheme_kinship/{fid}, /api/scheme_tags)
+- T-057: Kinship verification card in /m (/api/micro/kinship_next, kinship_vote)
+- T-058: Automatic box zone from layout.bands (/api/rugs/{rid}/box_zone)
+- T-061: Canonical twins map (/api/twins/canonical)
+- T-062: Gold Pool school & composition gaps (/api/gold/gaps)
+- T-063: Unknown motif incubator clusters (/api/incubator/clusters)
+- T-064: Full-rug knot-matrix SVG assembly (/api/rugs/{rid}/assemble.svg)
+"""
+from __future__ import annotations
+
+import json
+import os
+import secrets
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional
+
+from fastapi import APIRouter, Body
+from fastapi.responses import JSONResponse, Response
+
+try:
+    from . import band_zone as BZ
+    from . import bands_micro as BM
+    from . import batch_export as BE
+    from . import carpet_naming as CN
+    from . import expert_triage as ET
+    from . import gold_gaps as GG
+    from . import latif_registry as LR
+    from . import scheme_passport as SP
+    from . import touchdesigner_export as TDE
+    from . import translation_queue as TQ
+except ImportError:
+    import band_zone as BZ
+    import bands_micro as BM
+    import batch_export as BE
+    import carpet_naming as CN
+    import expert_triage as ET
+    import gold_gaps as GG
+    import latif_registry as LR
+    import scheme_passport as SP
+    import touchdesigner_export as TDE
+    import translation_queue as TQ
+
+
+def install_extensions(
+    app: Any,
+    DATA: str,
+    D_WORK: str,
+    *,
+    load_rug: Optional[Callable[[str], Optional[Dict[str, Any]]]] = None,
+    d_rugs: Optional[str] = None,
+) -> APIRouter:
+    """Register Studio/m extension routes onto FastAPI `app`."""
+    router = APIRouter()
+    rugs_dir = d_rugs or os.path.join(DATA, "rugs")
+    repo_root = Path(__file__).resolve().parent.parent
+    dict_path = str(Path(__file__).resolve().parent / "models" / "dictionary.json")
+    kinship_path = str(Path(__file__).resolve().parent / "models" / "scheme_kinship.json")
+    invites_path = os.path.join(DATA, "expert_invites.json")
+    kinship_votes_path = os.path.join(DATA, "kinship_votes.jsonl")
+    trans_log_path = os.path.join(DATA, "translation_reviews.jsonl")
+    bands_log_path = os.path.join(DATA, "bands_reviews.jsonl")
+
+    def _load_rug_safe(rid: str) -> Optional[Dict[str, Any]]:
+        if load_rug is not None:
+            return load_rug(rid)
+        p = os.path.join(rugs_dir, f"{rid}.json")
+        if not os.path.exists(p):
+            return None
+        try:
+            with open(p, encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            return None
+
+    def _load_kinship() -> Dict[str, Any]:
+        if os.path.exists(kinship_path):
+            try:
+                with open(kinship_path, encoding="utf-8") as f:
+                    return json.load(f)
+            except Exception:
+                pass
+        return {"schemes": {}, "families": [], "bw_color_pairs": [], "tags": {}}
+
+    # ---- T-053: Carpet display names & codes ----
+    @router.get("/api/rugs/display_names")
+    def api_rugs_display_names(limit: int = 2000):
+        items: List[Dict[str, Any]] = []
+        if os.path.isdir(rugs_dir):
+            for fn in sorted(os.listdir(rugs_dir)):
+                if not fn.endswith(".json"):
+                    continue
+                rid = fn[:-5]
+                r = _load_rug_safe(rid)
+                if not r:
+                    continue
+                r_copy = dict(r)
+                r_copy.setdefault("id", rid)
+                items.append(r_copy)
+                if len(items) >= limit:
+                    break
+        named = CN.build_carpet_display_names(items)
+        return {"count": len(named), "items": named}
+
+    # ---- T-056: Scheme kinship & structural tags ----
+    @router.get("/api/scheme_tags")
+    def api_scheme_tags():
+        data = _load_kinship()
+        tag_labels = data.get("tag_catalog") or data.get("tags") or {}
+        try:
+            try:
+                from . import scheme_kinship as SK
+            except ImportError:
+                import scheme_kinship as SK
+            if hasattr(SK, "TAG_LABELS"):
+                tag_labels = SK.TAG_LABELS
+        except Exception:
+            pass
+        tags_by_id = data.get("tags_by_id") or {}
+        kin_map = data.get("kinship") or data.get("schemes") or {}
+        schemes_out = {}
+        for fid in set(tags_by_id.keys()) | set(kin_map.keys()):
+            info = kin_map.get(fid) if isinstance(kin_map.get(fid), dict) else {}
+            schemes_out[fid] = {
+                "tags": tags_by_id.get(fid) or info.get("tags") or [],
+                "is_bw": bool(info.get("is_bw", False)),
+                "family_id": info.get("family_id"),
+            }
+        return {
+            "tags": tag_labels,
+            "schemes": schemes_out,
+            "pair_count": int(data.get("bw_color_pair_count") or len(data.get("bw_color_pairs") or [])),
+        }
+
+    @router.get("/api/scheme_kinship/{fid}")
+    def api_scheme_kinship(fid: str):
+        data = _load_kinship()
+        schemes = data.get("kinship") or data.get("schemes") or {}
+        if fid not in schemes:
+            return JSONResponse({"error": "not_found"}, status_code=404)
+        info = schemes[fid]
+        tags = (data.get("tags_by_id") or {}).get(fid) or (info.get("tags") if isinstance(info, dict) else [])
+        pairs = [
+            p for p in (data.get("bw_color_pairs") or [])
+            if p.get("bw_id") == fid or p.get("color_id") == fid or p.get("a") == fid or p.get("b") == fid
+        ]
+        return {
+            "id": fid,
+            "info": info,
+            "tags": tags,
+            "bw_color_pairs": pairs[:10],
+        }
+
+    # ---- T-057: Kinship verification card in /m ----
+    @router.get("/api/micro/kinship_next")
+    def api_micro_kinship_next():
+        data = _load_kinship()
+        pairs = data.get("bw_color_pairs") or []
+        voted = set()
+        if os.path.exists(kinship_votes_path):
+            try:
+                with open(kinship_votes_path, encoding="utf-8") as f:
+                    for line in f:
+                        rec = json.loads(line)
+                        if rec.get("pair_key"):
+                            voted.add(rec["pair_key"])
+            except Exception:
+                pass
+        for p in pairs:
+            a = p.get("bw_id") or p.get("a") or ""
+            b = p.get("color_id") or p.get("b") or ""
+            key = f"{a}__{b}"
+            if key in voted:
+                continue
+            return {
+                "done": False,
+                "pair": {
+                    "pair_key": key,
+                    "a": a,
+                    "b": b,
+                    "sim": p.get("sim") or p.get("similarity") or 0.0,
+                },
+                "remaining": max(0, len(pairs) - len(voted)),
+            }
+        return {"done": True, "pair": None, "remaining": 0}
+
+    @router.post("/api/micro/kinship_vote")
+    def api_micro_kinship_vote(body: dict = Body(default={})):
+        pair_key = str(body.get("pair_key") or "").strip()
+        vote = str(body.get("vote") or "").strip()
+        who = str(body.get("who") or "expert").strip()
+        if not pair_key or vote not in ("same_family", "different", "skip"):
+            return JSONResponse({"ok": False, "error": "invalid_payload"}, status_code=400)
+        Path(kinship_votes_path).parent.mkdir(parents=True, exist_ok=True)
+        with open(kinship_votes_path, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"pair_key": pair_key, "vote": vote, "who": who}, ensure_ascii=False) + "\n")
+        return {"ok": True, "pair_key": pair_key, "vote": vote}
+
+    # ---- T-016: Human translation verification queue ----
+    @router.get("/api/micro/translation_next")
+    def api_micro_translation_next():
+        return TQ.next_translation_item(dict_path=dict_path, log_path=trans_log_path)
+
+    @router.post("/api/micro/translation_vote")
+    def api_micro_translation_vote(body: dict = Body(default={})):
+        res = TQ.submit_translation_vote(
+            item_id=str(body.get("id") or ""),
+            decision=str(body.get("decision") or ""),
+            reviewer=str(body.get("reviewer") or ""),
+            az=body.get("az"),
+            en=body.get("en"),
+            ru=body.get("ru"),
+            dict_path=dict_path,
+            log_path=trans_log_path,
+        )
+        if not res.get("ok"):
+            return JSONResponse(res, status_code=400)
+        return res
+
+    # ---- T-019: Guest expert invite tokens ----
+    def _load_invites() -> List[Dict[str, Any]]:
+        if os.path.exists(invites_path):
+            try:
+                with open(invites_path, encoding="utf-8") as f:
+                    d = json.load(f)
+                return d if isinstance(d, list) else []
+            except Exception:
+                pass
+        return []
+
+    @router.get("/api/expert/invites")
+    def api_expert_invites():
+        invs = _load_invites()
+        return {
+            "invites": [
+                {
+                    "expert_id": i.get("expert_id"),
+                    "display_name": i.get("display_name"),
+                    "regions": i.get("regions", ["all"]),
+                    "active": bool(i.get("active", True)),
+                }
+                for i in invs
+            ]
+        }
+
+    @router.post("/api/expert/invites")
+    def api_expert_create_invite(body: dict = Body(default={})):
+        display_name = str(body.get("display_name") or "Guest Expert").strip()
+        expert_id = str(body.get("expert_id") or f"exp_{secrets.token_hex(4)}").strip()
+        regions = body.get("regions") or ["caucasus"]
+        if isinstance(regions, str):
+            regions = [r.strip() for r in regions.split(",") if r.strip()]
+        raw_token = secrets.token_urlsafe(18)
+        token_sha = ET.hash_invite_token(raw_token)
+        invs = _load_invites()
+        invs.append({
+            "expert_id": expert_id,
+            "display_name": display_name,
+            "regions": regions,
+            "token_sha256": token_sha,
+            "active": True,
+        })
+        Path(invites_path).parent.mkdir(parents=True, exist_ok=True)
+        with open(invites_path, "w", encoding="utf-8") as f:
+            json.dump(invs, f, ensure_ascii=False, indent=2)
+        return {
+            "ok": True,
+            "expert_id": expert_id,
+            "display_name": display_name,
+            "regions": regions,
+            "token": raw_token,
+            "invite_url": f"/m?guest={raw_token}",
+        }
+
+    @router.get("/api/expert/verify")
+    def api_expert_verify(token: str = ""):
+        if not token.strip():
+            return JSONResponse({"valid": False, "error": "missing_token"}, status_code=401)
+        th = ET.hash_invite_token(token)
+        for inv in _load_invites():
+            if inv.get("active", True) and inv.get("token_sha256") == th:
+                return {
+                    "valid": True,
+                    "mode": "expertise_only",
+                    "expert_id": inv.get("expert_id"),
+                    "display_name": inv.get("display_name"),
+                    "regions": inv.get("regions", ["all"]),
+                }
+        return JSONResponse({"valid": False, "error": "invalid_token"}, status_code=403)
+
+    # ---- T-058: Box zone classification from layout.bands ----
+    @router.post("/api/rugs/{rid}/box_zone")
+    def api_rug_box_zone(rid: str, body: dict = Body(default={})):
+        r = _load_rug_safe(rid)
+        if not r:
+            return JSONResponse({"error": "not_found"}, status_code=404)
+        return BZ.classify_box_zone(body, r)
+
+    # ---- T-061: Twins canonical map ----
+    @router.get("/api/twins/canonical")
+    def api_twins_canonical():
+        cand = repo_root / "data" / "twins_canonical_map.json"
+        if cand.exists():
+            try:
+                data = json.loads(cand.read_text(encoding="utf-8"))
+                return data
+            except Exception:
+                pass
+        return {"clusters": [], "hidden_ids": [], "master_by_id": {}, "summary": {"clusters": 0, "hidden": 0}}
+
+    # ---- T-062: Gold Pool gaps ----
+    @router.get("/api/gold/gaps")
+    def api_gold_gaps():
+        return GG.compute_gold_gaps(rugs_dir, dict_path=dict_path)
+
+    # ---- T-063: Unknown motif incubator clusters ----
+    @router.get("/api/incubator/clusters")
+    def api_incubator_clusters(min_examples: int = 5, min_rugs: int = 3):
+        clusters_path = repo_root / "eval_out" / "zeroshot_all_clusters_v2.json"
+        if not clusters_path.exists():
+            return {"count": 0, "clusters": [], "note": "zeroshot_all_clusters_v2.json not found"}
+        try:
+            try:
+                from . import motif_incubator as MI
+            except ImportError:
+                import motif_incubator as MI
+            raw = json.loads(clusters_path.read_text(encoding="utf-8"))
+            selected = MI.build_incubator_queue(raw, min_examples=min_examples, min_rugs=min_rugs)
+            return {"count": len(selected), "clusters": selected[:120]}
+        except Exception as e:
+            return {"count": 0, "clusters": [], "error": str(e)}
+
+    # ---- T-064: Full-rug knot-matrix SVG assembly ----
+    @router.get("/api/rugs/{rid}/assemble.svg")
+    def api_rug_assemble_svg(rid: str):
+        try:
+            from . import rug_assembler as RA
+            from .vector_export import export_pattern_vector
+        except ImportError:
+            import rug_assembler as RA
+            from vector_export import export_pattern_vector
+        r = _load_rug_safe(rid)
+        if not r:
+            return JSONResponse({"error": "not_found"}, status_code=404)
+        try:
+            layout = r.get("layout") or {}
+            field_raw = layout.get("field")
+            field_box = (0.15, 0.15, 0.85, 0.85)
+            if isinstance(field_raw, dict) and all(k in field_raw for k in ("x", "y", "w", "h")):
+                fx, fy, fw, fh = float(field_raw["x"]), float(field_raw["y"]), float(field_raw["w"]), float(field_raw["h"])
+                field_box = (fx, fy, fx + fw, fy + fh)
+            elif isinstance(field_raw, (list, tuple)) and len(field_raw) == 4 and isinstance(field_raw[0], (list, tuple)):
+                xs = [float(p[0]) for p in field_raw]
+                ys = [float(p[1]) for p in field_raw]
+                field_box = (min(xs), min(ys), max(xs), max(ys))
+            # Load up to 12 placed schemes from marks
+            field_elements = []
+            for m in (r.get("marks") or [])[:12]:
+                if m.get("status") == "rejected":
+                    continue
+                fid = m.get("scheme") or m.get("figure")
+                box = m.get("box")
+                if not fid or not isinstance(box, (list, tuple)) or len(box) != 4:
+                    continue
+                wp = os.path.join(D_WORK, f"{fid}.json")
+                if not os.path.exists(wp):
+                    continue
+                with open(wp, encoding="utf-8") as fh:
+                    wdata = json.load(fh)
+                mat = wdata.get("matrix") or {}
+                if mat.get("rows"):
+                    field_elements.append({"box": box, "scheme": {**mat, "id": fid}})
+            assembled = RA.assemble_rug(
+                w_knots=int(r.get("knots_w") or 120),
+                h_knots=int(r.get("knots_h") or 180),
+                field_box=field_box,
+                field_elements=field_elements,
+                rug_id=rid,
+            )
+            svg, _ = export_pattern_vector({**assembled, "id": rid, "slug": rid})
+            return Response(content=svg, media_type="image/svg+xml")
+        except Exception as e:
+            return JSONResponse({"error": str(e)}, status_code=422)
+
+    passport_idx = SP.SchemePassportIndex(repo_root=repo_root, work_dir=D_WORK)
+
+    # ---- T-069: Latif Neural Network Registry ----
+    @router.get("/api/latif/status")
+    def api_latif_status():
+        return LR.get_latif_status(repo_root=repo_root)
+
+    # ---- T-070 (T-038): Unified Scheme Passport Index ----
+    @router.get("/api/schemes/passport")
+    def api_schemes_passport(
+        q: str = "",
+        tag: str = "",
+        role: str = "",
+        bw: Optional[str] = None,
+        min_w: int = 0,
+        max_w: int = 0,
+        limit: int = 100,
+    ):
+        bw_val: Optional[bool] = None
+        if bw in ("1", "true", "yes"):
+            bw_val = True
+        elif bw in ("0", "false", "no"):
+            bw_val = False
+        return passport_idx.query(q=q, tag=tag, role=role, bw=bw_val, min_w=min_w, max_w=max_w, limit=limit)
+
+    @router.get("/api/schemes/{fid}/passport")
+    def api_scheme_passport_one(fid: str):
+        item = passport_idx.get(fid)
+        if not item:
+            return JSONResponse({"error": "not_found"}, status_code=404)
+        return item
+
+    # ---- T-071: Fringe Asymmetry Suspects from Gold Pool field predictions ----
+    @router.get("/api/gold/fringe_suspects")
+    def api_gold_fringe_suspects(threshold: float = 0.20):
+        try:
+            from . import audit_policy as AP
+        except ImportError:
+            import audit_policy as AP
+        preds_path = repo_root / "eval_out" / "t043_field_net_gold_preds.json"
+        if not preds_path.exists():
+            return {"count": 0, "truncated_count": 0, "threshold": threshold, "suspect_ids": [], "items": []}
+        try:
+            raw = json.loads(preds_path.read_text(encoding="utf-8"))
+            preds = raw.get("preds", raw) if isinstance(raw, dict) else {}
+        except Exception:
+            preds = {}
+        suspects = []
+        truncated_count = 0
+        for rid, rec in (preds.items() if isinstance(preds, dict) else []):
+            if not isinstance(rec, dict) or not rec.get("has_border"):
+                continue
+            box = rec.get("box")
+            fa = AP.fringe_asymmetry(box)
+            if not fa:
+                continue
+            if fa["tb_asym"] >= threshold:
+                if fa["kind"] == "truncated_end":
+                    truncated_count += 1
+                x0, y0, x1, y1 = [float(v) for v in box]
+                suspects.append({
+                    "id": rid,
+                    "tb_asym": fa["tb_asym"],
+                    "lr_asym": fa["lr_asym"],
+                    "kind": fa["kind"],
+                    "top_pct": round(y0 * 100, 2),
+                    "bot_pct": round((1.0 - y1) * 100, 2),
+                    "smax_pct": rec.get("smax_pct"),
+                })
+        suspects.sort(key=lambda x: -x["tb_asym"])
+        return {
+            "count": len(suspects),
+            "truncated_count": truncated_count,
+            "threshold": threshold,
+            "suspect_ids": [s["id"] for s in suspects],
+            "items": suspects[:200],
+        }
+
+    # ---- T-031: TouchDesigner Bundle Export (.zip) ----
+    def _load_scheme_matrix(fid: str) -> Optional[Dict[str, Any]]:
+        wp = os.path.join(D_WORK, f"{fid}.json")
+        if os.path.exists(wp):
+            try:
+                wdata = json.loads(Path(wp).read_text(encoding="utf-8"))
+                mat = wdata.get("matrix") or {}
+                if mat.get("rows"):
+                    return {**mat, "id": fid, "palette": mat.get("palette") or wdata.get("palette") or ["#1f3152", "#a62c28", "#efe6d2"]}
+            except Exception:
+                pass
+        bp = repo_root / "cps" / "pixel_schemes_bundle_v2.json"
+        if bp.exists():
+            try:
+                raw = json.loads(bp.read_text(encoding="utf-8"))
+                schemes = raw.get("items") if isinstance(raw, dict) and "items" in raw else (
+                    raw.get("schemes", raw) if isinstance(raw, dict) else raw
+                )
+                if isinstance(schemes, dict) and fid in schemes:
+                    s = schemes[fid]
+                    mat = s.get("matrix") or s
+                    if mat.get("rows"):
+                        return mat
+                elif isinstance(schemes, list):
+                    for s in schemes:
+                        if isinstance(s, dict) and str(s.get("id")) == fid:
+                            mat = s.get("matrix") or s
+                            if mat.get("rows"):
+                                return mat
+            except Exception:
+                pass
+        return None
+
+    @router.get("/api/patterns/{fid}/td_bundle.zip")
+    def api_pattern_td_bundle(fid: str):
+        sch = _load_scheme_matrix(fid)
+        if not sch:
+            return JSONResponse({"error": "scheme_not_found"}, status_code=404)
+        blob = TDE.build_td_bundle_zip(sch, slug=fid)
+        return Response(
+            content=blob,
+            media_type="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="carpevo_td_{fid}.zip"'},
+        )
+
+    @router.get("/api/rugs/{rid}/td_bundle.zip")
+    def api_rug_td_bundle(rid: str):
+        r = _load_rug_safe(rid)
+        if not r:
+            return JSONResponse({"error": "rug_not_found"}, status_code=404)
+        # Fallback lightweight schematic matrix if full assembler unavailable
+        rows = ["1" * 40] * 4 + ["11" + "2" * 36 + "11"] * 48 + ["1" * 40] * 4
+        sch = {"w": 40, "h": 56, "rows": rows, "palette": ["#1f3152", "#a62c28", "#efe6d2"]}
+        try:
+            try:
+                from . import rug_assembler as RA
+            except ImportError:
+                import rug_assembler as RA
+            assembled = RA.assemble_rug(w_knots=int(r.get("knots_w") or 80), h_knots=int(r.get("knots_h") or 120), rug_id=rid)
+            if assembled.get("rows"):
+                sch = assembled
+        except Exception:
+            pass
+        blob = TDE.build_td_bundle_zip(sch, slug=rid)
+        return Response(
+            content=blob,
+            media_type="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="carpevo_td_{rid}.zip"'},
+        )
+
+    # ---- T-030: 8K PBR Wool Pile Preview & Spec ----
+    @router.get("/api/patterns/{fid}/pbr_preview.png")
+    def api_pattern_pbr_preview(fid: str, long_side: int = 512, age: float = 0.12):
+        sch = _load_scheme_matrix(fid)
+        if not sch:
+            return JSONResponse({"error": "scheme_not_found"}, status_code=404)
+        try:
+            import io
+            from PIL import Image
+            try:
+                from . import pbr_pile_render as PBR
+                from .wool_synth import rows_to_matrix
+            except ImportError:
+                import pbr_pile_render as PBR
+                from wool_synth import rows_to_matrix
+            mat = rows_to_matrix(sch["rows"], w=sch.get("w"), h=sch.get("h"))
+            pal = sch.get("palette") or ["#1f3152", "#a62c28", "#efe6d2"]
+            side = max(128, min(2048, int(long_side)))
+            maps = PBR.render_pbr_maps(mat, pal, PBR.PBRRenderConfig(target_long_side=side, age=float(age)))
+            buf = io.BytesIO()
+            Image.fromarray(maps["albedo"]).save(buf, format="PNG")
+            return Response(content=buf.getvalue(), media_type="image/png")
+        except Exception as e:
+            return JSONResponse({"error": str(e)}, status_code=501)
+
+    # ---- T-082: Border bands (/m) queue ----
+    @router.get("/api/micro/bands_next")
+    def api_micro_bands_next():
+        return BM.next_bands_item(d_rugs=rugs_dir, log_path=bands_log_path)
+
+    @router.post("/api/micro/bands_vote")
+    def api_micro_bands_vote(body: dict = Body(default={})):
+        res = BM.submit_bands_vote(
+            rid=str(body.get("rid") or ""),
+            cuts=list(body.get("cuts") or []),
+            rings=list(body.get("rings") or []),
+            who=str(body.get("who") or "operator"),
+            decision=str(body.get("decision") or "ok"),
+            d_rugs=rugs_dir,
+            log_path=bands_log_path,
+        )
+        if not res.get("ok"):
+            return JSONResponse(res, status_code=400)
+        return res
+
+    # ---- T-078: Pro Batch Export ZIP ----
+    @router.post("/api/export/pack.zip")
+    def api_export_pack_zip(body: dict = Body(default={})):
+        ids = list(body.get("ids") or [])
+        if not ids:
+            return JSONResponse({"error": "ids_required"}, status_code=400)
+        schemes = []
+        for fid in ids[:50]:
+            mat = _load_scheme_matrix(str(fid))
+            if mat:
+                schemes.append({**mat, "id": str(fid)})
+        if not schemes:
+            return JSONResponse({"error": "no_valid_schemes"}, status_code=404)
+        blob = BE.build_batch_export_zip(schemes, pack_name=str(body.get("name") or "carpevo_pro_pack"))
+        return Response(
+            content=blob,
+            media_type="application/zip",
+            headers={"Content-Disposition": 'attachment; filename="carpevo_pro_pack.zip"'},
+        )
+
+    # ---- T-088: Sim-to-Real Wool MLP Scheme Search ----
+    @router.post("/api/rugs/{rid}/wool_suggest")
+    def api_rug_wool_suggest(rid: str, body: dict = Body(default={})):
+        try:
+            import numpy as np
+            try:
+                from . import wool_scheme_search as WSS
+            except ImportError:
+                import wool_scheme_search as WSS
+        except Exception as e:
+            return JSONResponse({"ok": False, "error": f"deps_unavailable: {e}"}, status_code=501)
+
+        searcher = WSS.get_searcher()
+        if not searcher.available():
+            return JSONResponse({"ok": False, "error": "wool_mlp_bank_missing"}, status_code=503)
+
+        box = body.get("box") or [0.25, 0.25, 0.25, 0.25]
+        if not isinstance(box, (list, tuple)) or len(box) != 4:
+            return JSONResponse({"ok": False, "error": "invalid_box"}, status_code=400)
+        bx, by, bw, bh = [float(v) for v in box]
+        limit = max(1, min(50, int(body.get("limit") or 12)))
+        r = _load_rug_safe(rid) or {"id": rid}
+
+        zone = body.get("zone")
+        if not zone and r:
+            try:
+                zinfo = BZ.classify_box_zone({"x": bx, "y": by, "w": bw, "h": bh}, r)
+                if zinfo.get("zone") == "field":
+                    zone = "field"
+                elif zinfo.get("zone") in ("ana_hashiye", "kicik_hashiye", "medaxil", "kunc"):
+                    zone = "border"
+            except Exception:
+                zone = None
+
+        est = None
+        try:
+            try:
+                from . import knot_scale as KS
+            except ImportError:
+                import knot_scale as KS
+            W_px = float(body.get("w") or r.get("w") or 1000)
+            H_px = float(body.get("h") or r.get("h") or 1400)
+            est = KS.selection_knots(r, [bx, by, bw, bh], W=W_px, H=H_px)
+        except Exception:
+            est = None
+
+        emb_raw = body.get("emb_768")
+        if emb_raw is not None:
+            emb = np.asarray(emb_raw, dtype=np.float32)
+        else:
+            # Server path: extract DINOv3-S oval embedding via element_embed if available
+            try:
+                import cv2
+                try:
+                    from . import element_embed as EE
+                except ImportError:
+                    import element_embed as EE
+                if not EE.available("match"):
+                    return JSONResponse({"ok": False, "error": "dinov3_elem_not_loaded"}, status_code=503)
+                img_candidates = [
+                    os.path.join(DATA, "rugs", f"{rid}.jpg"),
+                    str(repo_root / "eval_out" / "_t038_ab" / "rugs" / f"{rid}.jpg"),
+                    str(repo_root / "eval_out" / "wave1_rect_cache" / f"{rid}.jpg"),
+                ]
+                img_p = next((p for p in img_candidates if os.path.exists(p)), None)
+                if not img_p:
+                    return JSONResponse({"ok": False, "error": "rug_image_not_found"}, status_code=404)
+                img = EE.small(cv2.imread(img_p), "match")
+                emb = EE.emb_rot(img, [bx, by, bw, bh], "match")
+            except Exception as e:
+                return JSONResponse({"ok": False, "error": str(e)}, status_code=501)
+
+        aspect = float(body.get("aspect") or (bw * float(r.get("w") or 1000)) / max(bh * float(r.get("h") or 1400), 1.0))
+        items = searcher.search_from_emb(emb, aspect=aspect, est=est, zone=zone, limit=limit, dedup_family=True)
+
+        # Enrich with {az, en, ru} from dictionary.json
+        dict_by_id = {}
+        if os.path.exists(dict_path):
+            try:
+                raw_d = json.loads(Path(dict_path).read_text(encoding="utf-8"))
+                d_items = raw_d.get("items") if isinstance(raw_d, dict) else raw_d
+                for di in d_items or []:
+                    if isinstance(di, dict) and di.get("id"):
+                        dict_by_id[str(di["id"]).lower()] = di
+            except Exception:
+                pass
+        for it in items:
+            di = dict_by_id.get(str(it.get("motif") or "").lower())
+            if di:
+                it["names"] = {"az": di.get("az", ""), "en": di.get("en", ""), "ru": di.get("ru", "")}
+        return {"ok": True, "rid": rid, "zone": zone, "count": len(items), "items": items}
+
+    # ---- T-089: Post-Confirmation Box Snapping & v2 Recoloring ----
+    @router.post("/api/rugs/{rid}/refine_box")
+    def api_rug_refine_box(rid: str, body: dict = Body(default={})):
+        try:
+            import numpy as np
+            from PIL import Image
+            try:
+                from . import scheme_fit as SF
+            except ImportError:
+                import scheme_fit as SF
+        except Exception as e:
+            return JSONResponse({"ok": False, "error": f"deps_unavailable: {e}"}, status_code=501)
+
+        sid = str(body.get("scheme_id") or body.get("scheme") or "").strip()
+        box = body.get("box")
+        if not sid or not isinstance(box, (list, tuple)) or len(box) != 4:
+            return JSONResponse({"ok": False, "error": "scheme_id_and_box_required"}, status_code=400)
+        sch = _load_scheme_matrix(sid)
+        if not sch:
+            return JSONResponse({"ok": False, "error": "scheme_not_found"}, status_code=404)
+
+        img_p = body.get("image_path")
+        if not img_p or not os.path.exists(str(img_p)):
+            cands = [
+                os.path.join(DATA, "rugs", f"{rid}.jpg"),
+                str(repo_root / "eval_out" / "_t038_ab" / "rugs" / f"{rid}.jpg"),
+                str(repo_root / "eval_out" / "wave1_rect_cache" / f"{rid}.jpg"),
+            ]
+            img_p = next((p for p in cands if os.path.exists(p)), None)
+        if not img_p:
+            return JSONResponse({"ok": False, "error": "rug_image_not_found"}, status_code=404)
+
+        rgb = np.asarray(Image.open(img_p).convert("RGB"))
+        pal = SF.extract_carpet_palette(rgb, k_max=7)
+        pad_frac = float(body.get("pad_frac") or 0.25)
+        res = SF.refine_box_with_scheme(rgb, box, sch, pad_frac=pad_frac, carpet_palette=pal)
+        return {"ok": True, "rid": rid, **res}
+
+    # ---- T-023 / Static JS & i18n serving ----
+    @router.get("/api/studio_ext.js")
+    def api_studio_ext_js():
+        p = Path(__file__).resolve().parent / "static" / "studio_ext.js"
+        return Response(content=p.read_text(encoding="utf-8"), media_type="application/javascript")
+
+    @router.get("/api/m_ext.js")
+    def api_m_ext_js():
+        p = Path(__file__).resolve().parent / "static" / "m_ext.js"
+        return Response(content=p.read_text(encoding="utf-8"), media_type="application/javascript")
+
+    @router.get("/api/i18n/studio/{lang}.json")
+    def api_studio_i18n(lang: str):
+        if lang not in ("az", "en", "ru"):
+            return JSONResponse({"error": "unsupported_lang"}, status_code=400)
+        p = Path(__file__).resolve().parent / "i18n" / f"studio_{lang}.json"
+        return JSONResponse(json.loads(p.read_text(encoding="utf-8")))
+
+    app.include_router(router)
+    return router

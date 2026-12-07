@@ -1,4 +1,4 @@
-# DATA SCHEMA v2 — Карпетпедия + Carpet Studio (`T-001`)
+# DATA SCHEMA v2 — carpets.wiki + Carpet Studio (`T-001`)
 
 > **Статус:** Спецификация v2.0 (`carpets.wiki/schema/v2`)
 > **JSON Schema:** [`cps/schemas/entity_v2.schema.json`](../cps/schemas/entity_v2.schema.json)
@@ -23,7 +23,7 @@
 
 3. **Контроль авторских прав (`publishable`):**
    - Каждый медиа-объект в `physical.media[]` имеет явный флаг `publishable: boolean` и `license` (например, `CC0`, `CC BY-SA 4.0`, `restricted`).
-   - Если `publishable: true`, поле `license` не может быть пустым или `restricted`. Материалы Gans-Ruedin и закрытые музейные сканы помечаются `publishable: false` и физически не попадают в публичную сборку Карпетпедии.
+   - Если `publishable: true`, поле `license` не может быть пустым или `restricted`. Материалы Gans-Ruedin и закрытые музейные сканы помечаются `publishable: false` и физически не попадают в публичную сборку carpets.wiki.
 
 ---
 

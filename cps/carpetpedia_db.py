@@ -1,4 +1,4 @@
-"""T-042: SQLite-хранилище и импортёр данных для веб-сервиса Карпетпедия («Ковровое ДНК» v1).
+"""T-042: SQLite-хранилище и импортёр данных для веб-сервиса carpets.wiki («Ковровое ДНК» v1).
 
 Импортирует:
   - site/model/out/concepts.json (1 060 понятий и граф связей)
@@ -196,6 +196,21 @@ class CarpetpediaDB:
                     created_at INTEGER NOT NULL
                 );
                 CREATE INDEX IF NOT EXISTS idx_proposals_status ON proposals(status);
+
+                CREATE TABLE IF NOT EXISTS invite_requests (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    email TEXT NOT NULL,
+                    affiliation TEXT DEFAULT '',
+                    note TEXT DEFAULT '',
+                    status TEXT NOT NULL DEFAULT 'pending',
+                    invite_code TEXT DEFAULT '',
+                    reviewed_by INTEGER,
+                    reviewed_at INTEGER,
+                    created_at INTEGER NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_invites_status ON invite_requests(status);
+                CREATE INDEX IF NOT EXISTS idx_invites_code ON invite_requests(invite_code);
                 """
             )
 
@@ -693,3 +708,229 @@ class CarpetpediaDB:
                     elif field == "publish":
                         conn.execute("UPDATE carpets SET status = 'published' WHERE id = ?", (eid,))
         return True
+
+    # ---------- School Normalization & Cross-Entity Links ----------
+
+    _SCHOOL_ALIASES: Dict[str, str] = {
+        "karabakh": "qarabag",
+        "qarabag": "qarabag",
+        "baku": "baki",
+        "baki": "baki",
+        "ganja-gazakh": "gence_qazax",
+        "ganja_gazakh": "gence_qazax",
+        "gence_qazax": "gence_qazax",
+        "guba-shirvan": "quba_sirvan",
+        "guba_shirvan": "quba_sirvan",
+        "kuba-shirvan": "quba_sirvan",
+        "quba_sirvan": "quba_sirvan",
+        "tabriz": "tebriz",
+        "tebriz": "tebriz",
+        "shirvan": "sirvan",
+        "sirvan": "sirvan",
+        "guba": "quba",
+        "quba": "quba",
+        "ganja": "gence",
+        "gence": "gence",
+        "gazakh": "qazax",
+        "qazax": "qazax",
+    }
+
+    @classmethod
+    def normalize_school_slug(cls, raw: str) -> str:
+        k = (raw or "").strip().lower().replace("school:", "")
+        return cls._SCHOOL_ALIASES.get(k, k)
+
+    def _school_variants(self, slug: str) -> List[str]:
+        canon = self.normalize_school_slug(slug)
+        variants = {canon}
+        for alias, target in self._SCHOOL_ALIASES.items():
+            if target == canon:
+                variants.add(alias)
+        with self.connect() as conn:
+            children = conn.execute(
+                "SELECT slug FROM schools WHERE parent_id = ? OR parent_id = ?",
+                (canon, f"school:{canon}"),
+            ).fetchall()
+            for ch in children:
+                cs = ch["slug"]
+                variants.add(cs)
+                for alias, target in self._SCHOOL_ALIASES.items():
+                    if target == cs:
+                        variants.add(alias)
+        return sorted(variants)
+
+    def list_carpets_for_school(self, school_slug: str, limit: int = 48) -> List[Dict[str, Any]]:
+        variants = self._school_variants(school_slug)
+        if not variants:
+            return []
+        placeholders = ",".join("?" for _ in variants)
+        with self.connect() as conn:
+            rows = conn.execute(
+                f"SELECT * FROM carpets WHERE LOWER(school_slug) IN ({placeholders}) ORDER BY (status = 'published') DESC, id ASC LIMIT ?",
+                (*variants, limit),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def list_concepts_for_school(self, school_slug: str, limit: int = 60) -> List[Dict[str, Any]]:
+        variants = self._school_variants(school_slug)
+        if not variants:
+            return []
+        with self.connect() as conn:
+            clauses = " OR ".join("LOWER(schools_json) LIKE ?" for _ in variants)
+            params = [f'%"{v}"%' for v in variants] + [limit]
+            rows = conn.execute(
+                f"SELECT * FROM concepts WHERE {clauses} ORDER BY headword ASC LIMIT ?",
+                params,
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def list_related_carpets_for_concept(self, concept: Dict[str, Any], limit: int = 12) -> List[Dict[str, Any]]:
+        hw = (concept.get("headword") or "").strip().lower()
+        skel = (concept.get("az_skel") or "").strip().lower()
+        schools = list((json.loads(concept.get("schools_json") or "{}")).keys())
+        found: Dict[str, Dict[str, Any]] = {}
+        with self.connect() as conn:
+            if hw and len(hw) >= 3:
+                for r in conn.execute(
+                    "SELECT * FROM carpets WHERE search_blob LIKE ? OR search_blob LIKE ? ORDER BY (status = 'published') DESC LIMIT ?",
+                    (f"%{hw}%", f"%{skel}%" if skel else f"%{hw}%", limit),
+                ).fetchall():
+                    found[r["id"]] = dict(r)
+            if len(found) < limit and schools:
+                variants: List[str] = []
+                for sc in schools:
+                    variants.extend(self._school_variants(sc))
+                variants = sorted(set(variants))
+                if variants:
+                    ph = ",".join("?" for _ in variants)
+                    for r in conn.execute(
+                        f"SELECT * FROM carpets WHERE LOWER(school_slug) IN ({ph}) ORDER BY (status = 'published') DESC LIMIT ?",
+                        (*variants, limit),
+                    ).fetchall():
+                        found.setdefault(r["id"], dict(r))
+        return list(found.values())[:limit]
+
+    def list_related_concepts_for_carpet(self, carpet: Dict[str, Any], limit: int = 16) -> List[Dict[str, Any]]:
+        title_blob = " ".join([
+            carpet.get("title_az") or "",
+            carpet.get("title_en") or "",
+            carpet.get("title_ru") or "",
+            carpet.get("origin") or "",
+        ]).lower()
+        found: Dict[str, Dict[str, Any]] = {}
+        tokens = [t for t in re.findall(r"[a-zəğıöüşç]{4,}", title_blob) if t not in {"carpet", "xalca", "xalçası", "rug", "wool", "cotton", "pile", "century", "with", "from", "museum"}]
+        with self.connect() as conn:
+            for tok in tokens[:5]:
+                for r in conn.execute(
+                    "SELECT id, slug, ctype, headword, meaning_en, meaning_ru FROM concepts WHERE LOWER(headword) = ? OR az_skel = ? LIMIT 4",
+                    (tok, az_key(tok)),
+                ).fetchall():
+                    found.setdefault(r["id"], dict(r))
+            sc = carpet.get("school_slug") or ""
+            if sc and len(found) < limit:
+                for c in self.list_concepts_for_school(sc, limit=limit):
+                    found.setdefault(c["id"], c)
+        return list(found.values())[:limit]
+
+    def get_source_links(self, source_id: str, limit: int = 24) -> Dict[str, List[Dict[str, Any]]]:
+        with self.connect() as conn:
+            concepts = [
+                dict(r)
+                for r in conn.execute(
+                    "SELECT id, slug, ctype, headword, meaning_en, meaning_ru FROM concepts WHERE sources_json LIKE ? OR attestations_json LIKE ? ORDER BY headword ASC LIMIT ?",
+                    (f'%"{source_id}"%', f'%"{source_id}"%', limit),
+                ).fetchall()
+            ]
+            carpets = [
+                dict(r)
+                for r in conn.execute(
+                    "SELECT id, slug, title_az, title_en, title_ru, img, institution, date_label FROM carpets WHERE attrs_json LIKE ? LIMIT ?",
+                    (f'%"{source_id}"%', limit),
+                ).fetchall()
+            ]
+            schemes = [
+                dict(r)
+                for r in conn.execute(
+                    "SELECT id, az_name, ru_name, w, h, publishable_svg FROM schemes WHERE source_id = ? AND publishable_svg = 1 LIMIT ?",
+                    (source_id, limit),
+                ).fetchall()
+            ]
+        return {"concepts": concepts, "carpets": carpets, "schemes": schemes}
+
+    def get_school_counts(self) -> Dict[str, Dict[str, int]]:
+        out: Dict[str, Dict[str, int]] = {}
+        for sc in self.list_schools():
+            slug = sc["slug"]
+            out[slug] = {
+                "carpets": len(self.list_carpets_for_school(slug, limit=1000)),
+                "concepts": len(self.list_concepts_for_school(slug, limit=2000)),
+            }
+        return out
+
+    # ---------- Invite Requests & Admin Bootstrap ----------
+
+    def ensure_admin_user(self, username: str, password: str, email: str = "admin@carpets.wiki") -> None:
+        if not username or not password:
+            return
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT id FROM users WHERE LOWER(username) = ? OR LOWER(email) = ?",
+                (username.strip().lower(), email.strip().lower()),
+            ).fetchone()
+        if not row:
+            self.create_user(email=email, username=username, password=password, role="admin")
+
+    def create_invite_request(self, name: str, email: str, affiliation: str = "", note: str = "") -> int:
+        name = (name or "").strip()
+        email = (email or "").strip().lower()
+        if len(name) < 2:
+            raise ValueError("Name is required")
+        if not email or "@" not in email:
+            raise ValueError("Valid email is required")
+        with self.connect() as conn:
+            cur = conn.execute(
+                """INSERT INTO invite_requests (name, email, affiliation, note, status, created_at)
+                   VALUES (?, ?, ?, ?, 'pending', ?)""",
+                (name, email, (affiliation or "").strip(), (note or "").strip(), int(time.time())),
+            )
+            return int(cur.lastrowid)
+
+    def list_invite_requests(self, status: Optional[str] = "pending") -> List[Dict[str, Any]]:
+        with self.connect() as conn:
+            if status:
+                rows = conn.execute(
+                    "SELECT * FROM invite_requests WHERE status = ? ORDER BY created_at DESC",
+                    (status,),
+                ).fetchall()
+            else:
+                rows = conn.execute("SELECT * FROM invite_requests ORDER BY created_at DESC").fetchall()
+        return [dict(r) for r in rows]
+
+    def decide_invite_request(self, invite_id: int, reviewer_id: int, decision: str) -> Optional[str]:
+        if decision not in ("approved", "rejected"):
+            raise ValueError("decision must be 'approved' or 'rejected'")
+        code = f"CP-{secrets.token_hex(3).upper()}" if decision == "approved" else ""
+        now = int(time.time())
+        with self.connect() as conn:
+            row = conn.execute("SELECT * FROM invite_requests WHERE id = ?", (invite_id,)).fetchone()
+            if not row or row["status"] != "pending":
+                return None
+            conn.execute(
+                "UPDATE invite_requests SET status = ?, invite_code = ?, reviewed_by = ?, reviewed_at = ? WHERE id = ?",
+                (decision, code, reviewer_id, now, invite_id),
+            )
+        return code
+
+    def verify_invite_code(self, code: str) -> bool:
+        c = (code or "").strip().upper()
+        if not c:
+            return False
+        env_code = (os.environ.get("CARPETPEDIA_INVITE_CODE") or "").strip().upper()
+        if env_code and hmac.compare_digest(c, env_code):
+            return True
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT id FROM invite_requests WHERE UPPER(invite_code) = ? AND status = 'approved'",
+                (c,),
+            ).fetchone()
+        return row is not None

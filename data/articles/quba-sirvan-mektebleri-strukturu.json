@@ -1,0 +1,73 @@
+{
+  "slug": "quba-sirvan-mektebleri-strukturu",
+  "status": "review",
+  "verified_by": "",
+  "updated_at": "2026-12-07",
+  "tags": ["quba", "sirvan", "baki", "medallion", "border"],
+  "title": {
+    "az": "Quba-Şirvan qrupu: sıx ilmə, çoxzolaqlı haşiyə və göl ritmi",
+    "en": "Guba-Shirvan Group: Dense Knotting, Multi-Band Borders, and Medallion Rhythm",
+    "ru": "Губа-Ширванская группа: плотное плетение, многополосные каймы и ритм гёлей"
+  },
+  "summary": {
+    "az": "Quba, Şirvan və Bakı məktəblərinin kompozisiya prinsipləri — dar mədaxil zolaqları, çoxqatlı ana haşiyə və orta sahədə şaquli ox üzrə düzülən göllər.",
+    "en": "Compositional principles of Guba, Shirvan, and Baku weaving centers: crisp guard stripes, multi-band borders, and stacked vertical medallions.",
+    "ru": "Композиционные особенности Губинской, Ширванской и Бакинской школ: дробные разделители, многополосные каймы и вертикальная ось гёлей."
+  },
+  "sections": [
+    {
+      "heading": {
+        "az": "Quba, Şirvan və Bakı mərkəzləri",
+        "en": "Guba, Shirvan, and Baku Centers",
+        "ru": "Центры Губы, Ширвана и Баку"
+      },
+      "body": {
+        "az": "L. Kərimovun təsnifatında Şimal-Şərqi qrup Quba (Çiçi, Pirəbədil, Qonaqkənd), Şirvan (Mərəzə, Şamaxı, Bico) və Bakı məktəblərini birləşdirir. Bu xalçalar yüksək ilmə sıxlığı və zərif cizgili həndəsi-nəbati elementləri ilə seçilir.",
+        "en": "In L. Kerimov's taxonomy, the North-Eastern group brings together Guba (Chichi, Pirabadil, Gonagkend), Shirvan (Maraza, Shamakhi, Bijov), and Baku schools, recognized for high knot density and crisp geometric-floral drafting.",
+        "ru": "В классификации Л. Керимова северо-восточная группа объединяет Губинскую (Чичи, Пиребедиль, Гонагкенд), Ширванскую (Мараза, Шемаха, Биджо) и Бакинскую школы, отличающиеся высокой плотностью узлов и тонкой прорисовкой."
+      },
+      "citations": [
+        { "source_id": "src:kerimov_vol1", "locator": "Vol. I (1961), Guba-Shirvan group overview & ornament plates" },
+        { "source_id": "src:met_445309", "locator": "Metropolitan Museum of Art, acc. 445309" }
+      ]
+    }
+  ],
+  "decoder": {
+    "viewBox": "0 0 400 560",
+    "layers": [
+      {
+        "id": "outer_border",
+        "color_hex": "#1f3152",
+        "label": { "az": "İndiqo xarici haşiyə", "en": "Indigo outer border", "ru": "Внешняя кайма индиго" },
+        "role": { "az": "Çərçivə qatı", "en": "Framing band", "ru": "Внешняя полоса" },
+        "note": { "az": "Tünd göy fon üzərində ritmik kiçik haşiyə zolağı.", "en": "Deep blue ground carrying a crisp minor border repeat.", "ru": "Глубокий синий фон с мелким геометрическим раппортом." },
+        "svg_markup": "<rect x='14' y='14' width='372' height='532' fill='#1f3152'/>"
+      },
+      {
+        "id": "ivory_main",
+        "color_hex": "#f1e8d4",
+        "label": { "az": "Ağ fonlu ana haşiyə", "en": "Ivory-ground main border", "ru": "Главная кайма цвета слоновой кости" },
+        "role": { "az": "Ana haşiyə", "en": "Primary border", "ru": "Главная кайма" },
+        "note": { "az": "Quba-Şirvan xalçaları üçün xarakterik kontrastlı açıq ana haşiyə.", "en": "High-contrast ivory main border typical of Guba-Shirvan carpets.", "ru": "Контрастная светлая главная кайма, характерная для Губы и Ширвана." },
+        "svg_markup": "<rect x='38' y='38' width='324' height='484' fill='#f1e8d4' stroke='#b03229' stroke-width='3'/>"
+      },
+      {
+        "id": "field_ground",
+        "color_hex": "#1f3152",
+        "label": { "az": "Tünd göy orta sahə", "en": "Deep blue central field", "ru": "Тёмно-синее центральное поле" },
+        "role": { "az": "Orta sahə", "en": "Central field", "ru": "Центральное поле" },
+        "note": { "az": "Doldurucu ulduzlar və pilləli göllər üçün kontrastlı fon.", "en": "Dark ground highlighting stacked stepped medallions and stars.", "ru": "Контрастный тёмный фон для вертикального ряда ступенчатых гёлей." },
+        "svg_markup": "<rect x='84' y='84' width='232' height='392' fill='#1f3152'/>"
+      },
+      {
+        "id": "stacked_gols",
+        "color_hex": "#b03229",
+        "motif_slug": "gol",
+        "label": { "az": "Üç pilləli göl oxu", "en": "Three stacked stepped göls", "ru": "Ось из трёх ступенчатых гёлей" },
+        "role": { "az": "Şaquli ritm", "en": "Vertical medallion axis", "ru": "Вертикальный ритм медальонов" },
+        "note": { "az": "Şaquli ox boyunca simmetrik yerləşdirilmiş üç əsas göl.", "en": "Three axially aligned stepped medallions structuring the field.", "ru": "Три симметричных медальона вдоль центральной оси поля." },
+        "svg_markup": "<polygon points='200,115 245,160 200,205 155,160' fill='#b03229' stroke='#f1e8d4' stroke-width='3'/><polygon points='200,235 245,280 200,325 155,280' fill='#d6a746' stroke='#f1e8d4' stroke-width='3'/><polygon points='200,355 245,400 200,445 155,400' fill='#b03229' stroke='#f1e8d4' stroke-width='3'/>"
+      }
+    ]
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "slug": "ilme-texnikasi-ve-xovsuz-novler",
+  "status": "review",
+  "verified_by": "",
+  "updated_at": "2026-12-07",
+  "tags": ["technique", "turkbaf", "kilim", "sumax", "zili"],
+  "title": {
+    "az": "Xovlu və xovsuz xalça texnikaları: türkbaf ilməsi, kilim, sumax və zili",
+    "en": "Pile and Flatweave Techniques: Symmetric Knotting, Kilim, Sumakh, and Zili",
+    "ru": "Техники ворсового и безворсового ткачества: узел тюркбаф, килим, сумах и зили"
+  },
+  "summary": {
+    "az": "Xovlu xalçalarda simmetrik (türkbaf) ilmənin quruluşu, eləcə də xovsuz növlər — kilim, sumax, zili və verni arasındakı texniki fərqlər.",
+    "en": "Technical comparison of symmetric (türkbaf) pile knotting versus flatweave (xovsuz) structures including kilim, sumakh, zili, and verni.",
+    "ru": "Техническое устройство симметричного ворсового узла (тюркбаф) и различия безворсовых структур: килим, сумах, зили и верни."
+  },
+  "sections": [
+    {
+      "heading": {
+        "az": "Simmetrik ilmə (türkbaf) və arğac-əriş sistemi",
+        "en": "Symmetric Knot (Türkbaf) and Warp-Weft Grid",
+        "ru": "Симметричный узел (тюркбаф) и система основы с утком"
+      },
+      "body": {
+        "az": "Xovlu xalça şaquli əriş sapları üzərində toxunan ilmələrdən və onları bərkidən üfüqi arğac saplarından ibarətdir. Xovsuz xalçalarda (kilim, sumax, zili, verni) naxış birbaşa arğac və əlavə naxış saplarının hörülməsi ilə yaranır.",
+        "en": "A pile carpet is built from wool knots tied around vertical warp threads (əriş) and locked in place by horizontal weft shots (arğac). In flatweaves (kilim, sumakh, zili, verni), motifs emerge directly from interlocking weft and supplementary wrapping yarns.",
+        "ru": "Ворсовый ковёр строится из узлов, завязанных на вертикальных нитях основы (əriş) и закреплённых горизонтальным утком (arğac). В безворсовых коврах (килим, сумах, зили, верни) узор формируется переплетением утка и дополнительных обвивающих нитей."
+      },
+      "citations": [
+        { "source_id": "src:kerimov_vol2", "locator": "Vol. II (1983), Technique & flatweave classification chapter" },
+        { "source_id": "src:crawler_wikimedia", "locator": "Wikimedia Commons documented flatweave & pile examples" }
+      ]
+    }
+  ],
+  "decoder": {
+    "viewBox": "0 0 400 260",
+    "layers": [
+      {
+        "id": "warp_threads",
+        "color_hex": "#d6d3d1",
+        "label": { "az": "Əriş sapları (şaquli)", "en": "Warp threads (əriş)", "ru": "Нити основы (эриш)" },
+        "role": { "az": "Şaquli karkas", "en": "Vertical structural skeleton", "ru": "Вертикальный каркас" },
+        "note": { "az": "Dəzgahda tarım çəkilən şaquli saplar; sonu saçaq kimi qalır.", "en": "Tensioned vertical yarns on the loom forming the fringe at both ends.", "ru": "Натянутые вертикальные нити станка, образующие бахрому по торцам." },
+        "svg_markup": "<rect x='90' y='15' width='16' height='230' fill='#d6d3d1' stroke='#78716c'/><rect x='294' y='15' width='16' height='230' fill='#d6d3d1' stroke='#78716c'/>"
+      },
+      {
+        "id": "weft_shots",
+        "color_hex": "#0f766e",
+        "label": { "az": "Arğac sapları (üfüqi)", "en": "Weft shots (arğac)", "ru": "Нити утка (аргадж)" },
+        "role": { "az": "Sıra bərkidicisi", "en": "Row binder", "ru": "Закрепление рядов" },
+        "note": { "az": "Hər ilmə sırasından sonra keçirilərək toxumanı sıxlaşdıran üfüqi saplar.", "en": "Horizontal yarns woven after each knot row and beaten down tightly.", "ru": "Горизонтальные нити, прокладываемые после каждого ряда узлов." },
+        "svg_markup": "<rect x='25' y='48' width='350' height='14' rx='6' fill='#0f766e'/><rect x='25' y='198' width='350' height='14' rx='6' fill='#0f766e'/>"
+      },
+      {
+        "id": "symmetric_knot",
+        "color_hex": "#b03229",
+        "label": { "az": "Türkbaf simmetrik ilməsi", "en": "Symmetric knot (türkbaf)", "ru": "Симметричный узел (тюркбаф)" },
+        "role": { "az": "Xov vahidi", "en": "Pile unit", "ru": "Единица ворса" },
+        "note": { "az": "İki əriş sapını simmetrik sararaq hər iki ucu mərkəzdən çıxan xov ilməsi.", "en": "Yarn wrapping symmetrically around a pair of warps with both ends emerging between them.", "ru": "Нить симметрично охватывает две нити основы, образуя двойной пучок ворса." },
+        "svg_markup": "<path d='M80,130 C80,82 140,82 140,130 L175,180 M320,130 C320,82 260,82 260,130 L225,180 M80,130 C80,165 320,165 320,130' fill='none' stroke='#b03229' stroke-width='14' stroke-linecap='round'/>"
+      }
+    ]
+  }
+}

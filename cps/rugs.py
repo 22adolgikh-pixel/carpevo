@@ -5508,7 +5508,13 @@ def install(app, DATA, D_WORK):
                     import zone_search as ZS
                     zone = ZS.detect_box_zone(r0, [x, y, w, h])
             except Exception as e: print("knot_scale:", e)
-            shape_index(); sch = SH.match_schemes(crop, limit=8, est=est, zone=zone)
+            try:
+                import wool_scheme_search as WSS
+                sch = WSS.suggest_for_shape_hint(a, [x, y, w, h], scheme_meta(), est=est, zone=zone, limit=8)
+            except Exception:
+                sch = None
+            if not sch:
+                shape_index(); sch = SH.match_schemes(crop, limit=8, est=est, zone=zone)
             for c in sch:
                 d = BYID.get(c["motif"]) if c["motif"] else None
                 if d: c.update(az=d["az"], ru=d["ru"], tr=d["tr"])
@@ -7222,3 +7228,6 @@ def install(app, DATA, D_WORK):
         return dchk
 
     threading.Thread(target=repair_parts, daemon=True).start()   # после того как определены img_path и остальное
+    try: from . import studio_extensions as _se
+    except ImportError: import studio_extensions as _se
+    _se.install_extensions(app, DATA, D_WORK, load_rug=load, d_rugs=D_RUGS)

@@ -1,0 +1,73 @@
+{
+  "slug": "tebriz-mektebi-ve-buta",
+  "status": "review",
+  "verified_by": "",
+  "updated_at": "2026-12-07",
+  "tags": ["tebriz", "buta", "islimi", "floral"],
+  "title": {
+    "az": "Təbriz məktəbi: nəbati islimi şəbəkəsi və buta kompozisiyaları",
+    "en": "Tabriz School: Curvilinear Islimi Arabesques and Buta Compositions",
+    "ru": "Тебризская школа: растительная вязь ислими и композиции бута"
+  },
+  "summary": {
+    "az": "Təbriz xalçaçılığında axıcı nəbati xətlər (islimi), simmetrik mərkəzi medalyon (ləçək-turunc) və buta motivinin quruluşu.",
+    "en": "How curvilinear floral vines (islimi), corner-and-medallion layouts (ləçək-turunc), and repeating buta motifs shape Tabriz weaving.",
+    "ru": "Плавные растительные линии ислими, композиция лечек-турундж и ритмика мотива бута в тебризском ковроткачестве."
+  },
+  "sections": [
+    {
+      "heading": {
+        "az": "Ləçək-turunc və incə ilmə sıxlığı",
+        "en": "Corner-and-Medallion (Ləçək-Turunc) Layout",
+        "ru": "Схема лечек-турундж и высокая плотность"
+      },
+      "body": {
+        "az": "Yüksək ilmə sıxlığı Təbriz ustalarına əyrixətli nəbati motivləri, mərkəzi turuncu və dörd küncdə yerləşən dörddəbir ləçəkləri yüksək dəqiqliklə toxumağa imkan verir.",
+        "en": "Fine knot density enables Tabriz weavers to render curvilinear botanical vines, a central lobed medallion (turunc), and matching quarter-medallions (ləçək) in the four corners of the field.",
+        "ru": "Высокая плотность узлов позволяет мастерам Тебриза передавать плавные растительные завитки, центральный медальон турундж и четверти медальона (лечек) в углах поля."
+      },
+      "citations": [
+        { "source_id": "src:kerimov_1983_vol3", "locator": "Vol. III (1983), Tabriz group & ləçək-turunc compositions" },
+        { "source_id": "src:met_445363", "locator": "Metropolitan Museum of Art, acc. 445363" }
+      ]
+    }
+  ],
+  "decoder": {
+    "viewBox": "0 0 400 560",
+    "layers": [
+      {
+        "id": "tabriz_border",
+        "color_hex": "#1e3a8a",
+        "label": { "az": "Nəbati ana haşiyə", "en": "Floral main border", "ru": "Растительная главная кайма" },
+        "role": { "az": "Ana haşiyə", "en": "Main border", "ru": "Главная кайма" },
+        "note": { "az": "İslimi xətləri ilə birləşən çiçəkli haşiyə çərçivəsi.", "en": "Curvilinear vine-and-palmette border frame.", "ru": "Кайма с непрерывным растительным побегом и пальметтами." },
+        "svg_markup": "<rect x='16' y='16' width='368' height='528' fill='#1e3a8a' stroke='#d4a23e' stroke-width='4'/>"
+      },
+      {
+        "id": "tabriz_field",
+        "color_hex": "#fef2f2",
+        "label": { "az": "Orta sahə (islimi fon)", "en": "Field with islimi lattice", "ru": "Поле с сеткой ислими" },
+        "role": { "az": "Orta sahə", "en": "Central field", "ru": "Центральное поле" },
+        "note": { "az": "Mərkəzi turunc və künc ləçəklərini birləşdirən incə fon.", "en": "Delicate ground uniting the central medallion and corner spandrels.", "ru": "Изящный фон, объединяющий турундж и угловые лечеки." },
+        "svg_markup": "<rect x='74' y='74' width='252' height='412' fill='#fef2f2'/>"
+      },
+      {
+        "id": "lecek_corners",
+        "color_hex": "#0f766e",
+        "label": { "az": "Ləçəklər (4 künc)", "en": "Corner spandrels (ləçək)", "ru": "Угловые четверти (лечек)" },
+        "role": { "az": "Künc balansı", "en": "Field corner balance", "ru": "Угловое обрамление поля" },
+        "note": { "az": "Mərkəzi medalyonun dörddəbir hissəsini əks etdirən dörd künc elementi.", "en": "Four quarter-medallions echoing the central turunc.", "ru": "Четыре угловых сегмента, повторяющих рисунок центрального медальона." },
+        "svg_markup": "<polygon points='74,74 150,74 74,150' fill='#0f766e'/><polygon points='326,74 250,74 326,150' fill='#0f766e'/><polygon points='74,486 150,486 74,410' fill='#0f766e'/><polygon points='326,486 250,486 326,410' fill='#0f766e'/>"
+      },
+      {
+        "id": "turunc_center",
+        "color_hex": "#991b1b",
+        "motif_slug": "buta",
+        "label": { "az": "Turunc (mərkəzi medalyon)", "en": "Turunc (lobed central medallion)", "ru": "Турундж (центральный медальон)" },
+        "role": { "az": "Mərkəzi kompozisiya", "en": "Focal medallion", "ru": "Центральный медальон" },
+        "note": { "az": "Hər iki ucunda kiçik tac elementləri olan simmetrik medalyon.", "en": "Symmetric lobed medallion with vertical pendants.", "ru": "Симметричный фигурный медальон с верхним и нижним подвесами." },
+        "svg_markup": "<ellipse cx='200' cy='280' rx='66' ry='94' fill='#991b1b' stroke='#d4a23e' stroke-width='4'/><circle cx='200' cy='168' r='14' fill='#d4a23e'/><circle cx='200' cy='392' r='14' fill='#d4a23e'/>"
+      }
+    ]
+  }
+}

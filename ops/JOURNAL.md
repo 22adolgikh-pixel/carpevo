@@ -1,7 +1,7 @@
 # JOURNAL — Лог решений и вех Carpevo
 
 ## 2026-12-02 — Стратегический аудит и запуск операционного контура (`VISION` → Фаза 1)
-- **Событие:** Зафиксирован `ops/VISION.md` (Карпетпедия + Carpet Studio, приоритет языков `az` → `en` → `ru`, академический нейтралитет, 3 фазы).
+- **Событие:** Зафиксирован `ops/VISION.md` (carpets.wiki + Carpet Studio, приоритет языков `az` → `en` → `ru`, академический нейтралитет, 3 фазы).
 - **Инфраструктура агентов:**
   - Обновлён `AGENTS.md` (Product North Star, сквозной ID `T-XXX`, запрет `.agents/agents/` и `invoke_subagent`).
   - Созданы `ops/STATE.md` (≤40 строк), `ops/ROADMAP.md` (задачи Фазы 1 `T-001`..`T-012`), `ops/GLOSSARY.md`, `ops/JOURNAL.md`.
@@ -57,7 +57,7 @@
 - **Артефакты:** `cps/vector_export.py` (`install_export_routes`), `cps/backend.py`, `cps/index.html` (кнопки `SVG yüklə` / `JSON yüklə` + предпросмотр слоёв `Layers`), `cps/tests/run_tests.py` (`t62_vector_export_api`), `cps/tests/test_vector_export_api.py`.
 - **Проверки:** `py_compile` + `unittest` — 26/26 зелёные.
 
-## 2026-12-02 — Выполнены `T-011` и `T-012`: 30 эталонных карточек + SEO + CI публичной Карпетпедии
+## 2026-12-02 — Выполнены `T-011` и `T-012`: 30 эталонных карточек + SEO + CI публичного carpets.wiki
 - **Артефакты `T-011`:** `cps/tools/build_showcase_30.py`, `data/showcase_30.json` (15 открытых музейных ковров, вкл. ≥3 карабахских с мульти-атрибуцией + 15 узоров с описаниями `{az,en,ru}`), `data/showcase/patterns/*.{svg,json}` (15 чистых `<path>` SVG + JSON), `cps/tests/test_showcase_30.py`.
 - **Артефакты `T-012`:** `.github/workflows/public_carpets_ci.yml`, `/sitemap.xml` (93+ URL), `/robots.txt`, `/public/`, `/public/en/`, `/public/ru/` в `cps/backend.py` и `cps/public_app.py`, OG/meta в `site/public_template.html`, `cps/tests/test_public_seo.py`.
 - **Проверки:** `python3 -m unittest ...` (10 модулей, 31 тест) — **31/31 OK**.
@@ -197,7 +197,7 @@
 - **`T-038`:** A/B-замер масштаба в узлах (`cps/tools/t038_knot_scale_ab.py`, `eval_out/t038_knot_scale_ab.md`): `Hit@1` `6.2% → 8.3%`, `Hit@20` `27.1% → 33.3%`, `MRR` `0.1106 → 0.1381`.
 - **`T-041`:** аудит 1 032 ковров Золотого пула (`eval_out/t041_gold_geometry_report.md`: `quad` 93.1%, `field` 21.8%), модуль `cps/zone_search.py`, тест `test_zone_search.py`, отчёт `eval_out/t041_zone_search_ab.md`.
 - **`T-024`:** создан `cps/border_rapport.py` (4 полосы каймы → сегментация `ana/kiçik haşiyə/mədaxil` → 1D-раппорт → 4-сторонний SVG с углами `künc`). На 30 коврах с `field`: раппорт найден 26/30 (86.7%), сматчено 26/30 схем (`eval_out/border_rapport_report.md`, `eval_out/t024_sample_4sided.svg`).
-- **`T-042`:** создан веб-сервис Карпетпедия «Ковровое ДНК» v1 (`cps/carpetpedia_db.py`, `cps/carpetpedia_app.py`, `cps/tests/test_carpetpedia_app.py`, сервис `carpetpedia` в `cps/deploy/docker-compose.existing-nginx.yml`). Импортированы 1 060 понятий, 1 183 `<path>` SVG, 549 🟢 открытых ковров, 9 школ, 56 источников; работают `az/en/ru`, кросс-язычный поиск без диакритики, регистрация/логин, избранное и премодерация UGC-правок.
+- **`T-042`:** создан веб-сервис carpets.wiki «Ковровое ДНК» v1 (`cps/carpetpedia_db.py`, `cps/carpetpedia_app.py`, `cps/tests/test_carpetpedia_app.py`, сервис `carpetpedia` в `cps/deploy/docker-compose.existing-nginx.yml`). Импортированы 1 060 понятий, 1 183 `<path>` SVG, 549 🟢 открытых ковров, 9 школ, 56 источников; работают `az/en/ru`, кросс-язычный поиск без диакритики, регистрация/логин, избранное и премодерация UGC-правок.
 - **Проверки:** `cps/provenance_check.py` + 56/56 unit-тестов зелёные.
 
 ## 2026-12-06 — Сквозная цепочка `T-043`..`T-046` и прогон Colab T4
@@ -212,3 +212,38 @@
   - `T-050` (`cps/carpet_naming.py`): единая маска названий и уникальных кодов `{az, en, ru}` с сохранением `original_filename` и `source_id`.
   - `T-051` (`cps/index.html`): табличный вид каталога (`#rgTblBtn`, `.rgtbl`).
   - `T-052` (`cps/pipeline_gates.py`, `cps/rugs.py`): гейт `require_quad` для очередей элементов при `pool=gold`/`require_quad=1` и фильтр `guest=1`.
+- **Релиз `v12.84` (PR #28):** оба CI-чека (`CPS tests` + `Public Carpetpedia CI`) прошли зелёными, PR #28 смерджен в `cps-v5`, ветка `exp/google-stack` синхронизирована с `origin/cps-v5`. Проверены живые эндпоинты `https://studio.carpets.wiki/api/open/rugs` (`200 OK`) и `https://carpets.wiki/` (`200 OK`).
+
+## 2026-12-06 (ночь) — Пакет `[Hydrogen]`-задач: `T-016` ч.1, `T-019`, `T-021`..`T-023`, `T-032`, `T-053`..`T-068`
+- **Backend и роутеры:** созданы `cps/band_zone.py` (`T-058`), `cps/gold_gaps.py` (`T-062`), `cps/translation_queue.py` (`T-016` ч.1) и единый роутер `cps/studio_extensions.py` (`T-067`, подключён в `cps/rugs.py` 2 строками) с эндпоинтами для `T-019`, `T-053`, `T-056`, `T-057`, `T-061`, `T-063`, `T-064`.
+- **UI Studio и `/m`:** добавлены `cps/i18n/studio_{az,en,ru}.json` (`T-023`), `cps/static/studio_ext.js` и `cps/static/m_ext.js`, подключены в `cps/index.html` и `cps/m.html` без изменения `#appVer` и без конфликтов DOM id.
+- **Публичный портал `carpets.wiki`:** создан `cps/carpetpedia_extensions.py` (`T-021` UGC + `/audit-log`, `T-022` `/quiz` + `/puzzle`, `T-032` `/methodology` + `/pro`, `T-059` `/naxis/filter`), подключён к `cps/carpetpedia_app.py`.
+- **Аудит и тесты (`T-065`, `T-066`, `T-068`):** `cps/tools/validate_all_svg.py` (`45/45` SVG, 0 ошибок), `audit_public_pages.py` (`141` страница, 0 битых ссылок), `cps/provenance_check.py` (0 ошибок), `19/19` FastAPI-тестов (`venv`) + `20/20` core-тестов (`python3`) зелёные.
+
+## 2026-12-07 — Пакет Фаз 2–3 + Блок K (`T-020`, `T-030`, `T-031`, `T-069`..`T-075`)
+- **`T-020` (`cps/editorial_engine.py`, `data/articles/*.json`):** движок редакционных статей `carpets.wiki` с валидатором источников `T-013` (запрет `published` без `verified_by`, обязательная страница/таблица для книг, нет кириллицы в `en` и турецких стоп-слов в `az`) и интерактивным SVG-декодером слоёв (hover/click/keyboard + изоляция слоёв).
+- **`T-030` (`cps/pbr_pile_render.py`, `cps/tools/colab/t030_8k_pbr_colab.py`):** честный 8K PBR-движок ворса (Albedo/Normal/Roughness/Height, симметричный узел `türkbaf`, `abrash`, `şirazə`/`saçaq`, Blender Cycles скрипт); бенчмарк `eval_out/t030_pbr_8k_report.md`: `5160×7740` (8K) за **1.12 с** на CPU без искажения орнамента.
+- **`T-031` (`cps/touchdesigner_export.py`):** генератор ZIP-пакета для TouchDesigner (`manifest.json`, `pattern.svg`, `geometry.json`, `palette.csv`, `instances.csv`, `td_loader.py`) + API `/api/patterns/{fid}/td_bundle.zip`, `/api/rugs/{rid}/td_bundle.zip`.
+- **`T-069`..`T-074`:** реестр и дашборд нейросети **`Latif`** (`cps/latif_registry.py`, `/api/latif/status`, `/latif`), единый паспорт `1 183` схем (`cps/scheme_passport.py`), интеграция фильтра `fringe_asymmetry` (`⚠️ Бахрома / перекос`, `/api/gold/fringe_suspects`) из апдейтов соседнего чата, диакритический аудит `1 060` терминов `dictionary.json` (`cps/tools/t028_diacritic_audit.py`: `20` дублей `az`, `12` коллизий), кнопки `Latif AI` и `TouchDesigner ZIP` в `cps/static/studio_ext.js`, зачистка нейминга `carpets.wiki`.
+- **`T-075` (проверки):** `25/25` FastAPI-тестов (`venv`), `58/58` core/Public CI тестов (`python3`), `145/145` SVG (`validate_all_svg.py`: 45 сайта + 100 бандла, 0 ошибок), `provenance_check.py` (0 ошибок).
+
+## 2026-12-07 — Ночной пакет Блока L (`T-076`..`T-087`, подготовка релиза `v12.85`)
+- **`T-076` (`cps/latif_registry.py`, `cps/static/m_ext.js`):** реестр `Latif` обновлён под `wool_mlp_projector.pt` (OOF `Hit@1 63.2%`, `Hit@10 85.5%`, `MRR 0.6987` из `eval_out/wool_mlp_results.json`); добавлен живой бейдж `🧠 Latif` в `/m`.
+- **`T-077` (`data/articles/*.json`):** добавлено 5 новых статей (`quba-sirvan-mektebleri-strukturu`, `qarabag-mektebi-atribusiya`, `gence-qazax-hendesi-naxislar`, `tebriz-mektebi-ve-buta`, `ilme-texnikasi-ve-xovsuz-novler`) — всего **7** редакционных статей с интерактивными SVG-декодерами (`status: review`, 0 ошибок валидации источников).
+- **`T-078`..`T-082`:** Pro Batch Export (`cps/batch_export.py`, `POST /api/export/pack.zip`), Loom Sandbox (`cps/loom_sandbox.py`, `/loom`, `/api/loom/generate.svg`), Атлас 7 школ (`cps/school_atlas.py`, `/atlas`), фасетный поисковик `🔍 Паспорт 1 183 схем` в Studio (`studio_ext.js`), карточка разметки лент кайм `▭ Каймы` в `/m` (`cps/bands_micro.py`, `/api/micro/bands_next`, `/api/micro/bands_vote`).
+- **`T-083`..`T-087`:** pre-release валидатор `cps/tools/health_data_check.py` (35 JSON, 7 статей, 145 SVG, 103 файла, **0 ошибок**), обрезка `meta description` ≤ 155 симв. в `cps/public_pages.py` и пересборка `cps/deploy/site` (22 → 0 предупреждений), динамический `/sitemap-dynamic.xml` без `noindex`, Release Notes `docs/RELEASE_V12_85_NOTES.md`, прогон **`101/101`** unit-тестов (`43/43` venv + `58/58` python3).
+
+## 2026-12-07 — Блок M: прорыв в распознавании (`T-088`..`T-091`, Золотой пул + Colab T4)
+- **`T-088` (`cps/wool_scheme_search.py`, `cps/models/wool_mlp_bank.npz`, `POST /api/rugs/{rid}/wool_suggest`):**
+  - Colab T4 тест Sim-to-Real `wool_synth → DINOv3-S` (1 183 схемы × 6 исторических палитр = 7 098 рендеров, 0 эпох обучения) на 76 парах Золотого пула снизил медианный ранг вдвое (`58.5 → 28.5`) и поднял `Hit@5` до `27.6%` (`eval_out/gold_wool_dino_ab_report.md`).
+  - Обучен лёгкий `ResidualProjector` (InfoNCE) на 2 187 метках по 138 коврам (`cps/models/wool_mlp_projector.pt`, `cps/tools/colab/wool_mlp_train_colab.py`). Строгий **5-fold GroupKFold** по коврам: **Hit@1 63.2%, Hit@5 75.0%, Hit@10 85.5%, MRR 0.6987** (для известных мотивов `Hit@1 75.8%`). На жёстком **Leave-Scheme-Out** (0 примеров целевой схемы в обучении): `Hit@1` вырос в **2.2×** (`6.6% → 14.5%`), `Hit@10` до **46.1%** в бленде (`eval_out/gold_wool_mlp_ab_report.md`).
+  - Экспортирован чистый numpy-банк `cps/models/wool_mlp_bank.npz` (6.00 МБ, паритет с PyTorch `1.49e-07`) — инференс на CPU < 2 мс без `torch`.
+- **`T-089` (`cps/scheme_fit.py` v2 + `POST /api/rugs/{rid}/refine_box`):**
+  - Бинарный NCC заменён на многослойный `Lab ANOVA R²` + совпадение Lab-границ + защиту пропорций от ложного 90°-поворота + масштаб `(sx, sy)` + эрозию/контраст 1-узловой обводки + глобальную палитру ковра. На синтетике ошибка палитры упала **в 6.4×** (ΔE `15.64 → 2.44`), на 76 парах Золотого пула слипание соседних слоёв снизилось с **63.0% до 1.8%** (`eval_out/gold_scheme_fit_v2_report.md`).
+  - Добавлена автодоводка грубых рамок после подтверждения узора `refine_box_with_scheme()`: на 76 парах Золотого пула $R^2$ выросло **в 2.75×** (`0.0372 → 0.1022`), улучшено **55/76 (72.4%)** рамок (`eval_out/gold_box_snap_report.md`, `eval_out/gold_scheme_fit_snapped_sheet.jpg`).
+- **`T-090` (`cps/audit_policy.py` Fringe-Guard + `/api/gold/fringe_suspects`):**
+  - На 643 коврах Золотого пула с каймой боковые каймы симметричны (`4.4%`), а торцы перекошены `≥20%` у **159 (24.7%)** ковров, из них **155 (97.5%)** прошли TTA с `smax ≤ 1.0%` (`eval_out/gold_rectify_fringe_report.md`).
+  - `fringe_asymmetry()` разделяет скрытые обрезки `truncated_end` (**13** шт.) и перекос/бахрому `fringe_or_skew` (**146** шт.) и блокирует автоприём в `aq_safe(item, field_box=...)`.
+- **`T-091` (`cps/inside_out_rectify.py`, `cps/tools/eval_inside_out_rectify_gold.py`):**
+  - Выпрямление «изнутри наружу» по кривым внутреннего поля `field_curves` без растягивания рваных внешних углов: на 48 коврах Золотого пула выросла как лево-право (`0.4172 → 0.4267`), так и верх-низ (`0.2701 → 0.2754`) симметрия (`eval_out/gold_inside_out_report.md`, `eval_out/gold_inside_out_sheet.jpg`).
+

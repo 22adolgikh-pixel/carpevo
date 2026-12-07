@@ -16,7 +16,10 @@ from typing import Any, Dict, List, Optional, Sequence
 import numpy as np
 from PIL import Image
 
-from cps.scheme_fit import _rgb_to_hex, _rgb_to_lab, matrix_to_rows
+try:
+    from cps.scheme_fit import _rgb_to_hex, _rgb_to_lab, matrix_to_rows
+except ImportError:
+    from scheme_fit import _rgb_to_hex, _rgb_to_lab, matrix_to_rows
 
 
 def score_cluster_priority(n_examples: int, n_rugs: int, mean_sim: float = 0.85) -> float:
