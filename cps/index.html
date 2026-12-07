@@ -2456,7 +2456,16 @@ const srcKind=s=>/^kerimov/.test(s||'')?'kerimov':/^book:/.test(s||'')?'book':(s
 const EDGERU={wavy:'края сильно кривые',skew:'снят в перспективе',damaged:'рваные края / дыры'};   // v11.45: галочки с карточек /m
 const SRCRU={kerimov_vol1:'Керимов т. I',kerimov_vol2:'Керимов т. II',kerimov_vol3:'Керимов т. III',met:'Метрополитен',vam:'V&A',aic:'Чикаго',cleveland:'Кливленд',wikimedia:'Wikimedia',commons:'Wikimedia (оригинал)',azcarpetmuseum:'Музей ковра',azerbaijanrugs:'azerbaijanrugs',upload:'загружено',fig:'фото из студии',zip:'архив','book:azerbaycan_xalchasi_ensiklopediyasi_ii_cild':'Энциклопедия азерб. ковра, т. II (2015)','book:azerbaycan_xalchalari_qarabag_qrupu':'Мурадов 2010 · Карабахская группа','book:intangible_2849':'Мурадов 2008 · Азерб. ковры, ч. 1','book:intangible_2850':'Мурадов 2008 · Азерб. ковры, ч. 2','book:intangible_2851':'Мурадов 2013 · Azərbaycan xalça sənəti','book:intangible_2854':'İrəvan qrupu · Иреванская группа','book:azerbaycan_xalchasi':'IV симпозиум, Париж 2007 (к 100-летию Керимова)','book:intangible_2885':'Музей истории Азербайджана · Ковры (АН АзССР)'};
 // v11.85: название ковра = тип (композиция) + чем отличается (музей, инв. / книга); подпись источника — r.title, в паспорте
-function rugNm(r){r=r||{};const s=(R.list||[]).find(x=>x.id===r.id)||{},nm=r.nm!=null?r:(r._nm||s);return nm&&nm.nm?(nm.nm_q?'? ':'')+nm.nm:(r.title||r.id||'');}
+const T050_SCH={guba:['QUB','Quba','Guba','Куба'],shirvan:['SIR','Şirvan','Shirvan','Ширван'],'guba-shirvan':['QSR','Quba-Şirvan','Guba-Shirvan','Куба-Ширван'],baku:['BAK','Bakı','Baku','Баку'],ganja:['GAN','Gəncə','Ganja','Гянджа'],gazakh:['QAZ','Qazax','Gazakh','Казах'],'ganja-gazakh':['GQZ','Gəncə-Qazax','Ganja-Gazakh','Гянджа-Казах'],karabakh:['QAR','Qarabağ','Karabakh','Карабах'],tabriz:['TEB','Təbriz','Tabriz','Тебриз'],nakhchivan:['NAX','Naxçıvan','Nakhchivan','Нахчыван']};
+function t050Code(id){let h=2166136261;const s=String(id||'');for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16).toUpperCase().padStart(4,'0').slice(0,4);}
+function rugMaskName(r){
+  const lc=(window.CPS_I18N&&CPS_I18N.getLang&&CPS_I18N.getLang())||'ru',li=lc==='az'?1:(lc==='en'?2:3);
+  const sc=T050_SCH[r.school||'']||['XAL','Azərbaycan','Azerbaijani','Азербайджанский'];
+  const tech=String(r.technique||'').toLowerCase();
+  const tp=tech.includes('килим')||tech.includes('kilim')?(lc==='az'?'Kilim':lc==='en'?'Kilim':'Килим'):tech.includes('сумах')||tech.includes('sumakh')?(lc==='az'?'Sumax':lc==='en'?'Sumakh':'Сумах'):(lc==='az'?'Xalça':lc==='en'?'Carpet':'Ковёр');
+  return `${sc[li]} · ${tp} · #${sc[0]}-${t050Code(r.id)}`;
+}
+function rugNm(r){r=r||{};const s=(R.list||[]).find(x=>x.id===r.id)||{},nm=r.nm!=null?r:(r._nm||s);if(nm&&nm.nm)return (nm.nm_q?'? ':'')+nm.nm;return r.id?rugMaskName(r):(r.title||'');}
 function rugNmSub(r){r=r||{};const s=(R.list||[]).find(x=>x.id===r.id)||{},nm=r.nm!=null?r:(r._nm||s);return nm&&nm.nm?(nm.nm_sub||SRCRU[r.src||(r.cat||{}).src]||''):'';}
 function rugNmFull(r){const a=rugNm(r),b=rugNmSub(r);return b?a+' · '+b:a;}
 async function catPoll(){try{const j=await api('/api/rugs_catalog',undefined,'GET'),E=$('rgCatSt');if(E)E.textContent=j.running?`машина смотрит фото: ${j.done} / ${j.total}`:'';if(j.running){clearTimeout(R.catT);R.catT=setTimeout(async()=>{await catPoll();},5000);}else if(R.catWas){R.catWas=false;await rugsLoadList();}R.catWas=!!j.running;}catch(e){}}
@@ -3323,6 +3332,7 @@ function rugSide(){
       });
       rugSaveSoon();rugDraw();rugSide();stat(`✨ Latif добавил ${items.length} элементов (${res.elapsed_ms||0} мс) — проверьте Tab / C / X`,'ok');
     }catch(e){fail(e);}});
+  $('rgLatifClr')&&($('rgLatifClr').onclick=()=>{const r=R.rug;if(!r)return;const n0=r.marks.length;r.marks=r.marks.filter(x=>!(x.status==='proposed'&&(x.by==='Latif'||x.note==='Latif auto')));if(R.sel&&!r.marks.includes(R.sel))R.sel=null;rugSaveSoon();rugDraw();rugSide();stat('убрано предложений Latif: '+(n0-r.marks.length),'ok');});
   $('rgFriez')&&($('rgFriez').onclick=()=>rugFriezes(R.rug));
   $('rgSim')&&($('rgSim').onclick=()=>rugSimilar(R.rug));
   $('rgTbHide')&&($('rgTbHide').onclick=()=>{if(R.rug.hidden){R.rug.hidden='';rugSaveSoon();rugRender();}else rugHide(R.rug);});
@@ -3621,12 +3631,13 @@ function rugSideFill(E,side,r){
       <p class="mut">Источник: ${esc(r.source||'—')}${r.updated_by?` · последняя правка: ${esc(r.updated_by)}`:''}</p>
       ${rro()?'':`<p><button id="rgDel" class="sm" style="color:var(--bad)">удалить ковёр</button></p>`}</div>`;
   }else if(side==='mark'){
-    const m=R.sel;
+    const m=R.sel,nLatif=r.marks.filter(x=>x.status==='proposed'&&(x.by==='Latif'||x.note==='Latif auto')).length;
     if(!m){const n=r.marks.length,ng=new Set(r.marks.map(x=>x.group||x.id)).size,ok=r.marks.filter(x=>x.status==='confirmed').length;
       body=`<div class="rgform"><div class="rgsec"><b>Ничего не выбрано</b> <span class="hint">Как размечать: 1) обведите один элемент рамкой (B); 2) назовите его — слева «Похожие» подскажут по форме, или найдите в словаре справа; 3) «＋ повтор» (R) — такой же элемент в другом месте, название перейдёт само; 🔍 над фото — машина найдёт повторы; 4) другой человек проверяет: ✓ верно (C) / ✗ неверно (X). Tab — следующая рамка.</span>
         <p class="mut" style="margin:6px 0 0">${n?`На ковре ${ng} ${ng===1?'элемент':'элемента(-ов)'}, рамок ${n}, проверено ${ok}.`:'Рамок пока нет.'}</p></div>
         <div class="rgsec"><h5>Фото и инструменты</h5><div class="rgacts">
           ${rro()?'':`<button class="sm pri" id="rgAutoDecomp" data-tip="Latif: автоматически выделить медальоны поля и раппорт каймы за 1 клик">✨ Авто-разбор Latif</button>`}
+          ${!rro()&&nLatif?`<button class="sm" id="rgLatifClr" style="color:var(--bad)" data-tip="Удалить все неподтверждённые рамки Latif в 1 клик">✕ Убрать предложения Latif (${nLatif})</button>`:''}
           ${rro()||r.split_from||(r.split_into||[]).length?'':`<button class="sm" id="rgTbSplit">✂ Несколько ковров на фото — разделить <kbd>K</kbd></button>`}
           ${rugRectReady(r)?`<button class="sm" id="rgSim" data-tip="Похожие ковры по выпрямленной картинке — кандидаты в «тот же ковёр»">🔎 Похожие ковры (по выпрямленным)</button>`:''}
           ${rro()?'':`<button class="sm" id="rgFriez" data-tip="Машина сама находит полосы кайм, шаг повтора и «чистый» раппорт каждой">🧩 ⭐ Каймы: найти раппорты</button>`}
@@ -3645,6 +3656,7 @@ function rugSideFill(E,side,r){
         <div class="rgsec rghead2"><div class="pair"><figure><img src="/api/rugs/${encodeURIComponent(r.id)}/crop?b=${m.box.map(v=>v.toFixed(4)).join(',')}&s=200&t=${Date.now()}" alt=""><figcaption>на фото</figcaption></figure>
             <figure>${m.scheme?`<img src="/out/${encodeURIComponent(m.scheme)}_x12.png" style="transform:rotate(${m.angle||0}deg) scaleX(${m.flip?-1:1})" alt=""><figcaption>схема ${esc(m.scheme)}${rro()?'':' <a href="#" id="rgSchX" aria-label="убрать схему">✕</a>'}</figcaption>${rro()?'':`<button class="sm" id="rgRecolorBtn" style="margin-top:4px;width:100%" data-tip="Слева оригинал с ковра, справа эта схема: раскрасить и сохранить эталон в ML">🎨 Раскрасить${m.recolor?' ✓':''}</button>`}`:'<div class="nosch">схема<br>не выбрана</div><figcaption>&nbsp;</figcaption>'}</figure></div>
           <div class="nm" style="border-left:3px solid ${rugMarkColor(m)};padding-left:7px">${m.motif&&m._motif?esc(m._motif.az)+` <small class="mut">${esc(m._motif.ru||'')}</small>`:(m.motif_text?esc(m.motif_text)+' <small class="mut">(нет в словаре)</small>':'<i class="mut">без названия</i>')}${(m.motif||m.motif_text)&&!rro()?' <a href="#" id="rgMotX" aria-label="убрать название">✕</a>':''}</div>
+          ${!rro()&&nLatif?`<div class="rgrow" style="margin-top:4px"><button class="sm" id="rgLatifClr" style="color:var(--bad)" data-tip="Удалить все неподтверждённые рамки Latif в 1 клик">✕ Убрать предложения Latif (${nLatif})</button></div>`:''}
           <div class="meta"><small class="mut">рамка № ${k}${g.length>1?' · повторов '+g.length:''}</small> ${stt}
           <span class="hint">${named?'':'Название и схему выбирайте слева: поиск сверху, «Похожие» — по форме, «Керимов», «Все схемы». '}${m.xfer?'Перенесено с фото двойника '+esc(m.xfer)+'. ':''}${m.machine&&!m.xfer?'Предложено машиной'+(m.score?', сходство '+Math.round(m.score*100)+'%':'')+(m.certainty==='maybe'?', похоже, но не точно':'')+'. ':''}Отметил(а): ${esc(m.by||'—')}${m.at?', '+new Date(m.at*1000).toLocaleString('ru',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}${m.confirmed_by?'; проверил(а): '+esc(m.confirmed_by):''}${mine&&m.status==='proposed'?'. Лучше, чтобы проверял другой человек.':''}</span></div>
           ${rro()?'':`<div class="rgorient" role="group" aria-label="Положение элемента"><span class="mut">положение ${m.angle||0}°${m.flip?' · зеркально':''}</span>

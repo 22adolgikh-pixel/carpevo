@@ -507,18 +507,31 @@ def build_static(out_dir: Path, with_root: bool = False) -> int:
     # Static companion hubs linked from carpets.wiki landing (Atlas, Loom, Latif, Articles, Roadmap)
     def _wrap_hub(lc: str, rel: str, ttl: str, dsc: str, body: str) -> str:
         can = f"{BASE_URL}/{rel.strip('/')}/"
+        pfx = "/" if lc == DEFAULT_LANG else f"/{lc}/"
         has_h1 = "<h1" in body.lower()
         h1_tag = "" if has_h1 else f"<h1>{html.escape(ttl)}</h1>"
         return (
             f'<!doctype html><html lang="{html.escape(lc)}"><head><meta charset="utf-8">'
-            f'<meta name="viewport" content="width=device-width,initial-scale=1">'
+            f'<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
             f'<title>{html.escape(ttl)}</title>'
             f'<meta name="description" content="{html.escape(dsc[:155])}">'
             f'<link rel="canonical" href="{html.escape(can)}">'
-            f'<meta property="og:title" content="{html.escape(ttl)}"></head>'
-            f'<body style="font:15px/1.6 system-ui,-apple-system,sans-serif;max-width:960px;margin:24px auto;padding:0 16px">'
-            f'<p><a href="/">carpets.wiki</a> · <a href="/xalca/">xalçalar</a> · <a href="/atlas/">atlas</a> · <a href="/latif/">Latif AI</a></p>'
-            f'{h1_tag}{body}</body></html>'
+            f'<meta property="og:title" content="{html.escape(ttl)}">'
+            f'<link rel="preconnect" href="https://fonts.googleapis.com">'
+            f'<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif:wght@400;600;700&display=swap" rel="stylesheet">'
+            f'<style>:root{{--font-sans:"Noto Sans",system-ui,sans-serif;--font-serif:"Noto Serif",Georgia,serif;--bg:#fff;--bg-alt:#f8f9fa;--text:#141414;--text-soft:#54595d;--border:#c8ccd1;--madder:#8c2f24}}*{{box-sizing:border-box}}body{{margin:0;font-family:var(--font-sans);background:var(--bg);color:var(--text);line-height:1.6}}header.masthead{{display:flex;align-items:center;gap:16px;padding:12px 24px;border-bottom:1px solid var(--border);background:var(--bg-alt);flex-wrap:wrap}}.brand{{font-family:var(--font-serif);font-size:20px;font-weight:700;text-decoration:none;color:var(--madder)}}nav.primary{{display:flex;gap:14px;flex-wrap:wrap}}nav.primary a{{color:var(--text);text-decoration:none;font-weight:500;font-size:14px}}nav.primary a:hover{{text-decoration:underline}}.lang-switcher{{margin-left:auto;display:flex;gap:6px;font-size:13px}}.lang-link{{padding:3px 8px;border:1px solid var(--border);border-radius:4px;text-decoration:none;color:var(--text)}}.lang-link.active{{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:600}}main{{max-width:1100px;margin:24px auto;padding:0 20px}}h1,h2{{font-family:var(--font-serif)}}table{{border-collapse:collapse;width:100%;margin:16px 0}}th,td{{border:1px solid var(--border);padding:8px 10px;text-align:left}}th{{background:var(--bg-alt)}}</style>'
+            f'</head><body>'
+            f'<header class="masthead"><a class="brand" href="{pfx}">carpets.wiki</a>'
+            f'<nav class="primary"><a href="{pfx}">{html.escape(t("nav.home", lc))}</a>'
+            f'<a href="{pfx}xalca/">{html.escape(t("nav.carpets", lc))}</a>'
+            f'<a href="{pfx}naxis/">{html.escape(t("nav.patterns", lc))}</a>'
+            f'<a href="{pfx}mekteb/">{html.escape(t("nav.schools", lc))}</a>'
+            f'<a href="/atlas/">Atlas</a><a href="/latif/">Latif AI</a><a href="/roadmap/">Roadmap</a></nav>'
+            f'<div class="lang-switcher">'
+            f'<a class="lang-link {"active" if lc=="az" else ""}" href="/">AZ</a>'
+            f'<a class="lang-link {"active" if lc=="en" else ""}" href="/en/">EN</a>'
+            f'<a class="lang-link {"active" if lc=="ru" else ""}" href="/ru/">RU</a></div></header>'
+            f'<main>{h1_tag}{body}</main></body></html>'
         )
 
     try:
