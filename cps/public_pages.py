@@ -577,8 +577,8 @@ def build_static(out_dir: Path, with_root: bool = False) -> int:
         st = get_latif_status()
         rows = "".join(
             f"<tr><td><b>{html.escape((c.get('name') or {}).get('az') or c.get('id'))}</b></td>"
-            f"<td>{'ready' if c.get('weights_present') else 'pending'}</td>"
-            f"<td>{html.escape(str(c.get('metrics') or ''))}</td></tr>"
+            f"<td><code>{html.escape(c.get('id') or '')}</code></td>"
+            f"<td>{html.escape((c.get('description') or {}).get('az') or '')}</td></tr>"
             for c in st.get("components", [])
         )
         lp = out_dir / "latif" / "index.html"
@@ -586,8 +586,8 @@ def build_static(out_dir: Path, with_root: bool = False) -> int:
         lp.write_text(
             _wrap_hub(
                 "az", "latif",
-                f"Latif AI ({st['ready_count']}/{st['components_count']}) — carpets.wiki",
-                "Latif neural network ensemble status for Azerbaijani carpet analysis.",
+                f"Latif AI ({st['components_count']} modules) — carpets.wiki",
+                "Latif neural network ensemble modules for Azerbaijani carpet analysis.",
                 f'<p><a href="/roadmap/">Roadmap</a></p><table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%">{rows}</table>',
             ),
             encoding="utf-8",
