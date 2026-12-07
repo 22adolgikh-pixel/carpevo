@@ -1503,7 +1503,7 @@ def t36_micro_more_cards(pg, ctx):
     assert seen == {'marks', 'name', 'comp'}, f'на телефоне показаны не все виды карточек: {seen}'
     assert not errs, f'ошибки на телефонном экране: {errs}'
     mc.close(); time.sleep(0.5)
-    post(u + 'api/micro/answer', {'type': 'same', 'rid': 'mc_s1', 'other': 'mc_s2', 'a': 'yes'})
+    post(u + 'api/micro/answer', {'type': 'same', 'rid': 'mc_s1', 'other': 'mc_s2', 'a': 'same'})
     R = get(u + 'api/rugs/mc_marks'); st = {x['id']: x for x in R['marks']}
     assert st['a2']['status'] == 'confirmed' and st['a3']['status'] == 'rejected' and st['a4']['status'] == 'rejected', f'ответ по рамкам не применился: {[(i, x["status"]) for i, x in st.items()]}'
     assert st['a5']['status'] == 'confirmed' and st['a5'].get('variant') == 'detail' and not st['a2'].get('variant'), f'«≈ тот же, но иначе» не применился: {st["a5"]}'
