@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% block title %}{{p.title}}{% endblock %}{% block body %}
+<div class="meta"><a href="{{P}}/photos">Фото</a></div>
+<h1>{{p.title}}</h1>
+<div class="two"><div>{% if thumb %}<img style="max-width:100%;border-radius:8px" src="{{P}}/thumb/{{thumb}}" alt="{{p.title}}">{% endif %}<p class="meta">Миниатюра; оригинал по ссылке ниже.</p></div>
+<div><table>
+{% for k,l in [('date','Дата'),('place','Место'),('dims','Размер'),('artist','Автор'),('license','Лицензия'),('name_seen','Название на подписи'),('century','Век')] %}{% if p.get(k) %}<tr><td>{{l}}</td><td>{{p[k]}}</td></tr>{% endif %}{% endfor %}
+{% if p.type %}<tr><td>Школа (ИИ)</td><td><a href="{{P}}/school/{{p.type}}">{{school(p.type)}}</a>{% if p.group %} / {{school(p.group)}}{% endif %}</td></tr>{% endif %}
+<tr><td>Целиком</td><td>{{'да' if p.whole else 'деталь/фрагмент'}}</td></tr>
+<tr><td>Уверенность</td><td>{{p.conf}}{% if p.check %} <span class="chip warn">нужна проверка</span>{% endif %}</td></tr>
+{% if p.basis %}<tr><td>Основание</td><td>{{p.basis}}</td></tr>{% endif %}
+{% if con %}<tr><td>Понятие</td><td><a href="{{P}}/concept/{{con.id}}">{{con.headword}}</a></td></tr>{% endif %}
+</table>{% if p.url %}<p><a href="{{p.url}}" target="_blank" rel="noreferrer">Страница в музее / Commons →</a></p>{% endif %}</div></div>
+{% endblock %}

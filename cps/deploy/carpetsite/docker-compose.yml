@@ -1,0 +1,10 @@
+# Запуск: cp .env.example .env  (задать CARPET_PASSWORD), затем: docker compose up -d --build
+services:
+  carpets:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./data:/data          # content.db + thumbs (контент) и user.db (ваши заметки)
+    ports:
+      - "127.0.0.1:8000:8000" # наружу — только через nginx с https

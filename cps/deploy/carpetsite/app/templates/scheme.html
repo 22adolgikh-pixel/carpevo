@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% from '_found.html' import found_block with context %}{% block title %}{{s.n or sid}}{% endblock %}{% block body %}
+<div class="meta"><a href="{{P}}/schemes">Схемы</a></div>
+<h1>{{s.n or sid}}</h1>
+<div class="two"><div class="scheme-lg">{{svg|safe}}<p class="meta"><a href="{{P}}/scheme/{{sid}}.svg">SVG</a> · {{s.w}}×{{s.h}} узлов</p></div>
+<div>
+{% if s.tr %}<p><b>{{s.tr}}</b></p>{% endif %}
+<table>
+<tr><td>Код</td><td>{{sid}}</td></tr>
+{% if s.tb %}<tr><td>Таблица / рис.</td><td>{{s.tb}} / {{s.fg}}</td></tr>{% endif %}
+{% if s.sc %}<tr><td>Школа</td><td><a href="{{P}}/school/{{s.sc.split('/')[0] if s.sc in ('guba-shirvan','karabakh') else s.sc}}">{{school(s.sc)}}</a></td></tr>{% endif %}
+{% if s.c %}<tr><td>Ковёр</td><td>{{s.c}}</td></tr>{% endif %}
+{% if s.nt %}<tr><td>Примечание</td><td>{{s.nt}}</td></tr>{% endif %}
+</table>
+{% if cons %}<h3>Понятия</h3>{% for c in cons %}<div><a href="{{P}}/concept/{{c.id}}">{{c.headword}}</a> <span class="meta">{{TYPE_RU[c.type]}}{% if c.meaning_ru %} · {{c.meaning_ru}}{% endif %}</span></div>{% endfor %}{% endif %}
+</div></div>
+{{ found_block(found, crop_style, img_ok) }}
+{% endblock %}

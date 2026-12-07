@@ -1,0 +1,26 @@
+{% extends 'base.html' %}{% block title %}{{r.title or r.id}}{% endblock %}{% block body %}
+<div class="meta"><a href="{{P}}/rugs">Ковры</a></div>
+<h1>{{r.title or r.id}}</h1>
+<div>{% if r.school %}<a class="chip ok" href="{{P}}/school/{{r.school.split('-')[0] if r.school in ('guba-shirvan',) else r.school}}">{{school(r.school)}}</a>{% endif %}
+<span class="chip">кадр: {{r.frame or '—'}}</span><span class="chip {{'ok' if r.corners in ('accepted','confirmed') else ''}}">углы: {{r.corners or '—'}}</span><span class="chip {{'ok' if r.field else ''}}">граница поля: {{'есть' if r.field else '—'}}</span>
+{% if not r.open %}<span class="chip warn">лицензия: {{r.license or 'не указана'}}</span>{% endif %}</div>
+<div class="two"><div>
+{% if img %}
+<div style="position:relative;max-width:760px;line-height:0"><img src="{{P}}/rugimg/{{r.id}}" style="width:100%;height:auto;border-radius:6px;display:block" alt="{{r.title}}">
+{% for m in ms %}<a href="#m-{{m.id}}" title="{{cn.get(m.motif,m.motif) or ''}} {{m.scheme or ''}}" style="position:absolute;left:{{m.x*100}}%;top:{{m.y*100}}%;width:{{m.bw*100}}%;height:{{m.bh*100}}%;border:2px solid {{'#d9402a' if m.scheme else '#e7b416'}};border-radius:2px"></a>{% endfor %}</div>
+<p class="meta">Красные рамки — элементы со связью со схемой, жёлтые — без неё.</p>
+{% else %}<div class="draft">Фото этого ковра на сайте не показывается ({{ 'лицензия запрещает публикацию' if not r.open else 'нет ключа студии или файла' }}). Данные разметки доступны ниже.</div>{% endif %}
+<h2>Элементы <span class="meta">{{ms|length}}</span></h2>
+{% for sid, items in by_scheme.items() %}
+<div class="card" style="margin:.6rem 0"><div style="display:flex;gap:1rem;flex-wrap:wrap">
+{% if sid and sch.get(sid) %}<div style="width:150px"><a href="{{P}}/scheme/{{sid}}">{{sch[sid][1]|safe}}</a></div>{% endif %}
+<div style="flex:1;min-width:220px"><b>{% if sid %}<a href="{{P}}/scheme/{{sid}}">{{sch[sid][0].n if sch.get(sid) else sid}}</a>{% else %}без связи со схемой{% endif %}</b> <span class="meta">{{items|length}} шт.</span>
+<div>{% for m in items %}{% if m.motif %}<a class="chip" href="{{P}}/concept/{{m.motif}}">{{cn.get(m.motif,m.motif)}}</a>{% endif %}{% endfor %}</div>
+<div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem">{% for m in items[:10] %}<span id="m-{{m.id}}">{% if img %}<div style="{{crop_style(r,m.x,m.y,m.bw,m.bh,100)}};background-repeat:no-repeat;border:1px solid var(--line);border-radius:4px"></div>{% endif %}</span>{% endfor %}</div>
+</div></div></div>{% endfor %}
+</div>
+<aside><h2>Паспорт</h2><table>
+{% for k,l in [('id','Код'),('source','Источник'),('museum','Музей'),('place','Место'),('date','Дата'),('technique','Техника'),('size','Размер'),('composition','Тип'),('license','Лицензия')] %}{% if r[k] %}<tr><td>{{l}}</td><td>{{r[k]}}</td></tr>{% endif %}{% endfor %}
+</table>{% if r.url %}<p><a href="{{r.url}}" target="_blank" rel="noreferrer">Страница источника →</a></p>{% endif %}
+{% if r.composition and r.composition in cn %}<p><a href="{{P}}/concept/{{r.composition}}">Понятие: {{cn[r.composition]}}</a></p>{% endif %}</aside></div>
+{% endblock %}

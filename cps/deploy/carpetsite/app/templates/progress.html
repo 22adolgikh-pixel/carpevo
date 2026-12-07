@@ -1,0 +1,26 @@
+{% extends 'base.html' %}{% block title %}Прогресс{% endblock %}{% block body %}
+<h1>Связь со студией</h1>
+<form method="post" action="{{P}}/admin/sync" style="margin:.5rem 0"><button class="btn" {{'disabled' if SYNC.running}}>{{'Идёт обновление…' if SYNC.running else 'Обновить из студии'}}</button>
+<span class="meta"> данные берутся из ветки cps-data (автокопия студии), раз в сутки обновляются сами</span></form>
+{% if SYNC.error %}<p class="err">Ошибка обновления: {{SYNC.error}}</p>{% endif %}
+{% if not ready %}<p>Данных студии ещё нет. Нажмите кнопку выше (займёт около минуты).</p>{% else %}
+<p class="meta">Обновлено: {{info.synced_at}} · версия данных {{info.commit}} · ковров {{info.rugs}} · подтверждённых рамок {{info.marks}} · новых схем из студии {{info.new_schemes}}</p>
+{% macro bar(n,t) %}<div style="background:#eadfcb;border-radius:99px;height:10px;margin:.3rem 0"><div style="background:var(--accent);width:{{(100*n/t) if t else 0}}%;height:10px;border-radius:99px"></div></div>{% endmacro %}
+<div class="grid g2">
+<div class="card"><b>Конвейер ковров</b> <span class="meta">из {{st.rugs}}</span>
+<div>Кадр «целый»: {{st.whole}}</div>{{bar(st.whole,st.rugs)}}
+<div>Углы приняты: {{st.corners}}</div>{{bar(st.corners,st.rugs)}}
+<div>Граница поля: {{st.field}}</div>{{bar(st.field,st.rugs)}}
+<div>Есть подтверждённые элементы: {{st.marks_rugs}}</div>{{bar(st.marks_rugs,st.rugs)}}
+<div>Элементы связаны со схемами: {{st.scheme_rugs}}</div>{{bar(st.scheme_rugs,st.rugs)}}</div>
+<div class="card"><b>Охват словаря</b>
+<div>Схем найдено на коврах: {{st.schemes_found}} из {{st.schemes}}</div>{{bar(st.schemes_found,st.schemes)}}
+<div>Орнаментов с примерами на коврах: {{st.concepts_found}} из {{st.concepts}}</div>{{bar(st.concepts_found,st.concepts)}}
+<div>Рамок со схемой: {{st.scheme_marks}} из {{st.marks}}</div>{{bar(st.scheme_marks,st.marks)}}
+<div>Ковров с открытой лицензией: {{st.open}} из {{st.rugs}}</div>{{bar(st.open,st.rugs)}}</div></div>
+<h2>Фото ковров</h2>
+<p class="meta">{% if key %}Ключ студии задан: фото ковров с открытой лицензией показываются{% if restricted %} (и с запретом публикации, включено вручную){% endif %}.{% else %}Ключ студии не задан: фото ковров не показываются, только данные. Задайте CARPET_STUDIO_KEY в .env.{% endif %}</p>
+<h2>Самые частые схемы на коврах</h2>
+<table><tr><th>Схема</th><th>Рамок</th><th>Ковров</th></tr>{% for t in top %}<tr><td><a href="{{P}}/scheme/{{t.id}}">{{t.name or t.id}}</a></td><td>{{t.n}}</td><td>{{t.rugs}}</td></tr>{% endfor %}</table>
+<p><a href="{{P}}/schemes?linked=0">Схемы без примеров на коврах — смотреть →</a></p>
+{% endif %}{% endblock %}

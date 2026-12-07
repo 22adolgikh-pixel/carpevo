@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% block title %}Заметки{% endblock %}{% block body %}
+<h1>Заметки</h1>{% if not rows %}<p class="meta">Пока пусто. Заметки добавляются на странице понятия.</p>{% endif %}
+{% for n in rows %}<div class="card" style="margin:.5rem 0"><a href="{{P}}/concept/{{n.ref}}"><b>{{names[n.ref].headword if names[n.ref] else n.ref}}</b></a><div style="white-space:pre-wrap">{{n.text}}</div><div class="meta">{{time.strftime('%d.%m.%Y %H:%M', time.localtime(n.created))}}</div></div>{% endfor %}
+{% endblock %}

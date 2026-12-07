@@ -1,0 +1,19 @@
+{% extends 'base.html' %}{% from '_pager.html' import pager %}
+{% block title %}Понятия{% endblock %}
+{% block body %}
+<h1>Понятия <span class="meta">{{total}}</span></h1>
+<form class="filters" method="get">
+<label>Поиск<input name="q" value="{{f.q}}" placeholder="название или значение"></label>
+<label>Тип<select name="type"><option value="">все</option>{% for k,v in TYPE_RU.items() %}<option value="{{k}}" {{'selected' if f.type==k}}>{{v}}</option>{% endfor %}</select></label>
+<label>По смыслу<select name="cls"><option value="">все</option>{% for id,c in CLASSES.items() %}<option value="{{id}}" {{'selected' if f.cls==id}}>{{c[2]}}</option>{% endfor %}</select></label>
+<label>Школа<select name="sch"><option value="">все</option>{% for sid,ru,az,groups in school_types %}<option value="{{sid}}" {{'selected' if f.sch==sid}}>{{ru}}</option>{% for g,gru,gaz in groups %}<option value="{{g}}" {{'selected' if f.sch==g}}>— {{gru}}</option>{% endfor %}{% endfor %}</select></label>
+<label>Есть<select name="has"><option value="">—</option><option value="desc" {{'selected' if f.has=='desc'}}>описание</option><option value="scheme" {{'selected' if f.has=='scheme'}}>схема</option><option value="photo" {{'selected' if f.has=='photo'}}>фото</option></select></label>
+<button class="btn">Показать</button>
+</form>
+<table><tr><th>Название</th><th>Тип</th><th>Значение</th><th></th></tr>
+{% for r in rows %}<tr><td><a href="{{P}}/concept/{{r.id}}">{{r.headword}}</a></td><td class="meta">{{TYPE_RU[r.type]}}</td><td>{{r.meaning_ru or ''}}</td>
+<td>{% if r.has_desc %}<span class="chip ok">описание</span>{% endif %}{% if r.n_schemes %}<span class="chip">схем {{r.n_schemes}}</span>{% endif %}{% if r.n_photos %}<span class="chip">фото {{r.n_photos}}</span>{% endif %}</td></tr>{% endfor %}
+</table>
+{% set qs = [] %}{% for k,v in f.items() %}{% if v %}{% set _ = qs.append(k~'='~(v|urlencode)) %}{% endif %}{% endfor %}
+{{ pager(page,pages,P~'/concepts'~('?'~qs|join('&') if qs else '')) }}
+{% endblock %}

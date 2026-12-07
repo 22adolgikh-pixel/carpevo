@@ -1,0 +1,24 @@
+{% extends 'base.html' %}{% block body %}
+<div class="hero"><h1>Ковровое ДНК</h1>
+<p>Словарь народных названий ковровых узоров Азербайджана: понятия, школы, схемы, музейные фото и источники.</p></div>
+<div class="stats">
+<div class="card"><div class="big">{{stats.concepts}}</div><div class="meta">понятий</div></div>
+<div class="card"><div class="big">{{stats.ornaments}}</div><div class="meta">орнаментов</div></div>
+<div class="card"><div class="big">{{stats.carpets}}</div><div class="meta">ковров и изделий</div></div>
+<div class="card"><div class="big">{{stats.schemes}}</div><div class="meta">схем</div></div>
+<div class="card"><div class="big">{{stats.photos}}</div><div class="meta">фото</div></div>
+<div class="card"><div class="big">{{stats.desc}}</div><div class="meta">с описанием</div></div>
+</div>
+<h2>Школы</h2>
+<div class="grid g2">
+{% for sid,ru,az,groups in school_types %}
+<a class="card" href="{{P}}/school/{{sid}}"><b>{{ru}}</b> <span class="meta">{{az}}</span><div class="meta">понятий: {{cnt.get(sid,0)}} · фото: {{pcnt.get(sid,0)}}</div>
+{% for g,gru,gaz in groups %}<span class="chip">{{gru}}</span>{% endfor %}</a>
+{% endfor %}
+</div>
+<h2>По смыслу</h2>
+<div>{% for id,ru,n in classes %}<a class="chip" href="{{P}}/concepts?cls={{id}}">{{ru}} · {{n}}</a>{% endfor %}</div>
+<h2>Схемы Керимова</h2>
+<div class="grid g3">{% for r,svg in schemes %}<a class="card" href="{{P}}/scheme/{{r.id}}">{{svg|safe}}<div><b>{{r.name or r.id}}</b></div><div class="meta">{{r.translation or ''}}</div></a>{% endfor %}</div>
+<p><a href="{{P}}/schemes">Все схемы →</a></p>
+{% endblock %}
