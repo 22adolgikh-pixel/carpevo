@@ -28,13 +28,28 @@
   }
 
   function injectPanels() {
-    var host = document.querySelector(".tabs, #tabs, nav") || document.body;
+    var host = document.querySelector(".tabs, #tabs, nav");
+    if (!host) {
+      host = document.getElementById("me-ext-bar");
+      if (!host) {
+        host = document.createElement("div");
+        host.id = "me-ext-bar";
+        host.style.cssText = "display:flex;gap:6px;padding:4px 14px 0;overflow-x:auto;scrollbar-width:none;align-items:center;flex:none;";
+        var anchor = document.getElementById("main") || document.getElementById("dots");
+        if (anchor && anchor.parentNode) {
+          anchor.parentNode.insertBefore(host, anchor);
+        } else {
+          document.body.prepend(host);
+        }
+      }
+    }
+    var btnCss = "margin:0;padding:3px 8px;min-height:0;height:auto;line-height:1.2;flex:none;white-space:nowrap;border:1px solid var(--ln,#cbd5e1);border-radius:12px;background:var(--pan,#fff);color:var(--tx,#0f172a);cursor:pointer;font-size:11px;";
     if (!document.getElementById("me-trans-btn")) {
       var tb = document.createElement("button");
       tb.id = "me-trans-btn";
       tb.type = "button";
       tb.textContent = "🌐 Переводы";
-      tb.style.cssText = "margin:2px 4px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;cursor:pointer;font-size:12px;";
+      tb.style.cssText = btnCss;
       tb.onclick = openTranslationCard;
       host.appendChild(tb);
     }
@@ -43,7 +58,7 @@
       fb.id = "me-fam-btn";
       fb.type = "button";
       fb.textContent = "🧬 Семьи";
-      fb.style.cssText = "margin:2px 4px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;cursor:pointer;font-size:12px;";
+      fb.style.cssText = btnCss;
       fb.onclick = openKinshipCard;
       host.appendChild(fb);
     }
@@ -52,14 +67,14 @@
       bb.id = "me-bands-btn";
       bb.type = "button";
       bb.textContent = "▭ Каймы";
-      bb.style.cssText = "margin:2px 4px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;cursor:pointer;font-size:12px;";
+      bb.style.cssText = btnCss;
       bb.onclick = openBandsCard;
       host.appendChild(bb);
     }
     if (!document.getElementById("me-latif-pill")) {
       var lp = document.createElement("span");
       lp.id = "me-latif-pill";
-      lp.style.cssText = "margin:2px 6px;padding:3px 8px;border-radius:12px;background:#f0fdfa;border:1px solid #0f766e;color:#0f766e;font-size:11px;display:inline-block;";
+      lp.style.cssText = "margin:0;padding:3px 8px;line-height:1.2;flex:none;white-space:nowrap;border-radius:12px;background:#f0fdfa;border:1px solid #0f766e;color:#0f766e;font-size:11px;display:inline-block;";
       lp.textContent = "🧠 Latif";
       host.appendChild(lp);
       fetch("/api/latif/status").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
@@ -71,7 +86,7 @@
       ib.id = "me-invite-btn";
       ib.type = "button";
       ib.textContent = "🔗 Инвайт эксперту";
-      ib.style.cssText = "margin:2px 4px;padding:4px 8px;border:1px solid #0284c7;color:#0284c7;border-radius:6px;background:#f0f9ff;cursor:pointer;font-size:12px;";
+      ib.style.cssText = "margin:0;padding:3px 8px;min-height:0;height:auto;line-height:1.2;flex:none;white-space:nowrap;border:1px solid #0284c7;color:#0284c7;border-radius:12px;background:#f0f9ff;cursor:pointer;font-size:11px;";
       ib.onclick = function () {
         var name = window.prompt("Имя эксперта:", "Guest Expert");
         if (!name) return;
@@ -92,7 +107,7 @@
     if (!el) {
       el = document.createElement("div");
       el.id = id;
-      el.style.cssText = "max-width:640px;margin:12px auto;padding:14px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-size:14px;";
+      el.style.cssText = "position:fixed;left:12px;right:12px;top:64px;max-width:640px;margin:0 auto;padding:14px;border:1px solid var(--ln,#cbd5e1);border-radius:10px;background:var(--pan,#fff);color:var(--tx,#0f172a);font-size:14px;z-index:60;box-shadow:0 12px 32px rgba(0,0,0,.45);max-height:80dvh;overflow-y:auto;";
       document.body.appendChild(el);
     }
     return el;
