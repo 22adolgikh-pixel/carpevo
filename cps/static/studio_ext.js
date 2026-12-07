@@ -1,9 +1,13 @@
-/* T-023, T-053..T-056, T-060..T-064: Studio UI extensions */
+/* T-023, T-053..T-056, T-060..T-064, T-069, T-071, T-073, T-081: Studio UI extensions
+ *
+ * Strictly styled with Studio dark-theme CSS variables (--bg, --pan, --pan2, --ln, --tx, --mut)
+ * and synced with the native header #langSel (no duplicate language buttons).
+ */
 (function () {
   "use strict";
 
   var state = {
-    lang: localStorage.getItem("cps_lang") || "az",
+    lang: localStorage.getItem("cps_studio_ext_lang") || "ru",
     dict: {},
     displayNames: null,
     twins: null,
@@ -22,9 +26,9 @@
   }
 
   function loadI18n(lang) {
-    state.lang = lang;
-    localStorage.setItem("cps_lang", lang);
-    fetch("/api/i18n/studio/" + encodeURIComponent(lang) + ".json")
+    var safe = (lang === "az" || lang === "en" || lang === "ru") ? lang : "ru";
+    state.lang = safe;
+    fetch("/api/i18n/studio/" + encodeURIComponent(safe) + ".json")
       .then(function (r) { return r.ok ? r.json() : {}; })
       .then(function (d) {
         state.dict = d || {};
@@ -34,11 +38,6 @@
   }
 
   function applyI18n() {
-    var btns = document.querySelectorAll("#se-lang-bar button[data-lang]");
-    btns.forEach(function (b) {
-      b.style.fontWeight = b.getAttribute("data-lang") === state.lang ? "700" : "400";
-      b.style.opacity = b.getAttribute("data-lang") === state.lang ? "1" : "0.65";
-    });
     var gapBtn = document.getElementById("se-gap-btn");
     if (gapBtn) gapBtn.textContent = t("filter.gaps", "🎯 Дефицитные школы");
     var dupBtn = document.getElementById("se-dup-btn");
@@ -55,90 +54,62 @@
     if (latBtn) latBtn.textContent = t("ext.latif_ai", "🧠 Latif AI");
     var pasBtn = document.getElementById("se-pass-btn");
     if (pasBtn) pasBtn.textContent = t("ext.scheme_passport", "🔍 Паспорт 1 183 схем");
+
+    var missMap = {
+      "": state.lang === "az" ? "Hamısı" : (state.lang === "en" ? "All" : "Все"),
+      "no_quad": t("tbl.missing_quad", "Без углов"),
+      "no_field": t("tbl.missing_field", "Без поля"),
+      "no_bands": t("tbl.missing_bands", "Без кайм"),
+      "no_marks": t("tbl.missing_marks", "Без элементов"),
+      "no_scale": t("tbl.missing_scale", "Без масштаба 📏")
+    };
+    document.querySelectorAll("#se-tbl-filters button[data-miss]").forEach(function (b) {
+      var k = b.getAttribute("data-miss") || "";
+      if (missMap[k]) b.textContent = missMap[k];
+    });
   }
 
-  function injectLangSwitcher() {
-    if (document.getElementById("se-lang-bar")) return;
-    var hdr = document.querySelector("header, .hdr, .topbar") || document.body;
-    var bar = document.createElement("span");
-    bar.id = "se-lang-bar";
-    bar.style.cssText = "display:inline-flex;gap:4px;margin-left:8px;align-items:center;font-size:12px;";
-    ["az", "en", "ru"].forEach(function (code) {
-      var b = document.createElement("button");
-      b.type = "button";
-      b.setAttribute("data-lang", code);
-      b.textContent = code.toUpperCase();
-      b.style.cssText = "padding:2px 6px;border:1px solid #cbd5e1;border-radius:4px;background:#fff;cursor:pointer;";
-      b.onclick = function () { loadI18n(code); };
-      bar.appendChild(b);
+  function bindNativeLangSelector() {
+    var sel = document.getElementById("langSel");
+    if (!sel) return;
+    sel.addEventListener("change", function () {
+      var chosen = sel.value || "ru";
+      localStorage.setItem("cps_studio_ext_lang", chosen);
+      loadI18n(chosen);
     });
-    hdr.appendChild(bar);
+  }
+
+  function styleChip(b, active) {
+    b.style.cssText =
+      "padding:3px 10px;border:1px solid " + (active ? "var(--acc,#ffe066)" : "var(--ln,#30333b)") +
+      ";border-radius:12px;background:" + (active ? "var(--pan2,#2d313c)" : "var(--pan,#212329)") +
+      ";color:" + (active ? "var(--acc,#ffe066)" : "var(--tx,#eceef2)") +
+      ";cursor:pointer;font-size:12px;line-height:1.3;";
   }
 
   function injectCatalogControls() {
     var tblBtn = document.getElementById("rgTblBtn");
-    var anchor = (tblBtn && tblBtn.parentElement) || document.getElementById("rgGoldBtn")?.parentElement;
+    var goldBtn = document.getElementById("rgGoldBtn");
+    var anchor = (tblBtn && tblBtn.parentElement) || (goldBtn && goldBtn.parentElement);
     if (!anchor) return;
 
-    if (!document.getElementById("se-gap-btn")) {
-      var gapBtn = document.createElement("button");
-      gapBtn.id = "se-gap-btn";
-      gapBtn.type = "button";
-      gapBtn.className = tblBtn ? tblBtn.className : "";
-      gapBtn.textContent = t("filter.gaps", "🎯 Дефицитные школы");
-      gapBtn.onclick = toggleGapsFilter;
-      anchor.appendChild(gapBtn);
+    function mkToolBtn(id, label, onClick) {
+      if (document.getElementById(id)) return;
+      var b = document.createElement("button");
+      b.id = id;
+      b.type = "button";
+      b.className = tblBtn ? tblBtn.className : "sm";
+      b.textContent = label;
+      b.onclick = onClick;
+      anchor.appendChild(b);
     }
 
-    if (!document.getElementById("se-dup-btn")) {
-      var dupBtn = document.createElement("button");
-      dupBtn.id = "se-dup-btn";
-      dupBtn.type = "button";
-      dupBtn.className = tblBtn ? tblBtn.className : "";
-      dupBtn.textContent = t("filter.hide_dups", "👯 Скрыть дубли");
-      dupBtn.onclick = toggleDupsFilter;
-      anchor.appendChild(dupBtn);
-    }
-
-    if (!document.getElementById("se-inc-btn")) {
-      var incBtn = document.createElement("button");
-      incBtn.id = "se-inc-btn";
-      incBtn.type = "button";
-      incBtn.className = tblBtn ? tblBtn.className : "";
-      incBtn.textContent = t("ext.incubator", "🧬 Инкубатор");
-      incBtn.onclick = openIncubatorModal;
-      anchor.appendChild(incBtn);
-    }
-
-    if (!document.getElementById("se-fringe-btn")) {
-      var frBtn = document.createElement("button");
-      frBtn.id = "se-fringe-btn";
-      frBtn.type = "button";
-      frBtn.className = tblBtn ? tblBtn.className : "";
-      frBtn.textContent = t("ext.fringe_suspects", "⚠️ Бахрома / перекос");
-      frBtn.onclick = toggleFringeFilter;
-      anchor.appendChild(frBtn);
-    }
-
-    if (!document.getElementById("se-latif-btn")) {
-      var latBtn = document.createElement("button");
-      latBtn.id = "se-latif-btn";
-      latBtn.type = "button";
-      latBtn.className = tblBtn ? tblBtn.className : "";
-      latBtn.textContent = t("ext.latif_ai", "🧠 Latif AI");
-      latBtn.onclick = openLatifModal;
-      anchor.appendChild(latBtn);
-    }
-
-    if (!document.getElementById("se-pass-btn")) {
-      var pasBtn = document.createElement("button");
-      pasBtn.id = "se-pass-btn";
-      pasBtn.type = "button";
-      pasBtn.className = tblBtn ? tblBtn.className : "";
-      pasBtn.textContent = t("ext.scheme_passport", "🔍 Паспорт 1 183 схем");
-      pasBtn.onclick = openPassportModal;
-      anchor.appendChild(pasBtn);
-    }
+    mkToolBtn("se-gap-btn", t("filter.gaps", "🎯 Дефицитные школы"), toggleGapsFilter);
+    mkToolBtn("se-dup-btn", t("filter.hide_dups", "👯 Скрыть дубли"), toggleDupsFilter);
+    mkToolBtn("se-inc-btn", t("ext.incubator", "🧬 Инкубатор"), openIncubatorModal);
+    mkToolBtn("se-fringe-btn", t("ext.fringe_suspects", "⚠️ Бахрома / перекос"), toggleFringeFilter);
+    mkToolBtn("se-latif-btn", t("ext.latif_ai", "🧠 Latif AI"), openLatifModal);
+    mkToolBtn("se-pass-btn", t("ext.scheme_passport", "🔍 Паспорт 1 183 схем"), openPassportModal);
 
     if (!document.getElementById("se-tbl-filters")) {
       var bar = document.createElement("div");
@@ -157,9 +128,12 @@
         b.type = "button";
         b.setAttribute("data-miss", pair[0]);
         b.textContent = pair[1];
-        b.style.cssText = "padding:2px 8px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;cursor:pointer;";
+        styleChip(b, pair[0] === "");
         b.onclick = function () {
           state.missingFilter = pair[0];
+          bar.querySelectorAll("button[data-miss]").forEach(function (x) {
+            styleChip(x, x.getAttribute("data-miss") === state.missingFilter);
+          });
           applyCatalogDomFilters();
         };
         bar.appendChild(b);
@@ -193,7 +167,7 @@
   function toggleGapsFilter() {
     state.onlyGaps = !state.onlyGaps;
     var btn = document.getElementById("se-gap-btn");
-    if (btn) btn.style.outline = state.onlyGaps ? "2px solid #0284c7" : "";
+    if (btn) btn.style.outline = state.onlyGaps ? "2px solid #6cb6ff" : "";
     if (state.onlyGaps && !state.gaps) {
       fetch("/api/gold/gaps")
         .then(function (r) { return r.json(); })
@@ -207,7 +181,7 @@
   function toggleDupsFilter() {
     state.hideDups = !state.hideDups;
     var btn = document.getElementById("se-dup-btn");
-    if (btn) btn.style.outline = state.hideDups ? "2px solid #0284c7" : "";
+    if (btn) btn.style.outline = state.hideDups ? "2px solid #6cb6ff" : "";
     if (state.hideDups && !state.twins) {
       fetch("/api/twins/canonical")
         .then(function (r) { return r.json(); })
@@ -221,7 +195,7 @@
   function toggleFringeFilter() {
     state.onlyFringe = !state.onlyFringe;
     var btn = document.getElementById("se-fringe-btn");
-    if (btn) btn.style.outline = state.onlyFringe ? "2px solid #d97706" : "";
+    if (btn) btn.style.outline = state.onlyFringe ? "2px solid #f59e0b" : "";
     if (state.onlyFringe && !state.fringe) {
       fetch("/api/gold/fringe_suspects")
         .then(function (r) { return r.json(); })
@@ -232,23 +206,42 @@
     }
   }
 
-  function openPassportModal() {
-    var box = document.getElementById("se-pass-modal");
+  function makeDarkModal(id) {
+    var box = document.getElementById(id);
     if (!box) {
       box = document.createElement("div");
-      box.id = "se-pass-modal";
-      box.style.cssText = "position:fixed;inset:8%;background:#fff;border:1px solid #94a3b8;border-radius:10px;padding:16px;z-index:9999;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.25);";
+      box.id = id;
+      box.style.cssText =
+        "position:fixed;inset:8% 10%;background:var(--pan,#212329);color:var(--tx,#eceef2);" +
+        "border:1px solid var(--ln,#3b404d);border-radius:12px;padding:18px;z-index:9999;" +
+        "overflow:auto;box-shadow:0 24px 64px rgba(0,0,0,.72);font-size:13px;line-height:1.45;";
       document.body.appendChild(box);
     }
-    box.innerHTML =
-      "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px'><b>🔍 Паспорт 1 183 схем (T-070 / T-081)</b>" +
-      "<button type='button' onclick='this.closest(\"#se-pass-modal\").remove()'>✕</button></div>" +
-      "<div style='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px'>" +
-      "<input id='se-p-q' placeholder='Поиск ID/названия...' style='padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px'>" +
-      "<select id='se-p-role'><option value=''>Все роли</option><option value='border'>Кайма (border)</option><option value='motif'>Мотив (motif)</option></select>" +
-      "<select id='se-p-bw'><option value=''>Ч/б + Цвет</option><option value='1'>Только ч/б</option><option value='0'>Только цвет</option></select>" +
-      "<button type='button' id='se-p-go'>Найти</button></div>" +
-      "<div id='se-p-res' style='font-size:13px'>Загрузка...</div>";
+    return box;
+  }
+
+  var TBL_CSS =
+    "<style>" +
+    ".se-tbl{width:100%;border-collapse:collapse;font-size:13px;color:var(--tx,#eceef2)}" +
+    ".se-tbl th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--ln,#3b404d);color:var(--mut,#9aa0ab);font-weight:600}" +
+    ".se-tbl td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:top}" +
+    ".se-tbl code{background:rgba(255,255,255,.08);color:#93c5fd;padding:2px 6px;border-radius:4px;font-size:11.5px;word-break:break-word}" +
+    ".se-tbl a{color:#6cb6ff}" +
+    ".se-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--ln,#3b404d)}" +
+    ".se-x{background:var(--pan2,#2d313c);color:var(--tx,#eceef2);border:1px solid var(--ln,#3b404d);border-radius:6px;padding:4px 10px;cursor:pointer}" +
+    "</style>";
+
+  function openPassportModal() {
+    var box = makeDarkModal("se-pass-modal");
+    box.innerHTML = TBL_CSS +
+      "<div class='se-hdr'><b style='font-size:15px'>🔍 Паспорт 1 183 схем (T-070 / T-081)</b>" +
+      "<button type='button' class='se-x' onclick='this.closest(\"#se-pass-modal\").remove()'>✕</button></div>" +
+      "<div style='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px'>" +
+      "<input id='se-p-q' placeholder='Поиск ID / названия...' style='padding:5px 10px;background:var(--bg,#16171b);color:var(--tx,#eceef2);border:1px solid var(--ln,#3b404d);border-radius:6px'>" +
+      "<select id='se-p-role' style='padding:5px 8px;background:var(--bg,#16171b);color:var(--tx,#eceef2);border:1px solid var(--ln,#3b404d);border-radius:6px'><option value=''>Все роли</option><option value='border'>Кайма (border)</option><option value='motif'>Мотив (motif)</option></select>" +
+      "<select id='se-p-bw' style='padding:5px 8px;background:var(--bg,#16171b);color:var(--tx,#eceef2);border:1px solid var(--ln,#3b404d);border-radius:6px'><option value=''>Ч/б + Цвет</option><option value='1'>Только ч/б</option><option value='0'>Только цвет</option></select>" +
+      "<button type='button' id='se-p-go' class='se-x'>Найти</button></div>" +
+      "<div id='se-p-res'>Загрузка...</div>";
 
     function search() {
       var q = document.getElementById("se-p-q").value || "";
@@ -263,8 +256,8 @@
             "<a href='/api/patterns/" + encodeURIComponent(it.id) + "/td_bundle.zip'>TD ZIP</a></td></tr>";
         }).join("");
         document.getElementById("se-p-res").innerHTML =
-          "<p>Найдено: <b>" + d.matched + "</b> из " + d.total_indexed + "</p>" +
-          "<table style='width:100%;border-collapse:collapse'><thead><tr><th>ID</th><th>Узлы</th><th>Роль</th><th>Теги</th><th>Ч/б↔Цвет</th><th>Экспорт</th></tr></thead><tbody>" + rows + "</tbody></table>";
+          "<p style='margin:0 0 8px;color:var(--mut,#9aa0ab)'>Найдено: <b style='color:var(--tx,#eceef2)'>" + d.matched + "</b> из " + d.total_indexed + "</p>" +
+          "<table class='se-tbl'><thead><tr><th>ID</th><th>Узлы</th><th>Роль</th><th>Теги</th><th>Ч/б↔Цвет</th><th>Экспорт</th></tr></thead><tbody>" + rows + "</tbody></table>";
       });
     }
     document.getElementById("se-p-go").onclick = search;
@@ -275,22 +268,22 @@
     fetch("/api/latif/status")
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        var box = document.getElementById("se-latif-modal");
-        if (!box) {
-          box = document.createElement("div");
-          box.id = "se-latif-modal";
-          box.style.cssText = "position:fixed;inset:12%;background:#fff;border:1px solid #94a3b8;border-radius:10px;padding:16px;z-index:9999;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.25);";
-          document.body.appendChild(box);
-        }
+        var box = makeDarkModal("se-latif-modal");
         var rows = (d.components || []).map(function (c) {
-          var nm = (c.name && c.name[state.lang]) || c.id;
-          var st = c.weights_present ? "🟢 Ready" : "🟡 Pipeline";
-          return "<tr><td>" + c.stage + "</td><td><b>" + nm + "</b></td><td>" + st + "</td><td><code>" + JSON.stringify(c.metrics || {}) + "</code></td></tr>";
+          var nm = (c.name && (c.name[state.lang] || c.name.ru || c.name.en)) || c.id;
+          var pr = (c.purpose && (c.purpose[state.lang] || c.purpose.ru || c.purpose.en)) || "";
+          var st = c.weights_present ? "🟢 Готово" : "🟡 Пайплайн";
+          var m = c.metrics || {};
+          var mText = Object.keys(m).filter(function (k) { return m[k] !== null && m[k] !== undefined; })
+            .map(function (k) { return k + ": " + m[k]; }).join(" · ");
+          return "<tr><td>" + c.stage + "</td><td><b>" + nm + "</b><div style='color:var(--mut,#9aa0ab);font-size:12px'>" + pr + "</div></td>" +
+            "<td style='white-space:nowrap'>" + st + "</td><td><code>" + (mText || "—") + "</code></td></tr>";
         }).join("");
-        box.innerHTML = "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px'><b>🧠 Latif AI (" +
-          (d.ready_count || 0) + "/" + (d.components_count || 0) + ")</b>" +
-          "<button type='button' onclick='this.closest(\"#se-latif-modal\").remove()'>✕</button></div>" +
-          "<table style='width:100%;border-collapse:collapse;font-size:13px'><thead><tr><th>#</th><th>Module</th><th>Status</th><th>Metrics</th></tr></thead><tbody>" + rows + "</tbody></table>";
+        box.innerHTML = TBL_CSS +
+          "<div class='se-hdr'><b style='font-size:15px'>🧠 Latif AI — ансамбль нейросетей (" +
+          (d.ready_count || 0) + "/" + (d.components_count || 0) + " готово)</b>" +
+          "<button type='button' class='se-x' onclick='this.closest(\"#se-latif-modal\").remove()'>✕</button></div>" +
+          "<table class='se-tbl'><thead><tr><th>#</th><th>Модуль</th><th>Статус</th><th>Метрики</th></tr></thead><tbody>" + rows + "</tbody></table>";
       })
       .catch(function () {});
   }
@@ -299,20 +292,17 @@
     fetch("/api/incubator/clusters")
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        var box = document.getElementById("se-inc-modal");
-        if (!box) {
-          box = document.createElement("div");
-          box.id = "se-inc-modal";
-          box.style.cssText = "position:fixed;inset:10%;background:#fff;border:1px solid #94a3b8;border-radius:10px;padding:16px;z-index:9999;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.25);";
-          document.body.appendChild(box);
-        }
+        var box = makeDarkModal("se-inc-modal");
         var rows = (d.clusters || []).slice(0, 40).map(function (c) {
-          return "<tr><td>" + c.cluster_id + "</td><td>" + c.role + "</td><td>" + c.n_examples + "</td><td>" + c.n_rugs + "</td><td>" + c.priority + "</td></tr>";
+          return "<tr><td><code>" + c.cluster_id + "</code></td><td>" + c.role + "</td><td>" + c.n_examples + "</td><td>" + c.n_rugs + "</td><td>" + c.priority + "</td></tr>";
         }).join("");
-        box.innerHTML = "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px'><b>" +
+        box.innerHTML = TBL_CSS +
+          "<div class='se-hdr'><b style='font-size:15px'>" +
           t("ext.incubator", "🧬 Инкубатор неизвестных узоров") + " (" + (d.count || 0) + ")</b>" +
-          "<button type='button' onclick='this.closest(\"#se-inc-modal\").remove()'>✕</button></div>" +
-          "<table style='width:100%;border-collapse:collapse;font-size:13px'><thead><tr><th>Cluster</th><th>Role</th><th>Examples</th><th>Rugs</th><th>Priority</th></tr></thead><tbody>" + rows + "</tbody></table>";
+          "<button type='button' class='se-x' onclick='this.closest(\"#se-inc-modal\").remove()'>✕</button></div>" +
+          (rows
+            ? "<table class='se-tbl'><thead><tr><th>Кластер</th><th>Роль</th><th>Примеров</th><th>Ковров</th><th>Приоритет</th></tr></thead><tbody>" + rows + "</tbody></table>"
+            : "<p style='color:var(--mut,#9aa0ab)'>Кластеры инкубатора не загружены на сервер (" + (d.note || "0") + ").</p>");
       })
       .catch(function () {});
   }
@@ -323,10 +313,10 @@
     if (!document.getElementById("se-quad-gate")) {
       var gate = document.createElement("div");
       gate.id = "se-quad-gate";
-      gate.style.cssText = "display:none;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;padding:8px 12px;border-radius:6px;margin:6px 0;font-size:13px;justify-content:space-between;align-items:center;";
+      gate.style.cssText = "display:none;background:rgba(245,158,11,.15);border:1px solid #f59e0b;color:#fde68a;padding:8px 12px;border-radius:8px;margin:6px 0;font-size:13px;justify-content:space-between;align-items:center;";
       gate.innerHTML = "<span>⚠️ <b>" + t("gate.quad_title", "Ковёр ещё не выпрямлен") + ":</b> " +
         t("gate.quad_body", "Сначала подтвердите 4 угла, чтобы рамки узоров не съехали.") + "</span>" +
-        "<button type='button' style='padding:4px 10px;border-radius:4px;border:1px solid #d97706;background:#fff;cursor:pointer;' onclick='document.querySelector(\"[data-tab=quad], #tabQuad\")?.click()'>" +
+        "<button type='button' style='padding:4px 10px;border-radius:6px;border:1px solid #f59e0b;background:var(--pan,#212329);color:#fde68a;cursor:pointer;' onclick='document.querySelector(\"#rgTZones, [data-tab=quad]\")?.click()'>" +
         t("gate.quad_btn", "Перейти к углам") + "</button>";
       ed.prepend(gate);
     }
@@ -335,7 +325,7 @@
       asm.id = "se-asm-btn";
       asm.type = "button";
       asm.textContent = t("ext.assemble_svg", "🧩 Собрать ковёр (SVG)");
-      asm.style.cssText = "margin:4px;padding:4px 10px;border:1px solid #0f766e;color:#0f766e;background:#f0fdfa;border-radius:6px;cursor:pointer;font-size:12px;";
+      asm.style.cssText = "margin:4px;padding:4px 10px;border:1px solid #14b8a6;color:#5eead4;background:rgba(20,184,166,.12);border-radius:6px;cursor:pointer;font-size:12px;";
       asm.onclick = function () {
         var rid = ed.getAttribute("data-rid") || window.curRid || "";
         if (rid) window.open("/api/rugs/" + encodeURIComponent(rid) + "/assemble.svg", "_blank");
@@ -347,7 +337,7 @@
       td.id = "se-td-btn";
       td.type = "button";
       td.textContent = t("ext.td_bundle", "🎛️ TouchDesigner ZIP");
-      td.style.cssText = "margin:4px;padding:4px 10px;border:1px solid #4f46e5;color:#4f46e5;background:#eef2ff;border-radius:6px;cursor:pointer;font-size:12px;";
+      td.style.cssText = "margin:4px;padding:4px 10px;border:1px solid #818cf8;color:#c7d2fe;background:rgba(99,102,241,.14);border-radius:6px;cursor:pointer;font-size:12px;";
       td.onclick = function () {
         var rid = ed.getAttribute("data-rid") || window.curRid || "";
         if (rid) window.open("/api/rugs/" + encodeURIComponent(rid) + "/td_bundle.zip", "_blank");
@@ -370,7 +360,7 @@
   }
 
   function init() {
-    injectLangSwitcher();
+    bindNativeLangSelector();
     injectCatalogControls();
     injectQuadGateAndAssemble();
     injectLegacyArchiveToggle();

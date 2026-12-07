@@ -28,10 +28,12 @@ class SchemePassportIndex:
         if self._loaded and not force:
             return self._passports
 
-        models_dir = self.root / "cps" / "models"
+        here = Path(__file__).resolve().parent
+        models_dir = (self.root / "cps" / "models") if (self.root / "cps" / "models").exists() else (here / "models")
         kinship = self._safe_json(models_dir / "scheme_kinship.json") or {}
         classes_raw = self._safe_json(models_dir / "scheme_classes.json") or {}
-        bundle_raw = self._safe_json(self.root / "cps" / "pixel_schemes_bundle_v2.json") or {}
+        bundle_p = (self.root / "cps" / "pixel_schemes_bundle_v2.json") if (self.root / "cps" / "pixel_schemes_bundle_v2.json").exists() else (here / "pixel_schemes_bundle_v2.json")
+        bundle_raw = self._safe_json(bundle_p) or {}
 
         kin_schemes = kinship.get("kinship") or kinship.get("schemes") or {}
         tags_by_id = kinship.get("tags_by_id") or {}
