@@ -1,11 +1,45 @@
 {% extends 'base.html' %}{% from '_pager.html' import pager %}{% block title %}Схемы{% endblock %}{% block body %}
-<h1>Схемы <span class="meta">{{total}}</span></h1>
-<form class="filters" method="get">
-<label>Поиск<input name="q" value="{{f.q}}"></label>
-<label>Школа<select name="sch"><option value="">все</option>{% for sid,ru,az,g in school_types %}<option value="{{sid}}" {{'selected' if f.sch==sid}}>{{ru}}</option>{% endfor %}</select></label>
-<label>Привязка<select name="linked"><option value="">все</option><option value="1" {{'selected' if f.linked=='1'}}>привязаны к понятию</option><option value="0" {{'selected' if f.linked=='0'}}>без привязки</option></select></label>
-<button class="btn">Показать</button></form>
-<div class="grid g3">{% for r,svg in items %}<a class="card" href="{{P}}/scheme/{{r.id}}">{{svg|safe}}<div><b>{{r.name or r.id}}</b></div><div class="meta">{{r.translation or ''}}{% if r.carpet %} · {{r.carpet}}{% endif %}</div></a>{% endfor %}</div>
-{% set qs = [] %}{% for k,v in f.items() %}{% if v %}{% set _ = qs.append(k~'='~(v|urlencode)) %}{% endif %}{% endfor %}
-{{ pager(page,pages,P~'/schemes'~('?'~qs|join('&') if qs else '')) }}
+{% macro sfurl(sch=f.sch, linked=f.linked, q=f.q) -%}
+{{P}}/schemes{% set ps = [] %}{% if sch %}{% set _ = ps.append('sch='~(sch|urlencode)) %}{% endif %}{% if linked %}{% set _ = ps.append('linked='~(linked|urlencode)) %}{% endif %}{% if q %}{% set _ = ps.append('q='~(q|urlencode)) %}{% endif %}{{'?'~ps|join('&') if ps else ''}}
+{%- endmacro %}
+
+<div class="layout">
+  <aside class="facets">
+    <form method="get" action="{{P}}/schemes" style="margin-bottom:10px">
+      <input type="hidden" name="sch" value="{{f.sch}}">
+      <input type="hidden" name="linked" value="{{f.linked}}">
+      <input type="search" name="q" value="{{f.q}}" placeholder="Поиск по названию…">
+    </form>
+
+    <h4>Привязка к понятию</h4>
+    <a class="facet-row {{'on' if not f.linked}}" href="{{sfurl(linked='')}}">Все <span class="n">{{link_cnt.all}}</span></a>
+    <a class="facet-row {{'on' if f.linked=='1'}}" href="{{sfurl(linked='' if f.linked=='1' else '1')}}">с понятием <span class="n">{{link_cnt['1']}}</span></a>
+    <a class="facet-row {{'on' if f.linked=='0'}}" href="{{sfurl(linked='' if f.linked=='0' else '0')}}">без привязки <span class="n">{{link_cnt['0']}}</span></a>
+
+    <h4>Школа (Керимов)</h4>
+    {% for sid,ru,az,g in school_types %}
+    <a class="facet-row {{'on' if f.sch==sid}}" href="{{sfurl(sch='' if f.sch==sid else sid)}}">{{ru}} <span class="n">{{sc_cnt.get(sid,0)}}</span></a>
+    {% endfor %}
+  </aside>
+
+  <section>
+    <h1>Схемы Керимова</h1>
+    <div class="note">Оцифрованные схемы из т. I Керимова. У каждой указаны таблица, рисунок, народное название и привязка к понятию.</div>
+    <div class="bar">
+      <span>{{total}} схем</span>
+      {% if f.sch or f.linked or f.q %}<a href="{{sfurl(sch='',linked='',q='')}}">сбросить фильтры</a>{% endif %}
+    </div>
+    <div class="grid g3">
+      {% for r,svg in items %}
+      <a class="card" style="display:block;min-height:auto;padding:10px" href="{{P}}/scheme/{{r.id}}">
+        {{svg|safe}}
+        <div style="margin-top:6px"><b>{{r.name or r.id}}</b></div>
+        <div class="meta">{{r.translation or ''}}{% if r.carpet %} · {{r.carpet}}{% endif %}</div>
+      </a>
+      {% endfor %}
+    </div>
+    {% set qs = [] %}{% for k,v in f.items() %}{% if v %}{% set _ = qs.append(k~'='~(v|urlencode)) %}{% endif %}{% endfor %}
+    {{ pager(page,pages,P~'/schemes'~('?'~qs|join('&') if qs else '')) }}
+  </section>
+</div>
 {% endblock %}

@@ -1,12 +1,44 @@
 {% extends 'base.html' %}{% from '_pager.html' import pager %}{% block title %}Фото{% endblock %}{% block body %}
-<h1>Фото ковров <span class="meta">{{total}}</span></h1>
-<p class="meta">Миниатюры из открытых музейных коллекций (AIC, Met, Cleveland — CC0; Wikimedia Commons — по лицензии файла). Школа и понятие проставлены ИИ по подписи.</p>
-<form class="filters" method="get">
-<label>Поиск<input name="q" value="{{f.q}}"></label>
-<label>Школа<select name="sch"><option value="">все</option>{% for sid,ru,az,g in school_types %}<option value="{{sid}}" {{'selected' if f.sch==sid}}>{{ru}}</option>{% endfor %}<option value="none" {{'selected' if f.sch=='none'}}>не определена</option></select></label>
-<label>Показывать<select name="whole"><option value="">все</option><option value="1" {{'selected' if f.whole=='1'}}>только целые ковры</option></select></label>
-<button class="btn">Показать</button></form>
-<div class="grid g4">{% for p in rows %}<a href="{{P}}/photo/{{p.idx}}">{% if p.thumb %}<img class="thumb" loading="lazy" src="{{P}}/thumb/{{p.thumb}}" alt="{{p.title}}">{% endif %}<div class="meta">{{p.title}}</div></a>{% endfor %}</div>
-{% set qs = [] %}{% for k,v in f.items() %}{% if v %}{% set _ = qs.append(k~'='~(v|urlencode)) %}{% endif %}{% endfor %}
-{{ pager(page,pages,P~'/photos'~('?'~qs|join('&') if qs else '')) }}
+{% macro pfurl(sch=f.sch, whole=f.whole, q=f.q) -%}
+{{P}}/photos{% set ps = [] %}{% if sch %}{% set _ = ps.append('sch='~(sch|urlencode)) %}{% endif %}{% if whole %}{% set _ = ps.append('whole='~(whole|urlencode)) %}{% endif %}{% if q %}{% set _ = ps.append('q='~(q|urlencode)) %}{% endif %}{{'?'~ps|join('&') if ps else ''}}
+{%- endmacro %}
+
+<div class="layout">
+  <aside class="facets">
+    <form method="get" action="{{P}}/photos" style="margin-bottom:10px">
+      <input type="hidden" name="sch" value="{{f.sch}}">
+      <input type="hidden" name="whole" value="{{f.whole}}">
+      <input type="search" name="q" value="{{f.q}}" placeholder="Поиск по подписи…">
+    </form>
+
+    <h4>Школа</h4>
+    <a class="facet-row {{'on' if not f.sch}}" href="{{pfurl(sch='')}}">все школы <span class="n">{{all_cnt}}</span></a>
+    {% for sid,ru,az,g in school_types %}
+    <a class="facet-row {{'on' if f.sch==sid}}" href="{{pfurl(sch='' if f.sch==sid else sid)}}">{{ru}} <span class="n">{{sc_cnt.get(sid,0)}}</span></a>
+    {% endfor %}
+    <a class="facet-row {{'on' if f.sch=='none'}}" href="{{pfurl(sch='' if f.sch=='none' else 'none')}}">не определена <span class="n">{{none_cnt}}</span></a>
+
+    <h4>Кадр</h4>
+    <a class="facet-row {{'on' if f.whole=='1'}}" href="{{pfurl(whole='' if f.whole=='1' else '1')}}">только целые ковры <span class="n">{{whole_cnt}}</span></a>
+  </aside>
+
+  <section>
+    <h1>Фото ковров</h1>
+    <div class="note">Миниатюры из открытых музейных коллекций (AIC, Met, Cleveland — CC0; Wikimedia Commons — по лицензии файла). Школа и понятие проставлены ИИ по подписи.</div>
+    <div class="bar">
+      <span>{{total}} фото</span>
+      {% if f.sch or f.whole or f.q %}<a href="{{pfurl(sch='',whole='',q='')}}">сбросить фильтры</a>{% endif %}
+    </div>
+    <div class="pgrid">
+      {% for p in rows %}
+      <div class="pcard">
+        <a href="{{P}}/photo/{{p.idx}}">{% if p.thumb %}<img loading="lazy" src="{{P}}/thumb/{{p.thumb}}" alt="{{p.title}}">{% endif %}</a>
+        <div class="pc"><b>{{(p.title or '')[:85]}}</b></div>
+      </div>
+      {% endfor %}
+    </div>
+    {% set qs = [] %}{% for k,v in f.items() %}{% if v %}{% set _ = qs.append(k~'='~(v|urlencode)) %}{% endif %}{% endfor %}
+    {{ pager(page,pages,P~'/photos'~('?'~qs|join('&') if qs else '')) }}
+  </section>
+</div>
 {% endblock %}
