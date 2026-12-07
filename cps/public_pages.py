@@ -504,6 +504,109 @@ def build_static(out_dir: Path, with_root: bool = False) -> int:
                     dst = dst.with_name(dst.name + "." + ext)
                     dst.parent.mkdir(parents=True, exist_ok=True)
                     dst.write_bytes(src.read_bytes())
+    # Static companion hubs linked from carpets.wiki landing (Atlas, Loom, Latif, Articles, Roadmap)
+    def _wrap_hub(lc: str, rel: str, ttl: str, dsc: str, body: str) -> str:
+        can = f"{BASE_URL}/{rel.strip('/')}/"
+        has_h1 = "<h1" in body.lower()
+        h1_tag = "" if has_h1 else f"<h1>{html.escape(ttl)}</h1>"
+        return (
+            f'<!doctype html><html lang="{html.escape(lc)}"><head><meta charset="utf-8">'
+            f'<meta name="viewport" content="width=device-width,initial-scale=1">'
+            f'<title>{html.escape(ttl)}</title>'
+            f'<meta name="description" content="{html.escape(dsc[:155])}">'
+            f'<link rel="canonical" href="{html.escape(can)}">'
+            f'<meta property="og:title" content="{html.escape(ttl)}"></head>'
+            f'<body style="font:15px/1.6 system-ui,-apple-system,sans-serif;max-width:960px;margin:24px auto;padding:0 16px">'
+            f'<p><a href="/">carpets.wiki</a> · <a href="/xalca/">xalçalar</a> · <a href="/atlas/">atlas</a> · <a href="/latif/">Latif AI</a></p>'
+            f'{h1_tag}{body}</body></html>'
+        )
+
+    try:
+        from cps.school_atlas import render_atlas_html
+        for lc in SUPPORTED_LANGS:
+            rel = f"{lc}/atlas" if lc != DEFAULT_LANG else "atlas"
+            p = out_dir / rel / "index.html"
+            p.parent.mkdir(parents=True, exist_ok=True)
+            raw = render_atlas_html(lc)
+            if "<html" not in raw.lower():
+                raw = _wrap_hub(lc, rel, f"Atlas — carpets.wiki ({lc.upper()})", "Azerbaijani carpet schools and motif atlas on carpets.wiki.", raw)
+            p.write_text(raw, encoding="utf-8")
+            n += 1
+    except Exception:
+        pass
+    try:
+        from cps.loom_sandbox import render_loom_page_body
+        for lc in SUPPORTED_LANGS:
+            rel = f"{lc}/loom" if lc != DEFAULT_LANG else "loom"
+            p = out_dir / rel / "index.html"
+            p.parent.mkdir(parents=True, exist_ok=True)
+            raw = render_loom_page_body(lc)
+            if "<html" not in raw.lower():
+                raw = _wrap_hub(lc, rel, f"Loom Sandbox — carpets.wiki ({lc.upper()})", "Interactive carpet pattern composer and SVG export.", raw)
+            p.write_text(raw, encoding="utf-8")
+            n += 1
+    except Exception:
+        pass
+    try:
+        from cps.editorial_engine import load_articles, render_article_page
+        arts = load_articles()
+        for lc in SUPPORTED_LANGS:
+            sec = "meqale" if lc == DEFAULT_LANG else "articles"
+            pre = "" if lc == DEFAULT_LANG else f"{lc}/"
+            rel = f"{pre}{sec}"
+            idx_p = out_dir / rel / "index.html"
+            idx_p.parent.mkdir(parents=True, exist_ok=True)
+            cards = "".join(
+                f'<li style="margin:8px 0"><a href="/{rel}/{a["slug"]}/">{(a.get("title") or {}).get(lc) or (a.get("title") or {}).get("az") or a["slug"]}</a></li>'
+                for a in arts
+            )
+            idx_p.write_text(
+                _wrap_hub(lc, rel, f"Articles ({lc.upper()}) — carpets.wiki", "Editorial research articles with interactive SVG decoders.", f"<ul>{cards}</ul>"),
+                encoding="utf-8",
+            )
+            n += 1
+            for a in arts:
+                ap = out_dir / rel / a["slug"] / "index.html"
+                ap.parent.mkdir(parents=True, exist_ok=True)
+                ap.write_text(render_article_page(a, lang=lc), encoding="utf-8")
+                n += 1
+    except Exception:
+        pass
+    try:
+        from cps.latif_registry import get_latif_status
+        st = get_latif_status()
+        rows = "".join(
+            f"<tr><td><b>{html.escape((c.get('name') or {}).get('az') or c.get('id'))}</b></td>"
+            f"<td>{'ready' if c.get('weights_present') else 'pending'}</td>"
+            f"<td>{html.escape(str(c.get('metrics') or ''))}</td></tr>"
+            for c in st.get("components", [])
+        )
+        lp = out_dir / "latif" / "index.html"
+        lp.parent.mkdir(parents=True, exist_ok=True)
+        lp.write_text(
+            _wrap_hub(
+                "az", "latif",
+                f"Latif AI ({st['ready_count']}/{st['components_count']}) — carpets.wiki",
+                "Latif neural network ensemble status for Azerbaijani carpet analysis.",
+                f'<p><a href="/roadmap/">Roadmap</a></p><table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%">{rows}</table>',
+            ),
+            encoding="utf-8",
+        )
+        n += 1
+    except Exception:
+        pass
+    try:
+        from cps.roadmap_page import render_roadmap_html
+        rp = out_dir / "roadmap" / "index.html"
+        rp.parent.mkdir(parents=True, exist_ok=True)
+        raw_rm = render_roadmap_html().replace(
+            '<title>carpets.wiki — Visual Roadmap</title>',
+            '<title>carpets.wiki — Visual Roadmap</title><meta name="description" content="Interactive visual roadmap and progress of carpets.wiki and Carpet Studio."><link rel="canonical" href="https://carpets.wiki/roadmap/"><meta property="og:title" content="carpets.wiki — Visual Roadmap">',
+        )
+        rp.write_text(raw_rm, encoding="utf-8")
+        n += 1
+    except Exception:
+        pass
     return n
 
 

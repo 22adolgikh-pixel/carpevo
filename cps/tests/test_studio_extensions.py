@@ -137,6 +137,19 @@ class TestStudioExtensionsRouterT067(unittest.TestCase):
             rb = client.post("/api/rugs/r100/refine_box", json={"box": [0.3, 0.3, 0.2, 0.2], "scheme_id": "missing_id"})
             self.assertIn(rb.status_code, (404, 501))
 
+            # T-097 recolor ML export & T-101 auto_decompose & /roadmap
+            rs = client.post(
+                "/api/rugs/r100/recolor_save",
+                json={"scheme": "t001_f01", "rows": ["01", "10"], "palette": ["#fff", "#111"], "who": "tester"},
+            )
+            self.assertEqual(rs.status_code, 200)
+            self.assertTrue(rs.json()["saved"])
+            ad = client.post("/api/rugs/r100/auto_decompose", json={})
+            self.assertIn(ad.status_code, (200, 404, 501))
+            rm = client.get("/roadmap")
+            self.assertEqual(rm.status_code, 200)
+            self.assertIn("Visual Roadmap", rm.text)
+
 
 if __name__ == "__main__":
     unittest.main()

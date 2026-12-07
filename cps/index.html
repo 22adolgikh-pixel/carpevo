@@ -2684,7 +2684,7 @@ async function rugSaveNow(){
   clearTimeout(R.saveT);const r=R.rug;if(!r)return;
   const body={};['title','museum','inv','url','license','place','date','school','composition','technique','size','notes','status'].forEach(k=>body[k]=r[k]);
   body.layout=r.layout||null;if(r.school_suggest===null)body.school_suggest=null;if('obj' in r)body.obj=r.obj||'';if('hidden' in r)body.hidden=r.hidden||'';if('fragment' in r)body.fragment=r.fragment;if('control' in r)body.control=!!r.control;if('eltest' in r)body.eltest=!!r.eltest;
-  body.marks=r.marks.map(m=>({id:m.id,box:m.box,zone:m.zone,motif:m.motif,motif_text:m.motif_text,scheme:m.scheme,group:m.group,certainty:m.certainty,status:m.status,note:m.note,angle:m.angle||0,flip:m.flip||0,machine:m.machine||0,score:m.score||0,xfer:m.xfer||'',variant:m.variant||'',poly:m.poly||null}));
+  body.marks=r.marks.map(m=>({id:m.id,box:m.box,zone:m.zone,motif:m.motif,motif_text:m.motif_text,scheme:m.scheme,group:m.group,certainty:m.certainty,status:m.status,note:m.note,angle:m.angle||0,flip:m.flip||0,machine:m.machine||0,score:m.score||0,xfer:m.xfer||'',variant:m.variant||'',poly:m.poly||null,recolor:m.recolor||null}));
   if(r._multiNo){body.multi_no=1;delete r._multiNo;}
   const v=R.ver;
   try{const n=await api('/api/rugs/'+encodeURIComponent(r.id),body);
@@ -3255,6 +3255,16 @@ function rugSide(){
   const T=$('rgSideTop');
   rugSideFill(T,'mark',r);
   $('rgTbSplit')&&($('rgTbSplit').onclick=()=>rugSplitStart(R.rug));
+  $('rgAutoDecomp')&&($('rgAutoDecomp').onclick=async()=>{const r=R.rug;if(!r)return;stat('Latif: авто-разбор ковра…','busy');
+    try{const res=await api('/api/rugs/'+encodeURIComponent(r.id)+'/auto_decompose',{card:r});
+      const items=res.items||[];if(!items.length){stat('не удалось выделить элементы','warn');return;}
+      items.forEach(it=>{
+        const [u,v,uw,vh]=it.box;
+        const box=rugRectOn()?rugBoxFromD(u,v,u+uw,v+vh):it.box;
+        r.marks.push({id:it.id,box,zone:it.zone||'field',motif:it.motif||'',motif_text:it.motif_text||'',scheme:it.scheme||'',group:it.id,certainty:it.certainty||'maybe',status:'proposed',note:'Latif auto',machine:1,score:it.score||0.7,angle:it.angle||0,flip:it.flip||0,by:'Latif'});
+      });
+      rugSaveSoon();rugDraw();rugSide();stat(`✨ Latif добавил ${items.length} элементов (${res.elapsed_ms||0} мс) — проверьте Tab / C / X`,'ok');
+    }catch(e){fail(e);}});
   $('rgFriez')&&($('rgFriez').onclick=()=>rugFriezes(R.rug));
   $('rgSim')&&($('rgSim').onclick=()=>rugSimilar(R.rug));
   $('rgTbHide')&&($('rgTbHide').onclick=()=>{if(R.rug.hidden){R.rug.hidden='';rugSaveSoon();rugRender();}else rugHide(R.rug);});
@@ -3417,6 +3427,92 @@ async function msLabel(x,ok){const bx=x.boxes[x.cur||0],m=MSS.m;
     const was=bx.label;bx.label=ok?'yes':'no';bx.label_mark=j.mark||'';if(ok)bx.marked=true;else if(was==='yes')bx.marked=false;
     stat(ok?`✓ на ковёр «${(x.title||x.rid).slice(0,50)}» добавлена подтверждённая рамка`:'✗ записано: не он','ok');msDraw();}catch(e){fail(e);}}
 async function msGo(x){const bx=x.boxes[x.cur||0];R.hl={rid:x.rid,box:bx.box};if(MSS.close)MSS.close();await rugOpen(x.rid);}
+async function rugRecolorOpen(m){
+  const r=R.rug;if(!r||!m||!m.scheme)return;
+  const W=$('modal');W.hidden=false;
+  W.innerHTML=`<div class="mbox" style="width:min(940px,96vw)" role="dialog" aria-modal="true" aria-labelledby="rcH">
+    <div class="flex" style="margin-bottom:8px;gap:10px"><b id="rcH">🎨 Раскраска узора (слева оригинал · справа схема ${esc(m.scheme)})</b><span class="sp"></span><button class="sm" id="mClose">Закрыть</button></div>
+    <p class="mut" style="margin:0 0 8px;font-size:12px">Кликните по оригиналу слева (пипетка) или выберите цвет из палитры ковра, затем кликайте по узлам/подрегионам схемы справа. Ответ сохраняется в карточке и выгружается в датасет ML.</p>
+    <div id="rcBody"><p class="mut"><span class="spin"></span> загружаю матрицу и палитру…</p></div></div>`;
+  const close=()=>{W.hidden=true;W.innerHTML='';W.onclick=null;};
+  $('mClose').onclick=close;W.onclick=e=>{if(e.target===W)close();};
+  let sch;try{sch=await api('/api/schemes/'+encodeURIComponent(m.scheme)+'/matrix');}catch(e){$('rcBody').innerHTML=`<p style="color:var(--bad)">${esc(e.message||e)}</p>`;return;}
+  let pal=(m.recolor&&m.recolor.palette)?m.recolor.palette.slice():(sch.palette||['#ffffff','#1a1a1a']).slice();
+  let rows=(m.recolor&&m.recolor.rows)?m.recolor.rows.slice():(sch.sym_rows||sch.rows||[]).slice();
+  const h=rows.length,w=rows[0]?rows[0].length:0;
+  const ch='0123456789abcdefghijklmnopqrstuvwxyz';
+  const c2i=c=>{const idx=ch.indexOf(String(c).toLowerCase());return idx>=0?idx:0;};
+  const i2c=i=>ch[Math.max(0,Math.min(ch.length-1,i))];
+  let grid=rows.map(rw=>[...rw].map(c2i));
+  while(pal.length<=Math.max(...grid.flat(),1))pal.push('#888888');
+  let curColor=pal[1]||'#8c2f24',mode='region',carpetPal=[];
+  const cropUrl=`/api/rugs/${encodeURIComponent(r.id)}/crop?b=${m.box.map(v=>v.toFixed(4)).join(',')}&s=360&t=${Date.now()}`;
+  $('rcBody').innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start">
+    <div style="text-align:center;background:#0b0c0f;padding:10px;border-radius:8px;border:1px solid var(--ln)">
+      <div class="mut" style="font-size:11px;margin-bottom:6px">ОРИГИНАЛ НА КОВРЕ (клик — пипетка цвета)</div>
+      <canvas id="rcOrigC" style="max-width:100%;max-height:360px;cursor:crosshair;border-radius:4px"></canvas>
+      <div id="rcPalBar" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px"></div>
+      <div class="rgrow" style="justify-content:center;margin-top:6px"><label class="mut" style="font-size:12px">Свой цвет: <input type="color" id="rcColorPick" value="${esc(curColor)}"></label><span id="rcPickedHex" class="mut" style="font-family:monospace;font-size:12px">${esc(curColor)}</span></div>
+    </div>
+    <div style="text-align:center;background:#0b0c0f;padding:10px;border-radius:8px;border:1px solid var(--ln)">
+      <div class="rgrow" style="justify-content:center;margin:0 0 8px;gap:6px">
+        <button class="sm on" data-rcm="region">Подрегион</button>
+        <button class="sm" data-rcm="sym">Симметрично 4×</button>
+        <button class="sm" data-rcm="px">1 узел</button>
+        <button class="sm" id="rcAutoBtn">✨ Авто-раскраска</button>
+      </div>
+      <canvas id="rcSchC" style="max-width:100%;max-height:360px;image-rendering:pixelated;cursor:pointer;border:1px solid var(--ln);border-radius:4px"></canvas>
+      <div class="rgrow" style="justify-content:center;margin-top:10px;gap:8px">
+        <button class="pri" id="rcSaveBtn">✓ Сохранить раскраску (в ковёр и ML)</button>
+      </div>
+    </div></div>`;
+  const origC=$('rcOrigC'),schC=$('rcSchC'),octx=origC.getContext('2d'),sctx=schC.getContext('2d');
+  const cell=Math.max(4,Math.min(14,Math.floor(340/Math.max(w,h,1))));
+  schC.width=w*cell;schC.height=h*cell;
+  const drawSch=()=>{
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      sctx.fillStyle=pal[grid[y][x]]||'#888';sctx.fillRect(x*cell,y*cell,cell,cell);
+      if(cell>=6){sctx.strokeStyle='rgba(0,0,0,0.12)';sctx.strokeRect(x*cell,y*cell,cell,cell);}
+    }
+  };
+  const renderPal=()=>{
+    const all=[...new Set([...carpetPal,...pal])].slice(0,14);
+    $('rcPalBar').innerHTML=all.map(hx=>`<button type="button" data-hx="${esc(hx)}" style="width:24px;height:24px;border-radius:50%;border:2px solid ${hx.toLowerCase()===curColor.toLowerCase()?'#ffe066':'#444'};background:${esc(hx)};cursor:pointer" title="${esc(hx)}"></button>`).join('');
+    $('rcPalBar').querySelectorAll('[data-hx]').forEach(b=>b.onclick=()=>{curColor=b.dataset.hx;$('rcColorPick').value=curColor;$('rcPickedHex').textContent=curColor;renderPal();});
+  };
+  const oim=new Image();oim.crossOrigin='anonymous';oim.onload=()=>{origC.width=oim.naturalWidth;origC.height=oim.naturalHeight;octx.drawImage(oim,0,0);};oim.src=cropUrl;
+  origC.onclick=e=>{const b=origC.getBoundingClientRect(),x=Math.floor((e.clientX-b.left)*origC.width/b.width),y=Math.floor((e.clientY-b.top)*origC.height/b.height);
+    const d=octx.getImageData(Math.max(0,Math.min(origC.width-1,x)),Math.max(0,Math.min(origC.height-1,y)),1,1).data;
+    const hx='#'+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,'0')).join('');
+    curColor=hx;$('rcColorPick').value=hx;$('rcPickedHex').textContent=hx;renderPal();};
+  $('rcColorPick').oninput=e=>{curColor=e.target.value;$('rcPickedHex').textContent=curColor;renderPal();};
+  $('rcBody').querySelectorAll('[data-rcm]').forEach(b=>b.onclick=()=>{mode=b.dataset.rcm;$('rcBody').querySelectorAll('[data-rcm]').forEach(x=>x.classList.toggle('on',x===b));});
+  const colorIdx=hx=>{let i=pal.findIndex(p=>p.toLowerCase()===hx.toLowerCase());if(i<0){i=pal.length;pal.push(hx);}return i;};
+  schC.onclick=e=>{
+    const b=schC.getBoundingClientRect(),x=Math.floor((e.clientX-b.left)*w/b.width),y=Math.floor((e.clientY-b.top)*h/b.height);
+    if(x<0||y<0||x>=w||y>=h)return;
+    const ni=colorIdx(curColor),oi=grid[y][x];
+    if(mode==='px'){grid[y][x]=ni;}
+    else if(mode==='sym'){[[x,y],[w-1-x,y],[x,h-1-y],[w-1-x,h-1-y]].forEach(([px,py])=>{if(grid[py]&&px>=0&&px<w)grid[py][px]=ni;});}
+    else{const q=[[x,y]],vis=new Set([y+','+x]);while(q.length){const[cx,cy]=q.pop();grid[cy][cx]=ni;
+      [[cx-1,cy],[cx+1,cy],[cx,cy-1],[cx,cy+1]].forEach(([nx,ny])=>{const k=ny+','+nx;if(nx>=0&&nx<w&&ny>=0&&ny<h&&!vis.has(k)&&grid[ny][nx]===oi){vis.add(k);q.push([nx,ny]);}});}}
+    drawSch();
+  };
+  $('rcAutoBtn').onclick=async()=>{stat('подбираю раскраску SchemeFit…','busy');
+    try{const res=await api('/api/rugs/'+encodeURIComponent(r.id)+'/recolor_preview',{box:m.box,scheme:m.scheme});
+      if(res.carpet_palette)carpetPal=res.carpet_palette;
+      if(res.palette&&res.rows&&res.rows.length){pal=res.palette;grid=res.rows.map(rw=>[...rw].map(c2i));drawSch();renderPal();stat('авто-раскраска (R²='+res.r2+')','ok');}
+    }catch(e){fail(e);}};
+  $('rcSaveBtn').onclick=async()=>{
+    const outRows=grid.map(rw=>rw.map(i2c).join(''));
+    m.recolor={palette:pal,rows:outRows};rugSaveSoon();
+    try{await api('/api/rugs/'+encodeURIComponent(r.id)+'/recolor_save',{mark_id:m.id,scheme:m.scheme,box:m.box,angle:m.angle||0,flip:m.flip||0,palette:pal,rows:outRows,who:(window.ME&&ME.name)||'studio'});
+      stat('✓ раскраска сохранена в ковёр и выгружена в ML','ok');close();rugSide();}catch(e){fail(e);}
+  };
+  drawSch();renderPal();
+  try{const res=await api('/api/rugs/'+encodeURIComponent(r.id)+'/recolor_preview',{box:m.box,scheme:m.scheme});
+    if(res&&res.carpet_palette){carpetPal=res.carpet_palette;renderPal();}}catch(_e){}
+}
 function rugPassClose(){const W=$('modal');W.hidden=true;W.innerHTML='';W.onclick=null;if(R.on&&R.view==='edit')rugSide();}
 function rugSideFill(E,side,r){
   let body='';const dis=rro()?'disabled':'';
@@ -3472,6 +3568,7 @@ function rugSideFill(E,side,r){
       body=`<div class="rgform"><div class="rgsec"><b>Ничего не выбрано</b> <span class="hint">Как размечать: 1) обведите один элемент рамкой (B); 2) назовите его — слева «Похожие» подскажут по форме, или найдите в словаре справа; 3) «＋ повтор» (R) — такой же элемент в другом месте, название перейдёт само; 🔍 над фото — машина найдёт повторы; 4) другой человек проверяет: ✓ верно (C) / ✗ неверно (X). Tab — следующая рамка.</span>
         <p class="mut" style="margin:6px 0 0">${n?`На ковре ${ng} ${ng===1?'элемент':'элемента(-ов)'}, рамок ${n}, проверено ${ok}.`:'Рамок пока нет.'}</p></div>
         <div class="rgsec"><h5>Фото и инструменты</h5><div class="rgacts">
+          ${rro()?'':`<button class="sm pri" id="rgAutoDecomp" data-tip="Latif: автоматически выделить медальоны поля и раппорт каймы за 1 клик">✨ Авто-разбор Latif</button>`}
           ${rro()||r.split_from||(r.split_into||[]).length?'':`<button class="sm" id="rgTbSplit">✂ Несколько ковров на фото — разделить <kbd>K</kbd></button>`}
           ${rugRectReady(r)?`<button class="sm" id="rgSim" data-tip="Похожие ковры по выпрямленной картинке — кандидаты в «тот же ковёр»">🔎 Похожие ковры (по выпрямленным)</button>`:''}
           ${rro()?'':`<button class="sm" id="rgFriez" data-tip="Машина сама находит полосы кайм, шаг повтора и «чистый» раппорт каждой">🧩 ⭐ Каймы: найти раппорты</button>`}
@@ -3488,7 +3585,7 @@ function rugSideFill(E,side,r){
       const named=!!(m.motif||m.motif_text||m.scheme);
       body=`<div class="rgform">
         <div class="rgsec rghead2"><div class="pair"><figure><img src="/api/rugs/${encodeURIComponent(r.id)}/crop?b=${m.box.map(v=>v.toFixed(4)).join(',')}&s=200&t=${Date.now()}" alt=""><figcaption>на фото</figcaption></figure>
-            <figure>${m.scheme?`<img src="/out/${encodeURIComponent(m.scheme)}_x12.png" style="transform:rotate(${m.angle||0}deg) scaleX(${m.flip?-1:1})" alt=""><figcaption>схема ${esc(m.scheme)}${rro()?'':' <a href="#" id="rgSchX" aria-label="убрать схему">✕</a>'}</figcaption>`:'<div class="nosch">схема<br>не выбрана</div><figcaption>&nbsp;</figcaption>'}</figure></div>
+            <figure>${m.scheme?`<img src="/out/${encodeURIComponent(m.scheme)}_x12.png" style="transform:rotate(${m.angle||0}deg) scaleX(${m.flip?-1:1})" alt=""><figcaption>схема ${esc(m.scheme)}${rro()?'':' <a href="#" id="rgSchX" aria-label="убрать схему">✕</a>'}</figcaption>${rro()?'':`<button class="sm" id="rgRecolorBtn" style="margin-top:4px;width:100%" data-tip="Слева оригинал с ковра, справа эта схема: раскрасить и сохранить эталон в ML">🎨 Раскрасить${m.recolor?' ✓':''}</button>`}`:'<div class="nosch">схема<br>не выбрана</div><figcaption>&nbsp;</figcaption>'}</figure></div>
           <div class="nm" style="border-left:3px solid ${rugMarkColor(m)};padding-left:7px">${m.motif&&m._motif?esc(m._motif.az)+` <small class="mut">${esc(m._motif.ru||'')}</small>`:(m.motif_text?esc(m.motif_text)+' <small class="mut">(нет в словаре)</small>':'<i class="mut">без названия</i>')}${(m.motif||m.motif_text)&&!rro()?' <a href="#" id="rgMotX" aria-label="убрать название">✕</a>':''}</div>
           <div class="meta"><small class="mut">рамка № ${k}${g.length>1?' · повторов '+g.length:''}</small> ${stt}
           <span class="hint">${named?'':'Название и схему выбирайте слева: поиск сверху, «Похожие» — по форме, «Керимов», «Все схемы». '}${m.xfer?'Перенесено с фото двойника '+esc(m.xfer)+'. ':''}${m.machine&&!m.xfer?'Предложено машиной'+(m.score?', сходство '+Math.round(m.score*100)+'%':'')+(m.certainty==='maybe'?', похоже, но не точно':'')+'. ':''}Отметил(а): ${esc(m.by||'—')}${m.at?', '+new Date(m.at*1000).toLocaleString('ru',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}${m.confirmed_by?'; проверил(а): '+esc(m.confirmed_by):''}${mine&&m.status==='proposed'?'. Лучше, чтобы проверял другой человек.':''}</span></div>
@@ -3578,6 +3675,7 @@ function rugSideFill(E,side,r){
   if(side==='mark'&&R.sel){
     $('rgSchOn')&&($('rgSchOn').onchange=e=>{R.showScheme=e.target.checked;rugDraw();});
     $('rgSchOp')&&($('rgSchOp').oninput=e=>{R.schOp=+e.target.value;rugDraw();});
+    $('rgRecolorBtn')&&($('rgRecolorBtn').onclick=()=>rugRecolorOpen(R.sel));
     $('rgRefineBox')&&($('rgRefineBox').onclick=async()=>{const m=R.sel;if(!m||!m.scheme)return;stat('доводка рамки по схеме…','busy');
       try{const res=await api('/api/rugs/'+encodeURIComponent(r.id)+'/refine_box',{box:m.box,scheme:m.scheme});
         if(res&&res.box){m.box=res.box;delete m.poly;if(res.angle!=null)m.angle=res.angle;if(res.flip!=null)m.flip=res.flip;rugSaveSoon();rugDraw();rugSide();
