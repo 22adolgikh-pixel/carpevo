@@ -1,4 +1,8 @@
-/* T-016, T-019, T-057: /m Micro-markup UI extensions */
+/* T-016, T-019, T-057, T-076, T-082: /m Micro-markup UI extensions
+ *
+ * Compact header menu button (24px high, zero vertical layout shift, zero
+ * pointer interception over main/canvas/buttons in mobile /m views).
+ */
 (function () {
   "use strict";
 
@@ -16,90 +20,100 @@
         if (!banner) {
           banner = document.createElement("div");
           banner.id = "me-guest-banner";
-          banner.style.cssText = "background:#ecfeff;border-bottom:1px solid #06b6d4;color:#155e75;padding:6px 12px;font-size:13px;text-align:center;";
+          banner.style.cssText = "background:#083344;border-bottom:1px solid #06b6d4;color:#cffafe;padding:4px 10px;font-size:12px;text-align:center;";
           document.body.prepend(banner);
         }
         banner.textContent = "🎓 Гостевой режим эксперта: " + (info.display_name || info.expert_id) + " (только «Экспертиза»)";
-        document.querySelectorAll("[data-mode='mech'], #modeMech, .mech-only").forEach(function (el) {
+        document.querySelectorAll("[data-m='mech'], [data-m='arch'], [data-mode='mech'], #modeMech, .mech-only").forEach(function (el) {
           el.style.display = "none";
         });
+        var expBtn = document.querySelector("#modes button[data-m='exp']");
+        if (expBtn) expBtn.click();
       })
       .catch(function () {});
   }
 
-  function injectPanels() {
-    var host = document.querySelector(".tabs, #tabs, nav");
-    if (!host) {
-      host = document.getElementById("me-ext-bar");
-      if (!host) {
-        host = document.createElement("div");
-        host.id = "me-ext-bar";
-        host.style.cssText = "display:flex;gap:6px;padding:4px 14px 0;overflow-x:auto;scrollbar-width:none;align-items:center;flex:none;";
-        var anchor = document.getElementById("main") || document.getElementById("dots");
-        if (anchor && anchor.parentNode) {
-          anchor.parentNode.insertBefore(host, anchor);
-        } else {
-          document.body.prepend(host);
-        }
-      }
-    }
-    var btnCss = "margin:0;padding:3px 8px;min-height:0;height:auto;line-height:1.2;flex:none;white-space:nowrap;border:1px solid var(--ln,#cbd5e1);border-radius:12px;background:var(--pan,#fff);color:var(--tx,#0f172a);cursor:pointer;font-size:11px;";
-    if (!document.getElementById("me-trans-btn")) {
-      var tb = document.createElement("button");
-      tb.id = "me-trans-btn";
-      tb.type = "button";
-      tb.textContent = "🌐 Переводы";
-      tb.style.cssText = btnCss;
-      tb.onclick = openTranslationCard;
-      host.appendChild(tb);
-    }
-    if (!document.getElementById("me-fam-btn")) {
-      var fb = document.createElement("button");
-      fb.id = "me-fam-btn";
-      fb.type = "button";
-      fb.textContent = "🧬 Семьи";
-      fb.style.cssText = btnCss;
-      fb.onclick = openKinshipCard;
-      host.appendChild(fb);
-    }
-    if (!document.getElementById("me-bands-btn")) {
-      var bb = document.createElement("button");
-      bb.id = "me-bands-btn";
-      bb.type = "button";
-      bb.textContent = "▭ Каймы";
-      bb.style.cssText = btnCss;
-      bb.onclick = openBandsCard;
-      host.appendChild(bb);
-    }
-    if (!document.getElementById("me-latif-pill")) {
-      var lp = document.createElement("span");
-      lp.id = "me-latif-pill";
-      lp.style.cssText = "margin:0;padding:3px 8px;line-height:1.2;flex:none;white-space:nowrap;border-radius:12px;background:#f0fdfa;border:1px solid #0f766e;color:#0f766e;font-size:11px;display:inline-block;";
-      lp.textContent = "🧠 Latif";
-      host.appendChild(lp);
-      fetch("/api/latif/status").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-        if (d) lp.textContent = "🧠 Latif " + d.ready_count + "/" + d.components_count;
-      }).catch(function () {});
-    }
-    if (!qs("guest") && !document.getElementById("me-invite-btn")) {
-      var ib = document.createElement("button");
-      ib.id = "me-invite-btn";
-      ib.type = "button";
-      ib.textContent = "🔗 Инвайт эксперту";
-      ib.style.cssText = "margin:0;padding:3px 8px;min-height:0;height:auto;line-height:1.2;flex:none;white-space:nowrap;border:1px solid #0284c7;color:#0284c7;border-radius:12px;background:#f0f9ff;cursor:pointer;font-size:11px;";
-      ib.onclick = function () {
-        var name = window.prompt("Имя эксперта:", "Guest Expert");
-        if (!name) return;
-        fetch("/api/expert/invites", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ display_name: name, regions: ["caucasus"] })
-        }).then(function (r) { return r.json(); }).then(function (d) {
-          if (d.invite_url) window.prompt("Гостевая ссылка (скопируйте):", window.location.origin + d.invite_url);
-        });
+  function injectHeaderMenu() {
+    var hdr = document.querySelector("header");
+    if (!hdr || document.getElementById("me-ext-toggle")) return;
+
+    var btn = document.createElement("button");
+    btn.id = "me-ext-toggle";
+    btn.type = "button";
+    btn.className = "sm";
+    btn.title = "Latif AI, переводы, семьи схем, ленты кайм, инвайт";
+    btn.textContent = "🧠";
+    btn.style.cssText = "min-height:24px;height:24px;padding:1px 6px;font-size:12px;border-radius:6px;border:1px solid var(--ln,#30333b);background:var(--pan,#212329);color:var(--tx,#eceef2);margin-right:4px;line-height:1;flex:none;cursor:pointer;";
+
+    var menu = document.createElement("div");
+    menu.id = "me-ext-menu";
+    menu.style.cssText = "display:none;position:fixed;right:10px;top:40px;z-index:80;background:#212329;border:1px solid #30333b;border-radius:10px;padding:8px;min-width:200px;box-shadow:0 12px 32px rgba(0,0,0,.55);flex-direction:column;gap:6px;";
+
+    function mkItem(id, label, onClick) {
+      var b = document.createElement("button");
+      b.id = id;
+      b.type = "button";
+      b.textContent = label;
+      b.style.cssText = "min-height:34px;padding:6px 10px;border:1px solid #30333b;border-radius:8px;background:#16171b;color:#eceef2;cursor:pointer;font-size:13px;text-align:left;width:100%;";
+      b.onclick = function () {
+        menu.style.display = "none";
+        onClick();
       };
-      host.appendChild(ib);
+      menu.appendChild(b);
+      return b;
     }
+
+    var latifRow = document.createElement("div");
+    latifRow.id = "me-latif-pill";
+    latifRow.style.cssText = "padding:4px 8px;border-radius:6px;background:#0f2926;border:1px solid #14b8a6;color:#5eead4;font-size:11px;text-align:center;";
+    latifRow.textContent = "🧠 Latif AI";
+    menu.appendChild(latifRow);
+
+    mkItem("me-trans-btn", "🌐 Переводы (dictionary)", openTranslationCard);
+    mkItem("me-fam-btn", "🧬 Семьи схем (ч/б ↔ цвет)", openKinshipCard);
+    mkItem("me-bands-btn", "▭ Ленты кайм (bands)", openBandsCard);
+    if (!qs("guest")) {
+      mkItem("me-invite-btn", "🔗 Инвайт эксперту", createGuestInvite);
+    }
+
+    btn.onclick = function (e) {
+      e.stopPropagation();
+      var open = menu.style.display === "flex";
+      menu.style.display = open ? "none" : "flex";
+      if (!open) {
+        fetch("/api/latif/status")
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) {
+            if (d) latifRow.textContent = "🧠 Latif AI · " + d.ready_count + "/" + d.components_count + " модулей";
+          })
+          .catch(function () {});
+      }
+    };
+    document.addEventListener("click", function (e) {
+      if (menu.style.display === "flex" && !menu.contains(e.target) && e.target !== btn) {
+        menu.style.display = "none";
+      }
+    });
+
+    var langSel = document.getElementById("langSel");
+    if (langSel && langSel.parentElement === hdr) {
+      hdr.insertBefore(btn, langSel);
+    } else {
+      hdr.appendChild(btn);
+    }
+    document.body.appendChild(menu);
+  }
+
+  function createGuestInvite() {
+    var name = window.prompt("Имя эксперта:", "Guest Expert");
+    if (!name) return;
+    fetch("/api/expert/invites", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ display_name: name, regions: ["caucasus"] })
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      if (d.invite_url) window.prompt("Гостевая ссылка (скопируйте):", window.location.origin + d.invite_url);
+    });
   }
 
   function ensureCardBox(id) {
@@ -107,7 +121,7 @@
     if (!el) {
       el = document.createElement("div");
       el.id = id;
-      el.style.cssText = "position:fixed;left:12px;right:12px;top:64px;max-width:640px;margin:0 auto;padding:14px;border:1px solid var(--ln,#cbd5e1);border-radius:10px;background:var(--pan,#fff);color:var(--tx,#0f172a);font-size:14px;z-index:60;box-shadow:0 12px 32px rgba(0,0,0,.45);max-height:80dvh;overflow-y:auto;";
+      el.style.cssText = "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,560px);max-height:86dvh;overflow:auto;z-index:90;padding:16px;border:1px solid #475569;border-radius:12px;background:#212329;color:#eceef2;font-size:14px;box-shadow:0 20px 60px rgba(0,0,0,.7);";
       document.body.appendChild(el);
     }
     return el;
@@ -119,21 +133,19 @@
       .then(function (d) {
         var box = ensureCardBox("me-trans-panel");
         if (d.done || !d.item) {
-          box.innerHTML = "<b>🌐 Переводы:</b> очередь пуста (" + (d.stats ? d.stats.verified : 0) + " verified).";
+          box.innerHTML = "<div style='display:flex;justify-content:space-between'><b>🌐 Переводы: очередь пуста</b><button type='button' style='min-height:28px;padding:2px 8px' onclick='this.closest(\"#me-trans-panel\").remove()'>✕</button></div>";
           return;
         }
         var it = d.item;
         box.innerHTML =
-          "<div style='display:flex;justify-content:space-between'><b>🌐 Проверка перевода: " + it.id + "</b><button type='button' onclick='this.closest(\"#me-trans-panel\").remove()'>✕</button></div>" +
-          "<div style='margin:8px 0;display:grid;gap:6px'>" +
-          "<label>AZ: <input id='me-tr-az' style='width:100%' value='" + String(it.az || "").replace(/'/g, "&#39;") + "'></label>" +
-          "<label>EN: <input id='me-tr-en' style='width:100%' value='" + String(it.en || "").replace(/'/g, "&#39;") + "'></label>" +
-          "<label>RU: <input id='me-tr-ru' style='width:100%' value='" + String(it.ru || "").replace(/'/g, "&#39;") + "'></label>" +
-          "</div>" +
-          "<div style='display:flex;gap:8px'>" +
-          "<button type='button' id='me-tr-ok'>✓ Верно (verified)</button>" +
-          "<button type='button' id='me-tr-skip'>Пропустить</button>" +
-          "</div>";
+          "<div style='display:flex;justify-content:space-between;align-items:center'><b>🌐 Перевод: " + it.id + "</b><button type='button' style='min-height:28px;padding:2px 8px' onclick='this.closest(\"#me-trans-panel\").remove()'>✕</button></div>" +
+          "<div style='margin:10px 0;display:grid;gap:8px'>" +
+          "<label>AZ: <input id='me-tr-az' style='width:100%;padding:6px;background:#16171b;color:#fff;border:1px solid #30333b;border-radius:6px' value='" + String(it.az || "").replace(/'/g, "&#39;") + "'></label>" +
+          "<label>EN: <input id='me-tr-en' style='width:100%;padding:6px;background:#16171b;color:#fff;border:1px solid #30333b;border-radius:6px' value='" + String(it.en || "").replace(/'/g, "&#39;") + "'></label>" +
+          "<label>RU: <input id='me-tr-ru' style='width:100%;padding:6px;background:#16171b;color:#fff;border:1px solid #30333b;border-radius:6px' value='" + String(it.ru || "").replace(/'/g, "&#39;") + "'></label>" +
+          "</div><div style='display:flex;gap:8px'>" +
+          "<button type='button' id='me-tr-ok' class='yes' style='min-height:40px;flex:1'>✓ Верно (verified)</button>" +
+          "<button type='button' id='me-tr-skip' style='min-height:40px'>Пропустить</button></div>";
         document.getElementById("me-tr-ok").onclick = function () {
           var who = localStorage.getItem("cps_who") || window.prompt("Ваш логин редактора:", "editor_az") || "";
           if (!who) return;
@@ -142,9 +154,7 @@
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              id: it.id,
-              decision: "edit",
-              reviewer: who,
+              id: it.id, decision: "edit", reviewer: who,
               az: document.getElementById("me-tr-az").value,
               en: document.getElementById("me-tr-en").value,
               ru: document.getElementById("me-tr-ru").value
@@ -161,18 +171,17 @@
       .then(function (d) {
         var box = ensureCardBox("me-fam-panel");
         if (d.done || !d.pair) {
-          box.innerHTML = "<b>🧬 Семьи схем:</b> все пары проверены.";
+          box.innerHTML = "<div style='display:flex;justify-content:space-between'><b>🧬 Семьи схем: всё проверено</b><button type='button' style='min-height:28px;padding:2px 8px' onclick='this.closest(\"#me-fam-panel\").remove()'>✕</button></div>";
           return;
         }
         var p = d.pair;
         box.innerHTML =
-          "<div style='display:flex;justify-content:space-between'><b>🧬 Одна семья? (осталось " + d.remaining + ")</b><button type='button' onclick='this.closest(\"#me-fam-panel\").remove()'>✕</button></div>" +
-          "<div style='margin:8px 0'>Схемы: <code>" + p.a + "</code> ↔ <code>" + p.b + "</code> (sim=" + p.sim + ")</div>" +
+          "<div style='display:flex;justify-content:space-between;align-items:center'><b>🧬 Одна семья? (осталось " + d.remaining + ")</b><button type='button' style='min-height:28px;padding:2px 8px' onclick='this.closest(\"#me-fam-panel\").remove()'>✕</button></div>" +
+          "<div style='margin:10px 0'>Схемы: <code>" + p.a + "</code> ↔ <code>" + p.b + "</code> (sim=" + p.sim + ")</div>" +
           "<div style='display:flex;gap:8px'>" +
-          "<button type='button' id='me-fam-yes'>✓ Одна семья</button>" +
-          "<button type='button' id='me-fam-no'>✕ Разные</button>" +
-          "<button type='button' id='me-fam-skip'>Пропустить</button>" +
-          "</div>";
+          "<button type='button' id='me-fam-yes' class='yes' style='min-height:40px;flex:1'>✓ Одна семья</button>" +
+          "<button type='button' id='me-fam-no' class='no' style='min-height:40px;flex:1'>✕ Разные</button>" +
+          "<button type='button' id='me-fam-skip' style='min-height:40px'>Пропустить</button></div>";
         function send(vote) {
           fetch("/api/micro/kinship_vote", {
             method: "POST",
@@ -192,18 +201,18 @@
       .then(function (d) {
         var box = ensureCardBox("me-bands-panel");
         if (d.done || !d.item) {
-          box.innerHTML = "<b>▭ Ленты кайм:</b> очередь пуста.";
+          box.innerHTML = "<div style='display:flex;justify-content:space-between'><b>▭ Ленты кайм: очередь пуста</b><button type='button' style='min-height:28px;padding:2px 8px' onclick='this.closest(\"#me-bands-panel\").remove()'>✕</button></div>";
           return;
         }
         var it = d.item;
         box.innerHTML =
-          "<div style='display:flex;justify-content:space-between'><b>▭ Ленты кайм: " + it.id + " (осталось " + d.remaining + ")</b><button type='button' onclick='this.closest(\"#me-bands-panel\").remove()'>✕</button></div>" +
-          "<div style='margin:8px 0;display:grid;gap:6px'>" +
-          "<label>Границы слоёв (cuts 0..1): <input id='me-bd-cuts' style='width:100%' value='" + (it.suggested_cuts || [0.22, 0.78]).join(",") + "'></label>" +
-          "<label>Типы колец (stripe,main,minor): <input id='me-bd-rings' style='width:100%' value='" + (it.suggested_rings || ["stripe", "main", "minor"]).join(",") + "'></label>" +
+          "<div style='display:flex;justify-content:space-between;align-items:center'><b>▭ Ленты кайм: " + it.id + " (" + d.remaining + ")</b><button type='button' style='min-height:28px;padding:2px 8px' onclick='this.closest(\"#me-bands-panel\").remove()'>✕</button></div>" +
+          "<div style='margin:10px 0;display:grid;gap:8px'>" +
+          "<label>Границы слоёв (cuts 0..1): <input id='me-bd-cuts' style='width:100%;padding:6px;background:#16171b;color:#fff;border:1px solid #30333b;border-radius:6px' value='" + (it.suggested_cuts || [0.22, 0.78]).join(",") + "'></label>" +
+          "<label>Типы колец (stripe,main,minor): <input id='me-bd-rings' style='width:100%;padding:6px;background:#16171b;color:#fff;border:1px solid #30333b;border-radius:6px' value='" + (it.suggested_rings || ["stripe", "main", "minor"]).join(",") + "'></label>" +
           "</div><div style='display:flex;gap:8px'>" +
-          "<button type='button' id='me-bd-ok'>✓ Слои верны</button>" +
-          "<button type='button' id='me-bd-skip'>Пропустить</button></div>";
+          "<button type='button' id='me-bd-ok' class='yes' style='min-height:40px;flex:1'>✓ Слои верны</button>" +
+          "<button type='button' id='me-bd-skip' style='min-height:40px'>Пропустить</button></div>";
         document.getElementById("me-bd-ok").onclick = function () {
           var cuts = document.getElementById("me-bd-cuts").value.split(",").map(function (v) { return parseFloat(v.trim()); }).filter(function (v) { return !isNaN(v); });
           var rings = document.getElementById("me-bd-rings").value.split(",").map(function (v) { return v.trim(); }).filter(Boolean);
@@ -225,7 +234,7 @@
 
   function init() {
     initGuestMode();
-    injectPanels();
+    injectHeaderMenu();
   }
 
   if (document.readyState === "loading") {
