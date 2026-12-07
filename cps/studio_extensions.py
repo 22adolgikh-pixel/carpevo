@@ -54,6 +54,8 @@ def install_extensions(
     *,
     load_rug: Optional[Callable[[str], Optional[Dict[str, Any]]]] = None,
     d_rugs: Optional[str] = None,
+    img_path_fn: Optional[Callable[[str], Optional[str]]] = None,
+    rect_path_fn: Optional[Callable[[str], Optional[str]]] = None,
 ) -> APIRouter:
     """Register Studio/m extension routes onto FastAPI `app`."""
     router = APIRouter()
@@ -694,6 +696,33 @@ def install_extensions(
         return {"ok": True, "rid": rid, "zone": zone, "count": len(items), "items": items}
 
     # ---- T-089: Post-Confirmation Box Snapping & v2 Recoloring ----
+    def _resolve_rug_img(rid: str, body: dict) -> Optional[str]:
+        img_p = body.get("image_path")
+        if img_p and os.path.exists(str(img_p)):
+            return str(img_p)
+        if body.get("rect") and rect_path_fn:
+            try:
+                rp = rect_path_fn(rid)
+                if rp and os.path.exists(rp):
+                    return rp
+            except Exception:
+                pass
+        if img_path_fn:
+            try:
+                ip = img_path_fn(rid)
+                if ip and os.path.exists(ip):
+                    return ip
+            except Exception:
+                pass
+        cands = [
+            os.path.join(DATA, "rug_rect", f"{rid}.jpg") if body.get("rect") else "",
+            os.path.join(DATA, "rugs", f"{rid}.jpg"),
+            os.path.join(DATA, "rug_img", f"{rid}.jpg"),
+            str(repo_root / "eval_out" / "_t038_ab" / "rugs" / f"{rid}.jpg"),
+            str(repo_root / "eval_out" / "wave1_rect_cache" / f"{rid}.jpg"),
+        ]
+        return next((p for p in cands if p and os.path.exists(p)), None)
+
     @router.post("/api/rugs/{rid}/refine_box")
     def api_rug_refine_box(rid: str, body: dict = Body(default={})):
         try:
@@ -714,14 +743,7 @@ def install_extensions(
         if not sch:
             return JSONResponse({"ok": False, "error": "scheme_not_found"}, status_code=404)
 
-        img_p = body.get("image_path")
-        if not img_p or not os.path.exists(str(img_p)):
-            cands = [
-                os.path.join(DATA, "rugs", f"{rid}.jpg"),
-                str(repo_root / "eval_out" / "_t038_ab" / "rugs" / f"{rid}.jpg"),
-                str(repo_root / "eval_out" / "wave1_rect_cache" / f"{rid}.jpg"),
-            ]
-            img_p = next((p for p in cands if os.path.exists(p)), None)
+        img_p = _resolve_rug_img(rid, body)
         if not img_p:
             return JSONResponse({"ok": False, "error": "rug_image_not_found"}, status_code=404)
 
@@ -780,19 +802,7 @@ def install_extensions(
         if not sch:
             return JSONResponse({"ok": False, "error": "scheme_not_found"}, status_code=404)
 
-        img_p = next(
-            (
-                p
-                for p in (
-                    os.path.join(DATA, "rugs", f"{rid}.jpg"),
-                    os.path.join(DATA, "rug_img", f"{rid}.jpg"),
-                    str(repo_root / "eval_out" / "_t038_ab" / "rugs" / f"{rid}.jpg"),
-                    str(repo_root / "eval_out" / "wave1_rect_cache" / f"{rid}.jpg"),
-                )
-                if os.path.exists(p)
-            ),
-            None,
-        )
+        img_p = _resolve_rug_img(rid, body)
         if not img_p:
             return JSONResponse({"ok": False, "error": "rug_image_not_found"}, status_code=404)
 
@@ -861,19 +871,7 @@ def install_extensions(
         except Exception as e:
             return JSONResponse({"ok": False, "error": f"deps_unavailable: {e}"}, status_code=501)
 
-        img_p = next(
-            (
-                p
-                for p in (
-                    os.path.join(DATA, "rugs", f"{rid}.jpg"),
-                    os.path.join(DATA, "rug_img", f"{rid}.jpg"),
-                    str(repo_root / "eval_out" / "_t038_ab" / "rugs" / f"{rid}.jpg"),
-                    str(repo_root / "eval_out" / "wave1_rect_cache" / f"{rid}.jpg"),
-                )
-                if os.path.exists(p)
-            ),
-            None,
-        )
+        img_p = _resolve_rug_img(rid, body)
         if not img_p:
             return JSONResponse({"ok": False, "error": "rug_image_not_found"}, status_code=404)
 
