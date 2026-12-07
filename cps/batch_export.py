@@ -14,7 +14,10 @@ import json
 import zipfile
 from typing import Any, Dict, List, Sequence
 
-from .vector_export import export_pattern_vector
+try:
+    from .vector_export import export_pattern_vector
+except ImportError:
+    from vector_export import export_pattern_vector
 
 
 def build_batch_export_zip(

@@ -23,7 +23,10 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import numpy as np
 from PIL import Image
 
-from .wool_synth import hex_to_rgb, rows_to_matrix
+try:
+    from .wool_synth import hex_to_rgb, rows_to_matrix
+except ImportError:
+    from wool_synth import hex_to_rgb, rows_to_matrix
 
 
 @dataclass

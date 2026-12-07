@@ -218,7 +218,10 @@ def build_td_bundle_zip(
     """Build an in-memory `.zip` archive ready for TouchDesigner import."""
     geom = build_td_geometry(scheme, slug=slug)
     try:
-        from .vector_export import export_pattern_vector
+        try:
+            from .vector_export import export_pattern_vector
+        except ImportError:
+            from vector_export import export_pattern_vector
         svg_text, _ = export_pattern_vector({**scheme, "id": slug, "slug": slug})
     except Exception:
         # Fallback clean minimal SVG if optional vector deps unavailable

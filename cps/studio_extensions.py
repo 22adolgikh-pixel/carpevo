@@ -23,16 +23,28 @@ from typing import Any, Callable, Dict, List, Optional
 from fastapi import APIRouter, Body
 from fastapi.responses import JSONResponse, Response
 
-from . import band_zone as BZ
-from . import bands_micro as BM
-from . import batch_export as BE
-from . import carpet_naming as CN
-from . import expert_triage as ET
-from . import gold_gaps as GG
-from . import latif_registry as LR
-from . import scheme_passport as SP
-from . import touchdesigner_export as TDE
-from . import translation_queue as TQ
+try:
+    from . import band_zone as BZ
+    from . import bands_micro as BM
+    from . import batch_export as BE
+    from . import carpet_naming as CN
+    from . import expert_triage as ET
+    from . import gold_gaps as GG
+    from . import latif_registry as LR
+    from . import scheme_passport as SP
+    from . import touchdesigner_export as TDE
+    from . import translation_queue as TQ
+except ImportError:
+    import band_zone as BZ
+    import bands_micro as BM
+    import batch_export as BE
+    import carpet_naming as CN
+    import expert_triage as ET
+    import gold_gaps as GG
+    import latif_registry as LR
+    import scheme_passport as SP
+    import touchdesigner_export as TDE
+    import translation_queue as TQ
 
 
 def install_extensions(
@@ -101,7 +113,10 @@ def install_extensions(
         data = _load_kinship()
         tag_labels = data.get("tag_catalog") or data.get("tags") or {}
         try:
-            from . import scheme_kinship as SK
+            try:
+                from . import scheme_kinship as SK
+            except ImportError:
+                import scheme_kinship as SK
             if hasattr(SK, "TAG_LABELS"):
                 tag_labels = SK.TAG_LABELS
         except Exception:
@@ -310,7 +325,10 @@ def install_extensions(
         if not clusters_path.exists():
             return {"count": 0, "clusters": [], "note": "zeroshot_all_clusters_v2.json not found"}
         try:
-            from . import motif_incubator as MI
+            try:
+                from . import motif_incubator as MI
+            except ImportError:
+                import motif_incubator as MI
             raw = json.loads(clusters_path.read_text(encoding="utf-8"))
             selected = MI.build_incubator_queue(raw, min_examples=min_examples, min_rugs=min_rugs)
             return {"count": len(selected), "clusters": selected[:120]}
@@ -320,8 +338,12 @@ def install_extensions(
     # ---- T-064: Full-rug knot-matrix SVG assembly ----
     @router.get("/api/rugs/{rid}/assemble.svg")
     def api_rug_assemble_svg(rid: str):
-        from . import rug_assembler as RA
-        from .vector_export import export_pattern_vector
+        try:
+            from . import rug_assembler as RA
+            from .vector_export import export_pattern_vector
+        except ImportError:
+            import rug_assembler as RA
+            from vector_export import export_pattern_vector
         r = _load_rug_safe(rid)
         if not r:
             return JSONResponse({"error": "not_found"}, status_code=404)
@@ -400,7 +422,10 @@ def install_extensions(
     # ---- T-071: Fringe Asymmetry Suspects from Gold Pool field predictions ----
     @router.get("/api/gold/fringe_suspects")
     def api_gold_fringe_suspects(threshold: float = 0.20):
-        from . import audit_policy as AP
+        try:
+            from . import audit_policy as AP
+        except ImportError:
+            import audit_policy as AP
         preds_path = repo_root / "eval_out" / "t043_field_net_gold_preds.json"
         if not preds_path.exists():
             return {"count": 0, "truncated_count": 0, "threshold": threshold, "suspect_ids": [], "items": []}
@@ -494,7 +519,10 @@ def install_extensions(
         rows = ["1" * 40] * 4 + ["11" + "2" * 36 + "11"] * 48 + ["1" * 40] * 4
         sch = {"w": 40, "h": 56, "rows": rows, "palette": ["#1f3152", "#a62c28", "#efe6d2"]}
         try:
-            from . import rug_assembler as RA
+            try:
+                from . import rug_assembler as RA
+            except ImportError:
+                import rug_assembler as RA
             assembled = RA.assemble_rug(w_knots=int(r.get("knots_w") or 80), h_knots=int(r.get("knots_h") or 120), rug_id=rid)
             if assembled.get("rows"):
                 sch = assembled
@@ -516,8 +544,12 @@ def install_extensions(
         try:
             import io
             from PIL import Image
-            from . import pbr_pile_render as PBR
-            from .wool_synth import rows_to_matrix
+            try:
+                from . import pbr_pile_render as PBR
+                from .wool_synth import rows_to_matrix
+            except ImportError:
+                import pbr_pile_render as PBR
+                from wool_synth import rows_to_matrix
             mat = rows_to_matrix(sch["rows"], w=sch.get("w"), h=sch.get("h"))
             pal = sch.get("palette") or ["#1f3152", "#a62c28", "#efe6d2"]
             side = max(128, min(2048, int(long_side)))
@@ -573,7 +605,10 @@ def install_extensions(
     def api_rug_wool_suggest(rid: str, body: dict = Body(default={})):
         try:
             import numpy as np
-            from . import wool_scheme_search as WSS
+            try:
+                from . import wool_scheme_search as WSS
+            except ImportError:
+                import wool_scheme_search as WSS
         except Exception as e:
             return JSONResponse({"ok": False, "error": f"deps_unavailable: {e}"}, status_code=501)
 
@@ -601,7 +636,10 @@ def install_extensions(
 
         est = None
         try:
-            from . import knot_scale as KS
+            try:
+                from . import knot_scale as KS
+            except ImportError:
+                import knot_scale as KS
             W_px = float(body.get("w") or r.get("w") or 1000)
             H_px = float(body.get("h") or r.get("h") or 1400)
             est = KS.selection_knots(r, [bx, by, bw, bh], W=W_px, H=H_px)
@@ -615,7 +653,10 @@ def install_extensions(
             # Server path: extract DINOv3-S oval embedding via element_embed if available
             try:
                 import cv2
-                from . import element_embed as EE
+                try:
+                    from . import element_embed as EE
+                except ImportError:
+                    import element_embed as EE
                 if not EE.available("match"):
                     return JSONResponse({"ok": False, "error": "dinov3_elem_not_loaded"}, status_code=503)
                 img_candidates = [
@@ -657,7 +698,10 @@ def install_extensions(
         try:
             import numpy as np
             from PIL import Image
-            from . import scheme_fit as SF
+            try:
+                from . import scheme_fit as SF
+            except ImportError:
+                import scheme_fit as SF
         except Exception as e:
             return JSONResponse({"ok": False, "error": f"deps_unavailable: {e}"}, status_code=501)
 
