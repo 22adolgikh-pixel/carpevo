@@ -2458,12 +2458,23 @@ const SRCRU={kerimov_vol1:'Керимов т. I',kerimov_vol2:'Керимов т
 // v11.85: название ковра = тип (композиция) + чем отличается (музей, инв. / книга); подпись источника — r.title, в паспорте
 const T050_SCH={guba:['QUB','Quba','Guba','Куба'],shirvan:['SIR','Şirvan','Shirvan','Ширван'],'guba-shirvan':['QSR','Quba-Şirvan','Guba-Shirvan','Куба-Ширван'],baku:['BAK','Bakı','Baku','Баку'],ganja:['GAN','Gəncə','Ganja','Гянджа'],gazakh:['QAZ','Qazax','Gazakh','Казах'],'ganja-gazakh':['GQZ','Gəncə-Qazax','Ganja-Gazakh','Гянджа-Казах'],karabakh:['QAR','Qarabağ','Karabakh','Карабах'],tabriz:['TEB','Təbriz','Tabriz','Тебриз'],nakhchivan:['NAX','Naxçıvan','Nakhchivan','Нахчыван']};
 function t050Code(id){let h=2166136261;const s=String(id||'');for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16).toUpperCase().padStart(4,'0').slice(0,4);}
+function rugCleanTitle(t){
+  let s=String(t||'').replace(/^File:/i,'').replace(/\.(jpe?g|png|webp|tiff?)$/i,'').replace(/[_]+/g,' ').replace(/\s+/g,' ').trim();
+  if(s.length>52)s=s.slice(0,50).trim()+'…';
+  return s;
+}
 function rugMaskName(r){
   const lc=(window.CPS_I18N&&CPS_I18N.getLang&&CPS_I18N.getLang())||'ru',li=lc==='az'?1:(lc==='en'?2:3);
   const sc=T050_SCH[r.school||'']||['XAL','Azərbaycan','Azerbaijani','Азербайджанский'];
+  const code=`#${sc[0]}-${t050Code(r.id)}`;
+  const ct=rugCleanTitle(r.title||'');
+  if(ct){
+    const hasSch=r.school&&ct.toLowerCase().includes(sc[li].toLowerCase());
+    return (r.school&&!hasSch)?`${sc[li]} · ${ct} · ${code}`:`${ct} · ${code}`;
+  }
   const tech=String(r.technique||'').toLowerCase();
   const tp=tech.includes('килим')||tech.includes('kilim')?(lc==='az'?'Kilim':lc==='en'?'Kilim':'Килим'):tech.includes('сумах')||tech.includes('sumakh')?(lc==='az'?'Sumax':lc==='en'?'Sumakh':'Сумах'):(lc==='az'?'Xalça':lc==='en'?'Carpet':'Ковёр');
-  return `${sc[li]} · ${tp} · #${sc[0]}-${t050Code(r.id)}`;
+  return `${sc[li]} · ${tp} · ${code}`;
 }
 function rugNm(r){r=r||{};const s=(R.list||[]).find(x=>x.id===r.id)||{},nm=r.nm!=null?r:(r._nm||s);if(nm&&nm.nm)return (nm.nm_q?'? ':'')+nm.nm;return r.id?rugMaskName(r):(r.title||'');}
 function rugNmSub(r){r=r||{};const s=(R.list||[]).find(x=>x.id===r.id)||{},nm=r.nm!=null?r:(r._nm||s);return nm&&nm.nm?(nm.nm_sub||SRCRU[r.src||(r.cat||{}).src]||''):'';}
@@ -3322,16 +3333,6 @@ function rugSide(){
   const T=L||E;
   rugSideFill(T,'mark',r);
   $('rgTbSplit')&&($('rgTbSplit').onclick=()=>rugSplitStart(R.rug));
-  $('rgAutoDecomp')&&($('rgAutoDecomp').onclick=async()=>{const r=R.rug;if(!r)return;stat('Latif: авто-разбор ковра…','busy');
-    try{const res=await api('/api/rugs/'+encodeURIComponent(r.id)+'/auto_decompose',{card:r});
-      const items=res.items||[];if(!items.length){stat('не удалось выделить элементы','warn');return;}
-      items.forEach(it=>{
-        const [u,v,uw,vh]=it.box;
-        const box=rugRectOn()?rugBoxFromD(u,v,u+uw,v+vh):it.box;
-        r.marks.push({id:it.id,box,zone:it.zone||'field',motif:it.motif||'',motif_text:it.motif_text||'',scheme:it.scheme||'',group:it.id,certainty:it.certainty||'maybe',status:'proposed',note:'Latif auto',machine:1,score:it.score||0.7,angle:it.angle||0,flip:it.flip||0,by:'Latif'});
-      });
-      rugSaveSoon();rugDraw();rugSide();stat(`✨ Latif добавил ${items.length} элементов (${res.elapsed_ms||0} мс) — проверьте Tab / C / X`,'ok');
-    }catch(e){fail(e);}});
   $('rgLatifClr')&&($('rgLatifClr').onclick=()=>{const r=R.rug;if(!r)return;const n0=r.marks.length;r.marks=r.marks.filter(x=>!(x.status==='proposed'&&(x.by==='Latif'||x.note==='Latif auto')));if(R.sel&&!r.marks.includes(R.sel))R.sel=null;rugSaveSoon();rugDraw();rugSide();stat('убрано предложений Latif: '+(n0-r.marks.length),'ok');});
   $('rgFriez')&&($('rgFriez').onclick=()=>rugFriezes(R.rug));
   $('rgSim')&&($('rgSim').onclick=()=>rugSimilar(R.rug));
@@ -3636,7 +3637,6 @@ function rugSideFill(E,side,r){
       body=`<div class="rgform"><div class="rgsec"><b>Ничего не выбрано</b> <span class="hint">Как размечать: 1) обведите один элемент рамкой (B); 2) назовите его — слева «Похожие» подскажут по форме, или найдите в словаре справа; 3) «＋ повтор» (R) — такой же элемент в другом месте, название перейдёт само; 🔍 над фото — машина найдёт повторы; 4) другой человек проверяет: ✓ верно (C) / ✗ неверно (X). Tab — следующая рамка.</span>
         <p class="mut" style="margin:6px 0 0">${n?`На ковре ${ng} ${ng===1?'элемент':'элемента(-ов)'}, рамок ${n}, проверено ${ok}.`:'Рамок пока нет.'}</p></div>
         <div class="rgsec"><h5>Фото и инструменты</h5><div class="rgacts">
-          ${rro()?'':`<button class="sm pri" id="rgAutoDecomp" data-tip="Latif: автоматически выделить медальоны поля и раппорт каймы за 1 клик">✨ Авто-разбор Latif</button>`}
           ${!rro()&&nLatif?`<button class="sm" id="rgLatifClr" style="color:var(--bad)" data-tip="Удалить все неподтверждённые рамки Latif в 1 клик">✕ Убрать предложения Latif (${nLatif})</button>`:''}
           ${rro()||r.split_from||(r.split_into||[]).length?'':`<button class="sm" id="rgTbSplit">✂ Несколько ковров на фото — разделить <kbd>K</kbd></button>`}
           ${rugRectReady(r)?`<button class="sm" id="rgSim" data-tip="Похожие ковры по выпрямленной картинке — кандидаты в «тот же ковёр»">🔎 Похожие ковры (по выпрямленным)</button>`:''}
