@@ -22,7 +22,7 @@ services:
         aliases:
           - cps   # так nginx сможет проксировать на http://cps:8000
 
-  # Карпетпедия «Ковровое ДНК» v1 (FastAPI + SQLite + SSR, T-042)
+  # Веб-сервис carpets.wiki v1 (FastAPI + SQLite + SSR, T-042)
   carpetpedia:
     build:
       context: ..
