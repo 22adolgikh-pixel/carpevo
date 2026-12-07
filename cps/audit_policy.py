@@ -7,14 +7,56 @@
 import re
 
 AQ_SAFE_S = 0.002          # автоугол принимается без человека только при smax <= 0,20 % (калибровка: 15 ковров из 384)
+FRINGE_ASYM_MAX = 0.20     # относительная асимметрия торцевых кайм |top - bot| / mean >= 20% (Gold Pool: ловит 155 скрытых от TTA)
 
 
-def aq_safe(item):
-    """углы из auto_quad_tier_a.json можно принять без человека? Остальные идут человеку карточкой «да / поправить»."""
+def fringe_asymmetry(field_box):
+    """Относительная асимметрия торцевых (top/bot) и боковых (left/right) кайм по рамке поля [x0, y0, x1, y1].
+
+    На 643 коврах Золотого пула боковые каймы симметричны (медиана 4.4%, >=20% только у 2.8%),
+    а торцевые перекошены >=20% у 24.7% ковров (97.5% из них проходили TTA с smax <= 1.0%).
+    """
     try:
-        return item is not None and float(item.get("s")) <= AQ_SAFE_S
+        if not field_box or len(field_box) != 4:
+            return None
+        x0, y0, x1, y1 = [float(v) for v in field_box]
+        ml, mt, mr, mb = x0, y0, 1.0 - x1, 1.0 - y1
+        if min(ml, mt, mr, mb) < 0.005:
+            return None
+        tb_mean = 0.5 * (mt + mb)
+        lr_mean = 0.5 * (ml + mr)
+        tb_asym = abs(mt - mb) / max(tb_mean, 1e-6)
+        lr_asym = abs(ml - mr) / max(lr_mean, 1e-6)
+        if tb_asym >= FRINGE_ASYM_MAX:
+            kind = "truncated_end" if (min(mt, mb) < 0.04 and max(mt, mb) >= 0.065) else "fringe_or_skew"
+        else:
+            kind = "ok"
+        return {
+            "tb_asym": round(tb_asym, 4),
+            "lr_asym": round(lr_asym, 4),
+            "fringe_suspect": tb_asym >= FRINGE_ASYM_MAX,
+            "kind": kind,
+        }
+    except (TypeError, ValueError):
+        return None
+
+
+def aq_safe(item, field_box=None):
+    """углы из auto_quad_tier_a.json можно принять без человека? Остальные идут человеку карточкой «да / поправить».
+
+    Если передан `field_box` (рамка поля [x0,y0,x1,y1]), дополнительно срабатывает Fringe-Guard:
+    при асимметрии торцов >= 20% автоприём блокируется, даже если TTA `smax` мал.
+    """
+    try:
+        if item is None or float(item.get("s")) > AQ_SAFE_S:
+            return False
     except (TypeError, ValueError):
         return False
+    if field_box is not None:
+        fa = fringe_asymmetry(field_box)
+        if fa and fa["fringe_suspect"]:
+            return False
+    return True
 
 
 _KIND = re.compile(r"embroider|textile|suzani|tapestry|silk_|prayer|namazl|mihrab|(?<![a-z])saf(?![a-z])|niche|kilim|palas|sumak|zili|verni|jejim|cecim", re.I)

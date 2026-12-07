@@ -30,6 +30,7 @@ def get_latif_status(repo_root: Optional[Path] = None) -> Dict[str, Any]:
     corner_meta = _safe_json(models_dir / "corner_refine_v7.json") or {}
     wool_dino = _safe_json(eval_dir / "wool_dino_gold_results.json") or {}
     wool_mlp = _safe_json(eval_dir / "wool_mlp_results.json") or {}
+    wool_lso = _safe_json(eval_dir / "wool_lso_results.json") or {}
     twins_map = _safe_json(data_dir / "twins_canonical_map.json") or {}
     kinship = _safe_json(models_dir / "scheme_kinship.json") or {}
     field_preds = _safe_json(eval_dir / "t043_field_net_gold_preds.json")
@@ -86,14 +87,17 @@ def get_latif_status(repo_root: Optional[Path] = None) -> Dict[str, Any]:
                 "en": "Cross-domain matching of wool crops against 1,183 pattern diagrams (InfoNCE projector)",
                 "ru": "Сопоставление кропов ковра с 1 183 схемами (InfoNCE MLP-проектор)",
             },
-            "weights_present": (models_dir / "wool_mlp_projector.pt").exists() or (models_dir / "scheme_kinship.json").exists(),
+            "weights_present": (models_dir / "wool_mlp_bank.npz").exists() or (models_dir / "wool_mlp_projector.pt").exists() or (models_dir / "scheme_kinship.json").exists(),
             "metrics": {
                 "backbone": wool_dino.get("backbone"),
                 "mlp_weights": (models_dir / "wool_mlp_projector.pt").exists(),
+                "wool_mlp_bank_ready": (models_dir / "wool_mlp_bank.npz").exists(),
                 "zero_shot_hit1": (wool_mlp.get("B2_zero_shot_wool") or {}).get("hit1"),
                 "mlp_oof_hit1": (wool_mlp.get("C1_mlp_infonce_oof") or {}).get("hit1"),
+                "mlp_oof_hit5": (wool_mlp.get("C1_mlp_infonce_oof") or {}).get("hit5"),
                 "mlp_oof_hit10": (wool_mlp.get("C1_mlp_infonce_oof") or {}).get("hit10"),
                 "mlp_oof_mrr": (wool_mlp.get("C1_mlp_infonce_oof") or {}).get("mrr"),
+                "lso_unseen_hit1": ((wool_lso.get("Strict_Leave_Scheme_Out_76") or {}).get("D1_lso_mlp") or {}).get("hit1"),
                 "kinship_bw_color_pairs": int(kinship.get("bw_color_pair_count") or len(kinship.get("bw_color_pairs") or [])),
             },
         },

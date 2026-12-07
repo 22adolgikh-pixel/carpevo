@@ -123,10 +123,19 @@ class TestStudioExtensionsRouterT067(unittest.TestCase):
             self.assertEqual(bz.status_code, 200)
             self.assertEqual(bz.json()["zone"], "field")
 
-            # T-061, T-062, T-063
+            # T-061, T-062, T-063, T-071
             self.assertEqual(client.get("/api/twins/canonical").status_code, 200)
             self.assertEqual(client.get("/api/gold/gaps").status_code, 200)
             self.assertEqual(client.get("/api/incubator/clusters").status_code, 200)
+            fr = client.get("/api/gold/fringe_suspects")
+            self.assertEqual(fr.status_code, 200)
+            self.assertIn("truncated_count", fr.json())
+
+            # T-088, T-089 routes respond cleanly (200 with numpy+PIL, 501 if deps absent in slim venv)
+            ws = client.post("/api/rugs/r100/wool_suggest", json={"box": [0.3, 0.3, 0.2, 0.2], "emb_768": [0.01] * 768})
+            self.assertIn(ws.status_code, (200, 501))
+            rb = client.post("/api/rugs/r100/refine_box", json={"box": [0.3, 0.3, 0.2, 0.2], "scheme_id": "missing_id"})
+            self.assertIn(rb.status_code, (404, 501))
 
 
 if __name__ == "__main__":

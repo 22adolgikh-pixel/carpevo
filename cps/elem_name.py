@@ -94,6 +94,25 @@ def suggest(B, i=None, q8=None, exclude_rid=None, k=6, w_s=1.0):
         s = (B["SV"] @ q8.T).max(1) * w_s
         for j, x in enumerate(B["S"]):
             if x["lab"] not in out or s[j] > out[x["lab"]][0]: out[x["lab"]] = (float(s[j]), "scheme", j)
+        # Sim-to-Real Wool MLP boost for schemes (when DINOv3 768-dim bank is available)
+        try:
+            try:
+                from cps.wool_scheme_search import get_searcher
+            except ImportError:
+                from wool_scheme_search import get_searcher
+            srch = get_searcher()
+            if q8.ndim == 2 and q8.shape[1] == 768 and srch.available():
+                sid_to_j = {x["id"]: j for j, x in enumerate(B["S"])}
+                for cand in srch.search_from_emb(q8, limit=12, dedup_family=True):
+                    j = sid_to_j.get(cand["id"])
+                    if j is None:
+                        continue
+                    lab = B["S"][j]["lab"]
+                    sc = float(cand["score"]) * w_s
+                    if lab and (lab not in out or sc > out[lab][0]):
+                        out[lab] = (sc, "scheme", j)
+        except Exception:
+            pass
     return sorted(((l, v[0], v[1], v[2]) for l, v in out.items()), key=lambda t: -t[1])[:k]
 
 

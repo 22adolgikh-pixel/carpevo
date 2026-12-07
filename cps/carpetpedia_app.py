@@ -59,6 +59,7 @@ UI: Dict[str, Dict[str, str]] = {
         "nav_carpets": "Xalçalar 🟢",
         "nav_schools": "Məktəblər",
         "nav_sources": "Mənbələr",
+        "nav_latif": "Latif AI",
         "nav_mod": "Moderasiya",
         "nav_profile": "Profil",
         "nav_login": "Giriş",
@@ -115,6 +116,7 @@ UI: Dict[str, Dict[str, str]] = {
         "nav_carpets": "Carpets 🟢",
         "nav_schools": "Schools",
         "nav_sources": "Sources",
+        "nav_latif": "Latif AI",
         "nav_mod": "Moderation",
         "nav_profile": "Profile",
         "nav_login": "Sign in",
@@ -171,6 +173,7 @@ UI: Dict[str, Dict[str, str]] = {
         "nav_carpets": "Ковры 🟢",
         "nav_schools": "Школы",
         "nav_sources": "Источники",
+        "nav_latif": "Latif AI",
         "nav_mod": "Модерация",
         "nav_profile": "Профиль",
         "nav_login": "Вход",
@@ -661,6 +664,7 @@ def _render_page(
           <li><a href="{_url(px, lp + "/xalca/")}"{_nav_cls("xalca")}>{_e(u["nav_carpets"])}</a></li>
           <li><a href="{_url(px, lp + "/mekteb/")}"{_nav_cls("mekteb")}>{_e(u["nav_schools"])}</a></li>
           <li><a href="{_url(px, lp + "/menbe/")}"{_nav_cls("menbe")}>{_e(u["nav_sources"])}</a></li>
+          <li><a href="{_url(px, lp + "/latif-ai")}"{_nav_cls("latif")}>{_e(u["nav_latif"])}</a></li>
         </ul>
       </div>
       <div>{stats_html}</div>
@@ -791,7 +795,7 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
         if _gate_mode() != "invite":
             for l in ("az", "en", "ru"):
                 lp = _lp(l)
-                for p in ("/", "/naxis/", "/xalca/", "/mekteb/", "/menbe/"):
+                for p in ("/", "/naxis/", "/xalca/", "/mekteb/", "/menbe/", "/latif-ai"):
                     urls.append(f"{BASE_URL}{px}{lp}{p}")
             for sc in db.list_schools():
                 for l in ("az", "en", "ru"):
@@ -899,6 +903,112 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
     @app.get("/ru", response_class=HTMLResponse)
     def home_ru(request: Request, cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
         return _home("ru", request, cp_session)
+
+    # ---------- Latif AI methodology page ----------
+
+    def _latif_ai_page(lang: str, request: Request, cp_session: Optional[str]) -> HTMLResponse:
+        px = _req_prefix(request)
+        user = _current_user(cp_session)
+        if _gate_mode() == "invite" and not user:
+            return _gate_response(lang, px, "/latif-ai")
+        cnt = db.counts()
+
+        copy = {
+            "az": {
+                "title": "Latif AI — Xalça analizi üçün kompüter görməsi sistemi",
+                "lead": "Latif AI — carpets.wiki və Carpet Studio platformaları üçün yaradılmış xüsusi neyroşəbəkə və ML modelləri ansamblıdır. Sistem görkəmli Azərbaycan xalçaşünası Lətif Kərimovun (1906–1991) şərəfinə adlandırılmışdır.",
+                "h_pipe": "1. Latif AI konveyerinin modulları",
+                "modules": [
+                    ("Kadr təsnifatı (frame_v2)", "DINOv3-B və kadr əlamətləri əsasında şəklin növünü (bütöv xalça, fraqment, detal, yararsız kadr) müəyyən edir. Avtomatik qəbul yalnız ≥ 98% dəqiqlik və kor auditlə aparılır."),
+                    ("Künclər və perspektiv (corner_refine_v7)", "MobileNetV3-Large bazasında qurulmuş şəbəkə (1 524 xalça / 2 019 nişan üzərində öyrədilib) xalçanın 4 küncünü tapır və perspektivi düzəldir (200 yoxlamadan 189-da xəta ≤ 0.20%)."),
+                    ("Mərkəzi sahə və haşiyə (field_net_v2)", "ResNet34 + 1D X/Y profilləri arxitekturası Teacher–Student üsulu ilə (335 əl nişanı + 1 760 etalon) öyrədilib; xalçanın mərkəzi sahəsini haşiyədən ayırır (739/740 nəticə)."),
+                    ("Naxışlar və Kərimov sxemləri (kerimov_matcher)", "DINOv3-S + DomainAdapterHead (kerimov_adapter_v2) 112×112 oval kəsimlərlə real xalça fraqmentlərini L. Kərimovun vektor sxemləri ilə əlaqələndirir."),
+                    ("Dublikatlar və sxem xanaları (twins, learn.py)", "Müxtəlif muzey və kataloqlardakı eyni xalçaları (DINOv3 + SIFT, xəta ≤ 1%) aşkarlayır və ağ-qara toxuma sxemlərinin xanalarını rəqəmsallaşdırır."),
+                ],
+                "h_honesty": "2. Akademik dürüstlük və insan nəzarəti",
+                "honesty": [
+                    "Latif AI elmi mənbələri əvəz etmir: modelin bütün avtomatik fərziyyələri fiziki ölçülərdən və təsdiqlənmiş muzey/kitab atribusiyalarından sərt şəkildə ayrılır.",
+                    "Ekspertlərin və moderatorların hər bir cavabı müvafiq modulları yenidən öyrədir — sistem fasiləsiz olaraq insan rəyi əsasında təkmilləşir.",
+                ],
+                "h_ip": "3. Açıq baza modelləri və intellektual mülkiyyət",
+                "ip": "Latif AI arxitekturasında təməl vizual kodlaşdırıcılar kimi açıq modellərdən (DINOv3, ResNet34, MobileNetV3) istifadə olunur. Bu baza üzərində öyrədilmiş bütün xüsusi çəkilər, adapterlər, ekspert nişanlama bazası və vektorizasiya konveyeri layihənin öz məhsuludur.",
+            },
+            "en": {
+                "title": "Latif AI — Computer Vision System for Carpet Analysis",
+                "lead": "Latif AI is a dedicated ensemble of neural networks and ML models powering carpets.wiki and Carpet Studio. It is named in honor of the renowned Azerbaijani carpet scholar Latif Kerimov (1906–1991).",
+                "h_pipe": "1. Latif AI Pipeline Modules",
+                "modules": [
+                    ("Frame classification (frame_v2)", "Identifies photo type (whole carpet, fragment, detail, non-carpet) using DINOv3-B embeddings and geometric features. Auto-acceptance is restricted to ≥ 98% precision with blind audits."),
+                    ("Corner refinement (corner_refine_v7)", "MobileNetV3-Large based network (trained on 1,524 carpets / 2,019 labels) localizes the four corners for perspective rectification (189/200 within ≤ 0.20% error)."),
+                    ("Field & border segmentation (field_net_v2)", "ResNet34 + 1D X/Y profile network trained via Teacher–Student distillation (335 manual + 1,760 pseudo-labels) to separate the central field from borders (739/740 validation score)."),
+                    ("Motifs & Kerimov schemes (kerimov_matcher)", "DINOv3-S + DomainAdapterHead (kerimov_adapter_v2) using standardized 112×112 oval crops to bridge real carpet photos and Latif Kerimov's vector schemes."),
+                    ("Museum duplicates & grid cells (twins, learn.py)", "Matches identical carpets across museum collections (DINOv3 + SIFT with ≤ 1% error bound) and classifies cells in black-and-white weave charts."),
+                ],
+                "h_honesty": "2. Academic Integrity & Human-in-the-Loop",
+                "honesty": [
+                    "Latif AI never replaces scholarly citations: automated hypotheses are strictly separated from physical measurements and source-backed attributions.",
+                    "Every verification by domain experts continuously feeds back into model retraining and threshold calibration.",
+                ],
+                "h_ip": "3. Open Backbones & Proprietary Assets",
+                "ip": "Latif AI builds on open visual backbones (DINOv3, ResNet34, MobileNetV3) while all fine-tuned weights, domain adapters, expert-annotated datasets, and decomposition pipelines are proprietary assets of carpets.wiki & Carpet Studio.",
+            },
+            "ru": {
+                "title": "Latif AI — система компьютерного зрения для анализа ковров",
+                "lead": "Latif AI — собственный ансамбль нейросетей и ML-моделей, лежащий в основе carpets.wiki и Carpet Studio. Система названа в честь выдающегося исследователя азербайджанских ковров Лятифа Керимова (1906–1991).",
+                "h_pipe": "1. Модули конвейера Latif AI",
+                "modules": [
+                    ("Классификация кадра (frame_v2)", "Определяет тип снимка (целый ковёр, фрагмент, деталь, брак) на базе DINOv3-B и геометрических признаков. Автоприём разрешён только при точности ≥ 98% со слепым аудитом."),
+                    ("Уточнение углов (corner_refine_v7)", "Нейросеть на базе MobileNetV3-Large (обучена на 1 524 коврах / 2 019 метках) находит 4 угла для выпрямления перспективы (189/200 с ошибкой ≤ 0.20%)."),
+                    ("Центральное поле и кайма (field_net_v2)", "Архитектура ResNet34 + 1D-профили X/Y, обученная по схеме Teacher–Student (335 ручных + 1 760 псевдо-эталонов), отделяет поле от каймы (739/740 на проверке)."),
+                    ("Орнаменты и схемы Керимова (kerimov_matcher)", "DINOv3-S + DomainAdapterHead (kerimov_adapter_v2) со стандартной овальной вырезкой 112×112 связывает реальные фото ковров с векторными схемами Л. Керимова."),
+                    ("Двойники и клетки схем (twins, learn.py)", "Находит одинаковые ковры в разных музеях (DINOv3 + SIFT, ошибка ≤ 1%) и распознаёт клетки в чёрно-белых схемах плетения."),
+                ],
+                "h_honesty": "2. Академическая честность и роль экспертов",
+                "honesty": [
+                    "Latif AI не подменяет научные источники: все автоматические гипотезы жёстко отделены от физических характеристик и подтверждённых музейных/книжных атрибуций.",
+                    "Каждый ответ экспертов и модераторов пополняет обучающую выборку и дообучает соответствующие модули Latif.",
+                ],
+                "h_ip": "3. Базовые компоненты и интеллектуальная собственность",
+                "ip": "В основе зрения Latif AI используются открытые визуальные энкодеры (DINOv3, ResNet34, MobileNetV3). Все дообученные веса, доменные адаптеры, экспертная разметка и алгоритмы декомпозиции являются собственной разработкой carpets.wiki и Carpet Studio.",
+            },
+        }[lang]
+
+        cards_html = "".join(
+            f'<div class="card"><b>{_e(m_title)}</b><span class="sub">{_e(m_desc)}</span></div>'
+            for m_title, m_desc in copy["modules"]
+        )
+        honesty_html = "".join(f"<li>{_e(item)}</li>" for item in copy["honesty"])
+        body = f"""
+        <h1>{_e(copy["title"])}</h1>
+        <p class="lead">{_e(copy["lead"])}</p>
+        <h2>{_e(copy["h_pipe"])}</h2>
+        <div class="grid">{cards_html}</div>
+        <h2>{_e(copy["h_honesty"])}</h2>
+        <ul>{honesty_html}</ul>
+        <h2>{_e(copy["h_ip"])}</h2>
+        <p>{_e(copy["ip"])}</p>
+        """
+        jsonld = {
+            "@context": "https://schema.org",
+            "@type": "TechArticle",
+            "headline": copy["title"],
+            "description": copy["lead"],
+            "inLanguage": lang,
+            "url": f"{BASE_URL}{px}{_lp(lang)}/latif-ai",
+        }
+        return _render_page(lang, copy["title"], body, "/latif-ai", user, jsonld=jsonld, px=px, counts=cnt, active_nav="latif")
+
+    @app.get("/latif-ai", response_class=HTMLResponse)
+    def latif_ai_az(request: Request, cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
+        return _latif_ai_page("az", request, cp_session)
+
+    @app.get("/en/latif-ai", response_class=HTMLResponse)
+    def latif_ai_en(request: Request, cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
+        return _latif_ai_page("en", request, cp_session)
+
+    @app.get("/ru/latif-ai", response_class=HTMLResponse)
+    def latif_ai_ru(request: Request, cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
+        return _latif_ai_page("ru", request, cp_session)
 
     def _search_page(lang: str, q: str, request: Request, cp_session: Optional[str]) -> HTMLResponse:
         px = _req_prefix(request)

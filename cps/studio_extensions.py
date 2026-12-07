@@ -400,40 +400,41 @@ def install_extensions(
     # ---- T-071: Fringe Asymmetry Suspects from Gold Pool field predictions ----
     @router.get("/api/gold/fringe_suspects")
     def api_gold_fringe_suspects(threshold: float = 0.20):
+        from . import audit_policy as AP
         preds_path = repo_root / "eval_out" / "t043_field_net_gold_preds.json"
         if not preds_path.exists():
-            return {"count": 0, "threshold": threshold, "suspect_ids": [], "items": []}
+            return {"count": 0, "truncated_count": 0, "threshold": threshold, "suspect_ids": [], "items": []}
         try:
             raw = json.loads(preds_path.read_text(encoding="utf-8"))
             preds = raw.get("preds", raw) if isinstance(raw, dict) else {}
         except Exception:
             preds = {}
         suspects = []
+        truncated_count = 0
         for rid, rec in (preds.items() if isinstance(preds, dict) else []):
             if not isinstance(rec, dict) or not rec.get("has_border"):
                 continue
             box = rec.get("box")
-            if not isinstance(box, (list, tuple)) or len(box) != 4:
+            fa = AP.fringe_asymmetry(box)
+            if not fa:
                 continue
-            x0, y0, x1, y1 = [float(v) for v in box]
-            mt, mb = y0, 1.0 - y1
-            ml, mr = x0, 1.0 - x1
-            if min(ml, mt, mr, mb) < 0.005:
-                continue
-            tb_asym = abs(mt - mb) / max(0.5 * (mt + mb), 1e-6)
-            lr_asym = abs(ml - mr) / max(0.5 * (ml + mr), 1e-6)
-            if tb_asym >= threshold:
+            if fa["tb_asym"] >= threshold:
+                if fa["kind"] == "truncated_end":
+                    truncated_count += 1
+                x0, y0, x1, y1 = [float(v) for v in box]
                 suspects.append({
                     "id": rid,
-                    "tb_asym": round(tb_asym, 4),
-                    "lr_asym": round(lr_asym, 4),
-                    "top_pct": round(mt * 100, 2),
-                    "bot_pct": round(mb * 100, 2),
+                    "tb_asym": fa["tb_asym"],
+                    "lr_asym": fa["lr_asym"],
+                    "kind": fa["kind"],
+                    "top_pct": round(y0 * 100, 2),
+                    "bot_pct": round((1.0 - y1) * 100, 2),
                     "smax_pct": rec.get("smax_pct"),
                 })
         suspects.sort(key=lambda x: -x["tb_asym"])
         return {
             "count": len(suspects),
+            "truncated_count": truncated_count,
             "threshold": threshold,
             "suspect_ids": [s["id"] for s in suspects],
             "items": suspects[:200],
@@ -566,6 +567,124 @@ def install_extensions(
             media_type="application/zip",
             headers={"Content-Disposition": 'attachment; filename="carpevo_pro_pack.zip"'},
         )
+
+    # ---- T-088: Sim-to-Real Wool MLP Scheme Search ----
+    @router.post("/api/rugs/{rid}/wool_suggest")
+    def api_rug_wool_suggest(rid: str, body: dict = Body(default={})):
+        try:
+            import numpy as np
+            from . import wool_scheme_search as WSS
+        except Exception as e:
+            return JSONResponse({"ok": False, "error": f"deps_unavailable: {e}"}, status_code=501)
+
+        searcher = WSS.get_searcher()
+        if not searcher.available():
+            return JSONResponse({"ok": False, "error": "wool_mlp_bank_missing"}, status_code=503)
+
+        box = body.get("box") or [0.25, 0.25, 0.25, 0.25]
+        if not isinstance(box, (list, tuple)) or len(box) != 4:
+            return JSONResponse({"ok": False, "error": "invalid_box"}, status_code=400)
+        bx, by, bw, bh = [float(v) for v in box]
+        limit = max(1, min(50, int(body.get("limit") or 12)))
+        r = _load_rug_safe(rid) or {"id": rid}
+
+        zone = body.get("zone")
+        if not zone and r:
+            try:
+                zinfo = BZ.classify_box_zone({"x": bx, "y": by, "w": bw, "h": bh}, r)
+                if zinfo.get("zone") == "field":
+                    zone = "field"
+                elif zinfo.get("zone") in ("ana_hashiye", "kicik_hashiye", "medaxil", "kunc"):
+                    zone = "border"
+            except Exception:
+                zone = None
+
+        est = None
+        try:
+            from . import knot_scale as KS
+            W_px = float(body.get("w") or r.get("w") or 1000)
+            H_px = float(body.get("h") or r.get("h") or 1400)
+            est = KS.selection_knots(r, [bx, by, bw, bh], W=W_px, H=H_px)
+        except Exception:
+            est = None
+
+        emb_raw = body.get("emb_768")
+        if emb_raw is not None:
+            emb = np.asarray(emb_raw, dtype=np.float32)
+        else:
+            # Server path: extract DINOv3-S oval embedding via element_embed if available
+            try:
+                import cv2
+                from . import element_embed as EE
+                if not EE.available("match"):
+                    return JSONResponse({"ok": False, "error": "dinov3_elem_not_loaded"}, status_code=503)
+                img_candidates = [
+                    os.path.join(DATA, "rugs", f"{rid}.jpg"),
+                    str(repo_root / "eval_out" / "_t038_ab" / "rugs" / f"{rid}.jpg"),
+                    str(repo_root / "eval_out" / "wave1_rect_cache" / f"{rid}.jpg"),
+                ]
+                img_p = next((p for p in img_candidates if os.path.exists(p)), None)
+                if not img_p:
+                    return JSONResponse({"ok": False, "error": "rug_image_not_found"}, status_code=404)
+                img = EE.small(cv2.imread(img_p), "match")
+                emb = EE.emb_rot(img, [bx, by, bw, bh], "match")
+            except Exception as e:
+                return JSONResponse({"ok": False, "error": str(e)}, status_code=501)
+
+        aspect = float(body.get("aspect") or (bw * float(r.get("w") or 1000)) / max(bh * float(r.get("h") or 1400), 1.0))
+        items = searcher.search_from_emb(emb, aspect=aspect, est=est, zone=zone, limit=limit, dedup_family=True)
+
+        # Enrich with {az, en, ru} from dictionary.json
+        dict_by_id = {}
+        if os.path.exists(dict_path):
+            try:
+                raw_d = json.loads(Path(dict_path).read_text(encoding="utf-8"))
+                d_items = raw_d.get("items") if isinstance(raw_d, dict) else raw_d
+                for di in d_items or []:
+                    if isinstance(di, dict) and di.get("id"):
+                        dict_by_id[str(di["id"]).lower()] = di
+            except Exception:
+                pass
+        for it in items:
+            di = dict_by_id.get(str(it.get("motif") or "").lower())
+            if di:
+                it["names"] = {"az": di.get("az", ""), "en": di.get("en", ""), "ru": di.get("ru", "")}
+        return {"ok": True, "rid": rid, "zone": zone, "count": len(items), "items": items}
+
+    # ---- T-089: Post-Confirmation Box Snapping & v2 Recoloring ----
+    @router.post("/api/rugs/{rid}/refine_box")
+    def api_rug_refine_box(rid: str, body: dict = Body(default={})):
+        try:
+            import numpy as np
+            from PIL import Image
+            from . import scheme_fit as SF
+        except Exception as e:
+            return JSONResponse({"ok": False, "error": f"deps_unavailable: {e}"}, status_code=501)
+
+        sid = str(body.get("scheme_id") or body.get("scheme") or "").strip()
+        box = body.get("box")
+        if not sid or not isinstance(box, (list, tuple)) or len(box) != 4:
+            return JSONResponse({"ok": False, "error": "scheme_id_and_box_required"}, status_code=400)
+        sch = _load_scheme_matrix(sid)
+        if not sch:
+            return JSONResponse({"ok": False, "error": "scheme_not_found"}, status_code=404)
+
+        img_p = body.get("image_path")
+        if not img_p or not os.path.exists(str(img_p)):
+            cands = [
+                os.path.join(DATA, "rugs", f"{rid}.jpg"),
+                str(repo_root / "eval_out" / "_t038_ab" / "rugs" / f"{rid}.jpg"),
+                str(repo_root / "eval_out" / "wave1_rect_cache" / f"{rid}.jpg"),
+            ]
+            img_p = next((p for p in cands if os.path.exists(p)), None)
+        if not img_p:
+            return JSONResponse({"ok": False, "error": "rug_image_not_found"}, status_code=404)
+
+        rgb = np.asarray(Image.open(img_p).convert("RGB"))
+        pal = SF.extract_carpet_palette(rgb, k_max=7)
+        pad_frac = float(body.get("pad_frac") or 0.25)
+        res = SF.refine_box_with_scheme(rgb, box, sch, pad_frac=pad_frac, carpet_palette=pal)
+        return {"ok": True, "rid": rid, **res}
 
     # ---- T-023 / Static JS & i18n serving ----
     @router.get("/api/studio_ext.js")

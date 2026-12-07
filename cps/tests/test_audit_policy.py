@@ -59,6 +59,23 @@ class TestAfDeviation(unittest.TestCase):
             self.assertIsNone(AP.af_deviation(F, it))
 
 
+class TestFringeGuard(unittest.TestCase):
+    def test_symmetric_borders_pass_aq_safe(self):
+        # top=0.12, bot=0.11 -> tb_asym ~ 8.7% < 20%
+        fa = AP.fringe_asymmetry([0.15, 0.12, 0.85, 0.89])
+        self.assertIsNotNone(fa)
+        self.assertFalse(fa["fringe_suspect"])
+        self.assertTrue(AP.aq_safe({"s": 0.001}, field_box=[0.15, 0.12, 0.85, 0.89]))
+
+    def test_asymmetric_fringe_blocks_aq_safe_even_with_low_smax(self):
+        # top=0.035, bot=0.160 (like azr_kuba_shield27) -> tb_asym ~ 128% >= 20%
+        fa = AP.fringe_asymmetry([0.14, 0.035, 0.86, 0.84])
+        self.assertIsNotNone(fa)
+        self.assertTrue(fa["fringe_suspect"])
+        self.assertEqual(fa["kind"], "truncated_end")
+        self.assertFalse(AP.aq_safe({"s": 0.0005}, field_box=[0.14, 0.035, 0.86, 0.84]))
+
+
 class TestWiredIntoRugs(unittest.TestCase):
     def test_rugs_uses_policy(self):
         with open(os.path.join(CPS, "rugs.py"), encoding="utf-8") as fh:

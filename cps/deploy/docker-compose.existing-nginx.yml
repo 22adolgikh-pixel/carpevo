@@ -31,6 +31,10 @@ services:
     restart: unless-stopped
     environment:
       - CARPETPEDIA_BASE_URL=https://carpets.wiki
+      - CARPETPEDIA_GATE_MODE=${CARPETPEDIA_GATE_MODE:-invite}
+      - CARPETPEDIA_ADMIN_USER=${CARPETPEDIA_ADMIN_USER:-admin}
+      - CARPETPEDIA_ADMIN_PASSWORD=${CARPETPEDIA_ADMIN_PASSWORD:-}
+      - CARPETPEDIA_INVITE_CODE=${CARPETPEDIA_INVITE_CODE:-}
     volumes:
       - cps_data:/app/data
     networks:
