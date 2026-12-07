@@ -17,9 +17,9 @@ class TestMobileModesAndRings(unittest.TestCase):
         self.assertIn('id="modes"', html)
         self.assertIn("⚙️ Механика", html)
         self.assertIn("🎓 Экспертиза", html)
-        self.assertIn("💀 Архив", html)
+        self.assertNotIn("💀 Архив", html)
         self.assertIn("кучи ⭐", html)
-        self.assertIn("💀 край", html)
+        self.assertNotIn("💀 край", html)
         self.assertIn("rt-donut", html)
 
         # Verify all inline <script> blocks in m.html parse cleanly in Chromium & render donuts/chips
@@ -64,7 +64,7 @@ class TestMobileModesAndRings(unittest.TestCase):
             browser.close()
 
         self.assertEqual(errors, [], f"JS errors in m.html: {errors}")
-        self.assertEqual(len(res["modes"]), 3)
+        self.assertEqual(len(res["modes"]), 2)
         self.assertEqual(res["donuts"], 2)
         self.assertEqual(res["bars"], 2)
         # Active queues (frame=12, quad=4) must sort before empty queues (tw=0)
