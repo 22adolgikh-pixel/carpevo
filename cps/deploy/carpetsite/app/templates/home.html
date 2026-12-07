@@ -1,13 +1,13 @@
 {% extends 'base.html' %}{% block body %}
-<div class="hero"><h1>Ковровое ДНК</h1>
-<p>Словарь народных названий ковровых узоров Азербайджана: понятия, школы, схемы, музейные фото и источники.</p></div>
+<div class="hero"><h1>carpets.wiki</h1>
+<p>Академический словарь и архив ковровых узоров Азербайджана: понятия, школы, векторные схемы, музейные фото и источники.</p></div>
 <div class="stats">
-<div class="card"><div class="big">{{stats.concepts}}</div><div class="meta">понятий</div></div>
-<div class="card"><div class="big">{{stats.ornaments}}</div><div class="meta">орнаментов</div></div>
-<div class="card"><div class="big">{{stats.carpets}}</div><div class="meta">ковров и изделий</div></div>
-<div class="card"><div class="big">{{stats.schemes}}</div><div class="meta">схем</div></div>
-<div class="card"><div class="big">{{stats.photos}}</div><div class="meta">фото</div></div>
-<div class="card"><div class="big">{{stats.desc}}</div><div class="meta">с описанием</div></div>
+<a class="card" href="{{P}}/concepts"><div class="big">{{stats.concepts}}</div><div class="meta">понятий</div></a>
+<a class="card" href="{{P}}/concepts?type=ornament"><div class="big">{{stats.ornaments}}</div><div class="meta">орнаментов</div></a>
+<a class="card" href="{{P}}/concepts?type=composition"><div class="big">{{stats.carpets}}</div><div class="meta">ковров и изделий</div></a>
+<a class="card" href="{{P}}/schemes"><div class="big">{{stats.schemes}}</div><div class="meta">схем</div></a>
+<a class="card" href="{{P}}/photos"><div class="big">{{stats.photos}}</div><div class="meta">фото</div></a>
+<a class="card" href="{{P}}/concepts?has=desc"><div class="big">{{stats.desc}}</div><div class="meta">с описанием</div></a>
 </div>
 <h2>Школы</h2>
 <div class="grid g2">

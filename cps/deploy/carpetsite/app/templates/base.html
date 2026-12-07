@@ -1,18 +1,58 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>{% block title %}Ковровое ДНК{% endblock %} · CARPETS.WIKI</title>
+<title>{% block title %}Энциклопедия{% endblock %} · carpets.wiki</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem('cw_theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();</script>
 <link rel="stylesheet" href="{{P}}/static/style.css"></head>
 <body>
 <header class="top"><div class="in">
-<a class="brand" href="{{P}}/">CARPETS<span>.WIKI</span></a>
-<nav>
-{% macro nl(href,label) %}<a href="{{P}}{{href}}" class="{{'on' if path==href or (href!='/' and path.startswith(href+'/')) else ''}}">{{label}}</a>{% endmacro %}
-{{nl('/concepts','Понятия')}}{{nl('/schools','Школы')}}{{nl('/schemes','Схемы')}}{{nl('/rugs','Ковры')}}{{nl('/photos','Фото')}}{{nl('/books','Ковры из книг')}}{{nl('/sources','Источники')}}{{nl('/review','Очередь')}}{{nl('/notes','Заметки')}}{{nl('/progress','Студия')}}
-</nav>
-<form class="s" action="{{P}}/search" method="get"><input name="q" placeholder="Поиск: гёль, бута, Куба…" value="{{ q if q is defined else '' }}"><button>Найти</button></form>
-<form class="out" action="{{P}}/logout" method="post"><button style="background:none;color:#bba;border:0;cursor:pointer">выйти</button></form>
+<a class="brand" href="{{P}}/">carpets<span>.wiki</span><small>энциклопедия азербайджанского ковроделия</small></a>
+<form class="s" action="{{P}}/search" method="get"><input type="search" name="q" placeholder="Поиск: гёль, бута, Куба…" value="{{ q if q is defined else '' }}"><button>Найти</button></form>
+<div class="head-actions">
+<button type="button" class="theme-btn" onclick="cwToggleTheme()" title="Переключить тему">☀ / ☾</button>
+<form class="out" action="{{P}}/logout" method="post"><button class="out-btn">Выйти</button></form>
+</div>
 </div></header>
+<div class="layout">
+<nav class="side" aria-label="Навигация">
+<div>
+<h5>Разделы</h5>
+<ul>
+{% macro nl(href,label) %}<li><a href="{{P}}{{href}}" class="{{'on' if path==href or (href!='/' and path.startswith(href+'/')) else ''}}">{{label}}</a></li>{% endmacro %}
+{{nl('/','Главная')}}{{nl('/concepts','Понятия')}}{{nl('/schools','Школы')}}{{nl('/schemes','Схемы')}}{{nl('/rugs','Ковры')}}{{nl('/photos','Фото')}}{{nl('/books','Ковры из книг')}}{{nl('/sources','Источники')}}{{nl('/review','Очередь')}}{{nl('/notes','Заметки')}}{{nl('/progress','Студия')}}
+</ul>
+</div>
+{% if SIDE_SCHOOLS %}
+<div>
+<h5>Школы</h5>
+<ul>
+{% for sid,ru in SIDE_SCHOOLS %}<li><a href="{{P}}/school/{{sid}}" class="{{'on' if path=='/school/'~sid else ''}}">{{ru}}</a></li>{% endfor %}
+</ul>
+</div>
+{% endif %}
+{% if SIDE_STATS %}
+<div>
+<h5>Статистика</h5>
+<div class="stat-line">Понятий: <b>{{SIDE_STATS.concepts}}</b></div>
+<div class="stat-line">Схем: <b>{{SIDE_STATS.schemes}}</b></div>
+<div class="stat-line">Фото: <b>{{SIDE_STATS.photos}}</b></div>
+</div>
+{% endif %}
+</nav>
 <main>{% block body %}{% endblock %}</main>
-<footer>Ковровое ДНК · закрытый черновик · данные: сборка {{INFO.commit}}, {{INFO.built}} · ИИ-описания и классы — черновик, сверяйте с источником</footer>
+</div>
+<footer>carpets.wiki · закрытый черновик · данные: сборка {{INFO.commit}}, {{INFO.built}} · ИИ-описания и классы — черновик, сверяйте с источником</footer>
+<script>
+function cwToggleTheme(){
+  var r=document.documentElement;
+  var cur=r.getAttribute('data-theme');
+  var isDark=cur==='dark'||(!cur&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+  var nxt=isDark?'light':'dark';
+  r.setAttribute('data-theme',nxt);
+  try{localStorage.setItem('cw_theme',nxt);}catch(e){}
+}
+</script>
 </body></html>

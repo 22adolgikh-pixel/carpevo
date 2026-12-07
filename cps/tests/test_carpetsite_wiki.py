@@ -30,6 +30,15 @@ class TestCarpetsiteBuildAndTemplates(unittest.TestCase):
             hits = re.findall(r'(?:href|src|action)=["\']/(?!/|{{P}})[^"\']*|url\(/[^)]*', txt)
             self.assertEqual(hits, [], f"Unprefixed root URLs in {p}: {hits}")
 
+        base_txt = (CARPETSITE_DIR / "app" / "templates" / "base.html").read_text(encoding="utf-8")
+        self.assertIn("Noto+Sans", base_txt)
+        self.assertIn("Noto+Serif", base_txt)
+        self.assertIn('<nav class="side"', base_txt)
+        self.assertIn("cwToggleTheme()", base_txt)
+        css_txt = (CARPETSITE_DIR / "app" / "static" / "style.css").read_text(encoding="utf-8")
+        self.assertIn('data-theme="dark"', css_txt)
+        self.assertIn("invert(1) hue-rotate(180deg)", css_txt)
+
     def test_02_build_db_from_repo_inputs(self):
         with tempfile.TemporaryDirectory() as tmp:
             td = Path(tmp)
