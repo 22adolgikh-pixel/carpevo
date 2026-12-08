@@ -39,21 +39,25 @@
   "carpet": "Хила",
   "type": "К.—Ш",
   "note": "",
+  "site_id": "",
   "source": "Табл. 172, рис. 5"
  },
  "grid": {
-  "pw": 4.9245,
-  "ph": 4.9342,
-  "ox": 0,
-  "oy": 0,
-  "cols": 53,
-  "rows": 76,
+  "pw": 3.838,
+  "ph": 3.838,
+  "ox": 4.31,
+  "oy": 5.99,
+  "cols": 63,
+  "rows": 92,
   "square": true
  },
  "classify": {
   "tones": 8,
-  "inner": 45,
-  "mode": "color"
+  "inner": 49,
+  "thr": [
+   200,
+   110
+  ]
  },
  "matrix": {
   "w": 50,
@@ -233,7 +237,8 @@
    "n_suspects": 0
   },
   "risk": 0.73,
-  "difficulty_est": "ultra"
+  "difficulty_est": "ultra",
+  "edited": true
  },
  "done": false,
  "adjust": {
@@ -243,7 +248,7 @@
   "invert": false
  },
  "rapport": null,
- "saved_at": "2026-10-07 06:49:20",
+ "saved_at": "2026-12-08 19:10:21",
  "palette_v": 1,
  "palette_scan": [
   "#415863",
@@ -269,5 +274,8 @@
  ],
  "book_table": 172,
  "book_fig": 5,
- "kerimov_fix": "2026-10-31"
+ "kerimov_fix": "2026-10-31",
+ "review": false,
+ "transparent_bg": true,
+ "difficulty": null
 }
