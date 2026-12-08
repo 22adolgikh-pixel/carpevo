@@ -25,10 +25,10 @@ button.sm{padding:2px 7px;min-height:23px;font-size:12px}
 .tabs button:first-child{border-radius:6px 0 0 6px}.tabs button:last-child{border-radius:0 6px 6px 0}
 aside{background:var(--pan);overflow:auto;padding:10px}
 #left{border-right:1px solid var(--ln)}
-#right{border-left:1px solid var(--ln);padding:10px 16px;display:flex;flex-direction:column}
+#right{border-left:1px solid var(--ln);padding:10px 16px 0}
 #right h4{margin:14px -16px 8px;padding:14px 16px 0;border-top:1px solid var(--ln);font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);font-weight:600;display:flex;align-items:center;gap:6px}
 #right h4:first-child{margin-top:0;padding-top:0;border-top:0}
-.rfoot{position:sticky;bottom:-10px;background:var(--pan);margin:auto -16px -10px;padding:10px 16px;border-top:1px solid var(--ln);display:flex;flex-direction:column;gap:6px;z-index:4}
+.rfoot{position:sticky;bottom:0;background:var(--pan);margin:14px -16px 0;padding:10px 16px;border-top:1px solid var(--ln);display:flex;flex-direction:column;gap:6px;z-index:4}
 .cps-badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:5px;background:var(--acc);color:var(--acc-tx);font-weight:700;font-size:12px;letter-spacing:.02em;margin-right:4px}
 main{position:relative;overflow:hidden;background:var(--canvas)}
 main canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -91,8 +91,11 @@ h4:first-child{margin-top:0}
 .row{display:flex;gap:6px;align-items:center;margin:5px 0;flex-wrap:wrap}
 .row>label{width:96px;color:var(--mut);font-size:12px;flex:none}
 .row input[type=range]{flex:1;min-width:60px}
-input[type=range]{-webkit-appearance:none;appearance:none;height:3px;background:var(--ln2);border-radius:2px;outline:none;accent-color:var(--mut)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;border-radius:50%;background:var(--tx);cursor:pointer;border:1px solid var(--bg)}
+input[type=range]{-webkit-appearance:none;appearance:none;height:3px;background:linear-gradient(to right,var(--mut) 0%,var(--mut) var(--p,0%),var(--ln2) var(--p,0%),var(--ln2) 100%);border-radius:2px;outline:none;accent-color:var(--mut)}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:transparent}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;margin-top:-4.5px;border-radius:50%;background:var(--tx);cursor:pointer;border:1px solid var(--bg)}
+input[type=range]::-moz-range-track{height:3px;border-radius:2px;background:var(--ln2)}
+input[type=range]::-moz-range-progress{height:3px;border-radius:2px;background:var(--mut)}
 input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--tx);cursor:pointer;border:1px solid var(--bg)}
 input:not([type]),input[type=number],input[type=text],input[type=search],input[type=password],select,textarea{background:var(--pan2);color:var(--tx);border:1px solid var(--ln2);border-radius:5px;padding:3px 6px;min-height:25px;font:inherit}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)}
@@ -1289,7 +1292,7 @@ function renderRightGrid(){
   <div class="row"><label>гамма</label><input type="range" id="aG" min="0.3" max="3" step="0.05" value="${A.gamma}"><span id="aGv">${A.gamma}</span></div>
   <div class="row"><label>инверсия</label><input type="checkbox" id="aI" ${A.invert?'checked':''}><button class="sm" id="aReset">сброс</button></div>
   <h4>Сетка</h4>
-  <div class="flex"><button id="gAuto" class="pri2">🔎 авто‑сетка</button><label class="flex" style="color:var(--mut);font-size:12px"><input type="checkbox" id="gSq" ${G.square?'checked':''}> квадратные клетки</label></div>
+  <div class="flex"><button id="gAuto">🔎 авто‑сетка</button><label class="flex" style="color:var(--mut);font-size:12px"><input type="checkbox" id="gSq" ${G.square?'checked':''}> квадратные клетки</label></div>
   <div class="row"><label>шаг X / Y, px</label><input type="number" id="gPw" step="0.01" value="${G.pw}"><input type="number" id="gPh" step="0.01" value="${G.ph}"></div>
   <div class="row"><label>начало X / Y</label><input type="number" id="gOx" step="0.1" value="${G.ox}"><input type="number" id="gOy" step="0.1" value="${G.oy}"></div>
   <div class="row"><label>клеток X / Y</label><input type="number" id="gCols" step="1" value="${G.cols}"><input type="number" id="gRows" step="1" value="${G.rows}"></div>
@@ -4679,6 +4682,12 @@ function keysHelp(){const W=$('modal');
   window.addEventListener('keydown',e=>{const ae=document.activeElement;if(e.key==='?'&&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))&&$('modal').hidden&&!S.rv&&!S.hv&&!S.sv){e.preventDefault();e.stopImmediatePropagation();keysHelp();}},true);
   // v11.92: «Обзор» — один дашборд на все разделы (узоры, ковры, красители, что ждёт решения); «События» — колокольчик
   $('tab-pipe').setAttribute('data-tip','Обзор: цифры по всем разделам и что ждёт вашего решения');
+  const syncRng=el=>{const mn=parseFloat(el.min||'0'),mx=parseFloat(el.max||'100'),v=parseFloat(el.value||'0');el.style.setProperty('--p',(mx>mn?Math.max(0,Math.min(100,(v-mn)/(mx-mn)*100)):0).toFixed(1)+'%');};
+  const syncAllRng=(root=document)=>root.querySelectorAll('input[type=range]').forEach(syncRng);
+  document.addEventListener('input',e=>{if(e.target&&e.target.type==='range')syncRng(e.target);},true);
+  document.addEventListener('change',e=>{if(e.target&&e.target.type==='range')syncRng(e.target);},true);
+  new MutationObserver(()=>syncAllRng()).observe(document.body,{childList:true,subtree:true});
+  syncAllRng();
   setInterval(crumbsUpd,400);crumbsUpd();
 })();
 </script><script src="/api/studio_ext.js"></script></body></html>
