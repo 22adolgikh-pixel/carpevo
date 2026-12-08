@@ -39,6 +39,7 @@
   "carpet": "Балыг",
   "type": "Кар.",
   "note": "",
+  "site_id": "",
   "source": "Табл. 191, рис. 5"
  },
  "grid": {
@@ -52,8 +53,11 @@
  },
  "classify": {
   "tones": 6,
-  "inner": 45,
-  "mode": "color"
+  "inner": 69,
+  "thr": [
+   47,
+   77
+  ]
  },
  "matrix": {
   "w": 63,
@@ -173,11 +177,12 @@
    "n_suspects": 0
   },
   "risk": 0.62,
-  "difficulty_est": "complex"
+  "difficulty_est": "complex",
+  "edited": true
  },
  "done": false,
  "adjust": {
-  "brightness": 0,
+  "brightness": -11,
   "contrast": 1,
   "gamma": 1,
   "invert": false
@@ -191,7 +196,7 @@
    27
   ]
  },
- "saved_at": "2026-10-07 06:50:37",
+ "saved_at": "2026-12-08 16:16:37",
  "palette_v": 1,
  "palette_scan": [
   "#d7d8c9",
@@ -214,5 +219,7 @@
  "book_table": 191,
  "book_fig": 5,
  "kerimov_fix": "2026-10-31",
- "difficulty": null
+ "difficulty": null,
+ "review": false,
+ "transparent_bg": true
 }
