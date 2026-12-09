@@ -81,10 +81,10 @@
 
   function styleChip(b, active) {
     b.style.cssText =
-      "padding:3px 10px;border:1px solid " + (active ? "var(--on,#a89984)" : "var(--ln,#2e2c2b)") +
-      ";border-radius:12px;background:" + (active ? "var(--on,#a89984)" : "var(--pan2,#282828)") +
+      "padding:2px 8px;min-height:22px;border:1px solid " + (active ? "var(--on,#a89984)" : "var(--ln,#2e2c2b)") +
+      ";border-radius:4px;background:" + (active ? "var(--on,#a89984)" : "var(--pan2,#282828)") +
       ";color:" + (active ? "var(--on-tx,#141617)" : "var(--tx,#d4be98)") +
-      ";cursor:pointer;font-size:12px;line-height:1.3;";
+      ";cursor:pointer;font-size:11px;font-weight:400;line-height:1.3;";
   }
 
   function injectCatalogControls() {
@@ -140,7 +140,17 @@
         };
         bar.appendChild(b);
       });
-      bar0.parentElement.insertBefore(bar, bar0.nextSibling);
+      // v12.95: как в Figma 3:3 — «Разметка» в левой панели фильтров, а не строкой над плиткой
+      var treeB = document.getElementById("rgTreeB");
+      if (treeB) {
+        var det = document.createElement("details");
+        det.className = "fg"; det.open = true; det.id = "se-tbl-fg";
+        var sm = document.createElement("summary"); sm.textContent = "Разметка";
+        det.appendChild(sm); bar.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;padding:2px 8px 8px;"; det.appendChild(bar);
+        treeB.parentElement.insertBefore(det, treeB);
+      } else {
+        bar0.parentElement.insertBefore(bar, bar0.nextSibling);
+      }
     }
   }
 

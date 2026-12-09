@@ -204,14 +204,16 @@ def _rate_ok(ip):
 
 LOGIN_HTML = """<!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Carpet Pattern Studio — вход</title>
-<style>body{font-family:system-ui,sans-serif;background:#f4f1ec;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0}
-.box{background:#fff;padding:26px 30px;border-radius:12px;box-shadow:0 4px 24px #0002;width:290px}
-h1{font-size:18px;margin:0 0 14px}.tabs{display:flex;gap:6px;margin-bottom:14px}
-.tabs button{flex:1;margin:0;padding:7px;background:#eee;color:#333;font-size:14px}.tabs button.on{background:#8b2e2e;color:#fff}
-input{width:100%;box-sizing:border-box;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:8px;margin-bottom:8px}
-button.go{width:100%;padding:10px;font-size:16px;border:0;border-radius:8px;background:#8b2e2e;color:#fff;cursor:pointer}
-button{border:0;border-radius:8px;cursor:pointer}.err{color:#b00;font-size:14px;margin-top:10px;min-height:18px}
-.hint{color:#777;font-size:12px;margin-top:8px}</style></head><body><div class="box"><h1>Carpet Pattern Studio</h1>
+<style>/* v12.95: тема студии (Gruvbox Material) */
+body{font-family:"Noto Sans",system-ui,sans-serif;background:#141617;color:#d4be98;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0}
+.box{background:#1d2021;border:1px solid #2e2c2b;padding:24px 26px;border-radius:8px;width:300px}
+h1{font-size:15px;font-weight:600;margin:0 0 16px;display:flex;align-items:center;gap:10px}h1 .b{display:inline-flex;align-items:center;height:21px;padding:0 7px;border-radius:5px;background:#e78a4e;color:#141617;font-size:11px;font-weight:700}
+.tabs{display:flex;gap:0;margin-bottom:14px;background:#282828;border-radius:6px;padding:2px}
+.tabs button{flex:1;margin:0;padding:5px;background:none;color:#a89984;font-size:12.5px}.tabs button.on{background:#a89984;color:#141617;font-weight:600}
+input{width:100%;box-sizing:border-box;padding:8px 10px;font-size:14px;background:#282828;color:#d4be98;border:1px solid #45403d;border-radius:5px;margin-bottom:8px}input:focus{outline:none;border-color:#7daea3}
+button.go{width:100%;padding:8px;font-size:14px;font-weight:600;border:0;border-radius:6px;background:#e78a4e;color:#141617;cursor:pointer;margin-top:4px}
+button{border:0;border-radius:5px;cursor:pointer}.err{color:#ea6962;font-size:13px;margin-top:10px;min-height:18px}
+.hint{color:#a89984;font-size:12px;margin-top:8px}</style></head><body><div class="box"><h1><span class="b">CPS</span>Carpet Pattern Studio</h1>
 <div class="tabs"><button id="t1" class="on" type="button">Вход</button><button id="t2" type="button">Регистрация</button></div>
 <form id="f"><input id="u" placeholder="Имя (латиница)" autocomplete="username" autofocus>
 <input id="p" type="password" placeholder="Пароль" autocomplete="current-password">

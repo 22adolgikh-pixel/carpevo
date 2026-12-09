@@ -271,7 +271,7 @@ button.bigrev{background:transparent;border-color:#8a3c44;color:#f0b3b9}button.b
 aside{min-height:0}
 .dchip.rev{background:var(--bad)}
 #right .hintbox .htxt{left:auto;right:-6px}
-#userchip{white-space:nowrap}#userchip button{padding:2px 9px;font-size:12px;border-radius:12px;background:var(--pan2)}
+#userchip{white-space:nowrap}
 #um{position:fixed;inset:0;background:#000a;z-index:99;display:flex;align-items:center;justify-content:center}
 #um .bx{background:#1d1d20;border:1px solid #444;border-radius:10px;padding:16px 20px;max-width:760px;width:92vw;max-height:86vh;overflow:auto}
 #um table{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 14px}#um td,#um th{padding:4px 8px;border-bottom:1px solid #333;text-align:left}
@@ -657,10 +657,26 @@ body.red #rgBack{display:none}
 #se-tbl-filters{padding:0 14px}#se-tbl-filters button{min-height:25px;border-radius:5px}
 .rgcards{gap:16px 12px;padding:12px 14px 24px}.rgcard{background:none;border:0;border-radius:6px}.rgcard:hover{border-color:transparent}.rgcard:hover .im{outline:1px solid var(--ln2)}
 .rgcard .im{height:240px;border-radius:6px;overflow:hidden}.rgcard .t{padding:8px 0 0;font-weight:500;font-size:12.5px}.rgcard .m{padding:2px 0 4px;font-size:11.5px}
+/* v12.95: доводка по живым экранам */
+#rail button:focus:not(:focus-visible){outline:none}#rail button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+body.ovl #right{visibility:hidden}
+.card.qc .im2 img.scan,.qpair img.scan{image-rendering:auto}.card.qc .im2 img.scan{width:100%;height:100%;object-fit:contain}
+#rgSide>div:has(>.rfoot){display:flex;flex-direction:column;flex:1 0 auto;gap:8px;min-width:0}#rgSide button{white-space:normal;max-width:100%;text-align:left}#rgSide .rfoot button{text-align:center}#rgSide .rfoot{margin-left:-16px;margin-right:-16px;margin-bottom:0;bottom:0}
+#rgTree .fhead{display:flex;align-items:center;margin:2px 4px 10px}#rgTree .fhead b{font-size:13.5px}
+.frow{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;margin:0 0 6px;background:var(--pan2);border-radius:5px;color:var(--mut);font-size:12px;cursor:pointer}
+.frow select{flex:1;min-width:0;min-height:0;height:28px;border:0;background:none;color:var(--tx);text-align:right;text-align-last:right;font-weight:500;padding:0;cursor:pointer}
+.rguse{display:block}.rguse .rgucf{width:100%;margin:2px 0 8px;justify-content:center}
+#rgTree .fsub{color:var(--mut);font-size:12px;margin:4px 6px 6px}
+#rugs .rgcard .rgsel,#rugs .rgcard .rgck{opacity:0;transition:opacity .12s}#rugs .rgcard:hover .rgsel,#rugs .rgcard:hover .rgck,#rugs .rgcard.msel .rgsel,#rugs .rgcard.msel .rgck,#rugs.msel-on .rgcard .rgck,#rugs.msel-on .rgcard .rgsel{opacity:1}
+.fhead{display:flex;align-items:center;margin:2px 4px 10px}.fhead b{font-size:13.5px}.fhead .lnk{margin:0}
+.ptree .ch:empty::before{content:"";display:block;width:12px;height:12px;margin-left:-1px;border:1px solid var(--ln2);border-radius:3px;background:var(--pan2);box-sizing:border-box}
+.ptree .ch:empty{width:14px}.ptree .pn.cur .ch:empty::before{background:var(--on);border-color:var(--on);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2 5 8.5l4.5-5' fill='none' stroke='%23141617' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-size:10px;background-position:center;background-repeat:no-repeat}
+.ptree .pn{gap:8px}.ptree .pn .c{font-variant-numeric:tabular-nums}
+details.fg>summary{font-size:10.5px;letter-spacing:.06em}
 </style></head><body>
 
 <header>
-  <div class="hl"><span class="cps-badge" aria-label="Carpet Pattern Studio" data-tip="Carpet Pattern Studio"><svg class="cps-glyph" viewBox="0 0 11 10" width="12" height="11" aria-hidden="true"><path d="M9 0h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1z" fill="currentColor"/></svg>CPS</span><small id="appVer" data-tip="версия студии (кода на сервере)">v12.94</small><span id="hdCtx"></span></div>
+  <div class="hl"><span class="cps-badge" aria-label="Carpet Pattern Studio" data-tip="Carpet Pattern Studio"><svg class="cps-glyph" viewBox="0 0 11 10" width="12" height="11" aria-hidden="true"><path d="M9 0h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1z" fill="currentColor"/></svg>CPS</span><small id="appVer" data-tip="версия студии (кода на сервере)">v12.95</small><span id="hdCtx"></span></div>
   <div id="hdMid"><nav id="crumbs" aria-label="Где вы сейчас"></nav><span class="seg hseg" id="edSeg" role="tablist" aria-label="Режим редактора"></span></div>
   <span id="ovbar"><button id="rgPassBtn" class="hdpass" hidden data-tip="Паспорт ковра: название, школа, тип, источник, двойники (I)">ⓘ Паспорт ковра</button><button id="tab-edit" data-tip="Вернуться к рисунку, который вы правили последним">↩ К рисунку</button><button id="tab-grid" data-i18n="studio.nav.grid" data-tip="Геометрия и сетка (Tab — переключить с пикселями)">▦ Şəbəkə</button><button id="tab-pix" data-i18n="studio.nav.pix" data-tip="Пиксели (Tab — переключить с геометрией)">▪ Piksel</button><button id="tab-close" data-tip="Закрыть редактор и вернуться к списку (Esc)">✕ К списку</button></span>
 </header>
@@ -1964,7 +1980,7 @@ function qBarUpd(){renderRightQueue();}
 function renderRightQueue(){if(S.mode!=='queue')return;const E=$('right');if(!E)return;S.qSel=S.qSel||new Set();
   const f=S.figures.find(x=>x.id===S.qFocus),n=S.qSel.size,ro=rro();
   const ids=()=>n?[...S.qSel]:(f?[f.id]:[]);
-  E.innerHTML=`<div class="qside">${f?`<div class="qpair"><figure><img src="/api/orig_aligned/${encodeURIComponent(f.id)}?t=${Math.round(f.t)}" alt=""><figcaption>скан</figcaption></figure><figure><img src="/out/${encodeURIComponent(f.id)}_bg.png?t=${Math.round(f.t)}" alt=""><figcaption>результат</figcaption></figure></div>
+  E.innerHTML=`<div class="qside">${f?`<div class="qpair"><figure><img class="scan" src="/api/crop/${encodeURIComponent(f.id)}?t=${Math.round(f.t)}" alt=""><figcaption>скан</figcaption></figure><figure><img src="/out/${encodeURIComponent(f.id)}_bg.png?t=${Math.round(f.t)}" alt=""><figcaption>результат</figcaption></figure></div>
     <h3>${esc(dispName(f)||f.id)}</h3><div class="mut qmeta">${[f.table!=null?'табл. '+f.table+(f.fig!=null?', рис. '+f.fig:''):'',f.id].filter(Boolean).map(esc).join(' · ')}<br>${[f.carpet,f.translation].filter(Boolean).map(esc).join(' · ')}${f.carpet||f.translation?'<br>':''}${f.size[0]} × ${f.size[1]} узлов${f.colors?' · '+f.colors+' цв.':''} · риск ${qrisk(f).toFixed(2).replace('.',',')}</div>
     <button class="lnk" id="qOpen">Открыть в редакторе (Enter)</button>`:'<p class="mut">Выберите рисунок.</p>'}</div>
     <div class="rfoot">${n?`<div class="flex"><b>Выбрано: ${n}</b><span class="sp"></span><button class="lnk" id="qPickNone">снять выбор</button></div>`:''}
@@ -1982,7 +1998,7 @@ function renderQueue(){
   [...S.qSel].forEach(id=>{if(!items.some(f=>f.id===id))S.qSel.delete(id);});
   C.innerHTML=patBar(items.length)+`
   <div class="pcards"><div class="cards q">${items.map(f=>{const r=qrisk(f),col=r<=thr?'var(--ok)':(r<0.55?'var(--yel)':'var(--bad)');
-    return `<div class="card qc ${S.qSel.has(f.id)?'sel':''}" data-id="${esc(f.id)}" title="${esc(f.id)} · ${f.size[0]}×${f.size[1]}${f.colors?' · '+f.colors+' цв.':''}"><div class="im2"><span><img loading="lazy" src="/api/orig_aligned/${encodeURIComponent(f.id)}?t=${Math.round(f.t)}" alt="скан"></span><span><img loading="lazy" src="/out/${encodeURIComponent(f.id)}_bg.png?t=${Math.round(f.t)}" alt="результат"></span></div>
+    return `<div class="card qc ${S.qSel.has(f.id)?'sel':''}" data-id="${esc(f.id)}" title="${esc(f.id)} · ${f.size[0]}×${f.size[1]}${f.colors?' · '+f.colors+' цв.':''}"><div class="im2"><span><img loading="lazy" class="scan" src="/api/crop/${encodeURIComponent(f.id)}?t=${Math.round(f.t)}" alt="скан"></span><span><img loading="lazy" src="/out/${encodeURIComponent(f.id)}_bg.png?t=${Math.round(f.t)}" alt="результат"></span></div>
     <div class="t">${esc(dispName(f)||f.id)}</div>
     <div class="m"><span class="dot" style="background:${col}"></span>риск ${r.toFixed(2).replace('.',',')}${f.sym&&f.n_sus?` · <span style="color:var(--yel)" data-tip="клеток нарушает симметрию (${esc(f.sym)})">◇${f.n_sus}</span>`:''}${f.border?' · кайма':''}
     <label class="qchk" data-tip="выбрать для массового принятия"><input type="checkbox" data-sel="${esc(f.id)}" ${S.qSel.has(f.id)?'checked':''} aria-label="выбрать ${esc(f.id)}"></label></div></div>`;}).join('')}</div>${items.length?'':(all.length?'<div class="info">Ничего не найдено по этим фильтрам. <button class="sm" id="patEmptyReset">сбросить всё</button></div>':'<div class="info">Очередь пуста — все авто-результаты проверены.</div>')}</div>`;
@@ -2347,6 +2363,7 @@ function dbFill(C){
     $('dbLtN').innerHTML=`${hot} <small>пора переобучать</small>`;$('dbLtBar').innerHTML=`<div class="wbar">${M.map(x=>`<i style="width:${100/M.length}%;background:${x.meter&&x.meter.ready?'var(--bad)':'var(--ok)'}"></i>`).join('')}</div>`;
     $('dbLtS').textContent=acc.slice(0,2).map(x=>x.name.toLowerCase()+' '+ltPct(x.acc)).join(' · ')||'точность пока не измерена';
     $('dbLtAcc').innerHTML=M.map(x=>{const v=x.acc==null?0:(x.acc<=1?100*x.acc:x.acc);return `<div><span>${esc(x.name)}</span><span class="wbar"><i style="width:${v}%;background:${x.meter&&x.meter.ready?'var(--bad)':'var(--ok)'}"></i></span><b>${ltPct(x.acc)}</b></div>`;}).join('');}).catch(()=>{});
+  setTimeout(()=>{['dbRugs','dbDyes'].forEach(id=>{const e=$(id);if(e&&/считаю/.test(e.textContent))e.innerHTML='<div class="mut">сервер долго считает сводку — <button class="lnk" data-dbre="1">обновить</button></div>';});const n=$('dbRugN');if(n&&n.textContent.startsWith('…'))n.innerHTML='— <small>фото</small>';document.querySelectorAll('[data-dbre]').forEach(b=>b.onclick=()=>renderPipe());},45000);   // v12.95: не оставлять «считаю…» навсегда
   (async()=>{try{let L=R.list;if(!L||!L.length){const j=await api('/api/rugs');L=R.list=j.rugs;R.imp=j.import;R.elx=j.elx||{};}
     if(!alive()||!$('dbRugs'))return;const base=L.filter(r=>!(r.split_into&&r.split_into.length)),marked=base.filter(r=>r.n).length,fr=base.reduce((a,r)=>a+(r.n||0),0),ok=base.reduce((a,r)=>a+(r.confirmed||0),0),grp=new Set(base.filter(r=>r.group).map(r=>r.group)).size,noc=base.filter(r=>!r.composition).length;
     const T=(b,l,bar)=>`<div><b>${b}</b><small>${l}</small>${bar!=null?`<span class="kbar"><i style="width:${bar}%"></i></span>`:''}</div>`;
@@ -2478,7 +2495,8 @@ setInterval(pollAct,3000);$('logBtn').onclick=logToggle;
 (async()=>{
   let me; try{me=await fetch('/api/me').then(r=>r.json());}catch(e){return}
   window.ME=me; const box=document.getElementById('userchip');
-  box.innerHTML=me.local?'':`<button id="uBtn" data-tip="${esc(me.name)} · ${esc(me.role_ru)}: учётная запись" aria-label="Учётная запись ${esc(me.name)}">${railIcon('user')}<span>${esc(String(me.name||'').split(/[\s.@]/)[0])}</span></button>`;
+  const e0=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));   // v12.95: esc ниже объявлен через const — здесь своя
+  box.innerHTML=me.local?'':`<button id="uBtn" data-tip="${e0(me.name)} · ${e0(me.role_ru)}: учётная запись" aria-label="Учётная запись ${e0(me.name)}">${railIcon('user')}<span>${e0(String(me.name||'').split(/[\s.@]/)[0])}</span></button>`;
   if(me.role==='viewer')document.body.classList.add('viewer');
   if(!me.local)document.getElementById('uBtn').onclick=openUM;
   const esc=t=>String(t==null?'':t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
@@ -2720,8 +2738,13 @@ function rugList(){
   R.hasWork=R.list.some(r=>r.seen);   // пока машина не просмотрела каталог — показываем всё
   {const U=$('rgUse');if(U){const c={work:0,maybe:0,skip:0};R.list.forEach(r=>{if(!(r.split_into&&r.split_into.length))c[r.use]=(c[r.use]||0)+1;});const cur=R.fuse===undefined?(R.hasWork?'work':''):R.fuse,why={};R.list.forEach(r=>{if(r.use==='skip')why[r.use_why]=(why[r.use_why]||0)+1;});
     const B=(k,t,n,tip)=>`<button class="sm rguc${cur===k?' on':''}" data-u="${k}" data-tip="${esc(tip)}">${t} <b>${n}</b></button>`;
-    U.innerHTML=B('work','✓ рабочие',c.work,'Целые ковры с хорошим фото: с ними работаем')+B('maybe','? возможно',c.maybe,'Обрезаны кадром, мелкие фото или ещё не проверены машиной')+B('skip','✗ отложено',c.skip,'Не ковёр, двойники, фрагменты, развороты, люди на фото:\n'+Object.entries(why).sort((a,b)=>b[1]-a[1]).map(([k,v])=>v+' — '+k).join('\n'))+B('','все',R.list.length,'без отбора')+`<button class="sm rgucf${R.ffav?' on':''}" id="rgFavF" data-tip="только ковры, отмеченные ♥ (ваш список)">♥ избранное <b id="rgFavN">${(R.favs&&R.favs.size)||0}</b></button>`+'<span class="mut" id="rgCatSt"></span>';
-    U.querySelectorAll('.rguc').forEach(b=>b.onclick=()=>{R.fuse=b.dataset.u;R.ffav=false;R.gridN=150;rugList();});
+    const fk0=R.fkind||'carpets',kc={carpets:0,items:0,hidden:0};R.list.forEach(r=>{if(!(r.split_into&&r.split_into.length))kc[rugKindOf(r)]++;});
+    const opt=(v,l,cur)=>`<option value="${v}" ${cur===v?'selected':''}>${esc(l)}</option>`;
+    U.innerHTML=`<label class="frow" data-tip="Что показывать в плитке"><span>Показать</span><select id="rgFKind" aria-label="что показывать">${opt('carpets','Ковры',fk0)}${opt('items','Изделия · '+kc.items,fk0)}${opt('hidden','Скрытые и не ковры · '+kc.hidden,fk0)}${opt('all','Всё',fk0)}</select></label>
+      <label class="frow" data-tip="${esc('Рабочие — целые ковры с хорошим фото. Возможно — обрезаны, мелкие или не проверены. Отложено — не ковёр, двойники, фрагменты:\n'+Object.entries(why).sort((a,b)=>b[1]-a[1]).map(([k,v])=>v+' — '+k).join('\n'))}"><span>Отбор</span><select id="rgFUse" aria-label="отбор">${opt('work','Рабочие',R.ffav?'':cur)}${opt('maybe','Возможно · '+c.maybe,R.ffav?'':cur)}${opt('skip','Отложено · '+c.skip,R.ffav?'':cur)}${opt('','Все',R.ffav?'':cur)}${R.ffav?'<option value="fav" selected>♥ Избранное</option>':''}</select></label>
+      <button class="sm rgucf${R.ffav?' on':''}" id="rgFavF" data-tip="только ковры, отмеченные ♥ (ваш список)">♥ избранное ${R.favs?R.favs.size:0}</button>`;
+    $('rgFKind').onchange=e=>{R.fkind=e.target.value;R.gridN=150;rugList();};
+    $('rgFUse').onchange=e=>{if(e.target.value==='fav')return;R.fuse=e.target.value;R.ffav=false;R.gridN=150;rugList();};
     $('rgFavF').onclick=()=>{R.ffav=!R.ffav;R.gridN=150;rugList();};}}
   const fk=R.fkind||'carpets';
   const ok=r=>!(r.split_into&&r.split_into.length)&&(fk==='all'||rugKindOf(r)===fk)&&(!R.fmulti||r.multi)&&(!R.filter||r.status===R.filter)&&(!R.fsrc||srcKind(r.src)===R.fsrc)&&(!R.fsrc2||r.src===R.fsrc2)&&(!R.fschs||!R.fschs.size||R.fschs.has(r.school||'-')||R.fschs.has(SGRP[r.school])||R.fschs.has((r.school||'')+'!'))&&(!R.fnone||!r.n)&&(!R.fsize||(R.fsize==='small'?Math.max(r.w||0,r.h||0)<800:Math.max(r.w||0,r.h||0)>=+R.fsize))&&(R.ffav?(R.favs&&R.favs.has(r.id)):(R.fuse===''||r.use===R.fuse||(R.fuse===undefined&&(!R.hasWork||r.use==='work'))))&&(!R.ftri||(r.tri==='review'&&r.quad!=='confirmed'))&&(!R.fedge||(r.edge&&r.edge.length))&&(!R.fdup||r.group||r.same)&&(!R.fbig||r._big)&&(!R.fppl||r.people>0)&&(!R.ffrag||(R.ffrag>0?!!r.fragment:!r.fragment))&&(!R.fctl||r.control)&&(!R.felt||r.eltest)&&(!R.fnoq||!r.quad)&&(!q||(r.title+' '+(r.nm||'')+' '+rugCode(r)+' '+r.museum+' '+r.id).toLowerCase().includes(q));
@@ -4429,7 +4452,7 @@ window.addEventListener('blur',()=>{if(R.on){R.space=false;$('rgSvg')&&$('rgSvg'
   ['pipe','sheet','queue'].forEach(k=>$('tab-'+k).addEventListener('click',()=>{if(R.on)rugsClose();},true));
   const d=document.createElement('div');d.id='rugs';d.innerHTML=`<div id="rgGridV">
     <aside id="rgTree" aria-label="Фильтры">
-      <div class="fhead"><b>Фильтры</b><button class="sm" id="rgFReset" hidden>✕ сбросить всё</button></div>
+      <div class="fhead"><b>Фильтры</b><span class="sp"></span><button class="lnk" id="rgFReset" hidden>сбросить всё</button></div>
       <div class="rguse" id="rgUse"></div>
       <div id="rgTreeA"></div>
       <details class="fg" open><summary>Фото и разметка</summary>
@@ -4728,7 +4751,7 @@ function rugTree(){const E=$('rgTree'),A=$('rgTreeA'),B=$('rgTreeB');if(!E||!A||
   const schH=Object.entries(SGRP_RU).map(([g,gn])=>{const fs=Object.keys(SGRP).filter(k=>SGRP[k]===g&&k!==g&&sch[k]),n=(sch[g]||0)+(sch['g:'+g]||0);if(!n)return '';
       const cb=(k,v,c,sub)=>`<label class="sch"${sub?' style="padding-left:18px"':''}><input type="checkbox" data-sch="${esc(k)}" ${R.fschs.has(k)?'checked':''}><span class="nm">${esc(v)}</span><span class="c">${c}</span></label>`;
       return cb(g,fs.length?gn+' — всё':gn,n,false)+fs.map(k=>cb(k,RSCH[k],sch[k],true)).join('')+(fs.length&&sch[g]?cb(g+'!',`не уточнено`,sch[g],true):'');}).join('')+(sch['-']?`<label class="sch"><input type="checkbox" data-sch="-" ${R.fschs.has('-')?'checked':''}><span class="nm">школа не известна</span><span class="c">${sch['-']}</span></label>`:'');
-  A.innerHTML=G('kind','Что',kindH)+G('school','Школа',schH)+G('src','Источник',srcH);
+  A.innerHTML=G('school','Атрибуция',`<div class="fsub">Школа</div>${schH}`)+G('src','Источник',srcH)+`<div hidden>${kindH}</div>`;
   B.innerHTML=G('traffic','Светофор',trafficH,'🟢 Золотой пул (открытая лицензия, целый, ≥800px). 🟡 Книги/на проверке. 🔴 Gans-Ruedin/Yetkin или брак');
   E.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{R.fkind=b.dataset.kind;R.gridN=150;rugList();});
   E.querySelectorAll('[data-fks]').forEach(b=>b.onclick=()=>{R.fks=!R.fks;R.gridN=150;rugList();});
@@ -4765,7 +4788,7 @@ function rugChips(){const C=$('rgChips');if(!C)return;
     else if(k==='size')R.fsize='';else if(k==='status')R.filter='';else if(k==='show'){R.fnone=R.fdup=R.fbig=R.fctl=R.felt=R.fnoq=R.ftri=R.fedge=false;R.ffrag=0;}else if(k==='check'){R.fmulti=R.fppl=false;}else if(k==='grade')R.fgrade='';else if(k==='fks')R.fks=false;else if(k==='traffic')R.ftraffic='';
     R.gridN=150;rugList();});}
 /* v11.92: «Вид» — размер плиток, склейка двойников, значки, карточка справа; запоминается в браузере */
-function rugViewApply(){try{R.vw=Object.assign({sz:'m',group:true,bytype:true,badge:true,peek:true},JSON.parse(localStorage.getItem('cps.rgview')||'{}'));}catch(e){R.vw={sz:'m',group:true,bytype:true,badge:true,peek:true};}
+function rugViewApply(){try{R.vw=Object.assign({sz:'m',group:true,bytype:true,badge:true,peek:false},JSON.parse(localStorage.getItem('cps.rgview')||'{}'));}catch(e){R.vw={sz:'m',group:true,bytype:true,badge:true,peek:false};}
   const U=$('rugs');if(!U)return;U.style.setProperty('--cw',{s:'140px',m:'190px',l:'260px'}[R.vw.sz]||'190px');U.classList.toggle('vw-nobadge',!R.vw.badge);U.classList.toggle('vw-nopeek',!R.vw.peek);}
 function rugViewPop(btn){
   const V=R.vw,html=`<div class="ps">Размер плиток</div><div class="seg vwsz">${[['s','мелко'],['m','средне'],['l','крупно']].map(([k,l])=>`<button class="sm ${V.sz===k?'on':''}" data-sz="${k}">${l}</button>`).join('')}</div>
@@ -4844,7 +4867,7 @@ function rugPeek(id){const E=$('rgPeek');if(!E)return;const r=id&&R.list.find(x=
   const tw=R.list.filter(x=>x.id!==r.id&&((r.group&&x.group===r.group)||(r.same_ids||[]).includes(x.id)));
   E.innerHTML=`<h4>Ковёр</h4><img class="pim" src="/rugthumb/${encodeURIComponent(r.id)}.jpg" alt=""><div class="pt">${esc(rugNmFull(r))}</div>${r.nm?`<div class="pm mut" style="font-size:11.5px">подпись: ${esc((r.title||'').slice(0,120))}</div>`:''}
     <div class="pm">${esc(SRCRU[r.src]||r.src||'')}${r.school?' · '+esc(RSCH[r.school]||r.school):' · школа ?'}${r.w?' · '+r.w+'×'+r.h:''}<br>${r.n?`рамок ${r.n} · ✓ ${r.confirmed}`:'не размечен'}${r._big?` · <span style="color:var(--ok)">⬆ у двойника фото ×${r._big.k.toFixed(1)}</span>`:''}</div>
-    <div class="rgrow" style="margin-top:10px"><button class="pri" id="rgPeekOpen">Открыть в редакторе</button></div>
+    <div class="rgrow" style="margin-top:10px"><button class="pri2" id="rgPeekOpen">Открыть в редакторе</button></div>
     ${tw.length?`<h4 style="margin-top:14px">Этот же ковёр в других источниках (${tw.length})</h4>${tw.slice(0,8).map(x=>`<button class="tw" data-open="${esc(x.id)}"><img src="/rugthumb/${encodeURIComponent(x.id)}.jpg" alt=""><span><b>${esc(SRCRU[x.src]||x.src||'')}</b><br><span class="mut">${x.w?x.w+'×'+x.h:''}${(r.same_no||[]).includes(x.id)?' · ✗ другой':''}</span></span></button>`).join('')}`:''}`;
   $('rgPeekOpen').onclick=()=>rugOpen(r.id);E.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>rugOpen(b.dataset.open));}
 
@@ -4871,7 +4894,7 @@ function patTree(){const L=$('left');if(!L)return;S.srcOpen=S.srcOpen||new Set()
   const thr=S.qThr??0.25;
   const massH=Q?G('mass','Массовое принятие',`<div class="fl-pad"><label class="fl" data-tip="Риск = 1 − уверенность + флаги + нарушения симметрии. Ниже порога — рисунок, скорее всего, верен.">Порог риска ≤ <b id="qThrV">${thr.toFixed(2)}</b><input type="range" id="qThr" min="0.05" max="0.8" step="0.05" value="${thr}"></label><button class="sm" id="qPickSure">выбрать надёжные (${qItems().filter(f=>qrisk(f)<=thr).length})</button></div>`):'';
   const act=!!(S.fsrc||S.catQ||S.catType||S.catDiff||S.catRev||S.catNoSite||(!Q&&(S.catAuto||S.catOnly)));
-  L.innerHTML=`<div class="fhead"><b>Фильтры</b><button class="sm" id="patFReset" ${act?'':'hidden'}>сбросить</button></div>`+
+  L.innerHTML=`<div class="fhead"><b>Фильтры</b><span class="sp"></span><button class="lnk" id="patFReset" ${act?'':'hidden'}>сбросить всё</button></div>`+
     G('src','Источник',srcH)+G('type','Тип рисунка',typeH)+G('diff','Сложность',diffH)+G('st','Статус и привязка',stH)+massH;
   const re=()=>{patTree();patRender();};
   L.querySelectorAll('[data-tog]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const k=e.dataset.tog;S.srcOpen.has(k)?S.srcOpen.delete(k):S.srcOpen.add(k);patTree();});
@@ -4919,7 +4942,7 @@ function crumbsText(){const P=[];
     else if((m==='grid'||m==='pix')&&S.fig){P.push('Узоры');P.push(S.fig.id+(S.fig.meta&&S.fig.meta.name_az?' · '+S.fig.meta.name_az:''));P.push(m==='grid'?'Геометрия':'Пиксели');}}
   return P.filter(Boolean);}
 function hdCtxUpd(){const lt=typeof LT!=='undefined'&&LT&&LT.on,ped=!lt&&!R.on&&!DY.on&&!EV.on&&(S.mode==='grid'||S.mode==='pix')&&!!S.fig,red=!lt&&!EV.on&&!DY.on&&R.on&&R.view==='edit'&&!!R.rug;
-  document.body.classList.toggle('ped',ped);document.body.classList.toggle('red',red);let h='';
+  document.body.classList.toggle('ped',ped);document.body.classList.toggle('red',red);document.body.classList.toggle('ovl',!!(R.on||DY.on||EV.on||lt));let h='';
   if(ped){const f=S.fig,w=f.work||{},m=f.meta||{},nm=m.name_az||(S.figures.find(x=>x.id===f.id)||{}).name_az||f.id,fi=S.figures.find(x=>x.id===f.id)||{};
     const tf=[fi.table!=null?'Табл. '+fi.table:'',fi.fig!=null?'рис. '+fi.fig:''].filter(Boolean).join(' · ');
     const sv=S.saving?'сохраняю…':S.dirty?'изменено':(w.saved_at?String(w.saved_at).slice(11,16):'');
