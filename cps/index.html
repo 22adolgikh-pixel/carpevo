@@ -7,8 +7,8 @@
 /* Gruvbox Material — токены cps/DESIGN.md: --acc только главная кнопка подвала, --on (--mut) включено/выбрано, --blue ссылки/фокус, --zog нужно решение */
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;font:12px/1.4 var(--font-sans);background:var(--bg);color:var(--tx);display:grid;grid-template-columns:64px 230px 1fr 300px;grid-template-rows:auto 1fr auto;height:100vh;overflow:hidden}
-header{grid-column:1/5;display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:7px 12px;background:var(--pan);border-bottom:1px solid var(--ln)}
+body{margin:0;font:12px/1.4 var(--font-sans);background:var(--bg);color:var(--tx);display:grid;grid-template-columns:64px 248px 1fr 300px;grid-template-rows:48px 1fr auto;height:100vh;overflow:hidden}
+header{grid-column:1/5;display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:0 16px;height:48px;background:var(--pan);border-bottom:1px solid var(--ln)}
 header .hl{display:flex;align-items:center;gap:8px;justify-self:start;min-width:0}header b{color:var(--tx);font-weight:600;white-space:nowrap}header b small{color:var(--mut);font-weight:400;font-size:11px;margin-left:6px;font-variant-numeric:tabular-nums}
 header .tabs{justify-self:center}
 .sp{flex:1}
@@ -49,13 +49,13 @@ details.rsec:not([open])>summary .rsec-chev{transform:rotate(-90deg)}
 .rfoot{position:sticky;bottom:0;background:var(--pan);margin:14px -16px 0;padding:10px 16px;border-top:1px solid var(--ln);display:flex;flex-direction:column;gap:6px;z-index:4}
 .rfoot-row{display:flex;gap:6px;align-items:center}
 .rfoot-row>.big{flex:1}
-.cps-badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:5px;background:var(--acc);color:var(--acc-tx);font-weight:700;font-size:12px;letter-spacing:.02em;margin-right:4px}
+.cps-badge{display:inline-flex;align-items:center;height:21px;padding:0 8px 0 7px;border-radius:5px;background:var(--acc);color:var(--acc-tx);font-weight:700;font-size:11px;letter-spacing:.02em;margin-right:4px}
 main{position:relative;overflow:hidden;background:var(--canvas)}
 main canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #vpbar{display:flex;gap:4px;align-items:center}
 #vpbar span{color:var(--mut);font-size:12px;min-width:44px;text-align:center}
 #hud{color:var(--mut);font:12px ui-monospace,Menlo,monospace;min-width:150px;text-align:right}
-#sbar{grid-column:1/5;grid-row:3;display:flex;gap:10px;align-items:center;padding:5px 10px;background:var(--pan);border-top:1px solid var(--ln);min-height:40px}
+#sbar{grid-column:1/4;grid-row:3;display:flex;gap:10px;align-items:center;padding:5px 10px;background:var(--pan);border-top:1px solid var(--ln);min-height:40px}
 #sbar .sep{width:1px;align-self:stretch;background:var(--ln)}
 #rgSb{display:none;gap:8px;align-items:center;min-width:0}#rgSb .pos{font-variant-numeric:tabular-nums;color:var(--tx)}#rgSb .ttl{max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.rugmode #rgSb{display:flex}body.rugmode #sbar>:not(#rgSb):not(#stat):not(#logBtn):not(#act):not(.sep){display:none!important}
@@ -164,13 +164,20 @@ hr{border:none;border-top:1px solid var(--ln);margin:10px 0}
 /* v4: без левой панели на экранах 2–4 */
 body.noleft{grid-template-columns:64px 0 1fr 300px}
 body.noleft #left{display:none}
-main{grid-column:3;grid-row:2;min-width:0;min-height:0}#right{grid-column:4;grid-row:2}#left{grid-column:2;grid-row:2}
+main{grid-column:3;grid-row:2;min-width:0;min-height:0}#right{grid-column:4;grid-row:2/4}#left{grid-column:2;grid-row:2}
 /* v11.3: колонка разделов слева (как в Figma) и «где вы сейчас» в шапке */
-#rail{grid-column:1;grid-row:2;background:var(--pan);border-right:1px solid var(--ln);display:flex;flex-direction:column;gap:2px;padding:8px 6px;overflow:hidden;z-index:22}
-#rail button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px 6px;border:0;border-radius:8px;background:none;color:var(--mut);font-size:10.5px;line-height:1.1;white-space:normal;text-align:center;position:relative}
-#rail button svg{width:20px;height:20px}#rail button:hover{background:var(--pan2);color:var(--tx)}
-#rail button.on{background:var(--sel);color:var(--acc)}#rail button.on::before{content:"";position:absolute;left:-6px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--acc)}
-#rail .kb{margin-top:auto}
+#rail{grid-column:1;grid-row:2;background:var(--pan);border-right:1px solid var(--ln);display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;overflow:hidden;z-index:22}
+#rail button,#userchip button{width:56px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px 2px;border:0;border-radius:8px;background:none;color:var(--mut);font-size:10px;font-weight:400;line-height:1.1;white-space:normal;text-align:center;position:relative}
+#rail button svg,#userchip button svg{width:20px;height:20px;flex:none}#rail button:hover,#userchip button:hover{background:var(--pan2);color:var(--tx)}
+#rail button.on{background:var(--sel);color:var(--tx)}#rail button.on svg{color:var(--acc)}
+#rail .rbot{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:4px}
+#userchip button{min-height:40px;max-width:60px}#userchip button span{max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rail .rbadge{position:absolute;top:2px;left:50%;margin-left:4px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--zog);color:var(--acc-tx);font-size:9px;font-weight:700;line-height:15px;text-align:center}
+#rail .rbadge.dot{min-width:8px;width:8px;height:8px;padding:0;top:5px;margin-left:5px;background:var(--mut);box-shadow:0 0 0 2px var(--pan)}
+#rail #langSel{width:44px;min-height:22px;padding:0 2px;font-size:10px;background:none;border:1px solid var(--ln);border-radius:5px;color:var(--mut)}
+.cps-glyph{margin-right:4px;flex:none}
+.hpdl{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;margin:0}.hpdl dt{font-weight:600}.hpdl dd{margin:0;color:var(--mut)}
+#hdCtx{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap}#hdCtx b{font-size:14px;font-weight:600;color:var(--tx)}#hdCtx .mut{font-size:13px}#hdCtx .saved{color:var(--mut);font-size:11.5px;display:inline-flex;align-items:center;gap:3px}
 #rgPassBtn.hdpass{min-height:29px;padding:0 12px;border:1px solid var(--ln2);border-radius:6px;background:var(--pan2);color:var(--tx);font-weight:500;margin-right:6px}#rgPassBtn.hdpass:hover{border-color:var(--blue)}
 #crumbs{justify-self:center;display:flex;gap:6px;align-items:center;color:var(--mut);font-size:13px;min-width:0;max-width:52vw;overflow:hidden;white-space:nowrap}
 #crumbs b{color:var(--tx);font-weight:600}#crumbs i{font-style:normal;opacity:.5}#crumbs span{overflow:hidden;text-overflow:ellipsis}
@@ -271,9 +278,6 @@ aside{min-height:0}
 .rgsame{display:flex;flex-direction:column;gap:6px;margin-top:4px}.rgsm{display:flex;gap:8px;color:var(--tx)}.rgsm img{width:64px;height:64px;object-fit:cover;border-radius:4px;cursor:pointer;flex:none}.rgsm small{display:block}
 .rgsug{background:#ffb4541a;border-radius:6px;padding:4px 6px;color:var(--tx);margin:-2px 0 6px}.rgrings{display:flex;flex-wrap:wrap;gap:3px;margin:4px 0}
 .rgring{border:1px solid;border-left-width:4px;border-radius:5px;padding:1px 6px;cursor:pointer;color:var(--tx);font-size:12px}
-.bell{position:relative;padding:3px 7px;border-radius:12px;display:inline-flex;align-items:center;color:var(--tx)}.bell.on{background:var(--on);color:var(--on-tx)}
-#bellN{position:absolute;top:-5px;right:-6px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--zog);color:#fff;font-size:10.5px;font-weight:700;line-height:16px;text-align:center}
-#bellN.dot{min-width:8px;width:8px;height:8px;padding:0;top:-1px;right:-1px;background:#fff;box-shadow:0 0 0 2px var(--pan)}
 #evScr{position:fixed;left:64px;right:0;top:48px;bottom:40px;display:none;grid-template-columns:1fr 400px;background:var(--bg);z-index:21}
 #evScr .evmain{overflow:auto;padding:14px 18px}#evScr .evseg{display:inline-flex;border:1px solid var(--ln2);border-radius:7px;overflow:hidden;margin-bottom:12px}
 #evScr .evseg button{border:0;border-radius:0;background:transparent;padding:6px 14px}#evScr .evseg button.cur{background:var(--on);color:var(--on-tx);font-weight:600}
@@ -501,7 +505,7 @@ label.btn{display:inline-block;border:1px solid var(--ln);border-radius:6px;padd
 #patToolsBody .tl .tlb{align-items:center}.btn.dis{opacity:.45;pointer-events:none}#patToolsBody code{font-size:11px}
 #catalog.vw-nofiles .card .files{display:none}#left .fl-pad{padding:2px 4px 6px;display:flex;flex-direction:column;gap:8px}#left .fl-pad input[type=range]{width:100%}
 #left .fhead{position:sticky;top:0;background:var(--pan);z-index:1}
-body.noright{grid-template-columns:64px 230px 1fr 0}body.noright #right{display:none}
+body.noright{grid-template-columns:64px 248px 1fr 0}body.noright #right{display:none}
 button.upl{border-color:var(--ln2)}#rugs.vw-nopeek #rgTools{top:46px}#rgTree .rguc.on{background:var(--on);color:var(--on-tx);outline:none}#rgTree .rguc.on b{color:var(--on-tx)}
 #rgGridV{position:absolute}#rgTree{padding:10px 10px 24px}
 #rgTree .fhead,#left .fhead{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 8px}#rgTree .fhead b,#left .fhead b{font-size:13px}
@@ -559,13 +563,14 @@ details.svc .flex{background:var(--pan);border:1px solid var(--ln);border-radius
 </style></head><body>
 
 <header>
-  <div class="hl"><b><span class="cps-badge">CPS</span>Carpet Pattern Studio <small id="appVer" data-tip="версия студии (кода на сервере)">v12.93</small></b><span id="userchip"></span><select id="langSel" aria-label="Language" style="padding:2px 6px;font-size:11px;border-radius:4px;background:var(--pan2);color:var(--tx);border:1px solid var(--ln)"><option value="az">AZ</option><option value="en">EN</option><option value="ru">RU</option></select><button id="bellBtn" class="bell" aria-label="Центр событий" data-tip="Центр событий: что ждёт вашего решения, что сделала система, кто что правил"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6zm-2.5 15.5a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span id="bellN" hidden></span></button></div>
+  <div class="hl"><span class="cps-badge" aria-label="Carpet Pattern Studio" data-tip="Carpet Pattern Studio"><svg class="cps-glyph" viewBox="0 0 11 10" width="12" height="11" aria-hidden="true"><path d="M9 0h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1z" fill="currentColor"/></svg>CPS</span><small id="appVer" data-tip="версия студии (кода на сервере)">v12.94</small><span id="hdCtx"></span></div>
   <nav id="crumbs" aria-label="Где вы сейчас"></nav>
   <span id="ovbar"><button id="rgPassBtn" class="hdpass" hidden data-tip="Паспорт ковра: название, школа, тип, источник, двойники (I)">ⓘ Паспорт ковра</button><button id="tab-edit" data-tip="Вернуться к рисунку, который вы правили последним">↩ К рисунку</button><button id="tab-grid" data-i18n="studio.nav.grid" data-tip="Геометрия и сетка (Tab — переключить с пикселями)">▦ Şəbəkə</button><button id="tab-pix" data-i18n="studio.nav.pix" data-tip="Пиксели (Tab — переключить с геометрией)">▪ Piksel</button><button id="tab-close" data-tip="Закрыть редактор и вернуться к списку (Esc)">✕ К списку</button></span>
 </header>
 
 <nav id="rail" aria-label="Разделы">
-  <button id="tab-pipe" data-tip="Обзор: цифры по всем разделам и что ждёт вашего решения">Обзор</button><button id="tab-sheet" data-i18n="studio.nav.sheets" data-tip="Листы: сканы страниц и рамки рисунков (1)">Vərəqlər</button><button id="tab-queue" data-i18n="nav.patterns" data-tip="Узоры: листы (1), очередь проверки (2), все рисунки">Naxışlar</button>
+  <button id="tab-pipe" data-tip="Обзор: цифры по всем разделам и что ждёт вашего решения">Обзор</button><button id="tab-sheet" data-i18n="studio.nav.sheets" data-tip="Листы: сканы страниц и рамки рисунков (1)">Vərəqlər</button><button id="tab-queue" data-i18n="nav.patterns" data-tip="Узоры: листы (1), очередь проверки (2), все рисунки">Naxışlar</button><button id="tab-latif" data-tip="Latif AI: задачи и модели — что пора дообучить, журнал запусков, архив"></button>
+  <div class="rbot" id="railBot"><button id="bellBtn" class="bell" aria-label="События" data-tip="Центр событий: что ждёт вашего решения, что сделала система, кто что правил"><span id="bellN" hidden></span></button><button id="railHelp" data-tip="Справка: как устроена студия"></button><span id="userchip"></span><select id="langSel" aria-label="Language" ><option value="az">AZ</option><option value="en">EN</option><option value="ru">RU</option></select></div>
 </nav>
 <script src="/i18n.js"></script>
 <script>(function(){if(!window.CPS_I18N)return;const s=document.getElementById('langSel');const l=window.CPS_I18N.detectLang();if(s){s.value=l;s.onchange=()=>window.CPS_I18N.setLang(s.value);}window.CPS_I18N.setLang(l).catch(()=>{});})();</script>
@@ -2352,7 +2357,7 @@ setInterval(pollAct,3000);$('logBtn').onclick=logToggle;
 (async()=>{
   let me; try{me=await fetch('/api/me').then(r=>r.json());}catch(e){return}
   window.ME=me; const box=document.getElementById('userchip');
-  box.innerHTML=me.local?'':`<button id="uBtn" data-tip="Учётная запись" style="display:inline-flex;align-items:center;gap:5px"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="6.5" r="3.2"/><path d="M4 16.5c.8-3 3.2-4.5 6-4.5s5.2 1.5 6 4.5" stroke-linecap="round"/></svg> ${me.name} · ${me.role_ru}</button>`;
+  box.innerHTML=me.local?'':`<button id="uBtn" data-tip="${esc(me.name)} · ${esc(me.role_ru)}: учётная запись" aria-label="Учётная запись ${esc(me.name)}">${railIcon('user')}<span>${esc(String(me.name||'').split(/[\s.@]/)[0])}</span></button>`;
   if(me.role==='viewer')document.body.classList.add('viewer');
   if(!me.local)document.getElementById('uBtn').onclick=openUM;
   const esc=t=>String(t==null?'':t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
@@ -4426,7 +4431,7 @@ async function dyesSide(){const E=$('dySide');const ro=document.body.classList.c
 const EV={on:false,tab:'need',data:null,rep:null,repDays:7,pollT:null};
 function evPlace(){const E=$('evScr');E.style.top=document.querySelector('header').getBoundingClientRect().bottom+'px';E.style.bottom=Math.max(0,window.innerHeight-$('sbar').getBoundingClientRect().top)+'px';}
 async function evCount(){clearTimeout(EV.pollT);try{const c=await api('/api/events/count');const b=$('bellN');
-  if(c.need){b.hidden=false;b.className='';b.textContent=c.need>99?'99+':c.need;}else if(c.can||c.unseen){b.hidden=false;b.className='dot';b.textContent='';}else b.hidden=true;
+  if(c.need){b.hidden=false;b.className='rbadge';b.textContent=c.need>99?'99+':c.need;}else if(c.can||c.unseen){b.hidden=false;b.className='rbadge dot';b.textContent='';}else b.hidden=true;
   $('bellBtn').setAttribute('aria-label',`Центр событий: нужно решение ${c.need}, можно сделать ${c.can}, новых в «Система» ${c.unseen}`);}catch(e){}
   EV.pollT=setTimeout(evCount,60000);}
 async function evOpen(tab){if(R.on)rugsClose();if(DY.on)dyesClose();if(S.mode==='grid'||S.mode==='pix'){try{await ovClose();}catch(e){}}
@@ -4671,14 +4676,18 @@ function hintsToI(root){(root||document).querySelectorAll('.hint:not([data-i])')
 new MutationObserver(ms=>{for(const m of ms)if(m.addedNodes.length){hintsToI();break;}}).observe(document.body,{childList:true,subtree:true});hintsToI();
 
 /* ============ v11.3: колонка разделов, «где вы сейчас», шпаргалка клавиш ============ */
-const RAIL_IC={pipe:'<rect x="3" y="3" width="6" height="7" rx="1"/><rect x="11" y="3" width="6" height="4" rx="1"/><rect x="3" y="12" width="6" height="5" rx="1"/><rect x="11" y="9" width="6" height="8" rx="1"/>',
-  sheet:'<path d="M5 2.5h7l3.5 3.5v11.5H5z"/><path d="M12 2.5V6h3.5"/><rect x="7.5" y="9" width="5" height="5"/>',
-  queue:'<path d="M10 3l7 7-7 7-7-7z"/><path d="M10 7l3 3-3 3-3-3z"/>',
-  rugs:'<rect x="4" y="2.5" width="12" height="15" rx="1"/><rect x="7" y="6" width="6" height="8"/>',
-  dyes:'<circle cx="7" cy="8" r="3.5"/><circle cx="13" cy="8" r="3.5"/><circle cx="10" cy="13" r="3.5"/>',
-  kb:'<rect x="2.5" y="5.5" width="15" height="10" rx="1.5"/><path d="M5.5 9h1M9.5 9h1M13.5 9h1M6 12.5h8"/>'};
-const RAIL_LB={pipe:'Обзор',sheet:'Листы',queue:'Узоры',rugs:'Ковры',dyes:'Красители'};
-function railIcon(k){return `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">${RAIL_IC[k]}</svg>`;}
+const RAIL_IC={pipe:'<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+  sheet:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>',
+  queue:'<path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z"/>',
+  rugs:'<rect width="14" height="18" x="5" y="3" rx="2"/><rect width="6" height="10" x="9" y="7" rx="1"/>',
+  dyes:'<circle cx="13.5" cy="6.5" r=".6" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".6" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".6" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".6" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"/>',
+  latif:'<path d="M12 5a3 3 0 1 0-6 .13 4 4 0 0 0-2.52 5.77 4 4 0 0 0 .55 6.59A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 6 .13 4 4 0 0 1 2.52 5.77 4 4 0 0 1-.55 6.59A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/><path d="M17.6 6.5a3 3 0 0 0 .4-1.38"/><path d="M6 5.13a3 3 0 0 0 .4 1.37"/><path d="M3.48 10.9a4 4 0 0 1 .58-.4"/><path d="M19.94 10.5a4 4 0 0 1 .58.4"/><path d="M6 18a4 4 0 0 1-1.97-.52"/><path d="M19.97 17.48A4 4 0 0 1 18 18"/>',
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  kb:'<path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/>',
+  help:'<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+  user:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.66V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.66"/>'};
+const RAIL_LB={pipe:'Обзор',sheet:'Листы',queue:'Узоры',rugs:'Ковры',dyes:'Красители',latif:'Latif AI',bell:'События',kb:'Клавиши',help:'Справка'};
+function railIcon(k){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RAIL_IC[k]}</svg>`;}
 function crumbsText(){const P=[];
   if(EV.on)P.push('События');
   else if(DY.on){P.push('Красители');const d=DY.list.find(x=>x.id===DY.sel);if(d)P.push(d.az);}
@@ -4696,6 +4705,12 @@ function crumbsUpd(){const pb=$('rgPassBtn');if(pb){const on=!!(R.on&&R.view==='
   $('crumbs').innerHTML=P.map((x,i)=>i?`<span>${esc(x)}</span>`:`<b>${esc(x)}</b>`).join('<i>/</i>');
   const cur=EV.on?'':DY.on?'dyes':R.on?'rugs':(S.mode==='grid'||S.mode==='pix'||S.mode==='cat'||S.mode==='sheet')?'queue':S.mode;
   ['pipe','sheet','queue','rugs','dyes'].forEach(t=>{const b=$('tab-'+t);if(b){b.classList.toggle('on',t===cur);b.setAttribute('aria-current',t===cur?'page':'false');}});}
+function helpOpen(){const W=$('modal');
+  const G=[['Обзор','Цифры по всем разделам и что ждёт вашего решения.'],['Узоры','Листы (сканы страниц, рамки рисунков) → очередь проверки → редактор: геометрия и сетка, затем пиксели. Готовые рисунки уходят на сайт «Пакетом для сайта».'],['Ковры','Каталог фото ковров: выпрямление, поле и каймы, элементы (рамки узоров со схемами).'],['Красители','Одна палитра на все рисунки: сменили цвет здесь — он поменялся везде.'],['Latif AI','Модели, которые упорядочивают очередь и предлагают рамки: что пора дообучить, задачи, журнал, архив.'],['События','Что ждёт вашего решения, что сделала система, кто что правил.'],['/m','Быстрая проверка с телефона: короткие карточки «да / нет».']];
+  W.innerHTML=`<div class="mbox" style="width:min(640px,94vw)" role="dialog" aria-modal="true" aria-labelledby="hpH"><div class="flex" style="margin-bottom:8px"><b id="hpH" style="font-size:15px">Справка</b><span class="sp"></span><button class="sm" id="mClose">Закрыть</button></div>
+    <dl class="hpdl">${G.map(([h,d])=>`<dt>${h}</dt><dd>${d}</dd>`).join('')}</dl>
+    <div class="flex" style="margin-top:10px"><button class="sm" id="hpKeys">Горячие клавиши (?)</button><a class="btn sm" href="/m" target="_blank" rel="noopener">Открыть /m</a></div></div>`;
+  W.hidden=false;const close=()=>{W.hidden=true;W.innerHTML='';W.onclick=null;};$('mClose').onclick=close;$('hpKeys').onclick=()=>{close();keysHelp();};W.onclick=e=>{if(e.target===W)close();};}
 function keysHelp(){const W=$('modal');
   const G=[['Везде',[['1 / 2','Узоры: листы / очередь проверки'],['+ −','масштаб'],['0','вписать'],['пробел (держать)','двигать / подглядеть скан'],['⌘Z, ⇧⌘Z','отменить / повторить'],['⌘S','сохранить'],['Esc','закрыть окно / редактор'],['?','эта шпаргалка']]],
     ['Редактор узора',[['Tab','Геометрия ↔ Пиксели'],['[ ]','соседний рисунок'],['B / P','перо'],['E','ластик'],['G / F','заливка'],['L','линия'],['R','прямоугольник (ещё раз — с заливкой)'],['C','копировать область'],['1…9, 0','цвет (1 — фон)'],['X','предыдущий цвет'],['U','подложка скана'],['Q','углы ↔ сетка (геометрия)'],['⌘\'','сетка'],['⌘Enter','готово']]],
@@ -4706,9 +4721,13 @@ function keysHelp(){const W=$('modal');
     <p class="mut" style="font-size:12px;margin:8px 0 0">Клавиши работают в любой раскладке (рус / az / en).</p></div>`;
   W.hidden=false;const close=()=>{W.hidden=true;W.innerHTML='';W.onclick=null;};$('mClose').onclick=close;W.onclick=e=>{if(e.target===W)close();};}
 (()=>{
-  ['pipe','queue','rugs','dyes'].forEach(k=>{const b=$('tab-'+k);if(!b)return;b.innerHTML=railIcon(k)+`<span>${RAIL_LB[k]}</span>`;b.setAttribute('aria-label',RAIL_LB[k]);$('rail').appendChild(b);});
+  // v12.94: рейка как в Figma — разделы сверху (Обзор, Узоры, Ковры, Красители, Latif AI), внизу События, Клавиши, Справка, пользователь
+  const lat=$('tab-latif');
+  ['pipe','queue','rugs','dyes','latif'].forEach(k=>{const b=$('tab-'+k);if(!b)return;b.innerHTML=railIcon(k)+`<span>${RAIL_LB[k]}</span>`+(k==='latif'?'<span class="rbadge" id="latN" hidden></span>':'');b.setAttribute('aria-label',RAIL_LB[k]);$('rail').insertBefore(b,$('railBot'));});
   $('tab-sheet').hidden=true;   // v11.8: «Листы» — вкладка внутри «Узоров» (клавиша 1 работает как раньше)
-  const kb=document.createElement('button');kb.id='railKeys';kb.className='kb';kb.setAttribute('aria-label','Горячие клавиши');kb.setAttribute('data-tip','Горячие клавиши (?)');kb.innerHTML=railIcon('kb')+'<span>Клавиши</span>';kb.onclick=keysHelp;$('rail').appendChild(kb);
+  {const bb=$('bellBtn'),n=$('bellN');bb.innerHTML=railIcon('bell')+'<span>События</span>';n.classList.add('rbadge');bb.appendChild(n);bb.classList.remove('bell');}
+  const kb=document.createElement('button');kb.id='railKeys';kb.className='kb';kb.setAttribute('aria-label','Горячие клавиши');kb.setAttribute('data-tip','Горячие клавиши (?)');kb.innerHTML=railIcon('kb')+'<span>Клавиши</span>';kb.onclick=keysHelp;$('railBot').insertBefore(kb,$('railHelp'));
+  {const h=$('railHelp');h.innerHTML=railIcon('help')+'<span>Справка</span>';h.setAttribute('aria-label','Справка');h.onclick=helpOpen;}
   window.addEventListener('keydown',e=>{const ae=document.activeElement;if(e.key==='?'&&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))&&$('modal').hidden&&!S.rv&&!S.hv&&!S.sv){e.preventDefault();e.stopImmediatePropagation();keysHelp();}},true);
   // v11.92: «Обзор» — один дашборд на все разделы (узоры, ковры, красители, что ждёт решения); «События» — колокольчик
   $('tab-pipe').setAttribute('data-tip','Обзор: цифры по всем разделам и что ждёт вашего решения');
