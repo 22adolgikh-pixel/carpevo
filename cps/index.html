@@ -28,7 +28,27 @@ aside{background:var(--pan);overflow:auto;padding:10px}
 #right{border-left:1px solid var(--ln);padding:10px 16px 0}
 #right h4{margin:14px -16px 8px;padding:14px 16px 0;border-top:1px solid var(--ln);font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);font-weight:600;display:flex;align-items:center;gap:6px}
 #right h4:first-child{margin-top:0;padding-top:0;border-top:0}
+details.rsec{margin:14px -16px 0;padding:14px 16px 0;border-top:1px solid var(--ln)}
+details.rsec:first-child{margin-top:0;padding-top:0;border-top:0}
+details.rsec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);font-weight:600;user-select:none;margin-bottom:8px}
+details.rsec>summary::-webkit-details-marker{display:none}
+details.rsec:not([open])>summary{margin-bottom:0}
+details.rsec>summary .rsec-chev{margin-left:auto;width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;color:var(--mut);transition:transform .15s}
+details.rsec:not([open])>summary .rsec-chev{transform:rotate(-90deg)}
+.row2{display:grid;grid-template-columns:96px 72px 26px 72px;align-items:center;margin:5px 0}
+.row2>label{color:var(--mut);font-size:12px;min-width:0}
+.row2>input[type=number]{width:72px}
+.row2 .link-btn{width:26px;height:25px;min-height:25px;padding:0;border:0;background:none;color:var(--mut);display:inline-flex;align-items:center;justify-content:center;border-radius:5px}
+.row2 .link-btn:hover{background:var(--sel);color:var(--tx)}
+.row2 .link-btn.on{background:none;border:0;color:var(--tx)}
+.rval{min-width:34px;text-align:right;font-variant-numeric:tabular-nums;font-size:12px;color:var(--tx)}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);background:var(--pan2);border:1px solid var(--ln);border-radius:7px;padding:2px;gap:2px;width:100%}
+.seg3 label{display:flex;align-items:center;justify-content:center;padding:4px 6px;border-radius:5px;font-size:12px;color:var(--mut);cursor:pointer;text-align:center}
+.seg3 label:has(input:checked){background:var(--on);color:var(--on-tx);font-weight:600}
+.seg3 input{display:none}
 .rfoot{position:sticky;bottom:0;background:var(--pan);margin:14px -16px 0;padding:10px 16px;border-top:1px solid var(--ln);display:flex;flex-direction:column;gap:6px;z-index:4}
+.rfoot-row{display:flex;gap:6px;align-items:center}
+.rfoot-row>.big{flex:1}
 .cps-badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:5px;background:var(--acc);color:var(--acc-tx);font-weight:700;font-size:12px;letter-spacing:.02em;margin-right:4px}
 main{position:relative;overflow:hidden;background:var(--canvas)}
 main canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -91,6 +111,7 @@ h4:first-child{margin-top:0}
 .row{display:flex;gap:6px;align-items:center;margin:5px 0;flex-wrap:wrap}
 .row>label{width:96px;color:var(--mut);font-size:12px;flex:none}
 .row input[type=range]{flex:1;min-width:60px}
+input[type=checkbox]{accent-color:var(--on)}
 input[type=range]{-webkit-appearance:none;appearance:none;height:3px;background:linear-gradient(to right,var(--mut) 0%,var(--mut) var(--p,0%),var(--ln2) var(--p,0%),var(--ln2) 100%);border-radius:2px;outline:none;accent-color:var(--mut)}
 input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:transparent}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;margin-top:-4.5px;border-radius:50%;background:var(--tx);cursor:pointer;border:1px solid var(--bg)}
@@ -537,7 +558,7 @@ details.svc .flex{background:var(--pan);border:1px solid var(--ln);border-radius
 </style></head><body>
 
 <header>
-  <div class="hl"><b><span class="cps-badge">CPS</span>Carpet Pattern Studio <small id="appVer" data-tip="версия студии (кода на сервере)">v12.92</small></b><span id="userchip"></span><select id="langSel" aria-label="Language" style="padding:2px 6px;font-size:11px;border-radius:4px;background:var(--pan2);color:var(--tx);border:1px solid var(--ln)"><option value="az">AZ</option><option value="en">EN</option><option value="ru">RU</option></select><button id="bellBtn" class="bell" aria-label="Центр событий" data-tip="Центр событий: что ждёт вашего решения, что сделала система, кто что правил"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6zm-2.5 15.5a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span id="bellN" hidden></span></button></div>
+  <div class="hl"><b><span class="cps-badge">CPS</span>Carpet Pattern Studio <small id="appVer" data-tip="версия студии (кода на сервере)">v12.93</small></b><span id="userchip"></span><select id="langSel" aria-label="Language" style="padding:2px 6px;font-size:11px;border-radius:4px;background:var(--pan2);color:var(--tx);border:1px solid var(--ln)"><option value="az">AZ</option><option value="en">EN</option><option value="ru">RU</option></select><button id="bellBtn" class="bell" aria-label="Центр событий" data-tip="Центр событий: что ждёт вашего решения, что сделала система, кто что правил"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6zm-2.5 15.5a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span id="bellN" hidden></span></button></div>
   <nav id="crumbs" aria-label="Где вы сейчас"></nav>
   <span id="ovbar"><button id="rgPassBtn" class="hdpass" hidden data-tip="Паспорт ковра: название, школа, тип, источник, двойники (I)">ⓘ Паспорт ковра</button><button id="tab-edit" data-tip="Вернуться к рисунку, который вы правили последним">↩ К рисунку</button><button id="tab-grid" data-i18n="studio.nav.grid" data-tip="Геометрия и сетка (Tab — переключить с пикселями)">▦ Şəbəkə</button><button id="tab-pix" data-i18n="studio.nav.pix" data-tip="Пиксели (Tab — переключить с геометрией)">▪ Piksel</button><button id="tab-close" data-tip="Закрыть редактор и вернуться к списку (Esc)">✕ К списку</button></span>
 </header>
@@ -972,11 +993,11 @@ function openDyeSet(){
   draw();}
 function autoOpts(p,withGrid){
   const F=S.fig,col=S.autoMode==='color';
-  return `<span class="grp" data-tip="Режим автооцифровки. Авто — цветные схемы распознаются сами; ЧБ — тушь на миллиметровке (контур + серая заливка); Цвет — цветные схемы (палитра и красители)">${[['auto','авто'],['bw','ЧБ'],['color','цвет']].map(([v,l])=>`<label><input type="radio" name="${p}Mode" value="${v}" ${S.autoMode===v?'checked':''}> ${l}</label>`).join('')}</span>`
-   +(col?'':`<label data-tip="снимите — только тёмный контур (для ЧБ)"><input type="checkbox" id="${p}Fill" ${S.autoFill?'checked':''}> заливка</label>`)
-   +(withGrid?`<label><input type="checkbox" id="blankEx" ${F&&F.blankExtract?'checked':''}> чистый лист (без авто-заливки по порогу)</label>`:'')
-   +(S.autoMode!=='bw'?`<span class="grp"><button id="${p}Dyes" class="sm" data-tip="Выбрать красители вручную вместо автоподбора палитры. Относится к цветным схемам.">красители: ${S.autoDyes.length?S.autoDyes.length+' выбрано':'авто'}</button></span>`:'')
-   +(withGrid&&F&&F.work.color_mode?`<span class="grp" data-tip="если авто разделило один цвет на два оттенка (или склеило два) — задайте число цветов и пересчитайте">цветов <input type="number" id="gNcol" min="2" max="12" value="${(F.work.palette||[]).length||''}"><button id="gNcolGo" class="sm">↻ пересчитать</button></span>`:'');
+  const modeLbls={auto:'определить',bw:'чёрно-белый',color:'цветной'};
+  return `<div class="seg3" data-tip="Режим автооцифровки. Определить — цветные схемы распознаются сами; ЧБ — тушь на миллиметровке; Цветной — цветные схемы (палитра и красители)">${['auto','bw','color'].map(v=>`<label><input type="radio" name="${p}Mode" value="${v}" ${S.autoMode===v?'checked':''}>${modeLbls[v]}</label>`).join('')}</div>`
+   +`<div class="flex" style="justify-content:space-between;margin-top:8px">${col?'<span></span>':`<label class="flex" style="font-size:12px;color:var(--tx)" data-tip="снимите — только тёмный контур (для ЧБ)"><input type="checkbox" id="${p}Fill" ${S.autoFill?'checked':''}> заливка по порогу</label>`}${S.autoMode!=='bw'?`<button id="${p}Dyes" class="sm" data-tip="Выбрать красители вручную вместо автоподбора палитры. Относится к цветным схемам.">красители: ${S.autoDyes.length?S.autoDyes.length+' выбрано':'авто'}</button>`:''}</div>`
+   +(withGrid?`<label class="flex" style="font-size:12px;color:var(--tx);margin-top:6px"><input type="checkbox" id="blankEx" ${F&&F.blankExtract?'checked':''}> чистый лист — без авто-заливки</label>`:'')
+   +(withGrid&&F&&F.work.color_mode?`<div class="flex" style="margin-top:6px" data-tip="если авто разделило один цвет на два оттенка (или склеило два) — задайте число цветов и пересчитайте"><span style="font-size:12px;color:var(--mut)">цветов</span><input type="number" id="gNcol" min="2" max="12" value="${(F.work.palette||[]).length||''}" style="width:60px"><button id="gNcolGo" class="sm">↻ пересчитать</button></div>`:'');
 }
 function bindAutoOpts(p){
   document.querySelectorAll(`input[name="${p}Mode"]`).forEach(r=>r.onchange=()=>{S.autoMode=r.value;try{localStorage.setItem('cpsMode',S.autoMode);}catch(_){}renderRight();});
@@ -1274,49 +1295,52 @@ async function setKind(k){const F=S.fig;if(!F)return;
     stat(F.id+(k==='photo'?': отмечено как фото ковра':': убрано как «не рисунок»'),'ok');
     F.work.kind=k;F.done=false;const id=F.id;await gotoFig(1,true);
     S.figures=await api('/api/figures');if(S.fig&&S.fig.id===id)renderRight();}catch(e){fail(e);}}
+const RSEC_CHEV='<span class="rsec-chev"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+const LINK_ICO='<svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M8.5 11.5l3-3M7 13l-1.5 1.5a2.1 2.1 0 01-3-3L4 10M13 7l1.5-1.5a2.1 2.1 0 013 3L16 10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+const FLAG_ICO='<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 3v14M4 4h10l-1.8 3.5L14 11H4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ROT_ICO='<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M4 10a6 6 0 101.8-4.3M4 3.5v3.2h3.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const FLIP_ICO='<svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M4 7h12l-3-3M16 13H4l3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function rsec(title,hint,body,open=true){
+  const info=hint?`<span onclick="event.preventDefault();event.stopPropagation()">${HT(hint)}</span>`:'';
+  return `<details class="rsec"${open?' open':''}><summary><span>${title}</span>${info}${RSEC_CHEV}</summary><div class="rsec-body">${body}</div></details>`;
+}
 function renderRightGrid(){
   const F=S.fig,R=$('right');if(!F){R.innerHTML='';return;}
   const G=F.grid,A=F.adj,C=F.cls;S.gridView=S.gridView||'grid';
-  R.innerHTML=`${kindBarHTML()}<div class="seg" style="margin-bottom:8px"><button id="vQuad" class="${S.gridView==='quad'?'on':''}">① углы на скане</button><button id="vGrid" class="${S.gridView==='grid'?'on':''}">② сетка</button></div>
-  <h4>Вид ${HT('<b>Показать пиксели</b> — поверх скана рисуются клетки в цветах палитры (как получатся после «Извлечь»). Ту же цветную версию можно <b>подглядеть</b>, удерживая <kbd>Пробел</kbd>, — не переключая вкладку.')}</h4>
-  <div class="vcard">
-    <div class="ibar">${IB('pixels','Показать пиксели поверх скана · держите Пробел — оригинал скана в цвете','','id="pv"',F.preview)}<input type="range" id="pvA" min="0.1" max="1" step="0.05" value="${F.previewAlpha||0.6}" style="flex:1;min-width:40px" data-tip="прозрачность пикселей"></div>
-  </div>
-  <h4>Геометрия</h4>
-  <div class="flex"><button id="qReset" class="sm">углы = рамка</button><button id="qFull" class="sm">весь кроп</button><button id="qRot" class="sm">⟳ 90°</button><button id="qFlip" class="sm">⇋</button></div>
-  <div class="row"><label>точный поворот, °</label><input type="number" id="qRotFineN" step="0.1" min="-45" max="45" value="0" style="width:80px" data-tip="градусы; ↑↓ — по 0.1, Enter — применить"><button class="sm" id="qRotFineReset">сброс</button></div>
-  <div style="margin:6px 0">${HT('В режиме ① тяните 4 угла точно на углы миллиметровки (или на крайние линии сетки). Стрелки — точная подстройка выбранного угла, <kbd>Tab</kbd> — следующий угол. Ползунок «точный поворот» крутит всю рамку целиком вокруг центра — удобно, если скан лежал криво.')} Кадр: ${F.W}×${F.H} px.</div>
-  <h4>Изображение</h4>
-  <div class="row"><label>контраст</label><input type="range" id="aC" min="0.3" max="4" step="0.05" value="${A.contrast}"><span id="aCv">${A.contrast}</span></div>
-  <div class="row"><label>яркость</label><input type="range" id="aB" min="-60" max="60" step="1" value="${A.brightness}"><span id="aBv">${A.brightness}</span></div>
-  <div class="row"><label>гамма</label><input type="range" id="aG" min="0.3" max="3" step="0.05" value="${A.gamma}"><span id="aGv">${A.gamma}</span></div>
-  <div class="row"><label>инверсия</label><input type="checkbox" id="aI" ${A.invert?'checked':''}><button class="sm" id="aReset">сброс</button></div>
-  <h4>Сетка</h4>
-  <div class="flex"><button id="gAuto">🔎 авто‑сетка</button><label class="flex" style="color:var(--mut);font-size:12px"><input type="checkbox" id="gSq" ${G.square?'checked':''}> квадратные клетки</label></div>
-  <div class="row"><label>шаг X / Y, px</label><input type="number" id="gPw" step="0.01" value="${G.pw}"><input type="number" id="gPh" step="0.01" value="${G.ph}"></div>
-  <div class="row"><label>начало X / Y</label><input type="number" id="gOx" step="0.1" value="${G.ox}"><input type="number" id="gOy" step="0.1" value="${G.oy}"></div>
-  <div class="row"><label>клеток X / Y</label><input type="number" id="gCols" step="1" value="${G.cols}"><input type="number" id="gRows" step="1" value="${G.rows}"></div>
-  <div class="flex"><button class="sm" id="gFitN">клеток — по кадру</button></div>
-  <h4>Сетка по узлу ковра ${HT('Для зарисовок без сетки. Узел ковра обычно не квадратный: при 38 узлах на 10 см по длине и 28 по ширине он шире своей высоты в 38/28 ≈ 1,36 раза. Задайте плотность из описания ковра и высоту рисунка в узлах — сетка станет прямоугольной с такой пропорцией. Высоту в узлах можно оценить по фото ковра: какую долю длины ковра занимает этот фрагмент × число узлов по длине (длина в см / 10 × узлов на 10 см).')}</h4>
-  <div class="row"><label>узлов на 10 см: длина / ширина</label><input type="number" id="kL" step="0.5" value="${(G.knot&&G.knot.l)||''}" placeholder="38"><input type="number" id="kW" step="0.5" value="${(G.knot&&G.knot.w)||''}" placeholder="28"></div>
-  <div class="row"><label>высота рисунка, узлов</label><input type="number" id="kR" step="1" value="${G.rows}"><button class="sm" id="kGo">сетка по узлу</button></div>
-  ${F.work.kind==='drawing'?`<div class="flex" style="margin:6px 0"><button class="sm pri2" id="kPix">▦ Извлечь зарисовку →</button><label class="flex" style="color:var(--mut);font-size:12px"><input type="checkbox" id="kLv3" checked> две штриховки (редкая / густая)</label></div><div class="hint">Для рисунков пером: чёрная заливка и контур → обводка, густая штриховка → «тело 1», редкая → «тело 2», пустые области → фон. Пороги ниже на это не влияют.</div>`:''}
-  ${F.work.drawing&&F.work.drawing.dimensions_cm?`<div class="info">Ковёр: ${esc(F.work.drawing.dimensions_cm)} см${F.work.drawing.knots_10cm_length?` ≈ ${Math.round(parseFloat(F.work.drawing.dimensions_cm)/10*F.work.drawing.knots_10cm_length)} узлов по длине`:''} · ${esc(F.work.drawing.title||'')}, с. ${F.work.drawing.printed_page||'?'}</div>`:''}
-  <div style="margin:6px 0">${HT('В режиме ② тяните сетку мышью; <b style=\'color:var(--ok)\'>зелёные точки</b> — углы сетки: поставьте левый верхний на пересечение линий, затем правый нижний — шаг пересчитается сам. Стрелки — сдвиг сетки на ¼ px (<kbd>Shift</kbd> — 1 px), <kbd>Alt</kbd>+стрелки — шаг ±0.01.')}</div>
-  <h4>Цвета клеток ${HT('<b>Как это работает.</b> В каждой клетке сетки меряется средняя яркость (0 — чёрный, 255 — белый) — не во всей клетке, а в её центре (размер центра — «замер»), чтобы линии миллиметровки не мешали.<br><br><b>Гистограмма</b> — сколько клеток какой яркости: слева тёмные, справа светлые. Обычно видны 2–3 горба: справа большой — бумага (фон), слева — тушь контура, между ними — серая заливка.<br><br><b>Пороги</b> — вертикальные линии на гистограмме, их можно тянуть мышью. Они делят клетки на цвета: всё правее самого правого порога — фон, левее самого левого — цвет 1 (контур), между ними — цвет 2 (заливка). Цветная полоска под гистограммой показывает, какой цвет получит каждая яркость.<br><br>Обычно достаточно «подобрать» и включить «превью» — если заливка съела фон, сдвиньте правый порог влево.')}</h4>
-  <div class="row"><label>цветов кроме фона</label><input type="number" id="cT" min="1" max="8" value="${C.tones}" data-tip="1 — только контур, 2 — контур и серая заливка"><button class="sm" id="cAuto">подобрать пороги</button></div>
-  <div class="row"><label>замер в центре</label><input type="range" id="cIn" min="20" max="95" value="${C.inner}" data-tip="какая часть клетки (в %) усредняется; меньше — меньше мешают линии сетки"><span id="cInv">${C.inner}%</span><label class="flex" style="width:auto;color:var(--mut)"><input type="checkbox" id="cShowIn" ${F.showInner?'checked':''}>показать</label></div>
-  <canvas class="hist" id="hist" width="580" height="120" data-tip="тяните вертикальные линии-пороги мышью"></canvas>
-  <div class="flex" style="justify-content:space-between;font-size:11px;color:var(--mut);margin-top:2px"><span>← тёмные (тушь)</span><span>светлые (бумага) →</span></div>
-  <div id="thrBox"></div>
-  ${notPatternHTML()}
+  const secView=rsec('Вид','<b>Показать пиксели</b> — поверх скана рисуются клетки в цветах палитры (как получатся после «Извлечь»). Ту же цветную версию можно <b>подглядеть</b>, удерживая <kbd>Пробел</kbd>, — не переключая вкладку.',
+    `<div class="row" style="flex-wrap:nowrap"><button type="button" id="pv" class="sm ${F.preview?'on':''}" style="flex:none;padding:2px 8px" data-tip="Показать пиксели поверх скана · держите Пробел — оригинал скана в цвете">пиксели на скане</button><input type="range" id="pvA" min="0.1" max="1" step="0.05" value="${F.previewAlpha||0.6}" data-tip="прозрачность пикселей"><span id="pvAv" class="rval">${F.previewAlpha||0.6}</span></div>`);
+  const secGeom=rsec('Геометрия','Тяните 4 угла точно на углы миллиметровки (переключить углы ↔ сетка — <kbd>Q</kbd>). Стрелки — подстройка угла, <kbd>Tab</kbd> — следующий угол. Кадр: '+F.W+'×'+F.H+' px.',
+    `<div class="flex"><button id="qReset">углы = рамка</button><button id="qFull">весь кроп</button><button id="qFlip" data-tip="Отразить по горизонтали">${FLIP_ICO}</button></div>
+     <div class="flex" style="margin-top:6px"><button id="qRot" style="display:inline-flex;align-items:center;gap:4px">${ROT_ICO} 90°</button><span style="color:var(--mut);font-size:12px;margin-left:4px">поворот, °</span><input type="number" id="qRotFineN" step="0.1" min="-45" max="45" value="0" style="width:72px" data-tip="градусы; ↑↓ — по 0.1, Enter — применить"><button class="sm" id="qRotFineReset" title="Сбросить поворот" style="display:none">↺</button></div>`);
+  const secImg=rsec('Изображение','',
+    `<div class="row"><label>контраст</label><input type="range" id="aC" min="0.3" max="4" step="0.05" value="${A.contrast}"><span id="aCv" class="rval">${A.contrast}</span></div>
+     <div class="row"><label>яркость</label><input type="range" id="aB" min="-60" max="60" step="1" value="${A.brightness}"><span id="aBv" class="rval">${A.brightness}</span></div>
+     <div class="row"><label>гамма</label><input type="range" id="aG" min="0.3" max="3" step="0.05" value="${A.gamma}"><span id="aGv" class="rval">${A.gamma}</span></div>
+     <div class="flex" style="justify-content:space-between;margin-top:6px"><label class="flex" style="font-size:12px;color:var(--tx)"><input type="checkbox" id="aI" ${A.invert?'checked':''}> инверсия</label><button class="sm" id="aReset">сброс</button></div>`);
+  const secGrid=rsec('Сетка','',
+    `<div class="flex" style="margin-bottom:6px"><button id="gAuto">авто‑сетка</button><button id="gFitN">клеток — по кадру</button></div>
+     <div class="row2"><label>шаг X / Y, px</label><input type="number" id="gPw" step="0.01" value="${G.pw}"><button type="button" id="gSq" class="link-btn ${G.square?'on':''}" data-tip="Связать шаг X и Y (квадратные клетки)">${LINK_ICO}</button><input type="number" id="gPh" step="0.01" value="${G.ph}"></div>
+     <div class="row2"><label>клеток X / Y</label><input type="number" id="gCols" step="1" value="${G.cols}"><span></span><input type="number" id="gRows" step="1" value="${G.rows}"></div>`);
+  const secKnot=rsec('Сетка по узлу ковра','Для зарисовок без сетки. Задайте плотность из описания ковра и высоту рисунка в узлах.',
+    `<div class="row2"><label>узлов / 10 см</label><input type="number" id="kL" step="0.5" value="${(G.knot&&G.knot.l)||''}" placeholder="38"><span></span><input type="number" id="kW" step="0.5" value="${(G.knot&&G.knot.w)||''}" placeholder="28"></div>
+     <div class="row"><label>высота, узлов</label><input type="number" id="kR" step="1" value="${G.rows}" style="width:72px"><button class="sm" id="kGo">сетка по узлу</button></div>
+     ${F.work.kind==='drawing'?`<div class="flex" style="margin:6px 0"><button class="sm pri2" id="kPix">Извлечь зарисовку →</button><label class="flex" style="color:var(--mut);font-size:12px"><input type="checkbox" id="kLv3" checked> две штриховки</label></div>`:""}
+     ${F.work.drawing&&F.work.drawing.dimensions_cm?`<div class="info">Ковёр: ${esc(F.work.drawing.dimensions_cm)} см · ${esc(F.work.drawing.title||'')}, с. ${esc(F.work.drawing.printed_page||'?')}</div>`:""}`,F.work.kind==='drawing');
+  const secColors=rsec('Цвета клеток','В каждой клетке сетки меряется средняя яркость в её центре. Тяните вертикальные линии-пороги на гистограмме мышью.',
+    `<div class="row" style="flex-wrap:nowrap"><label style="width:auto;margin-right:auto">цветов</label><input type="number" id="cT" min="1" max="8" value="${C.tones}" style="width:48px" data-tip="1 — только контур, 2 — контур и серая заливка"><button id="cAuto">подобрать пороги</button></div>
+     <div class="row"><label>замер в центре</label><input type="range" id="cIn" min="20" max="95" value="${C.inner}" data-tip="какая часть клетки (в %) усредняется"><span id="cInv" class="rval">${C.inner} %</span></div>
+     <canvas class="hist" id="hist" width="580" height="120" data-tip="тяните вертикальные линии-пороги мышью"></canvas>
+     <div class="flex" style="justify-content:space-between;font-size:10.5px;color:var(--mut);margin-top:3px"><span>← тёмные (тушь)</span><span>светлые (бумага) →</span></div>
+     <div id="thrBox"></div>`);
+  const secAuto=rsec('Авто-распознавание','Настройки для кнопки «Авто: сетка и пиксели». «Извлечь в пиксели» берёт сетку как есть.',
+    `<div class="opts">${autoOpts('g',true)}</div>`);
+  const k=F.work.kind;
+  const flagBtn=(k==='photo'||k==='junk')?'':`<button type="button" id="notPatBtn" class="sm" style="min-height:29px;width:29px;padding:0;display:inline-flex;align-items:center;justify-content:center" data-tip="Распознано неправильно — отметить как фото ковра или не рисунок">${FLAG_ICO}</button>`;
+  R.innerHTML=`${kindBarHTML()}${secView}${secGeom}${secImg}${secGrid}${secKnot}${secColors}${secAuto}
   <div class="rfoot">
-    <button id="toPix" class="big pri" data-tip="Перевести клетки в пиксели по текущей сетке и порогам${F.M?' — ручные правки пикселей будут заменены':''}">▦ Извлечь в пиксели ${G.cols}×${G.rows} →</button>
-    <button id="autoFig" class="big" data-tip="Сетка и пиксели автоматически (углы, шаг, наклон, контур и заливка)">⚡ Авто: сетка и пиксели</button>
-    <div class="opts">${autoOpts('g',true)}</div>
+    <button id="toPix" class="big pri" data-tip="Перевести клетки в пиксели по текущей сетке и порогам${F.M?' — ручные правки пикселей будут заменены':''}">Извлечь в пиксели ${G.cols}×${G.rows} →</button>
+    <div class="rfoot-row"><button id="autoFig" class="big" data-tip="Сетка и пиксели автоматически (углы, шаг, наклон, контур и заливка)">Авто: сетка и пиксели</button>${flagBtn}</div>
   </div>`;
-  $('vQuad').onclick=()=>{S.gridView='quad';renderRight();MODES.quad.fit();};
-  $('vGrid').onclick=()=>{S.gridView='grid';renderRight();MODES.grid.fit();};
   const fr=F.work.frame;
   $('qReset').onclick=()=>{if(fr){const[x,y,w,h]=fr;F.quad=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];}else F.quad=[[0,0],[F.src.w,0],[F.src.w,F.src.h],[0,F.src.h]];markDirty();rewarp();renderRight();};
   $('qFull').onclick=()=>{F.quad=[[0,0],[F.src.w,0],[F.src.w,F.src.h],[0,F.src.h]];markDirty();rewarp();renderRight();};
@@ -1332,11 +1356,11 @@ function renderRightGrid(){
   adj('aC','contrast','aCv');adj('aB','brightness','aBv');adj('aG','gamma','aGv');
   $('aI').onchange=e=>{A.invert=e.target.checked;markDirty();adjust(F);F.samples=null;drawHist();redraw();};
   $('aReset').onclick=()=>{Object.assign(A,{contrast:1,brightness:0,gamma:1,invert:false});adjust(F);F.samples=null;markDirty();renderRight();redraw();};
-  $('gAuto').onclick=autoGrid;$('gSq').onchange=e=>{G.square=e.target.checked;markDirty();};
+  $('gAuto').onclick=autoGrid;$('gSq').onclick=()=>{G.square=!G.square;$('gSq').classList.toggle('on',G.square);markDirty();};
   const gin=(id,key,int)=>{$(id).oninput=e=>{let v=+e.target.value;if(!isFinite(v))return;if(int)v=Math.max(1,Math.round(v));G[key]=v;
     if(G.square&&key==='pw'){G.ph=v;$('gPh').value=v;}if(G.square&&key==='ph'){G.pw=v;$('gPw').value=v;}
     F.samples=null;markDirty();drawHist();redraw();};};
-  gin('gPw','pw');gin('gPh','ph');gin('gOx','ox');gin('gOy','oy');gin('gCols','cols',1);gin('gRows','rows',1);
+  gin('gPw','pw');gin('gPh','ph');gin('gCols','cols',1);gin('gRows','rows',1);
   $('kGo').onclick=()=>{const l=+$('kL').value,w=+$('kW').value,r=Math.max(2,Math.round(+$('kR').value||0));if(!r)return;
     const asp=(l>0&&w>0)?l/w:1;G.square=false;G.ox=0;G.oy=0;G.rows=r;G.ph=+(F.H/r).toFixed(3);G.pw=+(G.ph*asp).toFixed(3);
     G.cols=Math.max(1,Math.floor(F.W/G.pw+0.02));G.knot={l:l||null,w:w||null};F.samples=null;markDirty();syncGridInputs();redraw();renderRight();
@@ -1350,11 +1374,14 @@ function renderRightGrid(){
   $('gFitN').onclick=()=>{G.cols=Math.max(1,Math.floor((F.W-G.ox)/G.pw+0.02));G.rows=Math.max(1,Math.floor((F.H-G.oy)/G.ph+0.02));F.samples=null;markDirty();syncGridInputs();redraw();};
   $('cT').onchange=e=>{C.tones=clamp(+e.target.value|0,1,8);autoTones();};
   $('cAuto').onclick=()=>{F.samples=null;sampleCells(F);autoTones();};
-  $('cIn').oninput=e=>{C.inner=+e.target.value;$('cInv').textContent=C.inner+'%';F.samples=null;markDirty();drawHist();redraw();};
-  $('cShowIn').onchange=e=>{F.showInner=e.target.checked;redraw();};
-  $('pv').onclick=e=>{F.preview=!F.preview;$('pv').classList.toggle('on',F.preview);redraw();};$('pvA').oninput=e=>{F.previewAlpha=+e.target.value;redraw();};
+  $('cIn').oninput=e=>{C.inner=+e.target.value;$('cInv').textContent=C.inner+' %';F.samples=null;markDirty();drawHist();redraw();};
+  $('pv').onclick=e=>{F.preview=!F.preview;$('pv').classList.toggle('on',F.preview);redraw();};$('pvA').oninput=e=>{F.previewAlpha=+e.target.value;$('pvAv').textContent=e.target.value;redraw();};
   F.previewAlpha=F.previewAlpha||0.6;
   $('blankEx').onchange=e=>{F.blankExtract=e.target.checked;};
+  if($('notPatBtn'))$('notPatBtn').onclick=e=>popMenu(e.currentTarget,[
+    {l:'Это фото ковра',d:'убрать из очереди схем, оставить в каталоге как фото',fn:()=>setKind('photo')},
+    {l:'Не рисунок (мусор / текст)',d:'скрыть отовсюду (файлы не удаляются)',fn:()=>setKind('junk')}
+  ]);
   $('toPix').onclick=extractToPixels;bindKind();
   $('autoFig').onclick=()=>autoFigure().catch(fail);bindAutoOpts('g');
   if($('gNcolGo'))$('gNcolGo').onclick=()=>autoFigure({mode:'color',ncolors:+$('gNcol').value||null}).catch(fail);
