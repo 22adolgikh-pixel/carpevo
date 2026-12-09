@@ -430,7 +430,8 @@ aside{min-height:0}
 .rgtw .st{position:absolute;right:4px;top:3px;font-size:11px;font-weight:700;background:rgba(0,0,0,.7);border-radius:8px;padding:0 5px}.rgtw .big{color:var(--ok)}
 .rgparts{display:flex;flex-direction:column;gap:5px;margin:8px 0}.rgpart{border:1px solid var(--ln);border-radius:6px;padding:5px 7px;color:var(--tx)}.rgpart.on{border-color:var(--on);background:var(--sel)}
 .rgpart select{width:100%;margin-top:4px}.rgpart .rgrow{margin:3px 0 0}
-#rgLeft,#rgSide{background:var(--pan);overflow:auto;border-right:1px solid var(--ln)}#rgSide{border-right:0;border-left:1px solid var(--ln);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+#rgLeft,#rgSide{background:var(--pan);overflow:auto;border-right:1px solid var(--ln)}#rgSide{border-right:0;border-left:1px solid var(--ln);padding:10px 16px 0;display:flex;flex-direction:column;gap:8px}#rgSide>*{flex-shrink:0}
+#rgSide .rfoot,#rgSide .rgverd{position:sticky;bottom:0;background:var(--pan);margin:auto -16px 0;padding:10px 16px;border-top:1px solid var(--ln);z-index:4}
 .rgside-lib{border-top:1px solid var(--ln);padding-top:8px;margin-top:4px}
 .rgtop{display:flex;flex-wrap:wrap;gap:4px;padding:8px;border-bottom:1px solid var(--ln);position:sticky;top:0;background:var(--pan)}.rgtop input{flex:1;min-width:60px}
 label.btn{display:inline-block;border:1px solid var(--ln);border-radius:6px;padding:3px 8px;cursor:pointer;background:var(--pan2)}label.btn:hover{border-color:var(--blue)}
@@ -929,23 +930,24 @@ MODES.sheet={
 function renderRightSheet(){
   const R=$('right'),sh=S.sheet;
   if(!sh){R.innerHTML='<div class="hint">Выберите скан листа слева. Программа сама найдёт рамки рисунков на миллиметровке; их можно поправить, добавить новые или удалить.</div>';return;}
-  R.innerHTML=`<h4>Лист</h4><div class="info" style="margin-top:0">${esc(sh.path)}</div>
-  <div class="row"><label>№ таблицы</label><input type="number" id="shTable" value="${esc(sh.table)}"><span class="hint" style="margin:0">«Табл. 14»</span></div>
-  <div class="flex"><button id="shAuto">🔎 найти рамки заново</button><button id="shRenum">↻ нумерация</button></div>
-  <div class="flex" style="margin-top:2px"><button id="shEmpty" class="sm ${sh.noFigures?'on':''}" data-tip="Страница без нужных рисунков (текст, обложка, реклама) — не искать на ней рамки">${sh.noFigures?'☑':'☐'} не содержит искомых изображений</button></div>
-  ${sh.noFigures?'<div class="info">Лист помечен как пустой — рамки на нём не ищутся. Снимите отметку, чтобы разметить рисунки вручную.</div>':''}
-  <h4>Рисунки на листе (${sh.boxes.length})</h4>
-  <div class="boxlist">${sh.boxes.map((b,i)=>`<div class="bx ${i===sh.sel?'sel':''}" data-i="${i}"><span data-tip="номер рисунка">№</span><input type="number" data-f="fig" value="${esc(b.fig)}" style="width:44px"><span data-tip="таблица, если отличается от листа">т.</span><input type="number" data-f="table" placeholder="${esc(sh.table)}" value="${esc(b.table||'')}" style="width:44px"><span class="sp"></span><button class="sm" data-del data-tip="удалить рамку" data-key="Del">✕</button></div>`).join('')}</div>
-  <div class="hint"><kbd>Tab</kbd> — следующая рамка, <kbd>Esc</kbd> — снять выделение.</div>
-  <div style="margin:6px 0">${HT('Мышь: клик — выбрать рамку, тянуть — двигать, за точки — менять размер, тянуть по пустому месту — новая рамка.<br><kbd>Del</kbd> удалить · стрелки — сдвиг (<kbd>Shift</kbd> ×10, <kbd>Alt</kbd> — размер)<br>Зум: щипок на трекпаде или <kbd>⌘</kbd>+колесо, прокрутка двумя пальцами — сдвиг, <kbd>Пробел</kbd>+тянуть — сдвиг.<br>Номер рисунка и таблицы задают id (<kbd>t14_f01</kbd>) и подтягивают подписи из легенды.')}</div>
+  const secSheet=rsec('Лист','',
+    `<div class="info" style="margin:0 0 8px;word-break:break-all">${esc(sh.path)}</div>
+     <div class="row" style="flex-wrap:nowrap"><label style="width:96px">№ таблицы</label><input type="number" id="shTable" value="${esc(sh.table)}" style="flex:1;min-width:0"></div>
+     <div class="flex" style="margin-top:8px"><button id="shAuto">найти рамки заново</button><button id="shRenum">нумерация</button></div>
+     <label class="flex" style="margin-top:8px;font-size:12px;color:var(--tx);cursor:pointer"><input type="checkbox" id="shEmpty" ${sh.noFigures?'checked':''}> не содержит искомых изображений</label>
+     ${sh.noFigures?'<div class="info">Лист помечен как пустой — рамки на нём не ищутся. Снимите отметку, чтобы разметить рисунки вручную.</div>':''}`);
+  const secBoxes=rsec(`Рисунки на листе (${sh.boxes.length})`,'Мышь: клик — выбрать рамку, тянуть — двигать, за точки — менять размер, тянуть по пустому месту — новая рамка.<br><kbd>Tab</kbd> — следующая рамка, <kbd>Esc</kbd> — снять выделение, <kbd>Del</kbd> — удалить.<br>Стрелки — сдвиг (<kbd>Shift</kbd> ×10, <kbd>Alt</kbd> — размер). Номер рисунка и таблицы задают id.',
+    `<div class="boxlist">${sh.boxes.map((b,i)=>`<div class="bx ${i===sh.sel?'sel':''}" data-i="${i}"><span data-tip="номер рисунка">№</span><input type="number" data-f="fig" value="${esc(b.fig)}" style="width:52px">${(b.table&&b.table!==sh.table)?`<span data-tip="таблица, если отличается от листа">т.</span><input type="number" data-f="table" placeholder="${esc(sh.table)}" value="${esc(b.table||'')}" style="width:44px">`:''}<span class="sp"></span><button class="sm" data-del data-tip="удалить рамку" data-key="Del" style="color:var(--bad);border:0;background:none">✕</button></div>`).join('')}</div>`);
+  const secAuto=rsec('Авто-распознавание','Настройки для кнопки «Авто: сетка и пиксели». «Только вырезать» их не использует.',
+    `<div class="hint" style="margin:0 0 8px">Настройки для кнопки «Авто: сетка и пиксели». «Только вырезать» их не использует.</div><div class="opts">${autoOpts('sh')}</div>`);
+  R.innerHTML=`${secSheet}${secBoxes}${secAuto}
   <div class="rfoot">
-    <button id="shAutoPix" class="big on" data-tip="Нарезать (если нужно), натянуть сетку и перевести в пиксели все рисунки листа. Рисунки, где пиксели уже есть, не трогаются (Shift — пересчитать все)">⚡ Авто: сетка и пиксели</button>
-    <div class="opts">${autoOpts('sh')}</div>
-    <button id="shSave" class="sm" style="align-self:flex-start" data-tip="Только вырезать рисунки по рамкам, без оцифровки. «Авто» делает это сам, если нужно">${sh.saved?'✓ нарезано':'нарезать без оцифровки'}</button>
+    <button id="shAutoPix" class="big pri" data-tip="Нарезать (если нужно), натянуть сетку и перевести в пиксели все рисунки листа. Рисунки, где пиксели уже есть, не трогаются (Shift — пересчитать все)">Авто: сетка и пиксели</button>
+    <button id="shSave" class="big" data-tip="Только вырезать рисунки по рамкам, без оцифровки. «Авто» делает это сам, если нужно">${sh.saved?'✓ Нарезано без распознавания':'Только вырезать, без распознавания'}</button>
   </div>`;
   $('shTable').oninput=e=>{sh.table=e.target.value;sh.saved=false;redraw();};
   $('shAuto').onclick=()=>autoSegment().catch(fail);
-  $('shEmpty').onclick=async()=>{
+  $('shEmpty').onchange=async()=>{
     try{await api('/api/sheet_empty',{path:sh.path,value:!sh.noFigures});sh.noFigures=!sh.noFigures;renderRight();await refreshSheets();}catch(err){fail(err);}
   };
   $('shRenum').onclick=()=>{
@@ -1619,42 +1621,43 @@ function renderRightPix(){
   const m=F.meta,M=F.M;
   const E=(side,d,arrow,tip)=>`<button class="${d>0?'add':'del'}" data-op="${side}:${d}" data-tip="${tip} (Shift — ×5)">${arrow}</button>`;
   const ids=(m.site_id||'').split(',').map(x=>x.trim()).filter(Boolean);
-  R.innerHTML=`${kindBarHTML()}  <h4>Палитра <span class="hintbox" tabindex="0">i<span class="htxt">Клик — выбрать цвет для рисования, двойной клик — сменить цвет, ✕ при наведении — удалить. <kbd>1</kbd> — фон, <kbd>2</kbd>–<kbd>9</kbd> — цвета. <kbd>X</kbd> — переключиться на предыдущий цвет (как в Illustrator). <kbd>Alt</kbd>+клик по клетке — взять её цвет. Левая кнопка мыши рисует выбранным цветом, правая — фоном.</span></span></h4>
-  <div class="palgrid" id="palBox"></div>
-  <div class="flex" style="gap:10px;margin:4px 0 2px;font-size:12px;color:var(--mut)"><label class="flex" style="gap:6px" data-tip="Цвет фона (клетки без цвета). Тот же цвет можно сменить двойным кликом по плитке 1."><input type="color" id="bgCol" value="${F.palette[0]}" style="width:26px;height:22px;padding:0;border:1px solid var(--ln);background:none"> цвет фона</label><label class="flex" style="gap:5px" data-tip="Выключено — файлы «PNG» и «×12» тоже получат цвет фона. «×12 с фоном» всегда с фоном."><input type="checkbox" id="bgTr" ${F.transparent?'checked':''}> прозрачный в PNG</label></div>
-  <div class="opts" style="margin-top:2px"><button class="sm" id="palDye" data-tip="Выбрать краситель для выбранного цвета (или двойной клик по плитке)">краситель…</button><button class="sm" id="palSnap" data-tip="Связать все цвета с ближайшими красителями палитры: цвет и название берутся из общей палитры, цвет со скана остаётся замером">↻ связать с палитрой</button>${(F.palDyes||[]).some((d,i)=>d&&!(F.palLink||[])[i])?`<button class="sm pri2" id="palAcc" data-tip="Автомат предложил красители (знак «?» на плитке) — подтвердить их все: цвета станут цветами общей палитры">✓ принять предложенные (${F.palDyes.filter((d,i)=>d&&!F.palLink[i]).length})</button>`:''}</div>
-  <h4>Вид</h4>
-  <div class="ibar">${IB('under','Подложка скана вкл/выкл · держите Пробел — оригинал скана','U','id="uTog"',F.under>0)}<input type="range" id="uA" min="0" max="1" step="0.05" value="${F.under}" style="flex:1;min-width:40px" data-tip="прозрачность подложки">
-   <span class="gap"></span>${IB('flipH','Отразить матрицу по горизонтали','','id="mFH"')}${IB('flipV','Отразить матрицу по вертикали','','id="mFV"')}<span class="gap"></span>${IB('grid','Сетка узлов (скрыть/показать)',"⌘'",'id="vGridTog"',S.showGrid)}</div>
-  <h4>Описание</h4>
-  <div class="descbox" id="descBox">
-    <div class="dn">${esc(m.name_az||'—')}${m.name_az_auto?' <span class="dchip" style="background:var(--yel)" data-tip="черновик из кириллицы — проверьте">черн.</span>':''}</div>
-    <div class="dm">${[m.translation,m.name?('в книге: '+m.name):''].filter(Boolean).map(esc).join(' · ')||'<span style="color:var(--mut)">без перевода</span>'}</div>
-    <div class="dm">${[m.carpet,m.type,m.source||(F.work.table?('табл. '+F.work.table+', рис. '+F.work.fig):'')].filter(Boolean).map(esc).join(' · ')}</div>
-    <div class="dm">${ids.length?ids.map(i=>`<span class="chip" data-tip="${esc(i)}">${esc(siteLabel(i))}</span>`).join(' '):'<span style="color:var(--bad)">нет привязки к сайту</span>'}</div>
-    ${m.note?`<div class="dm dnote">${esc(m.note)}</div>`:''}
-    <div class="dm" style="color:var(--mut)">${M.w}×${M.h} узлов · цветов: ${usedColors(F)}</div>
-    <button class="sm" id="editDesc" style="margin-top:6px">✎ Изменить описание</button>
-  </div>
-  <h4>Матрица</h4>
-  <div class="ibar">${IB('trim','Обрезать пустые поля (запас — число справа)','','id="mTrim"')}<input type="number" id="mTM" min="0" max="10" value="${F.trimMargin|0}" style="width:44px" data-tip="запас при обрезке, узлов">
-   <span class="gap"></span>${IB('clear','Очистить все пиксели','','id="mClr"')}</div>
-  <div class="edges">
-    <span></span><div class="eg">${E('T',1,'▲','Добавить ряд сверху')}${E('T',-1,'▼','Убрать ряд сверху')}</div><span></span>
-    <div class="eg v">${E('L',1,'◀','Добавить столбец слева')}${E('L',-1,'▶','Убрать столбец слева')}</div>
-    <div class="ec">${M.w}×${M.h}<small id="pixInfo"></small></div>
-    <div class="eg v">${E('R',1,'▶','Добавить столбец справа')}${E('R',-1,'◀','Убрать столбец справа')}</div>
-    <span></span><div class="eg">${E('B',-1,'▲','Убрать ряд снизу')}${E('B',1,'▼','Добавить ряд снизу')}</div><span></span>
-  </div>
-  <div style="margin:6px 0">${HT('Инструменты — слева от холста. <kbd>Пробел</kbd> (удерживать) — подглядеть скан, <kbd>Пробел</kbd>+тянуть — сдвиг, <kbd>U</kbd> — подложка вкл/выкл.<br>Зеркала: рисуете одну часть, остальное повторяется само. <kbd>Alt</kbd>+тянуть по фиолетовой пунктирной линии — сдвинуть ось.<br>Копирование (<kbd>C</kbd>): выделите область, дальше клики вставляют её (<kbd>Esc</kbd> — отмена).<br>Всё сохраняется само через секунду после правки. <kbd>[</kbd> <kbd>]</kbd> — предыдущий / следующий рисунок.<br>Сетка: жирная линия — каждые 10 узлов от левого верхнего угла, маленькие ▸ на краях — середина; скрыть — кнопка сетки в «Виде» или <kbd>⌘\'</kbd>.')}</div>
-  ${notPatternHTML()}
+  const unconf=(F.palDyes||[]).filter((d,i)=>d&&!(F.palLink||[])[i]).length;
+  const secPal=rsec(unconf?'Палитра · «?» — цвет не подтверждён':'Палитра','Клик — выбрать цвет для рисования, двойной клик — сменить цвет, ✕ при наведении — удалить. <kbd>1</kbd> — фон, <kbd>2</kbd>–<kbd>9</kbd> — цвета. <kbd>X</kbd> — предыдущий цвет. <kbd>Alt</kbd>+клик по клетке — взять её цвет.',
+    `<div class="palgrid" id="palBox"></div>
+     <div class="flex" style="gap:10px;margin:6px 0;font-size:12px;color:var(--mut)"><label class="flex" style="gap:6px" data-tip="Цвет фона (клетки без цвета). Тот же цвет можно сменить двойным кликом по плитке 1."><input type="color" id="bgCol" value="${F.palette[0]}" style="width:24px;height:20px;padding:0;border:1px solid var(--ln);border-radius:4px;background:none"> цвет фона</label><label class="flex" style="gap:5px" data-tip="Выключено — файлы «PNG» и «×12» тоже получат цвет фона."><input type="checkbox" id="bgTr" ${F.transparent?'checked':''}> прозрачный в PNG</label></div>
+     <div class="flex" style="margin-top:6px"><button id="palDye" style="flex:1" data-tip="Выбрать краситель для выбранного цвета (или двойной клик по плитке)">Краситель…</button><button id="palSnap" style="flex:1" data-tip="Связать все цвета с ближайшими красителями палитры">Связать с палитрой</button></div>
+     ${unconf?`<button class="big" id="palAcc" style="width:100%;margin-top:6px" data-tip="Автомат предложил красители (знак «?» на плитке) — подтвердить их все">Принять предложенные (${unconf})</button>`:''}`);
+  const secView=rsec('Вид','<kbd>Пробел</kbd> (удерживать) — подглядеть скан, <kbd>U</kbd> — подложка вкл/выкл, <kbd>⌘\'</kbd> — сетка узлов.',
+    `<div class="ibar" style="flex-wrap:nowrap">${IB('under','Подложка скана вкл/выкл · держите Пробел — оригинал скана','U','id="uTog"',F.under>0)}<input type="range" id="uA" min="0" max="1" step="0.05" value="${F.under}" style="flex:1;min-width:40px" data-tip="прозрачность подложки"><span id="uAv" class="rval">${Math.round((F.under||0)*100)} %</span></div>
+     <div class="ibar" style="margin-top:8px">${IB('flipH','Отразить матрицу по горизонтали','','id="mFH"')}${IB('flipV','Отразить матрицу по вертикали','','id="mFV"')}${IB('grid','Сетка узлов (скрыть/показать)',"⌘'",'id="vGridTog"',S.showGrid)}<span style="color:var(--mut);font-size:11.5px;margin-left:4px">отражение · сетка узлов</span></div>`);
+  const secMat=rsec('Матрица','Инструменты рисования — слева от холста. <kbd>[</kbd> <kbd>]</kbd> — предыдущий / следующий рисунок.',
+    `<div class="flex" style="margin-bottom:8px"><button id="mTrim" data-tip="Обрезать пустые поля (запас — число справа)">Обрезать</button><span style="color:var(--mut);font-size:12px">запас</span><input type="number" id="mTM" min="0" max="10" value="${F.trimMargin|0}" style="width:44px" data-tip="запас при обрезке, узлов"><button id="mClr" style="margin-left:auto" data-tip="Очистить все пиксели">Очистить</button></div>
+     <div class="edges" style="margin:6px auto">
+       <span></span><div class="eg">${E('T',1,'▲','Добавить ряд сверху')}${E('T',-1,'▼','Убрать ряд сверху')}</div><span></span>
+       <div class="eg v">${E('L',1,'◀','Добавить столбец слева')}${E('L',-1,'▶','Убрать столбец слева')}</div>
+       <div class="ec">${M.w}×${M.h}<small id="pixInfo"></small></div>
+       <div class="eg v">${E('R',1,'▶','Добавить столбец справа')}${E('R',-1,'◀','Убрать столбец справа')}</div>
+       <span></span><div class="eg">${E('B',-1,'▲','Убрать ряд снизу')}${E('B',1,'▼','Добавить ряд снизу')}</div><span></span>
+     </div>
+     <div class="hint" style="text-align:center;margin:4px 0 0">▲ добавить ряд · ▼ убрать · Shift — ×5</div>`);
+  const secDesc=rsec('Описание','',
+    `<div class="descbox" id="descBox">
+       <div class="dn">${esc(m.name_az||'—')}${m.name_az_auto?' <span class="dchip" style="background:var(--yel)" data-tip="черновик из кириллицы — проверьте">черн.</span>':''}</div>
+       <div class="dm">${[m.translation,m.name?('в книге: '+m.name):''].filter(Boolean).map(esc).join(' · ')||'<span style="color:var(--mut)">без перевода</span>'}</div>
+       <div class="dm">${[m.carpet,m.type,m.source||(F.work.table?('табл. '+F.work.table+', рис. '+F.work.fig):'')].filter(Boolean).map(esc).join(' · ')}</div>
+       <div class="dm">${ids.length?ids.map(i=>`<span class="chip" data-tip="${esc(i)}">${esc(siteLabel(i))}</span>`).join(' '):'<span style="color:var(--bad)">нет привязки к сайту</span>'}</div>
+       ${m.note?`<div class="dm dnote">${esc(m.note)}</div>`:''}
+       <div class="dm" style="color:var(--mut)">${M.w}×${M.h} узлов · цветов: ${usedColors(F)}</div>
+       <button class="sm" id="editDesc" style="margin-top:6px">Изменить описание</button>
+     </div>`);
+  R.innerHTML=`${kindBarHTML()}${secPal}${secView}${secMat}${secDesc}
   <div class="rfoot">
     ${F.done||F.review?`<div class="info" style="margin:0">${F.done?'<span style="color:var(--ok)">✓ уже отмечен готовым</span>':'<span style="color:var(--bad)">⚠ отмечен на пересмотр</span>'} · <span class="suggest" id="backToWork">вернуть в работу</span></div>`:''}
-    <button id="doneNext" class="big pri" data-tip="Отметить готовым (попадёт в пакет для сайта) и открыть следующий неготовый" data-key="⌘↵">✓ Готово — на сайт → след.</button>
-    <button id="reviewNext" class="big" data-tip="Отложить сложный рисунок (не идёт на сайт, легко найти в каталоге) и открыть следующий">⚠ На пересмотр → след.</button>
+    <button id="doneNext" class="big pri" data-tip="Отметить готовым (попадёт в пакет для сайта) и открыть следующий неготовый" data-key="⌘↵">✓ Готово → следующий (⌘Enter)</button>
+    <button id="reviewNext" class="big" data-tip="Отложить сложный рисунок (не идёт на сайт, легко найти в каталоге) и открыть следующий">На пересмотр → следующий</button>
   </div>`;
   $('uTog').onclick=()=>{F.under=F.under>0?0:(F.underLast||0.35);renderRight();redraw();};
-  $('uA').oninput=e=>{F.under=+e.target.value;if(F.under>0)F.underLast=F.under;$('uTog').classList.toggle('on',F.under>0);redraw();};
+  $('uA').oninput=e=>{F.under=+e.target.value;if(F.under>0)F.underLast=F.under;$('uTog').classList.toggle('on',F.under>0);$('uAv').textContent=Math.round((F.under||0)*100)+' %';redraw();};
   $('vGridTog').onclick=()=>toggleGrid();
   $('mTrim').onclick=()=>matOp('trim');$('mTM').oninput=e=>F.trimMargin=+e.target.value;
   $('mFH').onclick=()=>matOp('flipH');$('mFV').onclick=()=>matOp('flipV');$('mClr').onclick=()=>{if(confirm('Очистить все пиксели?'))matOp('clear');};
@@ -2349,7 +2352,7 @@ setInterval(pollAct,3000);$('logBtn').onclick=logToggle;
 (async()=>{
   let me; try{me=await fetch('/api/me').then(r=>r.json());}catch(e){return}
   window.ME=me; const box=document.getElementById('userchip');
-  box.innerHTML=me.local?'':`<button id="uBtn" data-tip="Учётная запись">👤 ${me.name} · ${me.role_ru}</button>`;
+  box.innerHTML=me.local?'':`<button id="uBtn" data-tip="Учётная запись" style="display:inline-flex;align-items:center;gap:5px"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="6.5" r="3.2"/><path d="M4 16.5c.8-3 3.2-4.5 6-4.5s5.2 1.5 6 4.5" stroke-linecap="round"/></svg> ${me.name} · ${me.role_ru}</button>`;
   if(me.role==='viewer')document.body.classList.add('viewer');
   if(!me.local)document.getElementById('uBtn').onclick=openUM;
   const esc=t=>String(t==null?'':t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
@@ -3909,7 +3912,7 @@ function rugRectifyPanel(E,r){const L=r.layout,Q=L&&L.quad,qs=L&&L.quad_status,e
     <div class="rgedge">${Object.entries(EDGERU).map(([k,l])=>`<label><input type="checkbox" data-edge="${k}" ${rro()?'disabled':''} ${((r.edge||{})[k]||[]).length?'checked':''}> ${l}</label>`).join('')}</div>
     <div class="rgrect"><img id="rgRectImg" alt="выпрямленный ковёр" src="/rugrect/${encodeURIComponent(r.id)}.jpg?t=${R.rectT||0}" style="width:100%;border-radius:6px;background:#0002;min-height:40px"><small class="mut">превью выпрямленного ковра — если края кривые, поправьте углы или узлы</small></div>`:''}
     ${rro()||r.split_from||(r.split_into||[]).length?'':`<div class="rgrow" style="margin-top:8px"><button class="sm" id="rgSplitPhoto">✂ Несколько ковров на фото — разделить <kbd>K</kbd></button></div>`}
-    <div class="rgrow" style="margin-top:10px"><button class="pri" id="rgNextStep2" ${Q?'':'disabled'}>${esc(rgSt('toS2'))}</button></div></div>`;
+    <div class="rfoot"><button class="pri" id="rgNextStep2" ${Q?'':'disabled'}>${esc(rgSt('toS2'))}</button></div></div>`;
   rugCornerPaint();
   E.querySelectorAll('.rgczt').forEach(b=>b.onclick=()=>{const q=(R.rug.layout||{}).quad;if(!q)return;const p=q[+b.dataset.k],d=0.04;rugFocus({box:[Math.max(0,p[0]-d),Math.max(0,p[1]-d),2*d,2*d]});});
   E.querySelectorAll('[data-edge]').forEach(c=>c.onchange=async()=>{const k=c.dataset.edge;try{const j=await api('/api/rugs/'+encodeURIComponent(r.id),{edge_flags:{[k]:c.checked}});r.edge=j.edge||{};stat((c.checked?'отмечено: ':'снято: ')+EDGERU[k],'ok');}catch(e){c.checked=!c.checked;fail(e);}});
@@ -3934,7 +3937,7 @@ function rugStructurePanel(E,r){const L=r.layout,Q=L&&L.quad,qs=L&&L.quad_status
     <h4 style="margin:8px 0 4px">Граница поля</h4><div id="rgFld">${Q&&['confirmed','accepted','edited'].includes(qs)?'<small class="mut"><span class="spin"></span> строю ровные края и линии поля…</small>':'<small class="mut">Сначала поставьте 4 угла и нажмите «✓ углы верны» на шаге 1.</small>'}</div>
     <h4 style="margin:12px 0 4px">Ленты кайм</h4><div id="rgBands"><small class="mut">${(L&&L.field&&L.field.curves)?'<span class="spin"></span> режу ленты…':'Появятся, когда будет граница поля: четыре ленты каймы, на них — линии слоёв (главная кайма, малые, полоски).'}</small></div>
     <label class="rgline" style="margin-top:10px"><input type="checkbox" id="rgCtl" ${rro()?'disabled':''} ${r.control?'checked':''}> ★ в контрольном наборе <small class="mut">— ковёр размечается полностью</small></label>
-    <div class="rgrow" style="margin-top:10px"><button class="pri" id="rgZonesX">${esc(rgSt('toS3'))}</button></div></div>`;
+    <div class="rfoot"><button class="pri" id="rgZonesX">${esc(rgSt('toS3'))}</button></div></div>`;
   $('rgZonesX').onclick=()=>rugSetStep('patterns');
   if(Q&&['confirmed','accepted','edited'].includes(qs))rugFieldBox(r);
   if(L&&L.field&&L.field.curves)rugBandsBox(r);
@@ -4675,7 +4678,7 @@ const RAIL_IC={pipe:'<rect x="3" y="3" width="6" height="7" rx="1"/><rect x="11"
   dyes:'<circle cx="7" cy="8" r="3.5"/><circle cx="13" cy="8" r="3.5"/><circle cx="10" cy="13" r="3.5"/>',
   kb:'<rect x="2.5" y="5.5" width="15" height="10" rx="1.5"/><path d="M5.5 9h1M9.5 9h1M13.5 9h1M6 12.5h8"/>'};
 const RAIL_LB={pipe:'Обзор',sheet:'Листы',queue:'Узоры',rugs:'Ковры',dyes:'Красители'};
-function railIcon(k){return `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">${RAIL_IC[k]}</svg>`;}
+function railIcon(k){return `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">${RAIL_IC[k]}</svg>`;}
 function crumbsText(){const P=[];
   if(EV.on)P.push('События');
   else if(DY.on){P.push('Красители');const d=DY.list.find(x=>x.id===DY.sel);if(d)P.push(d.az);}
