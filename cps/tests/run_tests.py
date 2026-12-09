@@ -512,7 +512,16 @@ def t13_rail_crumbs_keys(pg, ctx):
         assert (pg.text_content('#crumbs') or '').startswith(word), f'«где вы сейчас» не показывает {word}: {pg.text_content("#crumbs")}'
         assert pg.evaluate(f"document.getElementById('{t}').classList.contains('on')"), f'раздел {word} не подсвечен в колонке'
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    # v12.94: Latif AI — отдельный раздел в колонке: задачи (с прогонами по кнопке) и модели
+    pg.click('#tab-latif'); pg.wait_for_timeout(1500)
+    assert pg.is_visible('#ltScr') and (pg.text_content('#crumbs') or '').startswith('Latif AI'), 'Latif AI не открылся'
+    assert pg.evaluate("document.getElementById('tab-latif').classList.contains('on')"), 'Latif AI не подсвечен в колонке'
+    assert pg.query_selector('#ltScr #pwGo') and pg.query_selector('#ltScr #mdTrain'), 'в «Задачах» Latif нет прогонов по кнопке'
+    pg.click('#ltTabs [data-lt="models"]'); pg.wait_for_timeout(600)
+    assert pg.query_selector('#ltMain .ltm'), 'в Latif AI → «Модели» нет моделей'
+    errors_ok(ctx, 'Latif AI')
     pg.click('#tab-pipe'); pg.wait_for_timeout(1500)
+    assert not pg.is_visible('#ltScr'), 'Latif AI не закрылся при переходе в «Обзор»'
     # v11.92: один дашборд на все разделы — в «Узорах» своей сводки нет
     for h in ('Узоры', 'Ковры', 'Красители'): assert h in (pg.inner_text('#catalog .dash') or ''), f'в общем «Обзоре» нет раздела «{h}»'
     assert pg.is_visible('#dbNeed'), 'в «Обзоре» нет блока «Ждёт вашего решения»'
@@ -580,8 +589,10 @@ def t14b_patterns_filters_tools(pg, ctx):
     pg.keyboard.press('Escape'); pg.click('#patViewBtn'); pg.wait_for_timeout(200); pg.click('#popMenu [data-sz="m"]'); pg.keyboard.press('Escape')
     pg.click('#patToolsBtn'); pg.wait_for_timeout(500)
     assert pg.is_visible('#patTools'), 'панель инструментов не открылась'
-    for i in ('qFast', 'qHard', 'pwGo', 'pwRedo', 'mdTrain', 'rkBack', 'lgDl'):
+    for i in ('qFast', 'qHard', 'lgDl'):
         assert pg.query_selector(f'#patTools #{i}'), f'в панели нет инструмента {i}'
+    for i in ('pwGo', 'pwRedo', 'mdTrain', 'rkBack'):   # v12.94: автоматические прогоны — в Latif AI → «Задачи»
+        assert not pg.query_selector(f'#patTools #{i}'), f'{i} должен быть в Latif AI, а не в «Инструментах»'
     assert pg.is_visible('#patToolsBtn') and pg.is_visible('[data-upl="pat"]'), 'панель закрыла кнопки сверху'
     pg.click('#patToolsX'); pg.wait_for_timeout(300); assert not pg.is_visible('#patTools')
     pg.click('#patToolsBtn'); pg.wait_for_timeout(300)
