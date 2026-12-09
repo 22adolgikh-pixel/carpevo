@@ -5251,6 +5251,30 @@ def install(app, DATA, D_WORK):
         except Exception: ee = {"ok": False}
         return {"users": _mstats(), "frame_model": {**(frame_model.info() or {}), "auto": fr_auto_state()}, "corner_refine": cr, "quad_by_day": _quad_days(), "element_embed": ee, "marks_pre": pre}
 
+    @app.get("/api/latif/models")
+    def latif_models():
+        """v12.94: экран Latif AI → «Модели»: точность и сколько новых ответов /m накопилось с последнего обучения (порог — CPS_RETRAIN_*)"""
+        import frame_model
+        mc = _mcounts(); met = {m["k"]: m for m in _retrain_meters(mc)}
+        out = []
+        fi = frame_model.info() or {}
+        out.append({"k": "frame", "name": "Кадр", "acc": fi.get("cv_acc"), "acc_lbl": "точность", "trained": fi.get("trained"), "n": fi.get("n"),
+                    "what": "целый / обрезан / деталь / не ковёр", "thr": fi.get("auto_thr"), "meter": met.get("frame")})
+        try:
+            import corner_refine; ci = corner_refine.info() or {}
+        except Exception: ci = {"ok": False}
+        t = ci.get("test") if isinstance(ci.get("test"), dict) else {}
+        out.append({"k": "quad", "name": "Углы", "acc": t.get("worst_corner_le_1pct_after") or t.get("acc"), "acc_lbl": "худший угол ≤ 1 %", "trained": ci.get("trained"),
+                    "n": ci.get("n_train"), "what": "уточнение 4 углов ковра", "ok": ci.get("ok"), "meter": met.get("quad")})
+        tw = {}
+        try:
+            tp = os.path.join(HERE, "models", "twin_score_v1.json")
+            if os.path.exists(tp): tw = json.load(open(tp, encoding="utf-8"))
+        except Exception: pass
+        out.append({"k": "tw", "name": "Двойники", "acc": tw.get("auc"), "acc_lbl": "AUC", "trained": tw.get("t"), "n": tw.get("n"),
+                    "what": "тот же ковёр в разных источниках", "meter": met.get("tw")})
+        return {"models": out, "answers": sum((mc.get("n") or {}).values())}
+
     def _quad_days():
         """v11.57: карточки углов по дням и по тому, чьи углы показаны (auto — find_quad, vlm — модель по картинке, ref — сеть уточнения):
         сколько раз ответили «да» сразу, сколько поправили. Растёт доля «да» — значит, углы стали точнее."""

@@ -268,6 +268,15 @@ def install(app, data_dir, act=None, extra=None):
             return JSONResponse({"error": "нет такой задачи"}, 404)
         return {"ok": True, "automations": automations()}
 
+    @app.post("/api/automation/run")
+    def api_automation_run(request: Request, body: dict = Body(...)):
+        """v12.94: Latif AI → «Задачи» → «Запустить сейчас»: задача идёт в фоне, итог — в «Система»"""
+        aid = str(body.get("id") or "")
+        if aid not in _auto: return JSONResponse({"error": "нет такой задачи"}, 404)
+        who = _who(request)
+        threading.Thread(target=run_auto, args=(aid, who), daemon=True).start()
+        return {"ok": True, "started": aid}
+
     @app.get("/api/events/report")
     def api_events_report(days: int = Query(7)):
         r = report(max(1, min(90, days)), _cfg.get("extra")); r["text"] = report_text(r)

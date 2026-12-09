@@ -51,7 +51,7 @@
     var frBtn = document.getElementById("se-fringe-btn");
     if (frBtn) frBtn.textContent = t("ext.fringe_suspects", "⚠️ Бахрома / перекос");
     var latBtn = document.getElementById("se-latif-btn");
-    if (latBtn) latBtn.textContent = t("ext.latif_ai", "🧠 Latif AI");
+    if (latBtn) latBtn.textContent = String(t("ext.latif_ai", "Latif AI")).replace(/^\S*🧠\s*/, "");
     var pasBtn = document.getElementById("se-pass-btn");
     if (pasBtn) pasBtn.textContent = t("ext.scheme_passport", "🔍 Паспорт 1 183 схем");
 
@@ -90,15 +90,17 @@
   function injectCatalogControls() {
     var tblBtn = document.getElementById("rgTblBtn");
     var goldBtn = document.getElementById("rgGoldBtn");
-    var anchor = (tblBtn && tblBtn.parentElement) || (goldBtn && goldBtn.parentElement);
-    if (!anchor) return;
+    var bar0 = (tblBtn && tblBtn.parentElement) || (goldBtn && goldBtn.parentElement);
+    if (!bar0) return;
+    // v12.94: дополнительные окна и фильтры — в меню «Ещё ▾» (#rgExtTools), Latif AI — отдельный раздел в колонке слева
+    var anchor = document.getElementById("rgExtTools") || bar0;
 
     function mkToolBtn(id, label, onClick) {
       if (document.getElementById(id)) return;
       var b = document.createElement("button");
       b.id = id;
       b.type = "button";
-      b.className = tblBtn ? tblBtn.className : "sm";
+      b.className = "sm";
       b.textContent = label;
       b.onclick = onClick;
       anchor.appendChild(b);
@@ -108,7 +110,7 @@
     mkToolBtn("se-dup-btn", t("filter.hide_dups", "👯 Скрыть дубли"), toggleDupsFilter);
     mkToolBtn("se-inc-btn", t("ext.incubator", "🧬 Инкубатор"), openIncubatorModal);
     mkToolBtn("se-fringe-btn", t("ext.fringe_suspects", "⚠️ Бахрома / перекос"), toggleFringeFilter);
-    mkToolBtn("se-latif-btn", t("ext.latif_ai", "🧠 Latif AI"), openLatifModal);
+    mkToolBtn("se-latif-btn", t("ext.latif_ai", "Latif AI"), function () { if (typeof ltOpen === "function") { ltOpen("models"); } else { openLatifModal(); } });
     mkToolBtn("se-pass-btn", t("ext.scheme_passport", "🔍 Паспорт 1 183 схем"), openPassportModal);
 
     if (!document.getElementById("se-tbl-filters")) {
@@ -138,7 +140,7 @@
         };
         bar.appendChild(b);
       });
-      anchor.parentElement.insertBefore(bar, anchor.nextSibling);
+      bar0.parentElement.insertBefore(bar, bar0.nextSibling);
     }
   }
 
