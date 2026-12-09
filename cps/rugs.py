@@ -5041,7 +5041,7 @@ def install(app, DATA, D_WORK):
                 "bad": [{"rid": e["rid"], "a": e["a"], "p": e.get("p")} for e in bad]}
 
     @app.get("/api/micro/next")
-    def micro_next(request: Request, n: int = 6, k: str = "", pool: str = "", require_quad: int = 0, guest: int = 0):
+    def micro_next(request: Request, n: int = 6, k: str = "", pool: str = "", require_quad: int = 0, guest: int = 0, order: str = ""):
         import random
         try: from cps import pipeline_gates as _PG
         except ImportError: import pipeline_gates as _PG
@@ -5080,6 +5080,14 @@ def install(app, DATA, D_WORK):
         if guest: want = _PG.filter_want_for_guest(want, True)
         by = {x["id"]: x for x in rows}
         more = _more_queues(me, rows, by, want)
+        if order == "active":                                                   # T-106: порядок активного обучения (TypiClust → margin), A/B по неделям
+            try: from cps import active_queue as _AQ
+            except ImportError: import active_queue as _AQ
+            _plan = _AQ.load_order(os.path.join(DATA, "active_queue.json")); _bx = _AQ.bench_exclude()
+            for _kind, _pl in _plan.items():
+                if isinstance(_pl, dict) and _kind in more and more[_kind]:
+                    _rk = {r: i for i, r in enumerate(_pl.get("order") or [])}
+                    more[_kind] = _AQ.reorder([c for c in more[_kind] if c.get("rid") not in _bx], _rk)
         if is_gold_pool and more.get("marks"):
             try: from cps import gold_pool as _gp
             except ImportError: import gold_pool as _gp
