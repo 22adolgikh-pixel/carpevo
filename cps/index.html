@@ -510,7 +510,7 @@ label.btn{display:inline-block;border:1px solid var(--ln);border-radius:6px;padd
 #patToolsBody .tl .tlb{align-items:center}.btn.dis{opacity:.45;pointer-events:none}#patToolsBody code{font-size:11px}
 #catalog.vw-nofiles .card .files{display:none}#left .fl-pad{padding:2px 4px 6px;display:flex;flex-direction:column;gap:8px}#left .fl-pad input[type=range]{width:100%}
 #left .fhead{position:sticky;top:0;background:var(--pan);z-index:1}
-body.noright{grid-template-columns:64px 248px 1fr 0}body.noright #right{display:none}
+body.noright{grid-template-columns:64px 248px 1fr 0}body.noright #right{display:none}body.noleft.noright{grid-template-columns:64px 0 1fr 0}
 button.upl{border-color:var(--ln2)}#rugs.vw-nopeek #rgTools{top:46px}#rgTree .rguc.on{background:var(--on);color:var(--on-tx);outline:none}#rgTree .rguc.on b{color:var(--on-tx)}
 #rgGridV{position:absolute}#rgTree{padding:10px 10px 24px}
 #rgTree .fhead,#left .fhead{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 8px}#rgTree .fhead b,#left .fhead b{font-size:13px}
@@ -597,6 +597,27 @@ details.svc .flex{background:var(--pan);border:1px solid var(--ln);border-radius
 #ltScr .ltside h3{margin:0 0 6px;font-size:15px;font-weight:600}#ltScr .ltside h4{margin:16px 0 6px;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
 #ltScr .ltside dl{margin:0}#ltScr .ltside dt{color:var(--mut);font-size:11px;margin-top:8px}#ltScr .ltside dd{margin:2px 0 0;font-size:12.5px}
 .tag{display:inline-block;padding:1px 6px;border-radius:3px;font-size:10.5px;background:var(--pan2);color:var(--mut)}.tag.hot{background:var(--zog);color:var(--acc-tx)}
+/* v12.94: «Обзор» — виджеты (Figma 76:2266) */
+.dash{max-width:none;margin:0;padding:6px 26px 30px}.dhd{display:flex;align-items:baseline;gap:12px;margin-bottom:16px}.dash h2.dh{font-size:22px;font-weight:600;margin:0}
+.dgrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:start}
+.wd{background:var(--pan);border:1px solid var(--ln);border-radius:8px;padding:14px 16px;min-width:0;position:relative}
+.wd.w3{grid-column:span 3}.wd.w4{grid-column:span 4}.wd.w6{grid-column:span 6}.wd.w8{grid-column:span 8}.wd.w12{grid-column:span 12}
+.wd h5{display:flex;align-items:center;gap:6px;margin:0 0 10px;font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--tx)}
+.wd .kv{font-size:24px;font-weight:500;font-variant-numeric:tabular-nums;line-height:1.1}.wd .kv small{font-size:12px;color:var(--mut);margin-left:4px;font-weight:400}
+.wbar{display:flex;height:5px;border-radius:3px;background:var(--ln2);overflow:hidden;margin:10px 0 8px}.wbar i{display:block;height:100%}
+.wd .ks{font-size:11px;color:var(--mut)}
+.wlink{background:none;border:0;padding:0;min-height:0;color:var(--blue);font-size:11px;font-weight:400;position:absolute;top:13px;right:14px}.wlink:hover{background:none;text-decoration:underline}
+.dneed .wlink{position:static;margin-left:auto;flex:none}
+.conv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}.conv small{display:block;color:var(--mut);font-size:11px}.conv b{display:block;font-size:17px;font-weight:500;margin-top:4px;font-variant-numeric:tabular-nums}
+.cnext{font-size:12px;margin-top:4px}.csteps{margin-top:10px}.csteps>summary{cursor:pointer;color:var(--mut);font-size:11.5px}.csteps .steps{margin-top:8px}
+#dbNeed .dneed{background:none;border:0;padding:3px 0;margin:0;gap:8px;font-size:12px}#dbNeed .dneed .tt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#dbNeed .dneed .lv{background:var(--yel)}#dbNeed .dneed.need .lv{background:var(--zog)}
+.hbars>div{display:grid;grid-template-columns:130px 1fr 40px;gap:10px;align-items:center;font-size:12px;margin:5px 0}.hbars .wbar{margin:0}.hbars b{font-weight:400;text-align:right;font-variant-numeric:tabular-nums}
+.vbars{display:flex;gap:8px;align-items:flex-end;height:96px}.vbars>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}.vbars i{display:block;width:100%;border-radius:3px;background:var(--sel)}.vbars small{font-size:10px;color:var(--mut)}
+.wd .srcs{background:none;border:0;font-size:12px}.wd .srcs th{font-size:10px;color:var(--mut);font-weight:600;text-align:left;padding:2px 4px}.wd .srcs td{padding:4px;border:0}.wd .srcs .n{text-align:right}
+button.xs{min-height:18px;padding:0 5px;font-size:10.5px;border-radius:4px;background:none;color:var(--mut)}
+.wd .kpirow{margin:0;grid-template-columns:repeat(5,minmax(0,1fr))}.wd .kpirow.k1{grid-template-columns:1fr}.wd .kpirow>div{background:none;border:0;padding:0}.wd .kpirow b{font-size:17px;font-weight:500}
+details.svc.wd>summary{cursor:pointer;margin:0;font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}details.svc.wd .flex{margin-top:10px;background:none;border:0;padding:0}
+@media(max-width:1200px){.wd.w3{grid-column:span 6}.wd.w4,.wd.w8,.wd.w6{grid-column:span 12}}
 </style></head><body>
 
 <header>
@@ -759,7 +780,7 @@ function setMode(m,opt){if(typeof LT!=='undefined'&&LT&&LT.on)ltClose();
   if(ov&&!wasOv){S.back=opt.back||S.mode||'queue';S.backScroll=$('catalog').scrollTop;}
   if(m!=='sheet'&&m!=='cat'&&m!=='queue'&&m!=='pipe'&&!S.fig){stat('сначала откройте рисунок в «Каталоге» (или нарежьте лист)','err');m=S.fig?m:(S.mode==='sheet'?'sheet':'queue');}
   S.mode=m;S.peek=false;if(typeof pvHide==='function')pvHide();$('peek').style.display='none';
-  document.body.classList.toggle('noright',m==='queue'||m==='cat');$('catalog').classList.toggle('pat',m==='queue'||m==='cat');
+  document.body.classList.toggle('noright',m==='queue'||m==='cat'||m==='pipe');$('catalog').classList.toggle('pat',m==='queue'||m==='cat');
   document.body.classList.toggle('noleft',!['sheet','queue','cat'].includes(m));   // v11.3: у «Узоров» слева — дерево источников
   const under=ov?(S.back||'queue'):m;
   ['sheet','queue'].forEach(k=>$('tab-'+k).classList.toggle('on',k===under||(k==='queue'&&under==='cat')));
@@ -2190,46 +2211,40 @@ async function renderPipe(){
   const steps=D.steps.map(s=>`<div class="stp ${s.state}"><div class="si">${stIcon(s)}</div><div class="sb"><div class="st">${esc(s.title)}${s.count?`<span class="cnt">${s.count} ${esc(plural(s.count,s.unit))}</span>`:'<span class="cnt">готово</span>'}</div><div class="ss">${s.state==='running'?`идёт: ${pr.done}/${pr.total}${pr.current?' · '+esc(pr.current):''}`:esc(s.sub)}</div></div>
     <div class="sa">${s.count&&s.state!=='running'?STEP_BTN[s.id](s.count).map(([l,k])=>`<button class="sm" data-st="${k}" ${run&&['sg','au','tr'].includes(k)?'disabled':''}>${l}</button>`).join(''):''}</div></div>`).join('');
   const vis=D.sources.filter(s=>!s.hidden&&(s.sheets.total||s.figs.total)),hid=D.sources.filter(s=>s.hidden);
-  const srow=s=>{const F=s.figs,n=F.total-F.photo-F.junk,dn=n?Math.round(100*F.done/n):0,nw=s.new||{},nn=[nw.sheets&&nw.sheets+' лист.',nw.figs&&nw.figs+' рис.'].filter(Boolean).join(', ');
-    return `<tr class="${s.hidden?'hid':''}"><td>${esc(s.title)}${nn?`<span class="newchip">новое: ${nn}</span>`:''}</td>
-    <td class="n">${s.sheets.cut+s.sheets.empty}/${s.sheets.total}</td><td class="n">${n}</td>
-    <td><span class="mini"><i style="width:${dn}%"></i></span>${F.done} <span class="mut">(${dn}%)</span></td>
-    <td class="n">${F.queue+F.weak+F.todo+F.drawing_todo||'—'}</td><td class="n">${F.photo||'—'}</td>
-    <td class="n"><button class="sm" data-hide="${esc(s.key)}" data-v="${s.hidden?0:1}">${s.hidden?'вернуть':'скрыть'}</button></td></tr>`;};
-  const sc=D.school;
+  const srow=s=>{const F=s.figs,n=F.total-F.photo-F.junk,dn=n?Math.round(100*F.done/n):0;
+    return `<tr class="${s.hidden?'hid':''}"><td>${esc(s.title)}</td><td class="n">${s.sheets.cut+s.sheets.empty}/${s.sheets.total}</td><td class="n">${n||'—'}</td><td class="n">${n?dn+' %':'—'}</td>
+    <td class="n"><button class="xs" data-hide="${esc(s.key)}" data-v="${s.hidden?0:1}" data-tip="${s.hidden?'вернуть источник':'скрыть источник из «Листов» и «Рисунков»'}">${s.hidden?'вернуть':'скрыть'}</button></td></tr>`;};
+  const sc=D.school,nx=D.steps.find(x=>x.state==='next')||D.steps.find(x=>x.count&&x.state!=='done'),now=new Date();
+  const W=(cls,title,tip,body,id)=>`<section class="wd ${cls}"${id?` id="${id}"`:''}><h5>${title}${tip?HT(tip):''}</h5>${body}</section>`;
+  const bar=(segs)=>`<div class="wbar">${segs.map(([v,c])=>`<i style="width:${Math.max(0,Math.min(100,v))}%;background:${c}"></i>`).join('')}</div>`;
+  const shCut=sh.total-sh.uncut,rec=T.schemes-wait,cv=[['Нарезка',`${shCut} из ${sh.total}`,sh.total?100*shCut/sh.total:0,'var(--ok)'],['Распознавание',rec,100*rec/sch,'var(--ok)'],['Проверка',inq,100*inq/sch,'var(--acc)'],['Готово',f.done,100*f.done/sch,'var(--ok)'],['Обучение клеток',D.model.present?'обучена':'нет','',D.model.present?'var(--ok)':'var(--bad)']];
   C.innerHTML=`<div class="dash">
-  <div class="flex" style="margin-bottom:4px"><h2 class="dh">Обзор</h2><span class="mut">все разделы — на одной странице</span><span class="sp"></span>
+  <div class="dhd"><h2 class="dh">Обзор</h2><span class="mut">обновлено ${now.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})}</span><span class="sp"></span>
     ${run?`<span class="mut"><span class="spin"></span>${stg} ${pr.done}/${pr.total}</span><button class="sm" id="pStop">■ стоп</button>`:''}</div>
-  <div id="dbNeed"></div>
-  <div class="dsh"><h2>Узоры</h2><button class="sm" data-go="queue">открыть →</button></div>
-  <div class="kpis">
-    <div class="kpi"><div class="kv">${f.done} <small>из ${T.schemes} схем готово</small></div>
-      <div class="pbar"><i style="width:${pc(f.done)}%;background:var(--ok)"></i><i style="width:${pc(inq)}%;background:var(--blue)"></i><i style="width:${pc(wait)}%;background:#5b6270"></i></div>
-      <div class="pleg"><span><b style="background:var(--ok)"></b>готово ${f.done}</span><span><b style="background:var(--blue)"></b>на проверке ${inq}</span><span><b style="background:#5b6270"></b>не распознано ${wait}</span><span>отсеяно фото ${f.photo}${f.junk?' · не рисунков '+f.junk:''}</span></div></div>
-    <div class="kpi"><div class="kv">${inq}</div><div class="kl">ждут проверки</div></div>
-    <div class="kpi"><div class="kv">${wait}</div><div class="kl">ждут распознавания${f.drawing_todo?` <span class="mut">(зарисовок ${f.drawing_todo})</span>`:''}</div></div>
-    <div class="kpi"><div class="kv">${sh.uncut}</div><div class="kl">листов не нарезано · всего ${sh.total}</div></div>
-  </div>
-  <h3>Что делать дальше</h3><div class="steps">${steps}</div>
-  <h3>Источники</h3>
-  <table class="srcs"><tr><th>источник</th><th class="n">листов</th><th class="n">схем</th><th>готово</th><th class="n">в работе</th><th class="n">фото</th><th></th></tr>${vis.map(srow).join('')}${hid.map(srow).join('')}</table>
-  ${hid.length?`<div class="hint">Скрытые источники не показываются в «Листах» и «Рисунках» и не трогаются прогонами. Файлы и разметка сохранены.</div>`:''}
-  <h3>Распознавание школ по фото ковров</h3>
-  <div class="dcard">${sc?`<div class="flex" style="gap:18px;align-items:baseline"><span style="font-size:24px;font-weight:700">${Math.round(100*sc.accuracy)}%</span><span class="mut">верно угадывает школу (наугад — ${Math.round(100*sc.baseline)}%) · обучено на ${sc.train} фото из ${sc.photos} · ${esc(sc.date)}</span></div>
-    <div class="pleg" style="margin-top:8px">${Object.entries(sc.classes||{}).map(([k,v])=>`<span>${esc(SCHOOL_RU[k]||k)}: ${v}</span>`).join('')}</div>
-    <div style="margin-top:8px">Расхождений с разметкой: <b>${sc.disagreements}</b>${sc.disagreements_in_train?` (из них в обучающих фото: ${sc.disagreements_in_train})`:''}. ${esc(sc.next||'')}</div>
-    <div class="mut" style="margin-top:4px;font-size:12px">Считается отдельно от студии (Colab), результаты — на Google Drive.</div>`:'<span class="mut">Модели ещё нет.</span>'}</div>
-  <details class="svc"><summary>Обслуживание</summary><div class="flex">
-    <button class="sm" id="pRedo" ${run||!pr.pending_redo?'':''}>↻ перепрогнать непроверенные</button>
+  <div class="dgrid">
+  ${W('w3','Узоры готово','Схемы, принятые человеком, из всех найденных на листах (без фото и «не рисунков»).',`<div class="kv">${f.done.toLocaleString('ru')} <small>из ${T.schemes.toLocaleString('ru')}</small></div>${bar([[pc(f.done),'var(--ok)'],[pc(inq),'var(--blue)'],[pc(wait),'var(--ln2)']])}<div class="ks">${inq} ждут проверки · ${wait} не распознано${f.photo?' · фото '+f.photo:''}</div><button class="wlink" data-go="queue">Узоры →</button>`)}
+  ${W('w3','Ждёт решения','Пункты из «Событий»: что без вас не сдвинется.',`<div class="kv" id="dbNeedN">… <small>задач</small></div><div id="dbNeedBar">${bar([[0,'var(--zog)']])}</div><div class="ks" id="dbNeedS">&nbsp;</div><button class="wlink" id="dbEv">События →</button>`)}
+  ${W('w3','Ковры','Фото ковров в каталоге и сколько из них размечено.',`<div class="kv" id="dbRugN">… <small>фото</small></div><div id="dbRugBar">${bar([[0,'var(--blue)']])}</div><div class="ks" id="dbRugS">&nbsp;</div><button class="wlink" data-go="rugs">Ковры →</button>`)}
+  ${W('w3','Latif AI','Модели, которые упорядочивают очередь и предлагают рамки. Порог переобучения — новые ответы /m.',`<div class="kv" id="dbLtN">… <small>пора переобучать</small></div><div id="dbLtBar">${bar([[0,'var(--ok)']])}</div><div class="ks" id="dbLtS">&nbsp;</div><button class="wlink" id="dbLt">Latif AI →</button>`)}
+  ${W('w8','Конвейер узоров','Листы → нарезка → распознавание → проверка → готово. Модель клеток учится на готовых ч/б.',`<div class="conv">${cv.map(([l,v,pv,c])=>`<div><small>${l}</small><b>${v}</b>${bar([[pv===''?100:pv,c]])}</div>`).join('')}</div>
+    <div class="cnext">${nx?`Следующий шаг: <b>${esc(nx.title)}</b>${nx.count?` — ${nx.count} ${esc(plural(nx.count,nx.unit))}`:''}`:'Все шаги сделаны.'}</div>
+    <details class="csteps"><summary>все шаги и кнопки</summary><div class="steps">${steps}</div></details>`)}
+  <section class="wd w4" id="dbNeed"><h5>Ждёт вашего решения${HT('Срочное — красным, можно отложить — жёлтым. Справа — куда идти.')}</h5><div class="mut">загрузка…</div></section>
+  ${W('w4','Latif AI · точность','Точность моделей на проверке. Красным — пора переобучать.',`<div id="dbLtAcc" class="hbars"><div class="mut">загрузка…</div></div>`)}
+  ${W('w4','Решений за 7 дней','Сколько правок сделали люди: рисунки, ковры и другое.',`<div id="dbAct" class="vbars"><div class="mut">загрузка…</div></div>`)}
+  ${W('w4','Источники','Книги и коллекции: листов нарезано, схем, готово. Скрытые не трогаются прогонами.',`<table class="srcs"><tr><th>источник</th><th class="n">листов</th><th class="n">схем</th><th class="n">готово</th><th></th></tr>${vis.map(srow).join('')}${hid.map(srow).join('')}</table>`)}
+  ${W('w6','Ковры · разметка','',`<div id="dbRugs" class="kpirow"><div class="mut">считаю…</div></div>`)}
+  ${W('w3','Красители','',`<div id="dbDyes" class="kpirow k1"><div class="mut">считаю…</div></div><button class="wlink" data-go="dyes">Красители →</button>`)}
+  ${W('w3','Школы по фото','Распознавание школы по фото ковра (Colab, результаты на Google Drive).',sc?`<div class="kv">${Math.round(100*sc.accuracy)} % <small>верно</small></div><div class="ks">наугад — ${Math.round(100*sc.baseline)} % · на ${sc.train} фото из ${sc.photos} · ${esc(sc.date)}</div><div class="ks">расхождений с разметкой: ${sc.disagreements}</div>`:'<span class="mut">Модели ещё нет.</span>')}
+  <details class="svc wd w12"><summary>Обслуживание</summary><div class="flex">
+    <button class="sm" id="pRedo">↻ перепрогнать непроверенные</button>
     <button class="sm" id="pHardCalc" ${run?'disabled':''}>посчитать трудные места заранее</button>
     <button class="sm" id="pDup">найти повторы узоров</button>
     <button class="sm" id="pBroken">проверить файлы</button>
     <button class="sm" id="pLost">вернуть серое в принятых</button>
-    <button class="sm" id="rkBack">досчитать риск и симметрию</button>
+    <button class="sm" id="pRisk">досчитать риск и симметрию</button>
     <span class="mut" id="pTrainInfo" style="width:100%"></span><div id="dupBox" class="mut" style="width:100%"></div></div></details>
-  <div class="dsh"><h2>Ковры</h2><button class="sm" data-go="rugs">открыть каталог →</button></div><div id="dbRugs" class="kpirow"><div class="mut">считаю…</div></div>
-  <div class="dsh"><h2>Красители</h2><button class="sm" data-go="dyes">открыть →</button></div><div id="dbDyes" class="kpirow"><div class="mut">считаю…</div></div>
-  </div>`;
+  </div></div>`;
   dbFill(C);
   const go=async(stages)=>{try{const r=await api('/api/prowl/start',{stages});stat(r.started?'запущено: '+r.total+' шагов':'нечего обрабатывать','ok');pollAct();}catch(e){fail(e);}renderPipe();};
   const act={sg:()=>go(['segment']),sgL:()=>setMode('sheet'),au:()=>go(['auto']),
@@ -2247,7 +2262,7 @@ async function renderPipe(){
   $('pStop')&&($('pStop').onclick=async()=>{await api('/api/prowl/stop',{});renderPipe();});
   $('pRedo').onclick=()=>{if(confirm('Пересчитать непроверенные автоматы новым алгоритмом? Принятые и правленные вами не изменятся.'))go(['redo']);};
   $('pHardCalc').onclick=()=>go(['hard']);
-  $('rkBack').onclick=async()=>{try{const r=await api('/api/risk_backfill',{});await refreshFigures();stat('досчитано: '+r.updated,'ok');}catch(e){fail(e);}};
+  $('pRisk').onclick=async()=>{try{const r=await api('/api/risk_backfill',{});await refreshFigures();stat('досчитано: '+r.updated,'ok');}catch(e){fail(e);}};
   $('pDup').onclick=async()=>{const b=$('dupBox');b.textContent='ищу…';try{const r=await fetch('/api/dupes').then(x=>x.json());
     b.innerHTML=r.pairs.length?'Пар: <b>'+r.pairs.length+'</b> (ЧБ↔цвет: '+r.pairs.filter(p=>p.cross).length+')<div style="max-height:220px;overflow:auto;margin-top:4px">'+r.pairs.slice(0,80).map(p=>`<div><a href="#" data-a="${p.a}">${p.a}</a> ↔ <a href="#" data-a="${p.b}">${p.b}</a> · ${(100*p.iou).toFixed(0)}%${p.cross?' · <b>ЧБ↔цвет</b>':''} ${esc(p.name_a||p.name_b||'')}</div>`).join('')+'</div>':'повторов не найдено (проверено рисунков: '+r.n+')';
     b.querySelectorAll('a[data-a]').forEach(a=>a.onclick=async e=>{e.preventDefault();try{await openFigure(a.dataset.a);setMode(S.fig.M?'pix':'grid');}catch(x){fail(x);}});}catch(e){b.textContent='ошибка: '+e;}};
@@ -2259,14 +2274,26 @@ async function renderPipe(){
 /* v11.92: общий обзор — «ждёт решения», узоры (выше), ковры и красители */
 function dbFill(C){
   C.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const k=b.dataset.go;if(k==='rugs')rugsOpen();else if(k==='dyes')dyesOpen();else setMode(k);});
-  const alive=()=>S.mode==='pipe'&&!R.on&&!DY.on&&!EV.on;
-  api('/api/events').then(D=>{if(!alive()||!$('dbNeed'))return;EV.data=D;const v=D.decisions.filter(x=>!x.hidden);
-    $('dbNeed').innerHTML=`<div class="dsh"><h2>Ждёт вашего решения${v.length?` <span class="dn">${v.length}</span>`:''}</h2><button class="sm" id="dbEv">события и автоматика →</button></div>`+
-      (v.length?v.slice(0,4).map(x=>`<div class="dneed ${x.level==='need'?'need':''}"><span class="lv"></span><b>${esc(x.title)}</b><span class="mut">${esc(x.body||'')}</span>${x.action?`<button class="sm" data-need="${esc(x.key)}">${esc(x.action.label||'Открыть')}</button>`:''}</div>`).join('')+(v.length>4?`<div class="mut" style="padding:4px 0">…и ещё ${v.length-4}</div>`:''):'<div class="mut" style="padding:4px 0 2px">Сейчас ничего не ждёт вашего решения.</div>');
-    $('dbEv').onclick=()=>evOpen();$('dbNeed').querySelectorAll('[data-need]').forEach(b=>b.onclick=()=>evAct(b.dataset.need));}).catch(()=>{});
+  const alive=()=>S.mode==='pipe'&&!R.on&&!DY.on&&!EV.on&&!(LT&&LT.on);
+  api('/api/events').then(D=>{if(!alive()||!$('dbNeed'))return;EV.data=D;const v=D.decisions.filter(x=>!x.hidden),nd=v.filter(x=>x.level==='need').length;
+    const go={learn:['Latif AI','lt'],auto:['Latif AI','lt'],sheets:['Листы','sheet'],queue:['Узоры','queue'],rugs:['Ковры','rugs'],twins:['Ковры','rugs'],dyes:['Красители','dyes']};
+    $('dbNeed').innerHTML=`<h5>Ждёт вашего решения${HT('Срочное — красным, можно отложить — жёлтым. Справа — куда идти.')}</h5>`+(v.length?v.slice(0,6).map(x=>{const g=go[x.group]||(ltIsLearn(x)?go.learn:['События','ev']);
+      return `<div class="dneed ${x.level==='need'?'need':''}"><span class="lv"></span><span class="tt" title="${esc(x.body||'')}">${esc(x.title)}</span><button class="wlink" data-need="${esc(x.key)}" data-to="${g[1]}">${g[0]}</button></div>`;}).join('')+(v.length>6?`<div class="mut" style="padding:4px 0">…и ещё ${v.length-6}</div>`:''):'<div class="mut" style="padding:4px 0 2px">Сейчас ничего не ждёт вашего решения.</div>');
+    $('dbNeedN').innerHTML=`${v.length} <small>${plural(v.length,['задача','задачи','задач'])}</small>`;$('dbNeedBar').innerHTML=`<div class="wbar">${v.length?`<i style="width:${100*nd/v.length}%;background:var(--zog)"></i><i style="width:${100*(v.length-nd)/v.length}%;background:var(--yel)"></i>`:''}</div>`;
+    $('dbNeedS').textContent=v.length?`${nd} срочных · ${v.length-nd} можно отложить`:'ничего не ждёт';
+    $('dbEv').onclick=()=>evOpen();$('dbNeed').querySelectorAll('[data-need]').forEach(b=>b.onclick=()=>{const t=b.dataset.to;if(t==='lt')ltOpen('tasks');else if(t==='ev')evOpen();else evAct(b.dataset.need);});
+    const days=[];for(let i=6;i>=0;i--){const d=new Date(Date.now()-i*864e5);days.push({k:d.toISOString().slice(0,10),l:['вс','пн','вт','ср','чт','пт','сб'][d.getDay()],n:0});}
+    (D.people||[]).forEach(p=>{const d=days.find(x=>x.k===p.day);if(d)d.n+=(p.figs||0)+(p.rugs||0)+(p.other||0);});const mx=Math.max(1,...days.map(d=>d.n));
+    $('dbAct').innerHTML=days.map((d,i)=>`<div title="${d.n}"><i style="height:${Math.max(4,70*d.n/mx)}px;${i===6?'background:var(--tx)':''}"></i><small>${d.l}</small></div>`).join('');}).catch(()=>{});
+  $('dbLt').onclick=()=>ltOpen('models');
+  Promise.all([api('/api/latif/models').catch(()=>null),api('/api/model').catch(()=>null)]).then(([m,c])=>{if(!alive()||!$('dbLtAcc'))return;LT.mods=m;LT.cells=c;const M=ltModels(),hot=M.filter(x=>x.meter&&x.meter.ready).length,acc=M.filter(x=>x.acc!=null);
+    $('dbLtN').innerHTML=`${hot} <small>пора переобучать</small>`;$('dbLtBar').innerHTML=`<div class="wbar">${M.map(x=>`<i style="width:${100/M.length}%;background:${x.meter&&x.meter.ready?'var(--bad)':'var(--ok)'}"></i>`).join('')}</div>`;
+    $('dbLtS').textContent=acc.slice(0,2).map(x=>x.name.toLowerCase()+' '+ltPct(x.acc)).join(' · ')||'точность пока не измерена';
+    $('dbLtAcc').innerHTML=M.map(x=>{const v=x.acc==null?0:(x.acc<=1?100*x.acc:x.acc);return `<div><span>${esc(x.name)}</span><span class="wbar"><i style="width:${v}%;background:${x.meter&&x.meter.ready?'var(--bad)':'var(--ok)'}"></i></span><b>${ltPct(x.acc)}</b></div>`;}).join('');}).catch(()=>{});
   (async()=>{try{let L=R.list;if(!L||!L.length){const j=await api('/api/rugs');L=R.list=j.rugs;R.imp=j.import;R.elx=j.elx||{};}
     if(!alive()||!$('dbRugs'))return;const base=L.filter(r=>!(r.split_into&&r.split_into.length)),marked=base.filter(r=>r.n).length,fr=base.reduce((a,r)=>a+(r.n||0),0),ok=base.reduce((a,r)=>a+(r.confirmed||0),0),grp=new Set(base.filter(r=>r.group).map(r=>r.group)).size,noc=base.filter(r=>!r.composition).length;
     const T=(b,l,bar)=>`<div><b>${b}</b><small>${l}</small>${bar!=null?`<span class="kbar"><i style="width:${bar}%"></i></span>`:''}</div>`;
+    $('dbRugN').innerHTML=`${base.length.toLocaleString('ru')} <small>фото</small>`;$('dbRugBar').innerHTML=`<div class="wbar"><i style="width:${base.length?100*marked/base.length:0}%;background:var(--blue)"></i></div>`;$('dbRugS').textContent=`${marked} ковров с разметкой · ${ok} рамок проверено`;
     $('dbRugs').innerHTML=T(base.length,'фото в каталоге')+T(marked,'размечено ('+(base.length?Math.round(100*marked/base.length):0)+'%)',base.length?100*marked/base.length:0)+T(`${ok} <small style="font-size:13px">из ${fr}</small>`,'рамок проверено',fr?100*ok/fr:0)+T(grp,'групп двойников')+T(noc,'без типа ковра');}catch(e){if($('dbRugs'))$('dbRugs').innerHTML='<div class="mut">не удалось получить сводку ковров</div>';}})();
   (async()=>{try{const j=await api('/api/dyes?usage=1');S.dyes=j.dyes||[];if(!alive()||!$('dbDyes'))return;const d=S.dyes,used=d.filter(x=>x.used).length,sg=d.reduce((a,x)=>a+(x.suggested||0),0);
     $('dbDyes').innerHTML=`<div><b>${d.length}</b><small>красителей в палитре</small></div><div><b>${used}</b><small>используются в рисунках</small></div><div><b class="${sg?'zg':''}">${sg}</b><small>цветов ждут подтверждения</small></div>`;}catch(e){if($('dbDyes'))$('dbDyes').innerHTML='<div class="mut">не удалось получить сводку красителей</div>';}})();
