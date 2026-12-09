@@ -331,7 +331,7 @@ def t04_rug_grid_and_editor(pg, ctx):
 @test
 def t05_rug_passport_popup(pg, ctx):
     pg.evaluate("rugOpen('kerimov_vol3_p100_1')"); pg.wait_for_timeout(1500)
-    pg.click('#rgPassBtn'); pg.wait_for_timeout(500)
+    pg.click('#rgPassBtnTop'); pg.wait_for_timeout(500)
     assert pg.is_visible('#modal') and pg.is_visible('#modal [data-f="title"]'), 'паспорт ковра не открылся во всплывающем окне'
     pg.screenshot(path=f'{OUT}/06_rug_passport.png')
     # v12.31: ID и кнопки «скачать» в паспорте
@@ -949,7 +949,8 @@ def t21_rug_editor_zones(pg, ctx):
     assert pg.evaluate("document.querySelectorAll('#rgPassBtnTop').length") == 1, 'кнопки «Паспорт» нет в степпере'
     assert pg.is_visible('#rgLeft'), 'левый сайдбар #rgLeft должен быть виден на шаге 3 (T-103)'
     lw, rw = pg.query_selector('#rgLeft').bounding_box()['width'], pg.query_selector('#rgSide').bounding_box()['width']
-    assert rw > lw and rw >= 350, f'правый сайдбар узоров должен быть шире левого: {rw} <= {lw}'
+    lx, sx = pg.query_selector('#rgLeft').bounding_box()['x'], pg.query_selector('#rgSide').bounding_box()['x']
+    assert sx < lx and rw >= 230 and lw >= 280, f'v12.94 (Figma 9:723): узоры слева (~248), выбранная рамка справа (300): узоры x={sx} w={rw}, рамка x={lx} w={lw}'
     title = pg.evaluate("R.rug.title")
     for sel in ('#rgLeft', '#rgSide', '#sbar'):
         assert title not in (pg.text_content(sel) or ''), f'название ковра повторяется в {sel}'
@@ -2034,7 +2035,7 @@ def t45_schools_7_v1190(pg, ctx):
     ids = pg.evaluate("()=>[...document.querySelectorAll('.rgcard')].map(e=>e.dataset.id)")
     assert "sc_ks" in ids and "sc_kuba" not in ids, ids[:20]
     pg.evaluate("()=>{R.fschs=new Set();rugList();}"); pg.wait_for_timeout(400)
-    pg.evaluate("rugOpen('sc_kuba')"); pg.wait_for_timeout(1500); pg.click('#rgPassBtn'); pg.wait_for_timeout(600)
+    pg.evaluate("rugOpen('sc_kuba')"); pg.wait_for_timeout(1500); pg.click('#rgPassBtnTop'); pg.wait_for_timeout(600)
     html = pg.inner_html('#modal')
     assert 'optgroup label="Губа-Ширван (тип Керимова)"' in html and 'было: Губа-Ширван' in html, 'паспорт: школы группами, видно прежнее значение'
     pg.screenshot(path=os.path.join(OUT, 't45_schools.png'))
@@ -2178,7 +2179,7 @@ def t49_versions_v1197(pg, ctx):
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import rugs as RG
     assert "sumax" in RG.COMP_MOVE and "talish" not in RG.COMP_MOVE
     pg.goto(u); pg.wait_for_timeout(1500); pg.click('#tab-rugs'); pg.wait_for_timeout(2000)
-    pg.evaluate("rugOpen('vr_k')"); pg.wait_for_timeout(1500); pg.click('#rgPassBtn'); pg.wait_for_timeout(600)
+    pg.evaluate("rugOpen('vr_k')"); pg.wait_for_timeout(1500); pg.click('#rgPassBtnTop'); pg.wait_for_timeout(600)
     t = pg.inner_text('#modal'); assert 'Версии по источникам' in t and 'спор' in t, t[:600]
     pg.screenshot(path=os.path.join(OUT, 't49_versions.png'))
     errors_ok(ctx, 'версии')
@@ -2815,12 +2816,12 @@ def t66_rug_editor_3steps(pg, ctx):
     pg.evaluate("rugOpen('persp_1')"); pg.wait_for_timeout(1200)
     assert not pg.is_visible('#rgLeft'), 'левый сайдбар #rgLeft должен быть скрыт на шаге 1'
     assert not pg.query_selector('#rgCenter #rgStrip'), 'нижняя лента двойников #rgStrip должна быть убрана из редактора (T-103)'
-    assert pg.query_selector('#rgSide').bounding_box()['width'] >= 430, 'ширина сайдбара на шаге 1 должна быть ≥ 430 px'
+    assert pg.query_selector('#rgSide').bounding_box()['width'] >= 280, 'ширина сайдбара на шаге 1 должна быть ≥ 280 px (Figma 51:1063 — 300)'
     assert pg.evaluate("document.querySelectorAll('#rgSteps [data-step]').length") == 3, 'в степпере должно быть 3 шага'
     assert not pg.query_selector('#rgLayAuto') and not pg.query_selector('#rgElt') and not pg.query_selector('#rgTZones'), 'старые инструменты не удалены'
     pg.evaluate("rugSetStep('patterns')"); pg.wait_for_timeout(400)
     assert pg.is_visible('#rgLeft'), 'на шаге 3 должен быть левый сайдбар элементов'
-    assert pg.query_selector('#rgSide').bounding_box()['width'] > pg.query_selector('#rgLeft').bounding_box()['width'], 'правый сайдбар узоров должен быть шире левого'
+    assert pg.query_selector('#rgSide').bounding_box()['x'] < pg.query_selector('#rgLeft').bounding_box()['x'], 'v12.94: узоры — слева, выбранная рамка — справа'
     assert pg.is_visible('#rgNeedQuad'), 'на шаге 3 без 4 углов должно быть приглашение поставить углы на шаге 1'
     pg.click('#rgGoStep1'); pg.wait_for_timeout(400)
     assert pg.evaluate("R.step") == 'rectify', 'кнопка перехода к шагу 1 не сработала'

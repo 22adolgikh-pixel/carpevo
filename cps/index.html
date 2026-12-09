@@ -395,12 +395,13 @@ aside{min-height:0}
 .chip{display:inline-flex;gap:6px;align-items:center;min-height:23px;padding:2px 11px;border:1px solid var(--ln2);border-radius:12px;background:var(--pan2);color:var(--tx);font-size:12px;cursor:pointer;white-space:nowrap}.chip input{margin:0}.chip:has(input:checked){background:var(--on);color:var(--on-tx);border-color:var(--on)}
 #rgPeek .pim{width:100%;aspect-ratio:3/4;object-fit:contain;background:var(--canvas);border-radius:8px}#rgPeek .pt{font-size:15px;font-weight:600;margin:10px 0 2px}#rgPeek .pm{color:var(--mut);font-size:12px}
 #rgPeek .tw{display:flex;gap:8px;align-items:center;padding:6px;border-radius:6px;background:var(--pan2);margin-top:6px;font-size:12px;cursor:pointer;border:0;width:100%;text-align:left;color:var(--tx)}#rgPeek .tw img{width:40px;height:52px;object-fit:cover;border-radius:3px}
-#rgEditV{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 460px}
+#rgEditV{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 300px}
 #rgLeft{display:none;overflow:auto;border-right:1px solid var(--ln);background:var(--pan);padding:8px 10px}
-#rgEditV.step-patterns{grid-template-columns:280px minmax(0,1fr) 460px}
+#rgEditV.step-patterns{grid-template-columns:248px minmax(0,1fr) 300px}
+#rgEditV.step-patterns #rgSide{order:-1;border-left:0;border-right:1px solid var(--ln)}#rgEditV.step-patterns #rgLeft{order:1;border-right:0;border-left:1px solid var(--ln)}   /* v12.94: как в Figma 9:723 — узоры слева, выбранная рамка справа */
 #rgEditV.step-patterns #rgLeft{display:block}
-@media(max-width:1280px){#rgEditV.step-patterns{grid-template-columns:240px minmax(0,1fr) 360px}}
-@media(max-width:1100px){#rgEditV{grid-template-columns:minmax(0,1fr) 360px}}
+@media(max-width:1280px){#rgEditV.step-patterns{grid-template-columns:232px minmax(0,1fr) 280px}}
+@media(max-width:1100px){#rgEditV{grid-template-columns:minmax(0,1fr) 280px}}
 .rgsteps{flex:none;display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--ln);background:var(--pan);flex-wrap:wrap}
 .rgstep-grp{display:inline-flex;gap:4px;background:var(--bg);padding:3px;border-radius:8px;border:1px solid var(--ln)}
 .rgstep{border:1px solid transparent;border-radius:6px;padding:4px 10px;font-size:12px;background:transparent;color:var(--mut);cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
@@ -471,7 +472,7 @@ label.btn{display:inline-block;border:1px solid var(--ln);border-radius:6px;padd
 .rgschsel{color:var(--tx)}.rgschsel img{height:40px;vertical-align:middle;image-rendering:pixelated;background:#fff}
 .rgcheck{background:var(--pan2);border-radius:6px;padding:6px 8px;margin:8px 0;color:var(--tx)}
 .rgallit{display:flex;gap:8px;padding:5px;cursor:pointer;border-bottom:1px solid #0002}.rgallit:hover{background:var(--pan2)}.rgallit img{width:56px;height:56px;object-fit:contain;background:#0b0c0f;flex:none}.rgallit small{display:block;color:var(--mut)}
-#ovbar{justify-self:end;display:flex;gap:4px}#ovbar button{padding:4px 12px}#ovbar button.on{background:var(--on);color:var(--on-tx)}#tab-close{background:var(--pan2);border-color:var(--bad);color:var(--bad)}
+#ovbar{justify-self:end;display:flex;gap:4px}#ovbar button{padding:4px 12px}#ovbar button.on{background:var(--on);color:var(--on-tx)}#tab-close{background:var(--pan2);border-color:var(--ln);color:var(--tx)}
 .seg{display:inline-flex;border:1px solid var(--ln);border-radius:7px;overflow:hidden}.seg button{border:0;border-radius:0;background:transparent;font-weight:600}.seg button.on{background:var(--on);color:var(--on-tx)}.seg small{opacity:.7;margin-left:3px}
 .card.kf{outline:2px solid var(--on);outline-offset:1px}
 .cards.q{grid-template-columns:repeat(auto-fill,minmax(var(--pqw,230px),1fr))}.cards.q .im{height:210px}
@@ -638,11 +639,21 @@ button.lnk{background:none;border:0;padding:0;min-height:0;color:var(--blue);fon
 body.tlopen{grid-template-columns:64px 248px 1fr 300px}body.tlopen #right{visibility:hidden}body.noleft.tlopen{grid-template-columns:64px 0 1fr 300px}
 #patTools{position:fixed;top:48px;right:0;bottom:0;width:300px;box-shadow:none;border-left:1px solid var(--ln);padding:14px 16px 24px}
 #patTools .tlhd{border-bottom:0;align-items:baseline}#patTools .tlhd b{font-size:15px}#patTools .tlhd .mut{font-size:11.5px;white-space:nowrap}#patTools .tl{background:var(--pan);border-color:var(--ln2)}
+/* v12.94: шапка редакторов (Figma 49:1012, 9:723): слева название, посередине режимы, справа действия */
+#hdMid{justify-self:center;display:flex;align-items:center;min-width:0}#edSeg{display:none}
+body.ped #crumbs,body.red #crumbs{display:none}body.ped #edSeg{display:inline-flex}
+.hseg{background:var(--pan2);border:0;border-radius:6px;padding:2px;gap:0}.hseg button{min-height:25px;border:0;border-radius:5px;background:none;color:var(--tx);font-weight:400;padding:2px 12px}.hseg button.on{background:var(--on);color:var(--on-tx);font-weight:500}
+body.ped #tab-edit{display:none!important}
+body.red #rgSteps{display:contents}body.red #rgSteps>.sp{display:none}
+body.red .rgstep-grp{position:fixed;top:9px;left:50%;transform:translateX(-50%);z-index:30;background:var(--pan2);border:0;border-radius:6px;padding:2px;gap:0}
+body.red .rgstep{border:0;border-radius:5px;min-height:25px;padding:2px 14px;color:var(--tx);font-weight:400}body.red .rgstep.done:not(.on){color:var(--tx)}body.red .rgstep.on{background:var(--on);color:var(--on-tx);font-weight:500}
+body.red .rgright{position:fixed;top:9px;right:16px;z-index:30;display:flex;align-items:center;gap:8px}
+body.red #rgBack{display:none}
 </style></head><body>
 
 <header>
   <div class="hl"><span class="cps-badge" aria-label="Carpet Pattern Studio" data-tip="Carpet Pattern Studio"><svg class="cps-glyph" viewBox="0 0 11 10" width="12" height="11" aria-hidden="true"><path d="M9 0h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1z" fill="currentColor"/></svg>CPS</span><small id="appVer" data-tip="версия студии (кода на сервере)">v12.94</small><span id="hdCtx"></span></div>
-  <nav id="crumbs" aria-label="Где вы сейчас"></nav>
+  <div id="hdMid"><nav id="crumbs" aria-label="Где вы сейчас"></nav><span class="seg hseg" id="edSeg" role="tablist" aria-label="Режим редактора"></span></div>
   <span id="ovbar"><button id="rgPassBtn" class="hdpass" hidden data-tip="Паспорт ковра: название, школа, тип, источник, двойники (I)">ⓘ Паспорт ковра</button><button id="tab-edit" data-tip="Вернуться к рисунку, который вы правили последним">↩ К рисунку</button><button id="tab-grid" data-i18n="studio.nav.grid" data-tip="Геометрия и сетка (Tab — переключить с пикселями)">▦ Şəbəkə</button><button id="tab-pix" data-i18n="studio.nav.pix" data-tip="Пиксели (Tab — переключить с геометрией)">▪ Piksel</button><button id="tab-close" data-tip="Закрыть редактор и вернуться к списку (Esc)">✕ К списку</button></span>
 </header>
 
@@ -2905,9 +2916,9 @@ function rugRender(){
       <button class="rgstep ${step==='patterns'?'on':''} ${d3?'done':''}" data-step="patterns" role="tab" aria-selected="${step==='patterns'}">${d3?'✓ ':''}${esc(rgSt('s3'))}</button>
     </div>
     <span class="sp"></span>
-    <span id="rgSaved" class="mut" style="font-size:11px"></span>
+    <span class="rgright"><span id="rgSaved" class="mut" style="font-size:11px"></span>
     ${favBtn(r.id).replace('rgfav','rgfav rgfav2')}
-    <button class="sm" id="rgPassBtnTop" data-tip="Паспорт ковра (I)">${esc(rgSt('pass'))}</button>
+    <button class="sm" id="rgPassBtnTop" data-tip="Паспорт ковра (I)">${esc(rgSt('pass'))} (I)</button></span>
   </div>`;
   const tbHtml=step==='patterns'
     ?`${tb('rgTBox','box','Рамка: обведите элемент мышью (B). Повтор выбранного элемента — R')}${tb('rgTHand','hand','Двигать фото (H, или держите пробел)')}${ro?'':tb('rgTMagic','magic','Контур по клику (M): кликните по элементу — машина (SAM) обведёт его форму целиком. V — вариант побольше/поменьше')}
@@ -4406,7 +4417,7 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{if(e.code==='Space'&&R.on){R.space=false;$('rgView')&&($('rgView').style.cursor='');$('rgSvg')&&$('rgSvg').classList.remove('peek');}},true);
 window.addEventListener('blur',()=>{if(R.on){R.space=false;$('rgSvg')&&$('rgSvg').classList.remove('peek');}});
 (()=>{
-  const t=document.createElement('button');t.id='tab-rugs';t.textContent='3 · Ковры';$('tab-queue').after(t);t.onclick=rugsOpen;
+  const t=document.createElement('button');t.id='tab-rugs';t.textContent='3 · Ковры';$('tab-queue').after(t);t.onclick=()=>{if(R.on&&R.view==='edit'&&typeof rugBack==='function')rugBack();else rugsOpen();};   // v12.94: «Ковры» в колонке из редактора — назад к плитке
   ['pipe','sheet','queue'].forEach(k=>$('tab-'+k).addEventListener('click',()=>{if(R.on)rugsClose();},true));
   const d=document.createElement('div');d.id='rugs';d.innerHTML=`<div id="rgGridV">
     <aside id="rgTree" aria-label="Фильтры">
@@ -4898,7 +4909,16 @@ function crumbsText(){const P=[];
     else if(m==='queue'||m==='cat'){P.push('Узоры');P.push(m==='queue'?'Очередь проверки':'Все рисунки');if(S.fsrc)P.push(srcTitle(S.fsrc));if(S.ftab!=null)P.push('Табл. '+S.ftab);}
     else if((m==='grid'||m==='pix')&&S.fig){P.push('Узоры');P.push(S.fig.id+(S.fig.meta&&S.fig.meta.name_az?' · '+S.fig.meta.name_az:''));P.push(m==='grid'?'Геометрия':'Пиксели');}}
   return P.filter(Boolean);}
-function crumbsUpd(){const pb=$('rgPassBtn');if(pb){const on=!!(R.on&&R.view==='edit'&&R.rug);if(pb.hidden===on)pb.hidden=!on;if(!pb.onclick)pb.onclick=()=>rugPassOpen();}   // v11.19: паспорт — у названия ковра, справа в шапке
+function hdCtxUpd(){const lt=typeof LT!=='undefined'&&LT&&LT.on,ped=!lt&&!R.on&&!DY.on&&!EV.on&&(S.mode==='grid'||S.mode==='pix')&&!!S.fig,red=!lt&&!EV.on&&!DY.on&&R.on&&R.view==='edit'&&!!R.rug;
+  document.body.classList.toggle('ped',ped);document.body.classList.toggle('red',red);let h='';
+  if(ped){const f=S.fig,w=f.work||{},m=f.meta||{},nm=m.name_az||(S.figures.find(x=>x.id===f.id)||{}).name_az||f.id,fi=S.figures.find(x=>x.id===f.id)||{};
+    const tf=[fi.table!=null?'Табл. '+fi.table:'',fi.fig!=null?'рис. '+fi.fig:''].filter(Boolean).join(' · ');
+    const sv=S.saving?'сохраняю…':S.dirty?'изменено':(w.saved_at?String(w.saved_at).slice(11,16):'');
+    h=`<b>${esc(nm)}</b>${tf?`<span class="mut">${esc(tf)}</span>`:''}${HT(esc(f.id)+(fi.src?' · '+esc(srcTitle(fi.src)):''))}${sv?`<span class="saved">${S.saving||S.dirty?'':'<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>'}${esc(sv)}</span>`:''}`;}
+  else if(red){const r=R.rug,src=(r.cat||{}).src;h=`<b>${esc(rugNm(r))}</b>${r.school?`<span class="mut">${esc(SCHOOL_RU[r.school]||r.school)}</span>`:''}${HT(esc(SRCRU[src]||src||'')+(r.id?' · '+esc(r.id):''))}`;}
+  const E=$('hdCtx');if(E&&E.dataset.k!==h){E.dataset.k=h;E.innerHTML=h;}}
+function crumbsUpd(){const pb=$('rgPassBtn');if(pb&&!pb.hidden)pb.hidden=true;   // v12.94: паспорт ковра — одна кнопка «Паспорт (I)» справа в шапке (#rgPassBtnTop)
+  hdCtxUpd();   // v11.19: паспорт — у названия ковра, справа в шапке
   {const te=$('tab-edit');if(te){const f=S.fig,vis=!!f&&!R.on&&!DY.on&&!EV.on&&S.mode!=='pipe'&&S.mode!=='grid'&&S.mode!=='pix';const lb=f?'↩ К рисунку '+f.id:'↩ К рисунку';if(te.textContent!==lb)te.textContent=lb;te.hidden=!vis;if(vis)te.style.display='';}}
   const P=crumbsText(),k=P.join('|');if(k===crumbsUpd.k)return;crumbsUpd.k=k;
   $('crumbs').innerHTML=P.map((x,i)=>i?`<span>${esc(x)}</span>`:`<b>${esc(x)}</b>`).join('<i>/</i>');
@@ -4936,6 +4956,7 @@ function keysHelp(){const W=$('modal');
   document.addEventListener('change',e=>{if(e.target&&e.target.type==='range')syncRng(e.target);},true);
   new MutationObserver(()=>syncAllRng()).observe(document.body,{childList:true,subtree:true});
   syncAllRng();
+  {const sg=$('edSeg');['tab-grid','tab-pix'].forEach(id=>{const b=$(id);if(b){b.setAttribute('role','tab');sg.appendChild(b);}});$('tab-grid').textContent='Геометрия и сетка';$('tab-pix').textContent='Пиксели';$('tab-grid').removeAttribute('data-i18n');$('tab-pix').removeAttribute('data-i18n');}
   setInterval(crumbsUpd,400);crumbsUpd();
 })();
 </script><script src="/api/studio_ext.js"></script></body></html>
