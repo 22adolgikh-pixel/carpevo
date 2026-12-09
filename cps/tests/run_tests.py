@@ -616,6 +616,8 @@ def t14b_patterns_filters_tools(pg, ctx):
 def t15_rugs_overview(pg, ctx):
     pg.click('#tab-rugs'); pg.wait_for_timeout(1500)
     if pg.evaluate("R.view") == 'edit': pg.evaluate("rugBack()"); pg.wait_for_timeout(600)
+    assert not pg.is_visible('#rgPeek'), 'v12.95 (Figma 3:3): карточка справа по умолчанию выключена'
+    pg.evaluate("R.vw.peek=true;localStorage.setItem('cps.rgview',JSON.stringify(R.vw));rugViewApply();rugList()"); pg.wait_for_timeout(300)   # включается в «Вид»
     assert pg.is_visible('#rgTree .ptree') and pg.is_visible('#rgPeek') and pg.is_visible('#rgChips'), 'у «Ковров» нет фильтров / карточки справа / строки активных фильтров'
     assert not pg.is_visible('#rgKpi'), 'инструменты каталога должны быть в отдельной панели, а не над плиткой'
     for b in ('rgTriBtn', 'rgTypesBtn', 'rgEtBtn', 'rgSignsBtn', 'rgDupChk', 'rgSync', 'rgSyncBooks'): assert not pg.is_visible('#' + b), f'кнопка {b} снова над плиткой'
@@ -769,9 +771,9 @@ def t18_feedback_v116(pg, ctx):
     if pg.evaluate("R.view") == 'edit': pg.evaluate("rugBack()"); pg.wait_for_timeout(600)
     ids = pg.evaluate("[...document.querySelectorAll('.rgcard')].map(c=>c.dataset.id)")
     assert 'am_bag' not in ids, 'сумка показана среди ковров'
-    pg.click('#rgTree [data-kind="items"]'); pg.wait_for_timeout(400)
+    pg.select_option('#rgFKind', 'items'); pg.wait_for_timeout(400)   # v12.95: «Показать» — список, как в Figma 3:3
     _it = pg.evaluate("[...document.querySelectorAll('.rgcard')].map(c=>c.dataset.id)"); assert _it == ['am_bag'], f'фильтр «Изделия» не работает: {_it}'
-    pg.click('#rgTree [data-kind="carpets"]'); pg.wait_for_timeout(300)
+    pg.select_option('#rgFKind', 'carpets'); pg.wait_for_timeout(300)
     # скрыть
     pg.evaluate("rugOpen('vam_4')"); pg.wait_for_timeout(1400)
     pg.evaluate("rugSetStep('patterns')"); pg.wait_for_timeout(400)
