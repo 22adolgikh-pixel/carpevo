@@ -77,8 +77,23 @@ button:disabled{opacity:.4}
 .schb{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin:8px 0}.schb button{min-height:44px}.schb small{opacity:.6}
 .zz{position:absolute;left:4px;top:4px;z-index:4;min-height:0;padding:2px 8px;font-size:14px;border-radius:10px;background:#000b}
 .flags{display:flex;gap:8px}.flags label{flex:1;display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--ln);border-radius:10px;font-size:13px;color:var(--mut)}.flags input{width:20px;height:20px;accent-color:var(--on)}.flags label:has(input:checked){border-color:var(--on);color:var(--tx)}
-.rpt{position:absolute;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:#e53935;color:#fff;font:700 12px/20px system-ui;text-align:center;border:2px solid #fff;font-style:normal;pointer-events:none}</style></head><body>
-<header><b data-i18n="nav.carpets">Xalçalar</b><span class="modes" id="modes"><button data-m="mech" class="on">⚙️ Механика</button><button data-m="exp">🎓 Экспертиза</button></span><button id="goldBtn" type="button" class="sm" style="min-height:24px;padding:1px 6px;font-size:12px;margin-left:4px;border-radius:6px;border:1px solid var(--ln);background:var(--pan);color:var(--tx)" title="Золотой пул: только целые высокого разрешения без брака">🥇</button><span class="sp"></span><select id="langSel" aria-label="Language" style="min-height:24px;padding:1px 6px;font-size:11px;border-radius:6px;background:var(--pan);color:var(--tx);border:1px solid var(--ln);margin-right:6px"><option value="az">AZ</option><option value="en">EN</option><option value="ru">RU</option></select><button id="undo" class="sm" style="min-height:30px;padding:2px 10px;margin-right:8px;display:none" title="вернуться к прошлой карточке и ответить заново">↶ назад</button><small id="me"></small><a href="/" data-i18n="nav.studio">Studiya</a></header>
+.rpt{position:absolute;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:#e53935;color:#fff;font:700 12px/20px system-ui;text-align:center;border:2px solid #fff;font-style:normal;pointer-events:none}
+/* v12.94: как в Figma 27:875 — значок CPS, режимы сегментом, виды карточек пилюлями; на широком экране фото слева, вопрос и ответы справа */
+.cpsb{display:inline-flex;align-items:center;height:21px;padding:0 7px;border-radius:5px;background:var(--acc);color:var(--acc-tx);font-weight:700;font-size:11px}
+.modes{background:var(--pan2);border-radius:6px;padding:2px;gap:0}.modes button{border:0;background:none;border-radius:5px;padding:3px 10px;font-size:12px}.modes button.on{background:var(--on);color:var(--on-tx)}
+.chips button{background:none;border:1px solid var(--ln2);color:var(--tx);padding:4px 12px}.chips button.on{background:none;border-color:var(--tx);color:var(--tx);font-weight:600}
+.chips button.p1::before,.chips button.p2::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--bad)}.chips button.p2::before{background:var(--yel)}.chips button.p1,.chips button.p2{border-color:var(--ln2)}.chips button.on.p1,.chips button.on.p2{border-color:var(--tx)}
+@media(min-width:1100px){
+  header{height:52px;padding:0 20px;gap:12px;font-size:12.5px}.mttl{font-size:15px}
+  header #chips{padding:0;flex:0 1 auto;min-width:0}header #rt{padding:0;flex-wrap:nowrap;flex:none;gap:6px}header #rt .r{padding:2px 6px;border-radius:8px}header #rt .r .rt-donut{width:22px;height:22px}
+  .dots{padding:0 20px;margin-top:8px}.dots i{height:3px}
+  main.desk{display:grid;grid-template-columns:minmax(0,1fr) 480px;padding:0;gap:0;min-height:0}
+  main.desk>.mleft{display:flex;flex-direction:column;min-width:0;min-height:0;padding:16px 24px;gap:10px}
+  main.desk>.mside{display:flex;flex-direction:column;gap:14px;min-height:0;overflow:auto;padding:24px;background:var(--pan);border-left:1px solid var(--ln)}
+  main.desk>.mside .q{font-size:20px;font-weight:600;line-height:1.3}main.desk>.mside .btns{margin-top:auto}
+}
+</style></head><body>
+<header><span class="cpsb" aria-hidden="true">CPS</span><b class="mttl" data-i18n="nav.carpets">Xalçalar</b><span class="modes" id="modes"><button data-m="mech" class="on">Механика</button><button data-m="exp">Экспертиза</button></span><button id="goldBtn" type="button" class="sm" style="min-height:24px;padding:1px 6px;font-size:12px;margin-left:4px;border-radius:6px;border:1px solid var(--ln);background:var(--pan);color:var(--tx)" title="Золотой пул: только целые высокого разрешения без брака">🥇</button><span class="sp"></span><select id="langSel" aria-label="Language" style="min-height:24px;padding:1px 6px;font-size:11px;border-radius:6px;background:var(--pan);color:var(--tx);border:1px solid var(--ln);margin-right:6px"><option value="az">AZ</option><option value="en">EN</option><option value="ru">RU</option></select><button id="undo" class="sm" style="min-height:30px;padding:2px 10px;margin-right:8px;display:none" title="вернуться к прошлой карточке и ответить заново">↶ назад</button><small id="me"></small><a href="/" data-i18n="nav.studio">Studiya</a></header>
 <script src="/i18n.js"></script>
 <script>(function(){if(!window.CPS_I18N)return;const s=document.getElementById('langSel');const l=window.CPS_I18N.detectLang();if(s){s.value=l;s.onchange=()=>window.CPS_I18N.setLang(s.value);}window.CPS_I18N.setLang(l).catch(()=>{});})();</script>
 <div class="chips" id="chips"></div>
@@ -561,4 +576,14 @@ function showXfind(t){document.documentElement.style.setProperty('--imh','26dvh'
   $('a1').onclick=()=>answer(t,'done',null,{key:t.key,items:t.items.map(x=>({rid:x.rid,box:x.box,box0:x.box0,s:x.s,ed:x.ed?1:0})),yes:[...sel]});
   $('a4').onclick=()=>answer(t,'skip',null,{key:t.key});}
 kindsInit();load();
+
+// v12.94: широкий экран — фото слева, вопрос, образец, плитки и ответы справа (Figma 27:875); виды карточек — в шапке
+(function(){const W=matchMedia('(min-width:1100px)');
+  function place(){const h=document.querySelector('header'),sp=h&&h.querySelector('.sp'),c=$('chips'),r=$('rt');if(!h||!c)return;
+    if(W.matches){if(c.parentNode!==h){h.insertBefore(c,sp);h.insertBefore(r,sp.nextSibling);}}else if(c.parentNode===h){const d=$('dots');d.parentNode.insertBefore(c,d);d.parentNode.insertBefore(r,d);}}
+  function desk(){const M=$('main');if(!M)return;const st=[...M.children].find(x=>x.classList.contains('stage'));
+    if(!W.matches||!st||M.querySelector(':scope>.mside')){if(!st&&!M.querySelector(':scope>.mside'))M.classList.remove('desk');return;}
+    const L=document.createElement('div'),R=document.createElement('div');L.className='mleft';R.className='mside';
+    [...M.children].forEach(x=>{(x===st||x.classList.contains('zb')?L:R).appendChild(x);});M.appendChild(L);M.appendChild(R);M.classList.add('desk');}
+  new MutationObserver(desk).observe($('main'),{childList:true});W.addEventListener('change',()=>{place();desk();});place();desk();})();
 </script><script src="/api/m_ext.js"></script></body></html>
