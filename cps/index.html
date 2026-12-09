@@ -299,7 +299,7 @@ aside{min-height:0}
 .evrep .nums div{background:var(--pan2);border-radius:6px;padding:8px}.evrep .nums b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.evrep .nums small{color:var(--mut);font-size:11.5px}
 .kbgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 18px}.kbgrid h4{margin:10px 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
 .kbgrid div{display:flex;gap:10px;align-items:baseline;padding:2px 0;font-size:12.5px}.kbgrid kbd{flex:none;min-width:84px;font:11.5px ui-monospace,Menlo,monospace;color:var(--tx);background:var(--pan2);border:1px solid var(--ln2);border-radius:4px;padding:1px 6px;text-align:center}
-.ptree{display:flex;flex-direction:column;gap:1px}.ptree .pn{display:flex;align-items:center;gap:6px;width:100%;height:30px;border:0;border-radius:6px;background:none;color:var(--tx);padding:0 8px;font-weight:600;text-align:left}
+.ptree{display:flex;flex-direction:column;gap:1px}.ptree .pn{display:flex;align-items:center;gap:6px;width:100%;height:30px;min-height:30px;border:0;border-radius:5px;background:none;color:var(--tx);padding:0 8px;font-weight:400;font-size:12.5px;text-align:left}
 .ptree .pn.sub{font-weight:400;padding-left:24px}.ptree .pn:hover{background:var(--pan2)}.ptree .pn.cur{background:var(--sel)}.ptree .ch{width:10px;flex:none;color:var(--mut);font-size:10px}
 .ptree .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ptree .c{flex:none;color:var(--mut);font-size:11.5px;font-weight:400;font-variant-numeric:tabular-nums}.zg{color:var(--warn)!important}
 .kpirow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}.kpirow>div{background:var(--pan);border:1px solid var(--ln);border-radius:9px;padding:10px 12px;display:flex;flex-direction:column}
@@ -618,6 +618,26 @@ button.xs{min-height:18px;padding:0 5px;font-size:10.5px;border-radius:4px;backg
 .wd .kpirow{margin:0;grid-template-columns:repeat(5,minmax(0,1fr))}.wd .kpirow.k1{grid-template-columns:1fr}.wd .kpirow>div{background:none;border:0;padding:0}.wd .kpirow b{font-size:17px;font-weight:500}
 details.svc.wd>summary{cursor:pointer;margin:0;font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}details.svc.wd .flex{margin-top:10px;background:none;border:0;padding:0}
 @media(max-width:1200px){.wd.w3{grid-column:span 6}.wd.w4,.wd.w8,.wd.w6{grid-column:span 12}}
+/* v12.94: «Узоры» — очередь и все рисунки (Figma 7:279, 60:1981) */
+#catalog.pat .pbar1{display:flex;align-items:center;gap:8px;padding:12px 14px 0}#catalog.pat .pbar2{display:flex;align-items:center;gap:10px;padding:14px 14px 0}
+.pbar1 .seg{border:0;background:var(--pan2);border-radius:6px;padding:2px}.pbar1 .seg button{min-height:25px;border-radius:5px;font-weight:400;padding:2px 12px;color:var(--mut)}.pbar1 .seg button.on{background:var(--on);color:var(--on-tx);font-weight:500}
+.ptitle{margin:0;font-size:15px;font-weight:600;white-space:nowrap}
+.srch{display:inline-flex;align-items:center;gap:6px;height:29px;padding:0 10px;background:var(--pan2);border:1px solid var(--ln);border-radius:5px;color:var(--mut);width:240px}.srch input{border:0;background:none;padding:0;min-height:0;flex:1;min-width:0;color:var(--tx)}.srch input:focus{outline:none}.srch:focus-within{border-color:var(--blue)}
+#catalog.pat .pbar2 #catQ{width:auto}
+.icsel,.icb{position:relative;display:inline-flex;align-items:center;gap:3px;height:29px;padding:0 8px;background:var(--pan2);border:1px solid var(--ln);border-radius:5px;color:var(--tx)}.icsel select{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0}.icb .cv,.icsel::after{font-size:8px;color:var(--mut)}.icsel::after{content:'▾'}
+#catalog.pat .rgfc{padding:12px 14px 0}.rgfch{height:25px;border-radius:5px;background:var(--pan2);border-color:var(--ln)}#patChipsAll{background:none;border:0;color:var(--blue);min-height:0;font-weight:400}
+.cards.q{grid-template-columns:repeat(auto-fill,minmax(var(--pqw,200px),1fr));gap:12px}
+.card.qc{padding:8px;border-radius:8px}.card.qc.sel{border-color:var(--on)}.card.qc.kf{outline:2px solid var(--blue);outline-offset:1px}
+.card.qc .im2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.card.qc .im2 span{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:var(--canvas);border-radius:3px;overflow:hidden}.card.qc .im2 img{max-width:100%;max-height:100%;image-rendering:pixelated}
+.card.qc .t{margin-top:8px;font-weight:400;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.card.qc .m{display:flex;align-items:center;gap:5px;margin-top:3px}.card.qc .m .dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none}
+.card.qc .qchk{position:static;margin-left:auto;background:none;padding:0}
+.qside{flex:1;overflow:auto}.qpair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.qpair figure{margin:0}.qpair img{width:100%;aspect-ratio:1;object-fit:contain;background:var(--canvas);border-radius:4px;image-rendering:pixelated}.qpair figcaption{font-size:11px;color:var(--mut);margin-top:6px}
+.qside h3{margin:14px 0 4px;font-size:15px;font-weight:600}.qmeta{font-size:12px;line-height:1.6}
+button.lnk{background:none;border:0;padding:0;min-height:0;color:var(--blue);font-weight:400;font-size:12px;margin-top:8px}button.lnk:hover{background:none;text-decoration:underline}
+#right:has(>.qside){display:flex;flex-direction:column;padding-bottom:0}#right .rfoot .flex button:not(.lnk){flex:1}
+body.tlopen{grid-template-columns:64px 248px 1fr 300px}body.tlopen #right{visibility:hidden}body.noleft.tlopen{grid-template-columns:64px 0 1fr 300px}
+#patTools{position:fixed;top:48px;right:0;bottom:0;width:300px;box-shadow:none;border-left:1px solid var(--ln);padding:14px 16px 24px}
+#patTools .tlhd{border-bottom:0;align-items:baseline}#patTools .tlhd b{font-size:15px}#patTools .tlhd .mut{font-size:11.5px;white-space:nowrap}#patTools .tl{background:var(--pan);border-color:var(--ln2)}
 </style></head><body>
 
 <header>
@@ -780,7 +800,7 @@ function setMode(m,opt){if(typeof LT!=='undefined'&&LT&&LT.on)ltClose();
   if(ov&&!wasOv){S.back=opt.back||S.mode||'queue';S.backScroll=$('catalog').scrollTop;}
   if(m!=='sheet'&&m!=='cat'&&m!=='queue'&&m!=='pipe'&&!S.fig){stat('сначала откройте рисунок в «Каталоге» (или нарежьте лист)','err');m=S.fig?m:(S.mode==='sheet'?'sheet':'queue');}
   S.mode=m;S.peek=false;if(typeof pvHide==='function')pvHide();$('peek').style.display='none';
-  document.body.classList.toggle('noright',m==='queue'||m==='cat'||m==='pipe');$('catalog').classList.toggle('pat',m==='queue'||m==='cat');
+  document.body.classList.toggle('noright',m==='cat'||m==='pipe');document.body.classList.toggle('tlopen',!!S.patTools&&(m==='queue'||m==='cat'));$('catalog').classList.toggle('pat',m==='queue'||m==='cat');
   document.body.classList.toggle('noleft',!['sheet','queue','cat'].includes(m));   // v11.3: у «Узоров» слева — дерево источников
   const under=ov?(S.back||'queue'):m;
   ['sheet','queue'].forEach(k=>$('tab-'+k).classList.toggle('on',k===under||(k==='queue'&&under==='cat')));
@@ -1839,7 +1859,7 @@ const TYPEF={'':()=>true,bw:f=>!f.color&&!f.photo,color:f=>!!f.color&&!f.photo,b
 const TYPEL=[['','все'],['bw','узор ЧБ'],['color','узор цветной'],['border','бордюр'],['photo','фото']];
 function viewSwitch(noUpl){
   const nq=S.figures.filter(f=>f.auto&&f.size&&!f.done&&!f.photo).length;
-  return `<span class="seg vsw" data-tip="Узоры: листы (сканы страниц и рамки рисунков, клавиша 1), очередь проверки (клавиша 2) и все рисунки"><button data-vs="sheet" class="${S.mode==='sheet'?'on':''}">Листы</button><button data-vs="queue" class="${S.mode==='queue'?'on':''}">✓ Очередь проверки <small>${nq}</small></button><button data-vs="cat" class="${S.mode==='cat'?'on':''}">▦ Все рисунки <small>${S.figures.length}</small></button></span>${(rro()||noUpl)?'':'<button class="sm upl" data-upl="pat" data-tip="Всё, что добавляет материал в Узоры: сканы листов, готовые рисунки, легенда, зарисовки">＋ Загрузить ▾</button>'}`;
+  return `<span class="seg vsw" data-tip="Узоры: листы (сканы страниц и рамки рисунков, клавиша 1), очередь проверки (клавиша 2) и все рисунки"><button data-vs="sheet" class="${S.mode==='sheet'?'on':''}">Листы</button><button data-vs="queue" class="${S.mode==='queue'?'on':''}">Очередь <small>${nq}</small></button><button data-vs="cat" class="${S.mode==='cat'?'on':''}">Все рисунки <small>${S.figures.length}</small></button></span>${(rro()||noUpl)?'':'<button class="sm upl" data-upl="pat" data-tip="Всё, что добавляет материал в Узоры: сканы листов, готовые рисунки, легенда, зарисовки">＋ Загрузить ▾</button>'}`;
 }
 function bindViewSwitch(C){C.querySelectorAll('[data-vs]').forEach(b=>b.onclick=()=>{if(S.mode!==b.dataset.vs)setMode(b.dataset.vs);});C.querySelectorAll('[data-upl="pat"]').forEach(b=>b.onclick=()=>patUploadMenu(b));}
 
@@ -1878,26 +1898,35 @@ function patViewPop(btn){const V=S.pv||{sz:'m',files:true};
     const save=()=>{try{localStorage.setItem('cps.patview',JSON.stringify(S.pv));}catch(e){}patViewApply($('catalog'));};
     m.querySelectorAll('[data-sz]').forEach(b=>b.onclick=()=>{S.pv.sz=b.dataset.sz;m.querySelectorAll('[data-sz]').forEach(x=>x.classList.toggle('on',x===b));save();});
     $('pvFiles').onchange=e=>{S.pv.files=e.target.checked;save();};});}
-function patBar(){const q=S.mode==='queue',so=q?QSORT:CSORT,cur=q?(S.qSort||'risk_asc'):(S.catSort||'');
-  return `<div class="rgbar patbar">${viewSwitch(1)}<input type="text" id="catQ" placeholder="поиск: id, ad, название, site_id…" value="${esc(S.catQ)}" aria-label="поиск по рисункам">
-    <label class="srt">Порядок <select id="patSort" aria-label="порядок рисунков">${Object.entries(so).map(([k,v])=>`<option value="${k}" ${cur===k?'selected':''}>${v[0]}</option>`).join('')}</select></label><span class="sp"></span>
-    <button class="sm" id="patViewBtn" data-tip="Размер карточек и ссылки на файлы">Вид ▾</button>
-    <button class="sm ${S.patTools?'on':''}" id="patToolsBtn" data-tip="Панель инструментов: проверка, выгрузка на сайт, автоматические задачи">Инструменты <span class="rgtn" id="patToolsN" hidden></span></button>
-    ${rro()?'':'<button class="sm upl" data-upl="pat" data-tip="Всё, что добавляет материал в Узоры: сканы листов, готовые рисунки, легенда, зарисовки">＋ Загрузить ▾</button>'}</div><div class="rgfc" id="patChips"></div>`;}
+const IC_SRCH='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+const IC_SORT='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg>';
+const IC_GRID='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>';
+function patBar(n){const q=S.mode==='queue',so=q?QSORT:CSORT,cur=q?(S.qSort||'risk_asc'):(S.catSort||'');
+  const ttl=q?`${n} ${plural(n,['ждёт','ждут','ждут'])} проверки`:`${n} ${plural(n,['рисунок','рисунка','рисунков'])}`;
+  return `<div class="pbar1">${viewSwitch(1)}<span class="sp"></span>
+    <button id="patToolsBtn" class="${S.patTools?'on':''}" data-tip="Панель инструментов: проверка, выгрузка на сайт">Инструменты <span class="rgtn" id="patToolsN" hidden></span></button>
+    ${rro()?'':'<button class="upl" data-upl="pat" data-tip="Всё, что добавляет материал в Узоры: сканы листов, готовые рисунки, легенда, зарисовки">＋ Загрузить ▾</button>'}
+    ${q&&!rro()?`<button class="pri2" id="qFastTop" data-tip="Рисунки по одному: слева оригинал, справа результат. A — принять, X — на доработку">▶ Быстрая проверка</button>`:''}</div>
+  <div class="pbar2"><h2 class="ptitle">${ttl}</h2><label class="srch">${IC_SRCH}<input type="text" id="catQ" placeholder="название, номер, таблица…" value="${esc(S.catQ)}" aria-label="поиск по рисункам"></label><span class="sp"></span>
+    <label class="icsel" data-tip="Порядок">${IC_SORT}<select id="patSort" aria-label="порядок рисунков">${Object.entries(so).map(([k,v])=>`<option value="${k}" ${cur===k?'selected':''}>${v[0]}</option>`).join('')}</select></label>
+    <button class="icb" id="patViewBtn" data-tip="Вид: размер карточек и ссылки на файлы" aria-label="Вид">${IC_GRID}<span class="cv">▾</span></button></div>
+  <div class="rgfc" id="patChips"></div>`;}
 function patBind(C){
-  bindViewSwitch(C);bindPreview(C);patViewApply(C);patChips();patToolsState();
+  bindViewSwitch(C);if(S.mode!=='queue')bindPreview(C);patViewApply(C);patChips();patToolsState();
+  {const qf=$('qFastTop');if(qf)qf.onclick=()=>openReview();}
   $('patViewBtn').onclick=e=>patViewPop(e.currentTarget);$('patToolsBtn').onclick=()=>patToolsToggle();
   $('catQ').oninput=e=>{S.catQ=e.target.value;patRender();};
   $('patSort').onchange=e=>{if(S.mode==='queue')S.qSort=e.target.value;else S.catSort=e.target.value;patRender();};
   C.querySelectorAll('.card .files a').forEach(a=>a.onclick=e=>e.stopPropagation());
-  C.querySelectorAll('.card').forEach(el=>el.onclick=()=>openFigure(el.dataset.id).then(()=>setMode(S.fig.M?'pix':'grid')).catch(fail));
+  C.querySelectorAll('.card').forEach(el=>{const op=()=>openFigure(el.dataset.id).then(()=>setMode(S.fig.M?'pix':'grid')).catch(fail);
+    if(S.mode==='queue'){el.onclick=()=>{const i=qCards().indexOf(el);qFocus(i,false);renderRightQueue();};el.ondblclick=op;}else el.onclick=op;});
   const er=$('patEmptyReset');if(er)er.onclick=patResetAll;}
 function renderCatalog(){
   pvHide();
   const C=$('catalog');
   const fq=document.activeElement&&document.activeElement.id==='catQ',cpos=fq?document.activeElement.selectionStart:0;
   const figs=catList(),done=figs.filter(f=>f.done).length;
-  C.innerHTML=patBar()+`<div class="pstat">${figs.length} из ${S.figures.length} · ${done} готово</div>
+  C.innerHTML=patBar(figs.length)+`<div class="pstat">${figs.length} из ${S.figures.length} · ${done} готово</div>
   <div class="pcards"><div class="cards">${figs.map(f=>`<div class="card" data-id="${esc(f.id)}"><div class="im"><img loading="lazy" src="${f.size?('/out/'+encodeURIComponent(f.id)+'_x12.png'):('/api/crop/'+encodeURIComponent(f.id))}?t=${Math.round(f.t)}"></div>
     <div class="t"><span class="dot ${f.done?'done':(f.size?'mid':'')}" style="display:inline-block;margin-right:5px"></span>${esc(dispName(f)||f.id)}${f.name_az_auto?'<small data-tip="черновик из кириллицы — проверьте">черн.</small>':''}${f.auto?` <span class="dchip" style="background:var(--yel)" data-tip="автооцифровка, ещё не проверена · уверенность ${Math.round((f.auto_conf??0)*100)}%">⚡</span>`:''}${f.review?' <span class="dchip rev" data-tip="отмечено на пересмотр">⚠</span>':''}</div>
     <div class="m">${esc(f.id)}${f.translation?' · '+esc(f.translation):''}${f.carpet?' · '+esc(f.carpet):''}${f.size?' · '+f.size[0]+'×'+f.size[1]:''}${f.colors?' · '+f.colors+' цв.':''}</div>
@@ -1911,27 +1940,35 @@ function renderCatalog(){
 const QSORT={risk_asc:['надёжные сначала',(a,b)=>qrisk(a)-qrisk(b)],risk_desc:['рискованные сначала',(a,b)=>qrisk(b)-qrisk(a)],id:['по номеру',(a,b)=>0]};
 function qrisk(f){return f.risk!=null?f.risk:(1-(f.auto_conf??0));}
 function qItems(){return S.figures.filter(f=>patOk(f)&&f.auto&&f.size&&!f.done&&!f.photo).sort((QSORT[S.qSort||'risk_asc']||QSORT.risk_asc)[1]);}
-function qBarUpd(){const E=$('qBar');if(!E)return;const n=S.qSel.size;
-  E.innerHTML=n?`<b>Выбрано: ${n}</b><button id="qAccept">✓ принять выбранные (${n})</button><button id="qRev" class="sm">⚠ на доработку</button><button id="qPickNone" class="sm">снять выбор</button>`:'';
-  if(!n)return;
-  $('qPickNone').onclick=()=>{S.qSel.clear();renderQueue();};
-  $('qAccept').onclick=async()=>{if(!S.qSel.size)return;if(!confirm('Принять '+S.qSel.size+' рисунков как готовые?'))return;
-    try{const r=await api('/api/accept',{ids:[...S.qSel]});S.qSel.clear();await refreshFigures();stat('принято: '+r.accepted,'ok');}catch(e){fail(e);}};
-  $('qRev').onclick=async()=>{if(!S.qSel.size)return;try{const r=await api('/api/review_mark',{ids:[...S.qSel],value:true});S.qSel.clear();await refreshFigures();stat('отмечено на доработку: '+r.marked+' (фильтр «на пересмотр» в каталоге)','ok');}catch(e){fail(e);}};}
+function qBarUpd(){renderRightQueue();}
+/* v12.94: справа в очереди — выбранная карточка (скан / результат) и внизу «Принять N (A)» · «На доработку N (X)» (Figma 7:279) */
+function renderRightQueue(){if(S.mode!=='queue')return;const E=$('right');if(!E)return;S.qSel=S.qSel||new Set();
+  const f=S.figures.find(x=>x.id===S.qFocus),n=S.qSel.size,ro=rro();
+  const ids=()=>n?[...S.qSel]:(f?[f.id]:[]);
+  E.innerHTML=`<div class="qside">${f?`<div class="qpair"><figure><img src="/api/orig_aligned/${encodeURIComponent(f.id)}?t=${Math.round(f.t)}" alt=""><figcaption>скан</figcaption></figure><figure><img src="/out/${encodeURIComponent(f.id)}_bg.png?t=${Math.round(f.t)}" alt=""><figcaption>результат</figcaption></figure></div>
+    <h3>${esc(dispName(f)||f.id)}</h3><div class="mut qmeta">${[f.table!=null?'табл. '+f.table+(f.fig!=null?', рис. '+f.fig:''):'',f.id].filter(Boolean).map(esc).join(' · ')}<br>${[f.carpet,f.translation].filter(Boolean).map(esc).join(' · ')}${f.carpet||f.translation?'<br>':''}${f.size[0]} × ${f.size[1]} узлов${f.colors?' · '+f.colors+' цв.':''} · риск ${qrisk(f).toFixed(2).replace('.',',')}</div>
+    <button class="lnk" id="qOpen">Открыть в редакторе (Enter)</button>`:'<p class="mut">Выберите рисунок.</p>'}</div>
+    <div class="rfoot">${n?`<div class="flex"><b>Выбрано: ${n}</b><span class="sp"></span><button class="lnk" id="qPickNone">снять выбор</button></div>`:''}
+    ${ro?'':`<div class="flex" style="flex-wrap:nowrap"><button class="pri" id="qAccept" ${ids().length?'':'disabled'}>Принять${n?' '+n:''} (A)</button><button id="qRev" ${ids().length?'':'disabled'}>На доработку${n?' '+n:''} (X)</button></div>`}</div>`;
+  const o=$('qOpen');if(o)o.onclick=()=>openFigure(f.id).then(()=>setMode(S.fig.M?'pix':'grid')).catch(fail);
+  const pn=$('qPickNone');if(pn)pn.onclick=()=>{S.qSel.clear();renderQueue();};
+  const ac=$('qAccept');if(ac)ac.onclick=async()=>{const L=ids();if(!L.length)return;if(L.length>1&&!confirm('Принять '+L.length+' рисунков как готовые?'))return;
+    try{const r=await api('/api/accept',{ids:L});S.qSel.clear();await refreshFigures();stat('принято: '+r.accepted,'ok');}catch(e){fail(e);}};
+  const rv=$('qRev');if(rv)rv.onclick=async()=>{const L=ids();if(!L.length)return;try{const r=await api('/api/review_mark',{ids:L,value:true});S.qSel.clear();await refreshFigures();stat('отмечено на доработку: '+r.marked+' (фильтр «на пересмотр»)','ok');}catch(e){fail(e);}};}
 function renderQueue(){
   pvHide();
   const C=$('catalog');S.qSel=S.qSel||new Set();const thr=S.qThr??0.25;
   const fq=document.activeElement&&document.activeElement.id==='catQ',cpos=fq?document.activeElement.selectionStart:0;
   const all=S.figures.filter(f=>srcOk(f)&&f.auto&&f.size&&!f.done&&!f.photo),items=qItems();
   [...S.qSel].forEach(id=>{if(!items.some(f=>f.id===id))S.qSel.delete(id);});
-  C.innerHTML=patBar()+`<div class="pstat">${items.length} из ${all.length} ждут проверки</div><div class="qbar" id="qBar"></div>
-  <div class="hint" style="margin:6px 14px 0">Принять = «готово»: рисунок уйдёт из очереди и попадёт в пакет для сайта. Клик по картинке открывает рисунок для правки; галочка — для массового принятия. «Выбрать надёжные» — в фильтрах слева.</div>
-  <div class="pcards"><div class="cards q">${items.map(f=>{const r=qrisk(f),col=r<=thr?'var(--ok)':(r<0.55?'var(--warn,#e0a030)':'var(--bad)');
-    return `<div class="card" data-id="${esc(f.id)}"><label class="qchk" data-tip="выбрать для массового принятия"><input type="checkbox" data-sel="${esc(f.id)}" ${S.qSel.has(f.id)?'checked':''}></label><div class="im"><img loading="lazy" src="/out/${encodeURIComponent(f.id)}_bg.png?t=${Math.round(f.t)}"></div>
-    <div class="t"><span class="dot" style="display:inline-block;margin-right:5px;background:${col}"></span>${esc(dispName(f)||f.id)}</div>
-    <div class="m">${esc(f.id)} · ${f.size[0]}×${f.size[1]}${f.colors?' · '+f.colors+' цв.':''} · риск ${r.toFixed(2)}${f.sym&&f.n_sus?` · <span style="color:#ff9f1c" data-tip="клеток нарушает симметрию (${esc(f.sym)})">◇${f.n_sus}</span>`:''}${f.border?' · кайма':''}${f.diff_est?' · '+(DIFFRU[f.diff_est]||f.diff_est):''}</div></div>`;}).join('')}</div>${items.length?'':(all.length?'<div class="info">Ничего не найдено по этим фильтрам. <button class="sm" id="patEmptyReset">сбросить всё</button></div>':'<div class="info">Очередь пуста — все авто-результаты проверены.</div>')}</div>`;
-  patBind(C);bindQueueKeys(C);qBarUpd();
-  C.querySelectorAll('[data-sel]').forEach(cb=>{cb.onclick=e=>e.stopPropagation();cb.onchange=()=>{cb.checked?S.qSel.add(cb.dataset.sel):S.qSel.delete(cb.dataset.sel);qBarUpd();};});
+  C.innerHTML=patBar(items.length)+`
+  <div class="pcards"><div class="cards q">${items.map(f=>{const r=qrisk(f),col=r<=thr?'var(--ok)':(r<0.55?'var(--yel)':'var(--bad)');
+    return `<div class="card qc ${S.qSel.has(f.id)?'sel':''}" data-id="${esc(f.id)}" title="${esc(f.id)} · ${f.size[0]}×${f.size[1]}${f.colors?' · '+f.colors+' цв.':''}"><div class="im2"><span><img loading="lazy" src="/api/orig_aligned/${encodeURIComponent(f.id)}?t=${Math.round(f.t)}" alt="скан"></span><span><img loading="lazy" src="/out/${encodeURIComponent(f.id)}_bg.png?t=${Math.round(f.t)}" alt="результат"></span></div>
+    <div class="t">${esc(dispName(f)||f.id)}</div>
+    <div class="m"><span class="dot" style="background:${col}"></span>риск ${r.toFixed(2).replace('.',',')}${f.sym&&f.n_sus?` · <span style="color:var(--yel)" data-tip="клеток нарушает симметрию (${esc(f.sym)})">◇${f.n_sus}</span>`:''}${f.border?' · кайма':''}
+    <label class="qchk" data-tip="выбрать для массового принятия"><input type="checkbox" data-sel="${esc(f.id)}" ${S.qSel.has(f.id)?'checked':''} aria-label="выбрать ${esc(f.id)}"></label></div></div>`;}).join('')}</div>${items.length?'':(all.length?'<div class="info">Ничего не найдено по этим фильтрам. <button class="sm" id="patEmptyReset">сбросить всё</button></div>':'<div class="info">Очередь пуста — все авто-результаты проверены.</div>')}</div>`;
+  patBind(C);bindQueueKeys(C);if(!S.qFocus||!items.some(f=>f.id===S.qFocus))S.qFocus=items[0]&&items[0].id;renderRightQueue();
+  C.querySelectorAll('[data-sel]').forEach(cb=>{cb.onclick=e=>e.stopPropagation();cb.onchange=()=>{cb.checked?S.qSel.add(cb.dataset.sel):S.qSel.delete(cb.dataset.sel);const c=cb.closest('.card');if(c)c.classList.toggle('sel',cb.checked);qBarUpd();};});
   C.querySelectorAll('.qchk').forEach(l=>l.onclick=e=>e.stopPropagation());
   if(fq){const el=$('catQ');el.focus();el.setSelectionRange(cpos,cpos);}
 }
@@ -1960,11 +1997,12 @@ function patLegendDl(){const cols=['table','fig','section','name_az','name','tra
 function patCounts(){const A=S.figures.filter(f=>f.auto&&f.size&&!f.done&&!f.photo);
   return {q:A.length,hard:A.filter(f=>!f.color).length,done:S.figures.filter(f=>f.done).length,legend:(S.legend||[]).length,norisk:A.filter(f=>f.risk==null).length};}
 function patToolsToggle(on){S.patTools=on===undefined?!S.patTools:!!on;try{localStorage.setItem('cps.pattools',S.patTools?'1':'0');}catch(e){}
+  document.body.classList.toggle('tlopen',!!S.patTools&&(S.mode==='queue'||S.mode==='cat'));
   const D=$('patTools');if(D)D.hidden=!(S.patTools&&(S.mode==='cat'||S.mode==='queue'));
   const b=$('patToolsBtn');if(b)b.classList.toggle('on',!!S.patTools);
   if(S.patTools){patToolsBuild();patToolsState();patProwl();api('/api/model').then(m=>{const e=$('mdInfo');if(e)e.textContent=m.present?`обучена ${m.trained} · рисунков ${m.n_figures??'?'} · ошибка ${(100*m.cv_model).toFixed(1)}% против ${(100*m.cv_threshold).toFixed(1)}% у порогов`:'модели нет — работают пороги';}).catch(()=>{});}}
 function patToolsBuild(){const B=$('patToolsBody');if(!B||B.dataset.built)return;B.dataset.built='1';
-  B.innerHTML=PAT_TOOLS.filter(G=>!G.auto).map(G=>`<h4>${G.g}</h4>${G.auto?'<p class="hint">Работают сами или по кнопке. Кнопка активна, только когда есть что обрабатывать.</p>':''}`+G.items.map(T=>`<div class="tl" data-tool="${T.id}"><div class="tlh"><b>${T.t}</b><span class="tlc"></span></div><p>${T.d}</p>${T.none?'':`<div class="tlb">${T.link?T.link.map(([h,l],i)=>`<a class="btn sm" href="${h}" download data-lk="${i}">${l}</a>`).join(''):`<button class="sm pri2" id="${T.id}">${T.b}</button>`}${T.b2?`<button class="sm" id="${T.b2[0]}">${T.b2[1]}</button>`:''}</div>`}${T.info?`<div class="info" id="${T.info}">…</div>`:''}<small class="mut tlw"></small></div>`).join('')).join('');
+  B.innerHTML=PAT_TOOLS.filter(G=>!G.auto).map(G=>`<h4>${G.g}</h4>${G.auto?'<p class="hint">Работают сами или по кнопке. Кнопка активна, только когда есть что обрабатывать.</p>':''}`+G.items.map(T=>`<div class="tl" data-tool="${T.id}"><div class="tlh"><b>${T.t}</b><span class="tlc"></span></div><p>${T.d}</p>${T.none?'':`<div class="tlb">${T.link?T.link.map(([h,l],i)=>`<a class="btn sm" href="${h}" download data-lk="${i}">${l}</a>`).join(''):`<button class="sm" id="${T.id}">${T.b}</button>`}${T.b2?`<button class="sm" id="${T.b2[0]}">${T.b2[1]}</button>`:''}</div>`}${T.info?`<div class="info" id="${T.info}">…</div>`:''}<small class="mut tlw"></small></div>`).join('')).join('');
   PAT_TOOLS.filter(G=>!G.auto).forEach(G=>G.items.forEach(T=>{if(T.run)$(T.id).onclick=()=>T.run();if(T.b2)$(T.b2[0]).onclick=T.b2[2];}));
   $('patToolsX').onclick=()=>patToolsToggle(false);}
 function patToolsState(){
@@ -2000,7 +2038,7 @@ function bindPreview(C){C.querySelectorAll('.card').forEach(el=>{
 
 /* ---- клавиатура в очереди: стрелки — по карточкам, пробел — отметить, A — принять, X — на доработку, Enter — открыть ---- */
 function qCards(){return [...document.querySelectorAll('#catalog .card')];}
-function qFocus(i,scroll){const cs=qCards();if(!cs.length)return;i=Math.max(0,Math.min(cs.length-1,i));cs.forEach(c=>{c.classList.remove('kf');if(c.dataset.hold==='1'){c.dataset.hold='0';cardSwap(c,false);}});const c=cs[i];c.classList.add('kf');S.qFocus=c.dataset.id;if(scroll!==false)c.scrollIntoView({block:'nearest'});}
+function qFocus(i,scroll){const cs=qCards();if(!cs.length)return;i=Math.max(0,Math.min(cs.length-1,i));cs.forEach(c=>{c.classList.remove('kf');if(c.dataset.hold==='1'){c.dataset.hold='0';cardSwap(c,false);}});const c=cs[i];c.classList.add('kf');S.qFocus=c.dataset.id;try{renderRightQueue();}catch(e){}if(scroll!==false)c.scrollIntoView({block:'nearest'});}
 function bindQueueKeys(C){const k=S.qFocus;if(k){const i=qCards().findIndex(c=>c.dataset.id===k);if(i>=0)qCards()[i].classList.add('kf');}}
 async function qKey(e){
   if(S.mode!=='queue'||S.rv||S.hv||!$('modal').hidden)return false;
@@ -2339,7 +2377,7 @@ function renderRight(){
   if(S.mode==='sheet')renderRightSheet();
   else if(S.mode==='grid')renderRightGrid();
   else if(S.mode==='pix')renderRightPix();
-  else if(S.mode==='queue'){$('right').innerHTML='';renderQueue();}
+  else if(S.mode==='queue'){renderQueue();}
   else if(S.mode==='pipe'){$('right').innerHTML='';renderPipe();}
   else{$('right').innerHTML='';renderCatalog();}
 }

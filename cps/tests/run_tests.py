@@ -599,13 +599,13 @@ def t14b_patterns_filters_tools(pg, ctx):
     pg.click('[data-vs="queue"]'); pg.wait_for_timeout(700)
     assert pg.is_visible('#patTools'), 'панель инструментов пропала при переходе в очередь'
     assert pg.evaluate("document.getElementById('qFast').disabled") == (pg.evaluate("patCounts().q") == 0), 'быстрая проверка: доступность не совпадает с очередью'
+    pg.click('#patToolsX'); pg.wait_for_timeout(300)   # v12.94: инструменты занимают правую колонку; «Принять» — внизу справа, когда панель закрыта
     n = pg.evaluate("document.querySelectorAll('#catalog .card').length")
     if n:
-        pg.click('#qThr', force=True) if False else None
         pg.evaluate("document.querySelector('#catalog [data-sel]').click()"); pg.wait_for_timeout(300)
         assert pg.is_visible('#qAccept'), 'после выбора рисунка нет панели «принять выбранные»'
-        pg.click('#qPickNone'); pg.wait_for_timeout(300); assert not pg.query_selector('#qAccept'), '«снять выбор» не убирает панель'
-    pg.click('#patToolsX'); pg.evaluate("setMode('sheet')"); pg.wait_for_timeout(400)
+        pg.click('#qPickNone'); pg.wait_for_timeout(300); assert not pg.query_selector('#qPickNone') and pg.evaluate('S.qSel.size') == 0, '«снять выбор» не снимает выбор'   # v12.94: «Принять (A)» всегда внизу справа
+    pg.click('#patToolsBtn'); pg.wait_for_timeout(300); pg.click('#patToolsX'); pg.evaluate("setMode('sheet')"); pg.wait_for_timeout(400)
     assert not pg.is_visible('#patTools'), 'панель инструментов осталась на листах'
     pg.evaluate("setMode('cat')"); pg.wait_for_timeout(300)
     pg.screenshot(path=f'{OUT}/11b_patterns_filters.png')
