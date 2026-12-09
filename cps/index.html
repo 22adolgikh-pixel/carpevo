@@ -356,7 +356,7 @@ aside{min-height:0}
 .dyfig img{width:100%;aspect-ratio:1;object-fit:contain;image-rendering:pixelated;background:#fff;border-radius:3px}.dyfig small{font-size:10px;color:var(--mut);overflow:hidden;text-overflow:ellipsis}
 .dyfigs.sug .dyfig{opacity:.65}
 #rugs{position:fixed;left:64px;right:0;bottom:30px;top:48px;display:none;background:var(--bg);z-index:20}
-#rgGridV{position:absolute;inset:0;display:grid;grid-template-columns:240px minmax(0,1fr) 300px}#rgGridV .rgmid{overflow:auto;min-width:0}#rgGridV .rgmid .kpirow{margin:12px 14px 6px}
+#rgGridV{position:absolute;inset:0;display:grid;grid-template-columns:248px minmax(0,1fr) 300px}#rgGridV .rgmid{overflow:auto;min-width:0}#rgGridV .rgmid .kpirow{margin:12px 14px 6px}
 #rgTree,#rgPeek{background:var(--pan);overflow:auto;padding:12px 10px}#rgTree{border-right:1px solid var(--ln)}#rgPeek{border-left:1px solid var(--ln);padding:14px}
 #rgTree h4,#rgPeek h4{margin:6px 4px 6px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}#rgTree .sch{display:flex;gap:7px;align-items:center;padding:4px 8px;border-radius:6px;color:var(--tx);font-size:12.5px}#rgTree .sch:hover{background:var(--pan2)}#rgTree .sch .nm{flex:1}#rgTree .sch .c{color:var(--mut);font-size:11.5px}
 .kpiline{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:10px 14px 4px;font-size:12.5px;color:var(--mut)}.kpiline b{color:var(--tx);font-size:14px;font-variant-numeric:tabular-nums}.kpiline .kbar{display:inline-block;width:60px;vertical-align:middle;margin:0 0 0 4px}.kpiline .sm{height:24px;font-size:11.5px}
@@ -649,6 +649,13 @@ body.red .rgstep-grp{position:fixed;top:9px;left:50%;transform:translateX(-50%);
 body.red .rgstep{border:0;border-radius:5px;min-height:25px;padding:2px 14px;color:var(--tx);font-weight:400}body.red .rgstep.done:not(.on){color:var(--tx)}body.red .rgstep.on{background:var(--on);color:var(--on-tx);font-weight:500}
 body.red .rgright{position:fixed;top:9px;right:16px;z-index:30;display:flex;align-items:center;gap:8px}
 body.red #rgBack{display:none}
+/* v12.94: каталог ковров (Figma 3:3) */
+#rugs .rgbar{position:sticky;top:0;background:var(--bg);border-bottom:0;padding:14px 14px 0;gap:8px}#rugs .rgbar .srch{width:320px}#rugs .rgbar input#rgQ{width:auto;height:auto;flex:1;max-width:none;min-width:0}
+.morebox{position:relative}.morebox>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;min-height:23px}.morebox>summary::-webkit-details-marker{display:none}
+.morepop{position:absolute;right:0;top:calc(100% + 6px);z-index:40;display:flex;flex-direction:column;gap:4px;min-width:220px;padding:8px;background:var(--pan);border:1px solid var(--ln2);border-radius:8px;box-shadow:0 10px 28px #0008}.morepop button{text-align:left;justify-content:flex-start}
+#se-tbl-filters{padding:0 14px}#se-tbl-filters button{min-height:25px;border-radius:5px}
+.rgcards{gap:16px 12px;padding:12px 14px 24px}.rgcard{background:none;border:0;border-radius:6px}.rgcard:hover{border-color:transparent}.rgcard:hover .im{outline:1px solid var(--ln2)}
+.rgcard .im{height:240px;border-radius:6px;overflow:hidden}.rgcard .t{padding:8px 0 0;font-weight:500;font-size:12.5px}.rgcard .m{padding:2px 0 4px;font-size:11.5px}
 </style></head><body>
 
 <header>
@@ -4436,16 +4443,17 @@ window.addEventListener('blur',()=>{if(R.on){R.space=false;$('rgSvg')&&$('rgSvg'
     </aside>
     <section class="rgmid">
       <div class="rgbar">
-        <h2 id="rgH">Все ковры</h2>
-        <input id="rgQ" type="search" placeholder="поиск: название, музей, номер…">
-        <label class="srt">Порядок <select id="rgSort" aria-label="порядок плиток"><option value="">сначала в работе</option><option value="kbig">Керимов с крупным двойником</option><option value="title">по названию</option><option value="grade">полные данные первыми</option><option value="size">по размеру фото</option></select></label>
+        <h2 id="rgH" hidden>Все ковры</h2>
+        <label class="srch">${IC_SRCH}<input id="rgQ" type="search" placeholder="название, музей, номер…" aria-label="поиск ковров"></label>
+        <label class="icsel" data-tip="Порядок плиток">${IC_SORT}<select id="rgSort" aria-label="порядок плиток"><option value="">сначала в работе</option><option value="kbig">Керимов с крупным двойником</option><option value="title">по названию</option><option value="grade">полные данные первыми</option><option value="size">по размеру фото</option></select></label>
         <button class="sm" id="rgGoldBtn" type="button" data-tip="Золотой пул: только целые высокого разрешения (≥800px) с открытой лицензией">🥇 Золотой пул</button>
         <button class="sm" id="rgTblBtn" type="button" data-tip="Табличный вид: аудит полноты разметки (углы, поле, масштаб, элементы)">☰ Таблица</button>
         <span class="sp"></span>
         <span id="rgSyncBox" style="display:none;align-items:center;gap:8px;font-size:12px"><progress id="rgSyncPr" max="100" value="0" style="width:150px;accent-color:var(--blue)"></progress><span id="rgSyncSt" class="mut"></span></span>
-        <button class="sm" id="rgViewBtn" data-tip="Размер плиток, склейка двойников, значки, карточка справа">Вид ▾</button>
+        <details class="morebox"><summary class="btn sm" data-tip="Дополнительные фильтры и окна: дефицитные школы, дубли, инкубатор узоров, бахрома, паспорт схем">Ещё ▾</summary><div id="rgExtTools" class="morepop"></div></details>
         <button class="sm" id="rgToolsBtn" data-tip="Панель инструментов обработки каталога: разметка, проверка, автоматические задачи">Инструменты <span class="rgtn" id="rgToolsN" hidden></span></button>
         <button class="sm upl" id="rgUpBtn" data-tip="Всё, что добавляет ковры в каталог: фото, архив, каталог музея, пакеты с Диска">＋ Загрузить ▾</button>
+        <button class="icb" id="rgViewBtn" data-tip="Вид: размер плиток, склейка двойников, значки, карточка справа" aria-label="Вид">${IC_GRID}<span class="cv">▾</span></button>
       </div>
       <div class="rgfc" id="rgChips"></div>
       <div class="rgstat" id="rgStat"></div><div class="rgcards" id="rgCards"></div></section><aside id="rgPeek" aria-label="Ковёр под курсором"></aside>
