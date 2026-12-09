@@ -81,9 +81,9 @@
 
   function styleChip(b, active) {
     b.style.cssText =
-      "padding:3px 10px;border:1px solid " + (active ? "var(--acc,#ffe066)" : "var(--ln,#30333b)") +
-      ";border-radius:12px;background:" + (active ? "var(--pan2,#2d313c)" : "var(--pan,#212329)") +
-      ";color:" + (active ? "var(--acc,#ffe066)" : "var(--tx,#eceef2)") +
+      "padding:3px 10px;border:1px solid " + (active ? "var(--on,#a89984)" : "var(--ln,#2e2c2b)") +
+      ";border-radius:12px;background:" + (active ? "var(--on,#a89984)" : "var(--pan2,#282828)") +
+      ";color:" + (active ? "var(--on-tx,#141617)" : "var(--tx,#d4be98)") +
       ";cursor:pointer;font-size:12px;line-height:1.3;";
   }
 

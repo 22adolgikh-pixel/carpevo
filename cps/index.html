@@ -3,28 +3,33 @@
 <title>Carpet Pattern Studio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <style>
-:root{--font-sans:'Noto Sans','IBM Plex Sans','DejaVu Sans','Helvetica Neue',Arial,system-ui,-apple-system,sans-serif;--font-serif:'Noto Serif','DejaVu Serif','Times New Roman',Georgia,serif;--bg:#1e1e1e;--pan:#2c2c2c;--pan2:#383838;--ln:#3e3e3e;--ln2:#4d4d4d;--sel:#444444;--tx:#ffffff;--mut:#b3b3b3;--acc:#ffffff;--acc-tx:#1e1e1e;--zog:#b8323f;--warn:#f0707e;--ok:#7ec96b;--bad:#e06c75;--blue:#6cb6ff;--canvas:#1a1a1a}
-/* v11: тема в стиле Figma — нейтральные серые, белый акцент, кизиловый (--zog / --warn) — только «нужно решение» и «в работе». Токены — cps/DESIGN.md */
+:root{--font-sans:'Noto Sans','IBM Plex Sans','DejaVu Sans','Helvetica Neue',Arial,system-ui,-apple-system,sans-serif;--font-serif:'Noto Serif','DejaVu Serif','Times New Roman',Georgia,serif;--bg:#141617;--pan:#1d2021;--pan2:#282828;--ln:#2e2c2b;--ln2:#45403d;--sel:#3a3735;--tx:#d4be98;--mut:#a89984;--acc:#e78a4e;--acc-tx:#141617;--on:#a89984;--on-tx:#141617;--zog:#ea6962;--yel:#d8a657;--warn:#d8a657;--ok:#a9b665;--bad:#ea6962;--blue:#7daea3;--canvas:#0f1112}
+/* Gruvbox Material — токены cps/DESIGN.md: --acc только главная кнопка подвала, --on (--mut) включено/выбрано, --blue ссылки/фокус, --zog нужно решение */
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;font:13px/1.4 var(--font-sans);background:var(--bg);color:var(--tx);display:grid;grid-template-columns:64px 230px 1fr 310px;grid-template-rows:auto 1fr auto;height:100vh;overflow:hidden}
+body{margin:0;font:12px/1.4 var(--font-sans);background:var(--bg);color:var(--tx);display:grid;grid-template-columns:64px 230px 1fr 300px;grid-template-rows:auto 1fr auto;height:100vh;overflow:hidden}
 header{grid-column:1/5;display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:7px 12px;background:var(--pan);border-bottom:1px solid var(--ln)}
 header .hl{display:flex;align-items:center;gap:8px;justify-self:start;min-width:0}header b{color:var(--tx);font-weight:600;white-space:nowrap}header b small{color:var(--mut);font-weight:400;font-size:11px;margin-left:6px;font-variant-numeric:tabular-nums}
 header .tabs{justify-self:center}
 .sp{flex:1}
 .btn{text-decoration:none;display:inline-block}
-button,.btn{background:var(--pan2);color:var(--tx);border:1px solid var(--ln);border-radius:6px;padding:5px 9px;cursor:pointer;font:inherit;white-space:nowrap}
+button,.btn{background:var(--pan2);color:var(--tx);border:1px solid var(--ln);border-radius:6px;padding:4px 10px;min-height:29px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:500;white-space:nowrap}
 button:hover{border-color:var(--ln2);background:var(--sel)}
-button.on:hover{background:var(--acc)}
+button.on:hover{background:var(--on)}
 button:disabled{opacity:.45;cursor:default}
-button.on{background:var(--acc);color:#15171c;border-color:var(--acc)}
+button.on{background:var(--on);color:var(--on-tx);border-color:var(--on)}
 button.pri{background:var(--acc);color:var(--acc-tx);border-color:var(--acc);font-weight:600}
-button.sm{padding:2px 7px;font-size:12px}
+button.pri2{background:var(--on);color:var(--on-tx);border-color:var(--on);font-weight:600}
+button.sm{padding:2px 7px;min-height:23px;font-size:12px}
 .tabs button{border-radius:0;margin-left:-1px}
 .tabs button:first-child{border-radius:6px 0 0 6px}.tabs button:last-child{border-radius:0 6px 6px 0}
 aside{background:var(--pan);overflow:auto;padding:10px}
 #left{border-right:1px solid var(--ln)}
-#right{border-left:1px solid var(--ln)}
+#right{border-left:1px solid var(--ln);padding:10px 16px 0}
+#right h4{margin:14px -16px 8px;padding:14px 16px 0;border-top:1px solid var(--ln);font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);font-weight:600;display:flex;align-items:center;gap:6px}
+#right h4:first-child{margin-top:0;padding-top:0;border-top:0}
+.rfoot{position:sticky;bottom:0;background:var(--pan);margin:14px -16px 0;padding:10px 16px;border-top:1px solid var(--ln);display:flex;flex-direction:column;gap:6px;z-index:4}
+.cps-badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:5px;background:var(--acc);color:var(--acc-tx);font-weight:700;font-size:12px;letter-spacing:.02em;margin-right:4px}
 main{position:relative;overflow:hidden;background:var(--canvas)}
 main canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #vpbar{display:flex;gap:4px;align-items:center}
@@ -68,7 +73,7 @@ body.rugmode #rgSb{display:flex}body.rugmode #sbar>:not(#rgSb):not(#stat):not(#l
 .msidx{margin-top:10px;color:var(--mut);font-size:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.msprog{height:4px;background:var(--ln);border-radius:2px;overflow:hidden;width:220px}.msprog>i{display:block;height:100%;background:var(--tx)}
 #rgPassBox .rgform{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}#rgPassBox .rgform>*{grid-column:1/-1}#rgPassBox .rgform>label{grid-column:auto}#rgPassBox .rgform>label:has(textarea),#rgPassBox .rgform>label:has(.rgpick){grid-column:1/-1}
 #sbInfo{font-size:12px;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
-#sbInfo .warn{color:var(--acc)}#sbInfo .bad{color:var(--bad)}#sbInfo .mut{color:var(--mut)}
+#sbInfo .warn{color:var(--yel)}#sbInfo .bad{color:var(--bad)}#sbInfo .mut{color:var(--mut)}
 #undoBox{display:flex;gap:4px}
 .thumb{width:44px;height:58px;object-fit:cover;border-radius:3px;background:#0003;flex:none}
 .fld{display:flex;gap:6px;align-items:center;padding:5px 4px;cursor:pointer;font-weight:600;font-size:12.5px;border-radius:6px}
@@ -77,16 +82,22 @@ body.rugmode #rgSb{display:flex}body.rugmode #sbar>:not(#rgSb):not(#stat):not(#l
 .fbody{margin-left:6px;border-left:1px solid var(--ln);padding-left:4px}.fbody.sub{margin-left:14px}
 .item{padding:5px 7px;border-radius:6px;cursor:pointer;display:flex;gap:7px;align-items:center;line-height:1.25}
 .item:hover{background:var(--pan2)}
-.item.sel{background:#2a3140;outline:1px solid var(--acc)}
+.item.sel{background:var(--sel);outline:1px solid var(--on)}
 .item small{color:var(--mut);display:block;font-size:11px}
-.dot{width:8px;height:8px;border-radius:50%;background:#555;flex:none}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ln2);flex:none}
 .dot.mid{background:var(--blue)}.dot.done{background:var(--ok)}
-h4{margin:12px 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);font-weight:600}
+h4{margin:12px 0 6px;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);font-weight:600}
 h4:first-child{margin-top:0}
 .row{display:flex;gap:6px;align-items:center;margin:5px 0;flex-wrap:wrap}
-.row>label{width:92px;color:var(--mut);font-size:12px;flex:none}
+.row>label{width:96px;color:var(--mut);font-size:12px;flex:none}
 .row input[type=range]{flex:1;min-width:60px}
-input:not([type]),input[type=number],input[type=text],input[type=search],input[type=password],select,textarea{background:var(--pan2);color:var(--tx);border:1px solid var(--ln2);border-radius:5px;padding:4px 6px;font:inherit}
+input[type=range]{-webkit-appearance:none;appearance:none;height:3px;background:linear-gradient(to right,var(--mut) 0%,var(--mut) var(--p,0%),var(--ln2) var(--p,0%),var(--ln2) 100%);border-radius:2px;outline:none;accent-color:var(--mut)}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:transparent}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;margin-top:-4.5px;border-radius:50%;background:var(--tx);cursor:pointer;border:1px solid var(--bg)}
+input[type=range]::-moz-range-track{height:3px;border-radius:2px;background:var(--ln2)}
+input[type=range]::-moz-range-progress{height:3px;border-radius:2px;background:var(--mut)}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--tx);cursor:pointer;border:1px solid var(--bg)}
+input:not([type]),input[type=number],input[type=text],input[type=search],input[type=password],select,textarea{background:var(--pan2);color:var(--tx);border:1px solid var(--ln2);border-radius:5px;padding:3px 6px;min-height:25px;font:inherit}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)}
 input[type=number]{width:70px}
 input[type=text]{flex:1;min-width:0}
@@ -102,44 +113,44 @@ textarea{width:100%;min-height:60px;resize:vertical}
 .seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:6px 0 0 6px;margin-left:0}.seg button:last-child{border-radius:0 6px 6px 0}
 .pal{display:flex;flex-direction:column;gap:4px}
 .pal .pr{display:flex;gap:5px;align-items:center;padding:2px;border-radius:6px;border:1px solid transparent}
-.pal .pr.on{border-color:var(--acc);background:var(--pan2)}
+.pal .pr.on{border-color:var(--on);background:var(--pan2)}
 .pal .pr .k{width:16px;color:var(--mut);font-size:11px;text-align:right}
 .pal .pr .sw{width:26px;height:22px;border-radius:4px;border:1px solid #0006;cursor:pointer;flex:none}
 .pal input[type=color]{width:28px;height:24px;padding:0;border:none;background:none}
 .boxlist .bx{display:flex;gap:6px;align-items:center;padding:3px 4px;border-radius:5px}
-.boxlist .bx.sel{background:#2a3140}
+.boxlist .bx.sel{background:var(--sel)}
 .boxlist input{width:52px}
-#act{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--acc);white-space:nowrap;flex:none}#act .bar{width:90px;height:6px;background:#2a2f3a;border-radius:3px;overflow:hidden;display:inline-block}#act .bar i{display:block;height:100%;background:var(--acc)}#act .mut{color:var(--mut)}#act .bad{color:var(--bad)}
+#act{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);white-space:nowrap;flex:none}#act .bar{width:90px;height:6px;background:var(--ln2);border-radius:3px;overflow:hidden;display:inline-block}#act .bar i{display:block;height:100%;background:var(--blue)}#act .mut{color:var(--mut)}#act .bad{color:var(--bad)}
 #stat{max-width:36vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#stat.old{opacity:.55}
 #logPanel{position:fixed;right:10px;bottom:46px;width:min(620px,94vw);max-height:55vh;overflow:auto;background:var(--pan);border:1px solid var(--ln);border-radius:10px;padding:8px 10px;z-index:80;box-shadow:0 12px 40px rgba(0,0,0,.6);font-size:12px}#logPanel div{padding:2px 0;border-bottom:1px solid rgba(255,255,255,.05)}#logPanel .t{color:var(--mut);margin-right:8px}#logPanel .err{color:var(--bad)}#logPanel .ok{color:var(--ok)}
 #stat{font-size:12px;color:var(--mut)}#stat.err{color:var(--bad)}#stat.ok{color:var(--ok)}
-.spin{display:inline-block;width:10px;height:10px;border:2px solid var(--acc);border-top-color:transparent;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-1px;margin-right:6px}
+.spin{display:inline-block;width:10px;height:10px;border:2px solid var(--blue);border-top-color:transparent;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-1px;margin-right:6px}
 @keyframes sp{to{transform:rotate(360deg)}}
-.rgbusy{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;max-width:70%;padding:9px 16px;border-radius:22px;background:var(--pan);color:var(--tx);border:1px solid var(--acc);box-shadow:0 6px 24px rgba(0,0,0,.45);font-size:13px;pointer-events:none}.rgbusy.done{border-color:var(--ln2)}.rgbusy .spin{width:16px;height:16px;border-width:3px;flex:none}.rgbusy.pulse{animation:rgbp 1.4s ease-in-out infinite}@keyframes rgbp{50%{box-shadow:0 6px 24px rgba(0,0,0,.45),0 0 0 4px var(--ln2)}}@media (prefers-reduced-motion:reduce){.rgbusy.pulse{animation:none}.spin{animation-duration:2s}}
+.rgbusy{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;max-width:70%;padding:9px 16px;border-radius:22px;background:var(--pan);color:var(--tx);border:1px solid var(--ln2);box-shadow:0 6px 24px rgba(0,0,0,.45);font-size:13px;pointer-events:none}.rgbusy.done{border-color:var(--ln2)}.rgbusy .spin{width:16px;height:16px;border-width:3px;flex:none}.rgbusy.pulse{animation:rgbp 1.4s ease-in-out infinite}@keyframes rgbp{50%{box-shadow:0 6px 24px rgba(0,0,0,.45),0 0 0 4px var(--ln2)}}@media (prefers-reduced-motion:reduce){.rgbusy.pulse{animation:none}.spin{animation-duration:2s}}
 #catalog{position:absolute;inset:0;overflow:auto;padding:14px;display:none;background:var(--bg)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--pcw,170px),1fr));gap:10px}
-.pstep{display:flex;gap:12px;padding:12px;margin-bottom:10px;border:1px solid var(--ln);border-radius:10px;background:var(--pan)}.pn{width:26px;height:26px;border-radius:50%;background:var(--acc);color:#1a1405;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}.pb{flex:1;min-width:0}.pt{color:var(--mut);margin-top:4px;line-height:1.45}.mut{color:var(--mut)}
+.pstep{display:flex;gap:12px;padding:12px;margin-bottom:10px;border:1px solid var(--ln);border-radius:10px;background:var(--pan)}.pn{width:26px;height:26px;border-radius:50%;background:var(--on);color:var(--on-tx);font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}.pb{flex:1;min-width:0}.pt{color:var(--mut);margin-top:4px;line-height:1.45}.mut{color:var(--mut)}
 .qchk{position:absolute;top:10px;left:10px;z-index:2;background:rgba(0,0,0,.55);border-radius:5px;padding:3px 5px;display:flex}
 .card{position:relative;background:var(--pan);border:1px solid var(--ln);border-radius:8px;padding:8px;cursor:pointer}
-.card:hover{border-color:var(--acc)}
+.card:hover{border-color:var(--ln2)}
 .card .im{height:130px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:4px;overflow:hidden}
 .card img{max-width:100%;max-height:100%;image-rendering:pixelated}
 .card .t{margin-top:6px;font-weight:600}.card .m{color:var(--mut);font-size:11.5px}
 .suggest{font-size:12px;color:var(--blue);cursor:pointer;text-decoration:underline}
 .flex{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 hr{border:none;border-top:1px solid var(--ln);margin:10px 0}
-.hist{width:100%;height:60px;background:#0c0e12;border:1px solid var(--ln);border-radius:5px;display:block}
+.hist{width:100%;height:60px;background:var(--canvas);border:1px solid var(--ln);border-radius:5px;display:block}
 /* v4: без левой панели на экранах 2–4 */
-body.noleft{grid-template-columns:64px 0 1fr 310px}
+body.noleft{grid-template-columns:64px 0 1fr 300px}
 body.noleft #left{display:none}
 main{grid-column:3;grid-row:2;min-width:0;min-height:0}#right{grid-column:4;grid-row:2}#left{grid-column:2;grid-row:2}
 /* v11.3: колонка разделов слева (как в Figma) и «где вы сейчас» в шапке */
 #rail{grid-column:1;grid-row:2;background:var(--pan);border-right:1px solid var(--ln);display:flex;flex-direction:column;gap:2px;padding:8px 6px;overflow:hidden;z-index:22}
 #rail button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px 6px;border:0;border-radius:8px;background:none;color:var(--mut);font-size:10.5px;line-height:1.1;white-space:normal;text-align:center;position:relative}
 #rail button svg{width:20px;height:20px}#rail button:hover{background:var(--pan2);color:var(--tx)}
-#rail button.on{background:var(--sel);color:var(--tx)}#rail button.on::before{content:"";position:absolute;left:-6px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--acc)}
+#rail button.on{background:var(--sel);color:var(--acc)}#rail button.on::before{content:"";position:absolute;left:-6px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--acc)}
 #rail .kb{margin-top:auto}
-#rgPassBtn.hdpass{height:28px;padding:0 12px;border:1px solid var(--ln2);border-radius:7px;background:var(--pan2);color:var(--tx);font-weight:500;margin-right:6px}#rgPassBtn.hdpass:hover{border-color:var(--acc)}
+#rgPassBtn.hdpass{min-height:29px;padding:0 12px;border:1px solid var(--ln2);border-radius:6px;background:var(--pan2);color:var(--tx);font-weight:500;margin-right:6px}#rgPassBtn.hdpass:hover{border-color:var(--blue)}
 #crumbs{justify-self:center;display:flex;gap:6px;align-items:center;color:var(--mut);font-size:13px;min-width:0;max-width:52vw;overflow:hidden;white-space:nowrap}
 #crumbs b{color:var(--tx);font-weight:600}#crumbs i{font-style:normal;opacity:.5}#crumbs span{overflow:hidden;text-overflow:ellipsis}
 #nav{display:flex;gap:4px;align-items:center;margin-left:10px}
@@ -148,22 +159,22 @@ main{grid-column:3;grid-row:2;min-width:0;min-height:0}#right{grid-column:4;grid
 /* иконки с подсказками */
 .ib{display:inline-flex;align-items:center;justify-content:center;width:30px;height:28px;padding:0}
 .ib svg{width:17px;height:17px;display:block}
-.ib.on svg{color:#15171c}
+.ib.on svg{color:var(--on-tx)}
 .ibar{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .ibar .gap{width:5px}
-#tip{position:fixed;z-index:200;pointer-events:none;background:#2b303b;color:var(--tx);border:1px solid var(--ln);border-radius:6px;padding:4px 8px;font-size:12px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.45);display:none}
+#tip{position:fixed;z-index:200;pointer-events:none;background:var(--pan2);color:var(--tx);border:1px solid var(--ln);border-radius:6px;padding:4px 8px;font-size:12px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.45);display:none}
 #tip kbd{font:11px ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--ln);border-radius:3px;padding:0 4px;margin-left:6px;color:var(--mut)}
 /* сложность */
-.dchip{display:inline-block;min-width:16px;padding:0 4px;border-radius:4px;font-size:10.5px;font-weight:700;color:#15171c;text-align:center;line-height:15px}
+.dchip{display:inline-block;min-width:16px;padding:0 4px;border-radius:4px;font-size:10.5px;font-weight:700;color:var(--on-tx);text-align:center;line-height:15px}
 /* схема краёв матрицы */
 .edges{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto 64px auto;gap:4px;align-items:center;justify-items:center;width:230px;margin:6px 0}
-.edges .ec{width:100%;height:100%;border:2px dashed var(--acc);border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--tx);font:12px ui-monospace,Menlo,monospace}
+.edges .ec{width:100%;height:100%;border:2px dashed var(--blue);border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--tx);font:12px ui-monospace,Menlo,monospace}
 .edges .ec small{color:var(--mut);font:10.5px system-ui}
 .edges .eg{display:flex;gap:2px}
 .edges .eg.v{flex-direction:column}
 .edges button{width:24px;height:22px;padding:0;font-size:11px;line-height:1}
 .edges button.add{color:var(--ok)}.edges button.del{color:var(--bad)}
-input.draft{border-style:dashed;border-color:var(--acc)}
+input.draft{border-style:dashed;border-color:var(--yel)}
 .azsub{color:var(--mut);font-size:11px;margin:-2px 0 4px 98px}
 .azsub .suggest{font-size:11px}
 .peek{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.92);color:#1e1e1e;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600;display:none;pointer-events:none}
@@ -181,7 +192,7 @@ input.draft{border-style:dashed;border-color:var(--acc)}
 /* палитра — компактные квадраты как в Photoshop */
 .palgrid{display:flex;flex-wrap:wrap;gap:8px}
 .palgrid .sq{position:relative;width:40px;height:40px;border-radius:7px;border:1px solid #0006;box-shadow:0 0 0 2px transparent;cursor:pointer;display:flex;align-items:center;justify-content:center}
-.palgrid .sq.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--acc)}
+.palgrid .sq.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--on)}
 .palgrid .sq .lk{position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #000a;pointer-events:none}
 .palgrid .sq .lq{position:absolute;top:1px;right:3px;font-size:10px;font-weight:700;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000;pointer-events:none}
 .palgrid .sq .k{font-size:12px;font-weight:700;pointer-events:none}
@@ -191,7 +202,7 @@ input.draft{border-style:dashed;border-color:var(--acc)}
 .palcur b{color:var(--tx)}.palcur .mut{color:var(--mut);font-size:11.5px}
 .dyegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:8px 0}
 .dyegrid .dy{display:flex;gap:8px;align-items:center;padding:5px 7px;border:1px solid var(--ln);border-radius:7px;cursor:pointer;background:var(--pan2)}
-.dyegrid .dy:hover,.dyegrid .dy.on{border-color:var(--acc)}
+.dyegrid .dy:hover,.dyegrid .dy.on{border-color:var(--on)}
 .dyegrid .dy i{width:22px;height:22px;border-radius:5px;border:1px solid #0006;flex:none}
 .dyegrid .dy small{display:block;color:var(--mut);font-size:11px}
 .vcard{display:flex;flex-direction:column;gap:6px}
@@ -201,7 +212,7 @@ input.draft{border-style:dashed;border-color:var(--acc)}
 .palgrid .sq .del{position:absolute;right:-7px;top:-7px;width:18px;height:18px;border-radius:50%;background:var(--bad);color:#fff;font-size:10px;line-height:18px;text-align:center;display:none;cursor:pointer;box-shadow:0 1px 3px #0008}
 .palgrid .sq:hover .del{display:block}
 .palgrid .sq.add{background:var(--pan2);border:1px dashed var(--mut);color:var(--mut);font-size:22px;font-weight:300}
-.palgrid .sq.add:hover{border-color:var(--acc);color:var(--acc)}
+.palgrid .sq.add:hover{border-color:var(--blue);color:var(--blue)}
 #right{display:flex;flex-direction:column}#right>*{flex:none}
 .rfoot{position:sticky;bottom:-10px;margin:auto -10px -10px;margin-top:auto;padding:10px;background:var(--pan);border-top:1px solid var(--ln);display:flex;flex-direction:column;gap:7px;z-index:3}
 .rfoot{margin-top:auto!important;padding-top:12px}
@@ -239,12 +250,12 @@ aside{min-height:0}
 .rgsame{display:flex;flex-direction:column;gap:6px;margin-top:4px}.rgsm{display:flex;gap:8px;color:var(--tx)}.rgsm img{width:64px;height:64px;object-fit:cover;border-radius:4px;cursor:pointer;flex:none}.rgsm small{display:block}
 .rgsug{background:#ffb4541a;border-radius:6px;padding:4px 6px;color:var(--tx);margin:-2px 0 6px}.rgrings{display:flex;flex-wrap:wrap;gap:3px;margin:4px 0}
 .rgring{border:1px solid;border-left-width:4px;border-radius:5px;padding:1px 6px;cursor:pointer;color:var(--tx);font-size:12px}
-.bell{position:relative;padding:3px 7px;border-radius:12px;display:inline-flex;align-items:center;color:var(--tx)}.bell.on{background:var(--acc);color:var(--acc-tx)}
+.bell{position:relative;padding:3px 7px;border-radius:12px;display:inline-flex;align-items:center;color:var(--tx)}.bell.on{background:var(--on);color:var(--on-tx)}
 #bellN{position:absolute;top:-5px;right:-6px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--zog);color:#fff;font-size:10.5px;font-weight:700;line-height:16px;text-align:center}
 #bellN.dot{min-width:8px;width:8px;height:8px;padding:0;top:-1px;right:-1px;background:#fff;box-shadow:0 0 0 2px var(--pan)}
 #evScr{position:fixed;left:64px;right:0;top:48px;bottom:40px;display:none;grid-template-columns:1fr 400px;background:var(--bg);z-index:21}
 #evScr .evmain{overflow:auto;padding:14px 18px}#evScr .evseg{display:inline-flex;border:1px solid var(--ln2);border-radius:7px;overflow:hidden;margin-bottom:12px}
-#evScr .evseg button{border:0;border-radius:0;background:transparent;padding:6px 14px}#evScr .evseg button.cur{background:var(--acc);color:var(--acc-tx);font-weight:600}
+#evScr .evseg button{border:0;border-radius:0;background:transparent;padding:6px 14px}#evScr .evseg button.cur{background:var(--on);color:var(--on-tx);font-weight:600}
 .evit{display:flex;gap:12px;padding:12px 14px;border:1px solid var(--ln);border-radius:9px;background:var(--pan);margin-bottom:8px}
 .evit .lv{flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--mut)}.evit.need .lv{background:var(--zog);box-shadow:0 0 0 3px #b8323f33}.evit.warn .lv{background:var(--warn)}
 .evit .bd{flex:1;min-width:0}.evit b{display:block;font-size:13.5px}.evit p{margin:3px 0 0;color:var(--mut);font-size:12.5px}.evit .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
@@ -266,11 +277,11 @@ aside{min-height:0}
 
 /* v11.8: редактор ковра — зоны: слева «Узоры», над фото панель инструментов, справа выбранная рамка */
 #rgView{position:relative}.rgtb{position:absolute;top:10px;left:10px;display:flex;flex-direction:column;gap:3px;align-items:center;background:var(--pan);border:1px solid var(--ln2);border-radius:10px;padding:3px;box-shadow:0 6px 24px rgba(0,0,0,.45);z-index:5;white-space:nowrap}
-.rgorient{display:flex;align-items:center;gap:3px;flex-wrap:wrap;margin:6px 0}.rgorient .mut{font-size:12px;margin-right:auto}.rgorient .ib{width:34px;height:32px;display:grid;place-items:center;border:1px solid var(--ln);border-radius:7px;background:var(--pan2);color:var(--tx);padding:0}.rgorient .ib:hover{border-color:var(--acc)}
+.rgorient{display:flex;align-items:center;gap:3px;flex-wrap:wrap;margin:6px 0}.rgorient .mut{font-size:12px;margin-right:auto}.rgorient .ib{width:34px;height:32px;display:grid;place-items:center;border:1px solid var(--ln);border-radius:7px;background:var(--pan2);color:var(--tx);padding:0}.rgorient .ib:hover{border-color:var(--blue)}
 .fzrow{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--ln)}.fzt{flex:1;min-width:0;height:72px;background-repeat:repeat-x;background-size:auto 100%;border-radius:4px;border:1px solid var(--ln)}.fzi{width:220px;flex:none}
 .rgacts{display:flex;flex-direction:column;gap:6px;align-items:stretch}.rgacts .sm{justify-content:flex-start;text-align:left;height:32px}.rgacts kbd{margin-left:auto}
-.rgtb .g{display:flex;flex-direction:column;gap:3px;align-items:center}.rgtb hr{width:100%;margin:2px 0;border:0;border-top:1px solid var(--ln)}.rgtb .ib.rep{outline:2px dashed var(--acc);outline-offset:-3px}
-.rgtb .ib{width:36px;height:34px;padding:0;display:grid;place-items:center;border:0;border-radius:7px;background:none;color:var(--tx)}.rgtb .ib:hover{background:var(--pan2)}.rgtb .ib.on{background:var(--acc);color:var(--acc-tx)}.rgtb .ib:disabled{opacity:.3}
+.rgtb .g{display:flex;flex-direction:column;gap:3px;align-items:center}.rgtb hr{width:100%;margin:2px 0;border:0;border-top:1px solid var(--ln)}.rgtb .ib.rep{outline:2px dashed var(--on);outline-offset:-3px}
+.rgtb .ib{width:36px;height:34px;min-height:34px;padding:0;display:grid;place-items:center;border:0;border-radius:7px;background:none;color:var(--tx)}.rgtb .ib:hover{background:var(--pan2)}.rgtb .ib.on{background:var(--on);color:var(--on-tx)}.rgtb .ib:disabled{opacity:.3}
 .rgtb .tx{height:30px;border:0;border-radius:7px;background:none;padding:0 10px;font-weight:500}.rgtb .tx:hover{background:var(--pan2)}.rgtb .zl{color:var(--mut);font-size:11.5px;font-variant-numeric:tabular-nums;padding:0 4px}
 .rgmenu{position:absolute;top:40px;right:0;min-width:300px;background:var(--pan);border:1px solid var(--ln2);border-radius:10px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:2px;white-space:normal}
 .rgmenu button{border:0;background:none;text-align:left;padding:7px 9px;border-radius:6px;display:flex;justify-content:space-between;gap:10px}.rgmenu button:hover{background:var(--pan2)}.rgmenu label{display:flex;gap:6px;align-items:center;padding:5px 9px;font-size:12.5px}.rgmenu hr{border:0;border-top:1px solid var(--ln);margin:4px 0}.rgmenu kbd{color:var(--mut);font:11px ui-monospace,monospace}
@@ -283,7 +294,7 @@ aside{min-height:0}
 .rgsec{padding:10px 0;border-bottom:1px solid var(--ln)}.rgsec h5{margin:0 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);font-weight:600;display:flex;gap:6px;align-items:center}
 .rghead{display:flex;gap:10px;align-items:flex-start}.rghead img{width:72px;height:72px;object-fit:contain;background:var(--canvas);border-radius:6px;flex:none}.rghead .nm{font-size:15px;font-weight:600;margin:2px 0 4px;word-break:break-word}
 .pill{display:inline-block;font-size:11px;padding:1px 8px;border-radius:9px;background:var(--pan2);color:var(--mut)}.pill.ok{color:var(--ok)}.pill.bad{color:var(--bad)}
-.rgchk{padding:8px 0;border-bottom:1px solid var(--ln)}.rgchk button{flex:1}.rgchk button.on{background:var(--acc);color:var(--acc-tx)}
+.rgchk{padding:8px 0;border-bottom:1px solid var(--ln)}.rgchk button{flex:1}.rgchk button.on{background:var(--on);color:var(--on-tx)}
 .rgsub{margin-top:6px;font-size:12px;color:var(--mut)}.rgmore{padding:8px 0;border-bottom:1px solid var(--ln)}.rgmore summary{cursor:pointer;color:var(--mut);font-size:12px}.rgmore[open] summary{margin-bottom:6px}.rgnote{margin-top:8px!important}
 /* «i»: пояснения спрятаны, по клику — раскрываются */
 .hint:not(.open){display:none!important}.ib-i{display:inline-grid;place-items:center;width:17px;height:17px;padding:0;margin:0 0 0 4px;border-radius:50%;border:1px solid var(--ln2);background:none;color:var(--mut);font:italic 600 11px/1 var(--font-serif);vertical-align:middle;cursor:pointer;flex:none}.ib-i:hover,.ib-i.on{color:var(--tx);border-color:var(--tx)}
@@ -305,7 +316,7 @@ aside{min-height:0}
 #dyesScr .zg{color:var(--warn)}
 .dycards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
 .dycard{display:flex;gap:10px;align-items:center;text-align:left;padding:10px;border-radius:8px;background:var(--pan);border:1px solid var(--ln);white-space:normal}
-.dycard.cur{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc);background:var(--sel)}.dycard i{flex:none;width:44px;height:44px;border-radius:6px;border:1px solid #0006}
+.dycard.cur{border-color:var(--on);box-shadow:0 0 0 1px var(--on);background:var(--sel)}.dycard i{flex:none;width:44px;height:44px;border-radius:6px;border:1px solid #0006}
 .dycard.add i{border:1px dashed var(--ln2);background:transparent}.dycard span{display:flex;flex-direction:column;min-width:0}.dycard small{font-size:11.5px}
 #dySide{background:var(--pan);border-left:1px solid var(--ln);overflow:auto;padding:14px}#dySide label{display:block;margin:10px 0;color:var(--mut);font-size:12px}#dySide label input:not([type=color]){display:block;width:100%;margin-top:3px}
 #dySide input[type=color]{width:56px;height:30px;padding:0;border:1px solid var(--ln2);border-radius:5px;background:none;margin-top:3px}
@@ -321,18 +332,18 @@ aside{min-height:0}
 .kpiline{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:10px 14px 4px;font-size:12.5px;color:var(--mut)}.kpiline b{color:var(--tx);font-size:14px;font-variant-numeric:tabular-nums}.kpiline .kbar{display:inline-block;width:60px;vertical-align:middle;margin:0 0 0 4px}.kpiline .sm{height:24px;font-size:11.5px}
 .sgbar{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;padding:8px 14px;background:var(--pan);border-bottom:1px solid var(--ln)}.sgbar select{width:auto}.sgintro{margin:10px 14px;font-size:12.5px;max-width:900px}
 #rgSignsV{position:absolute;inset:0;overflow:auto}.sglist{padding:0 14px 20px;display:flex;flex-direction:column;gap:8px}.sgc{display:flex;gap:12px;background:var(--pan);border:1px solid var(--ln);border-radius:8px;padding:8px}.sgt{width:280px;flex:none;height:60px;background-repeat:repeat-x;background-size:auto 100%;border-radius:4px;border:1px solid var(--ln)}.sgi{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.sgmem{display:flex;flex-wrap:wrap;gap:6px}.sgm{display:flex;flex-direction:column;width:150px;border:1px solid var(--ln);border-radius:6px;background:var(--pan2);padding:4px;gap:3px;text-align:left;cursor:pointer}.sgm img{height:36px;object-fit:cover;object-position:left;border-radius:3px}.sgm small{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rgck{position:absolute;top:6px;left:6px;z-index:3;width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.45);color:#111;font-weight:700;font-size:13px;line-height:1;padding:0;opacity:0;cursor:pointer}.rgcard:hover .rgck,.rgcard.msel .rgck,#rgCards:has(.msel) .rgck{opacity:1}.rgcard.msel{outline:3px solid var(--acc);outline-offset:-3px}.rgcard.msel .rgck{background:var(--acc);border-color:var(--acc)}
+.rgck{position:absolute;top:6px;left:6px;z-index:3;width:22px;height:22px;border-radius:50%;border:2px solid var(--tx);background:rgba(0,0,0,.45);color:var(--on-tx);font-weight:700;font-size:13px;line-height:1;padding:0;opacity:0;cursor:pointer}.rgcard:hover .rgck,.rgcard.msel .rgck,#rgCards:has(.msel) .rgck{opacity:1}.rgcard.msel{outline:3px solid var(--on);outline-offset:-3px}.rgcard.msel .rgck{background:var(--on);border-color:var(--on)}
 .rgmsel{position:sticky;bottom:0;z-index:4;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;background:var(--pan);border-top:1px solid var(--ln2);box-shadow:0 -6px 20px rgba(0,0,0,.35)}
 .rggr{position:absolute;bottom:6px;right:6px;z-index:2;width:22px;height:22px;display:grid;place-items:center;border-radius:5px;font-weight:700;font-size:12px;color:#111;background:#9aa0a6}.rggr.gA{background:#7bd88f}.rggr.gB{background:#c6e27a}.rggr.gC{background:#f2c46d}.rggr.gD{background:#8a8f98}
 .rgks{position:absolute;bottom:6px;left:40px;z-index:2;height:22px;padding:0 5px;display:inline-grid;place-items:center;border-radius:5px;font-size:12px;background:rgba(16,18,22,.82);border:1px solid var(--warn)}
 .rgscope{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 6px}.rgfac{margin:0 0 6px}.rgcz{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:6px 0 2px}.rgczt{position:relative;height:84px;border-radius:6px;background:#0004 no-repeat;border:1px solid var(--ln);padding:0;color:#ffe066;font-size:11px;text-align:left;vertical-align:top}.rgczt::before,.rgczt::after{content:'';position:absolute;background:#ffe066;left:50%;top:50%}.rgczt::before{width:18px;height:2px;margin:-1px 0 0 -9px}.rgczt::after{width:2px;height:18px;margin:-9px 0 0 -1px}.rgedge{display:flex;flex-direction:column;gap:2px;margin:6px 0;font-size:12px}
-.rgcx{display:flex;flex-wrap:wrap;gap:3px;align-items:center;margin:0 0 4px}.rgcx>span{font-size:11px;margin-right:4px}.rgcx small{opacity:.7}.rgflt{margin:0 0 6px;border:1px solid var(--ln);border-radius:6px;padding:3px 6px}.rgflt>summary{cursor:pointer;font-size:12px}.rgfltn{background:var(--acc);color:var(--acc-tx);border-radius:8px;padding:0 6px;font-size:11px}.rgflt[open]>summary{margin-bottom:4px}.rgcxh{margin:8px 0 2px;font-size:12px}
+.rgcx{display:flex;flex-wrap:wrap;gap:3px;align-items:center;margin:0 0 4px}.rgcx>span{font-size:11px;margin-right:4px}.rgcx small{opacity:.7}.rgflt{margin:0 0 6px;border:1px solid var(--ln);border-radius:6px;padding:3px 6px}.rgflt>summary{cursor:pointer;font-size:12px}.rgfltn{background:var(--on);color:var(--on-tx);border-radius:8px;padding:0 6px;font-size:11px}.rgflt[open]>summary{margin-bottom:4px}.rgcxh{margin:8px 0 2px;font-size:12px}
 .rgfach{display:flex;gap:6px;align-items:center;margin-bottom:2px}.rgfacr{display:flex;flex-wrap:wrap;gap:3px;align-items:center;margin:2px 0}.rgfacr>span{font-size:11px;min-width:64px}.rgfac small{opacity:.7}
 .rgcls{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 4px}.rgcls small{opacity:.7}
 .rgksb{margin:6px 8px;padding:7px 9px;border:1px solid var(--warn);border-radius:6px;font-size:12px;line-height:1.4}.rgksb b{color:var(--warn)}
 .rgest{display:block;margin:4px 0 6px;font-size:12px}.hi.szbad{opacity:.55}.hi .kwh{display:block;font-size:11px;color:var(--mut)}
 .rgtl-badge{position:absolute;bottom:6px;right:6px;z-index:2;height:22px;padding:0 5px;display:inline-grid;place-items:center;border-radius:5px;font-size:12px;background:rgba(16,18,22,.82);border:1px solid var(--ln)}
-#rgGoldBtn.on,#rgTblBtn.on{background:#1e293b;border-color:var(--acc);color:var(--acc);font-weight:600}
+#rgGoldBtn.on,#rgTblBtn.on{background:var(--sel);border-color:var(--on);color:var(--tx);font-weight:600}
 .rgtbl{width:100%;border-collapse:collapse;font-size:12.5px;background:var(--pan);border-radius:8px;overflow:hidden}
 .rgtbl th,.rgtbl td{padding:7px 9px;border-bottom:1px solid var(--ln);text-align:left;white-space:nowrap}
 .rgtbl th{background:var(--pan2);color:var(--mut);font-weight:600;position:sticky;top:0;z-index:1}
@@ -347,11 +358,11 @@ aside{min-height:0}
 .etrugs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;padding:0 14px 20px}.etrug{position:relative;background:var(--pan);border:1px solid var(--ln);border-radius:8px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}
 .etrug img{width:100%;height:150px;object-fit:contain;background:#111}.etrug>div{padding:6px 8px;display:flex;flex-direction:column;gap:4px}.etrug b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.etrug .sm.on{background:var(--ok);color:#111}
 .esrow{border:1px solid var(--ln2);border-radius:8px;padding:8px;margin-bottom:8px}.esstrip{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.esstrip img{width:110px;height:110px;object-fit:contain;background:#000;border-radius:4px;display:block}.efgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;max-height:72vh;overflow:auto;padding:2px}.efc{background:var(--pan2);border:2px solid var(--ln);border-radius:8px;padding:5px;display:flex;flex-direction:column;gap:3px;cursor:pointer}
-.efc img{width:100%;height:190px;object-fit:contain;background:#111;border-radius:4px}.efc.cur{border-color:var(--acc)}.efc.yes{border-color:var(--ok);opacity:.65}.efc.no{border-color:var(--bad);opacity:.45}.efc small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.efc img{width:100%;height:190px;object-fit:contain;background:var(--canvas);border-radius:4px}.efc.cur{border-color:var(--on)}.efc.yes{border-color:var(--ok);opacity:.65}.efc.no{border-color:var(--bad);opacity:.45}.efc small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rgfl1{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 14px 4px}.rgfl1 select{width:auto;flex:none;height:30px}.rgfl1 #rgQ{width:210px;flex:none;height:30px}
 .rgfl{padding:6px 14px 2px;display:flex;flex-direction:column;gap:6px}.rgflr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rgfll{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}.rgflr .seg{display:inline-flex}.rgflr .seg .sm.on{background:var(--tx);color:var(--bg)}.rgflr #rgQ{width:220px}.rgflr select{width:auto;flex:none}
 .rgchips{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 14px 4px}.rgchips h2{margin:0 8px 0 0;font-size:16px;font-weight:600}
-.chip{display:inline-flex;gap:6px;align-items:center;height:28px;padding:0 11px;border:1px solid var(--ln2);border-radius:14px;color:var(--tx);font-size:12px;cursor:pointer;white-space:nowrap}.chip input{margin:0}.chip:has(input:checked){background:var(--acc);color:var(--acc-tx);border-color:var(--acc)}
+.chip{display:inline-flex;gap:6px;align-items:center;min-height:23px;padding:2px 11px;border:1px solid var(--ln2);border-radius:12px;background:var(--pan2);color:var(--tx);font-size:12px;cursor:pointer;white-space:nowrap}.chip input{margin:0}.chip:has(input:checked){background:var(--on);color:var(--on-tx);border-color:var(--on)}
 #rgPeek .pim{width:100%;aspect-ratio:3/4;object-fit:contain;background:var(--canvas);border-radius:8px}#rgPeek .pt{font-size:15px;font-weight:600;margin:10px 0 2px}#rgPeek .pm{color:var(--mut);font-size:12px}
 #rgPeek .tw{display:flex;gap:8px;align-items:center;padding:6px;border-radius:6px;background:var(--pan2);margin-top:6px;font-size:12px;cursor:pointer;border:0;width:100%;text-align:left;color:var(--tx)}#rgPeek .tw img{width:40px;height:52px;object-fit:cover;border-radius:3px}
 #rgEditV{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 460px}
@@ -364,7 +375,7 @@ aside{min-height:0}
 .rgstep-grp{display:inline-flex;gap:4px;background:var(--bg);padding:3px;border-radius:8px;border:1px solid var(--ln)}
 .rgstep{border:1px solid transparent;border-radius:6px;padding:4px 10px;font-size:12px;background:transparent;color:var(--mut);cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .rgstep:hover{color:var(--tx);background:var(--pan2)}
-.rgstep.on{background:var(--acc);color:#111;font-weight:600}
+.rgstep.on{background:var(--on);color:var(--on-tx);font-weight:600}
 .rgstep.done:not(.on){color:var(--ok)}
 .rgsteps .sp{flex:1}
 .rgbar{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 14px;background:var(--pan);border-bottom:1px solid var(--ln)}.rgbar input#rgQ{width:200px;flex:none}
@@ -376,10 +387,10 @@ aside{min-height:0}
 .tri .trt .ph{position:relative;display:inline-block;line-height:0;touch-action:none}.tri .trt img{display:block;max-width:188px;max-height:340px;width:auto;height:auto}#triLoupe{position:fixed;z-index:200;width:180px;height:180px;border-radius:50%;border:3px solid #ffe066;box-shadow:0 4px 18px #000c;background-color:#111;background-repeat:no-repeat;pointer-events:none;display:none}#triLoupe:before,#triLoupe:after{content:'';position:absolute;background:#ff3b30}#triLoupe:before{left:50%;top:20%;bottom:20%;width:1px}#triLoupe:after{top:50%;left:20%;right:20%;height:1px}.tri .trt svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.tri .trt .hd{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#ffe066;border:2px solid #000;cursor:grab;z-index:3}.tri .trt.ed{border-color:var(--ok)}
 .tri .trt .bd{position:absolute;left:4px;top:4px;font-size:11px;padding:1px 6px;border-radius:9px;background:#000a;color:#fff}.tri .trt .bd.w{color:#ffd166}.tri .trt .nm{position:absolute;left:0;right:0;bottom:0;font-size:10px;padding:2px 5px;background:#000b;color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rgfav{position:absolute;left:6px;bottom:6px;z-index:3;width:28px;height:28px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:16px;line-height:28px;padding:0;cursor:pointer;opacity:0;transition:opacity .15s}.rgcard:hover .rgfav,.rgfav.on,.rgfav:focus-visible{opacity:1}.rgfav.on{color:#ff5a7a}.rgfav2{position:static;opacity:1;background:var(--pan);border:1px solid var(--ln)}.rgucf.on{outline:2px solid #ff5a7a;background:var(--pan)}
-.rguse{display:flex;gap:8px;align-items:center;padding:6px 10px;flex-wrap:wrap}.rguc.on{outline:2px solid var(--acc);background:var(--pan)}.rguw{position:absolute;right:6px;top:6px;z-index:2;font-size:11px;padding:0 6px;border-radius:9px;background:#000c;color:#ffd166}
+.rguse{display:flex;gap:8px;align-items:center;padding:6px 10px;flex-wrap:wrap}.rguc.on{outline:2px solid var(--on);background:var(--pan)}.rguw{position:absolute;right:6px;top:6px;z-index:2;font-size:11px;padding:0 6px;border-radius:9px;background:#000c;color:#ffd166}
 .rgtype{box-shadow:4px 4px 0 -1px var(--pan),4px 4px 0 0 var(--ln),8px 8px 0 -1px var(--pan),8px 8px 0 0 var(--ln);margin:0 8px 8px 0}
-.rgcard{position:relative;background:var(--pan);border:1px solid var(--ln);border-radius:8px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}.rgcard:hover{border-color:var(--acc)}
-.rgcard .im{height:170px;background:#0b0c0f;display:flex;align-items:center;justify-content:center;position:relative}.rgcard .im img{max-width:100%;max-height:100%;object-fit:contain}
+.rgcard{position:relative;background:var(--pan);border:1px solid var(--ln);border-radius:8px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}.rgcard:hover{border-color:var(--ln2)}
+.rgcard .im{height:170px;background:var(--canvas);display:flex;align-items:center;justify-content:center;position:relative}.rgcard .im img{max-width:100%;max-height:100%;object-fit:contain}
 .rgcard .bd{position:absolute;left:5px;top:5px;display:flex;flex-direction:column;gap:3px;align-items:flex-start}.rgcard .bd span{background:rgba(0,0,0,.72);color:#fff;font-size:10.5px;padding:1px 6px;border-radius:9px}
 .rgcard .bd .big{background:#2f5a2a;color:#e8f7e3}.rgcard .bd .cut{background:#7a4b10}
 .rgcard .t{padding:6px 8px 0;font-weight:600;font-size:12.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -393,20 +404,20 @@ aside{min-height:0}
 .rgver{margin:6px 0;padding:6px 8px;border:1px solid var(--ln);border-radius:6px}.rgver summary{cursor:pointer}.rgverf{margin-top:6px}.rgveri{font-size:12px;margin-left:8px}.rgveri.old{opacity:.55}.rgveri .rk{display:inline-block;min-width:52px;font-size:10.5px;padding:0 4px;border-radius:3px;background:var(--ln);text-align:center}.rgveri .rk.r0{background:#2d5a3d}.rgveri .rk.r1{background:#2d4a6a}
 #rgStrip .rggact{display:flex;flex-direction:column;gap:4px;flex:none;margin:0 6px}.rgmvl{display:flex;flex-direction:column;gap:4px;max-height:50vh;overflow:auto}.rgmv{display:flex;gap:10px;align-items:center;padding:4px;border-radius:6px;cursor:pointer;border:1px solid transparent}.rgmv:hover{background:var(--bg2,rgba(255,255,255,.04))}.rgmv.on{border-color:var(--blue)}.rgmv img{width:44px;height:44px;object-fit:cover;border-radius:4px;flex:none}
 #rgStrip .lbl{writing-mode:vertical-rl;transform:rotate(180deg);color:var(--mut);font-size:10.5px;text-align:center;flex:none;max-height:96px;line-height:1.15}
-.rgtw{flex:none;width:96px;cursor:pointer;border:2px solid transparent;border-radius:6px;padding:2px;text-align:center;position:relative}.rgtw:hover{border-color:var(--ln)}.rgtw.cur{border-color:var(--acc)}
+.rgtw{flex:none;width:96px;cursor:pointer;border:2px solid transparent;border-radius:6px;padding:2px;text-align:center;position:relative}.rgtw:hover{border-color:var(--ln)}.rgtw.cur{border-color:var(--on)}
 .rgtw img{width:88px;height:62px;object-fit:contain;background:#0b0c0f;border-radius:4px;display:block;margin:0 auto}.rgtw small{display:block;font-size:10.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rgtw .st{position:absolute;right:4px;top:3px;font-size:11px;font-weight:700;background:rgba(0,0,0,.7);border-radius:8px;padding:0 5px}.rgtw .big{color:var(--ok)}
-.rgparts{display:flex;flex-direction:column;gap:5px;margin:8px 0}.rgpart{border:1px solid var(--ln);border-radius:6px;padding:5px 7px;color:var(--tx)}.rgpart.on{border-color:var(--acc);background:#ffb4541a}
+.rgparts{display:flex;flex-direction:column;gap:5px;margin:8px 0}.rgpart{border:1px solid var(--ln);border-radius:6px;padding:5px 7px;color:var(--tx)}.rgpart.on{border-color:var(--on);background:var(--sel)}
 .rgpart select{width:100%;margin-top:4px}.rgpart .rgrow{margin:3px 0 0}
 #rgLeft,#rgSide{background:var(--pan);overflow:auto;border-right:1px solid var(--ln)}#rgSide{border-right:0;border-left:1px solid var(--ln);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .rgside-lib{border-top:1px solid var(--ln);padding-top:8px;margin-top:4px}
 .rgtop{display:flex;flex-wrap:wrap;gap:4px;padding:8px;border-bottom:1px solid var(--ln);position:sticky;top:0;background:var(--pan)}.rgtop input{flex:1;min-width:60px}
-label.btn{display:inline-block;border:1px solid var(--ln);border-radius:6px;padding:3px 8px;cursor:pointer;background:var(--pan2)}label.btn:hover{border-color:var(--acc)}
-.rgit{display:flex;gap:8px;padding:6px 8px;cursor:pointer;border-bottom:1px solid #0002}.rgit:hover{background:var(--pan2)}.rgit.sel{background:#ffb4541f;box-shadow:inset 3px 0 var(--acc)}
+label.btn{display:inline-block;border:1px solid var(--ln);border-radius:6px;padding:3px 8px;cursor:pointer;background:var(--pan2)}label.btn:hover{border-color:var(--blue)}
+.rgit{display:flex;gap:8px;padding:6px 8px;cursor:pointer;border-bottom:1px solid #0002}.rgit:hover{background:var(--pan2)}.rgit.sel{background:var(--sel);box-shadow:inset 3px 0 var(--on)}
 .rgit img{width:52px;height:52px;object-fit:cover;border-radius:4px;flex:none;background:#0003}.rgit small{display:block;color:var(--mut)}
-.rgimp{padding:6px 8px;color:var(--acc);font-size:12px}
+.rgimp{padding:6px 8px;color:var(--yel);font-size:12px}
 .rgit b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.rgsch[draggable=true]{cursor:grab}.rgsch .rgfind{display:none}#rgView.drop{outline:3px dashed var(--acc);outline-offset:-3px}
+.rgsch[draggable=true]{cursor:grab}.rgsch .rgfind{display:none}#rgView.drop{outline:3px dashed var(--blue);outline-offset:-3px}
 .rgorient{display:flex;gap:8px;align-items:center;margin:6px 0;color:var(--tx)}.rgorient img{width:64px;height:64px;object-fit:contain;image-rendering:pixelated;background:#fff;border-radius:4px;transition:transform .15s}
 .rgmach{background:#4dd0e11a;border:1px solid #4dd0e155;border-radius:6px;padding:6px 8px;margin:8px 0;color:var(--tx)}
 .rgwarn{background:#ffb4541a;border:1px solid #ffb45455;border-radius:6px;padding:6px 8px;margin:6px 0;color:var(--tx)}
@@ -420,7 +431,7 @@ label.btn{display:inline-block;border:1px solid var(--ln);border-radius:6px;padd
 .rgpick{color:var(--tx);margin:3px 0;font-size:13px}.rghits{max-height:190px;overflow:auto}.rghit{padding:4px 6px;cursor:pointer;color:var(--tx);border-bottom:1px solid #0002}.rghit:hover{background:var(--pan2)}
 .rgzones{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}.rgzones button{border-left-width:4px}
 .rgcrop{text-align:center;background:#0b0c0f;border-radius:6px;padding:4px}.rgcrop img{max-width:100%;max-height:220px}
-.rgschs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin-top:6px}.rgsch{cursor:pointer;border:2px solid transparent;border-radius:4px;text-align:center;background:#fff1;padding:2px}.rgsch.on{border-color:var(--acc)}
+.rgschs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin-top:6px}.rgsch{cursor:pointer;border:2px solid transparent;border-radius:4px;text-align:center;background:#fff1;padding:2px}.rgsch.on{border-color:var(--on)}
 .rgsch{position:relative}.rgfld{position:relative;margin:4px 0;background:#0003;border-radius:6px;overflow:hidden}.rgfld img{display:block;width:100%;user-select:none}.rgfld svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .rgbands{display:flex;flex-direction:column;gap:6px;margin:6px 0}.rgband{position:relative;width:100%;height:64px;background:#0003;border-radius:4px;overflow:hidden}.rgband img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;user-select:none}.rgband svg{position:absolute;inset:0;width:100%;height:100%;cursor:ns-resize;touch-action:none}.rgband small{position:absolute;left:4px;bottom:2px;font-size:10px;background:#000a;color:#fff;padding:0 4px;border-radius:3px}
 .rgsimb{position:absolute;top:2px;right:2px;width:20px;height:20px;padding:0;border-radius:4px;border:1px solid #0006;background:rgba(16,18,22,.78);color:#fff;font-size:13px;line-height:18px;opacity:.55;cursor:pointer}.rgsch:hover .rgsimb,.rgsimb:focus{opacity:1}
@@ -429,9 +440,9 @@ label.btn{display:inline-block;border:1px solid var(--ln);border-radius:6px;padd
 .rgschsel{color:var(--tx)}.rgschsel img{height:40px;vertical-align:middle;image-rendering:pixelated;background:#fff}
 .rgcheck{background:var(--pan2);border-radius:6px;padding:6px 8px;margin:8px 0;color:var(--tx)}
 .rgallit{display:flex;gap:8px;padding:5px;cursor:pointer;border-bottom:1px solid #0002}.rgallit:hover{background:var(--pan2)}.rgallit img{width:56px;height:56px;object-fit:contain;background:#0b0c0f;flex:none}.rgallit small{display:block;color:var(--mut)}
-#ovbar{justify-self:end;display:flex;gap:4px}#ovbar button{padding:4px 12px}#ovbar button.on{background:var(--acc);color:#111}#tab-close{background:#3a2326}
-.seg{display:inline-flex;border:1px solid var(--ln);border-radius:7px;overflow:hidden}.seg button{border:0;border-radius:0;background:transparent;font-weight:600}.seg button.on{background:var(--acc);color:#111}.seg small{opacity:.7;margin-left:3px}
-.card.kf{outline:2px solid var(--acc);outline-offset:1px}
+#ovbar{justify-self:end;display:flex;gap:4px}#ovbar button{padding:4px 12px}#ovbar button.on{background:var(--on);color:var(--on-tx)}#tab-close{background:var(--pan2);border-color:var(--bad);color:var(--bad)}
+.seg{display:inline-flex;border:1px solid var(--ln);border-radius:7px;overflow:hidden}.seg button{border:0;border-radius:0;background:transparent;font-weight:600}.seg button.on{background:var(--on);color:var(--on-tx)}.seg small{opacity:.7;margin-left:3px}
+.card.kf{outline:2px solid var(--on);outline-offset:1px}
 .cards.q{grid-template-columns:repeat(auto-fill,minmax(var(--pqw,230px),1fr))}.cards.q .im{height:210px}
 .card .im{position:relative}.card.showorig .im::after{content:'оригинал';position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.65);color:#fff;font-size:10.5px;padding:1px 6px;border-radius:3px}
 .card .im img.orig{image-rendering:auto}
@@ -459,7 +470,7 @@ label.btn{display:inline-block;border:1px solid var(--ln);border-radius:6px;padd
 .popmenu{position:fixed;z-index:200;width:340px;background:var(--pan);border:1px solid var(--ln2);border-radius:10px;box-shadow:0 10px 30px #0009;padding:6px;display:flex;flex-direction:column;gap:2px}
 .popmenu>button{white-space:normal;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:0;background:none;color:var(--tx);padding:8px 10px;border-radius:6px;height:auto;width:100%}.popmenu>button:hover:not(:disabled){background:var(--sel)}.popmenu>button:disabled{opacity:.45}
 .popmenu small{color:var(--mut);font-size:11.5px;font-weight:400;line-height:1.3}.popmenu .ps{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);padding:8px 10px 2px}
-.popmenu .vwsz{display:flex;gap:4px;padding:2px 10px 6px}.popmenu .vwsz .sm{flex:1}.popmenu .vwsz .sm.on{background:var(--acc);color:var(--acc-tx)}
+.popmenu .vwsz{display:flex;gap:4px;padding:2px 10px 6px}.popmenu .vwsz .sm{flex:1}.popmenu .vwsz .sm.on{background:var(--on);color:var(--on-tx)}
 .popmenu .vwl{display:flex;gap:9px;align-items:flex-start;padding:8px 10px;border-radius:6px;cursor:pointer}.popmenu .vwl:hover{background:var(--sel)}.popmenu .vwl input{margin-top:3px}.popmenu .vwl span{display:flex;flex-direction:column;gap:2px}
 
 /* v11.93: Узоры — фильтры, чипы, панель инструментов (как у ковров) */
@@ -469,7 +480,7 @@ label.btn{display:inline-block;border:1px solid var(--ln);border-radius:6px;padd
 #catalog.vw-nofiles .card .files{display:none}#left .fl-pad{padding:2px 4px 6px;display:flex;flex-direction:column;gap:8px}#left .fl-pad input[type=range]{width:100%}
 #left .fhead{position:sticky;top:0;background:var(--pan);z-index:1}
 body.noright{grid-template-columns:64px 230px 1fr 0}body.noright #right{display:none}
-button.upl{border-color:var(--acc)}#rugs.vw-nopeek #rgTools{top:46px}#rgTree .rguc.on{background:var(--acc);color:var(--acc-tx);outline:none}#rgTree .rguc.on b{color:var(--acc-tx)}
+button.upl{border-color:var(--ln2)}#rugs.vw-nopeek #rgTools{top:46px}#rgTree .rguc.on{background:var(--on);color:var(--on-tx);outline:none}#rgTree .rguc.on b{color:var(--on-tx)}
 #rgGridV{position:absolute}#rgTree{padding:10px 10px 24px}
 #rgTree .fhead,#left .fhead{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 8px}#rgTree .fhead b,#left .fhead b{font-size:13px}
 #rgTree .rguse{display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:0 0 10px;border-bottom:1px solid var(--ln);margin-bottom:6px}#rgTree .rguse .rguc{justify-content:space-between;text-align:left;display:flex}
@@ -477,7 +488,7 @@ button.upl{border-color:var(--acc)}#rugs.vw-nopeek #rgTools{top:46px}#rgTree .rg
 #rgTree details.fg>summary::-webkit-details-marker,#left details.fg>summary::-webkit-details-marker{display:none}#rgTree details.fg>summary::before,#left details.fg>summary::before{content:'▾';display:inline-block;width:14px;transition:transform .12s}#rgTree details.fg:not([open])>summary::before,#left details.fg:not([open])>summary::before{transform:rotate(-90deg)}
 #rgTree label.fl,#left label.fl{display:flex;flex-direction:column;gap:4px;padding:4px 4px 6px;font-size:12px;color:var(--mut)}#rgTree label.fl select,#left label.fl select{width:100%;height:30px}
 .rgbar h2{margin:0 6px 0 0;font-size:16px;font-weight:700;max-width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rgbar .srt{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}.rgbar .srt select{width:auto;height:30px}.rgbar input#rgQ{height:30px;flex:1 1 180px;min-width:150px;max-width:300px;width:auto}
-#rgToolsBtn.on{background:var(--acc);color:var(--acc-tx)}.rgtn{display:inline-grid;place-items:center;min-width:17px;height:17px;border-radius:9px;background:var(--zog);color:#fff;font-size:11px;padding:0 4px;margin-left:4px}
+#rgToolsBtn.on{background:var(--on);color:var(--on-tx)}.rgtn{display:inline-grid;place-items:center;min-width:17px;height:17px;border-radius:9px;background:var(--zog);color:#fff;font-size:11px;padding:0 4px;margin-left:4px}
 .rgfc{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 14px 0}.rgfc:empty{display:none}
 .rgfch{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 4px 0 10px;border:1px solid var(--ln2);border-radius:13px;font-size:12px;background:var(--pan)}.rgfch.def{color:var(--mut);border-style:dashed}
 .rgfch button{border:0;background:none;color:var(--mut);width:20px;height:20px;border-radius:50%;padding:0;font-size:11px;cursor:pointer}.rgfch button:hover{background:var(--sel);color:var(--tx)}
@@ -488,18 +499,18 @@ button.upl{border-color:var(--acc)}#rugs.vw-nopeek #rgTools{top:46px}#rgTree .rg
 #rugs .rgcards{grid-template-columns:repeat(auto-fill,minmax(var(--cw,190px),1fr))}#rugs.vw-nobadge .rggr,#rugs.vw-nobadge .rgtl-badge,#rugs.vw-nobadge .rguw,#rugs.vw-nobadge .rgcard .bd{display:none}#rugs.vw-nopeek #rgGridV{grid-template-columns:240px minmax(0,1fr) 0}#rugs.vw-nopeek #rgPeek{display:none}
 #dbRugs{grid-template-columns:repeat(5,minmax(0,1fr))}#dbDyes{grid-template-columns:repeat(3,minmax(0,1fr))}body.viewer #rgUpBtn{display:none}body.viewer button.upl{display:none}
 
-.pbar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:#2a2f3a;margin-top:10px}.pbar i{display:block;height:100%}
+.pbar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--ln2);margin-top:10px}.pbar i{display:block;height:100%}
 .pleg{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--mut);margin-top:6px}.pleg b{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:0}
 .steps{background:var(--pan);border:1px solid var(--ln);border-radius:10px;overflow:hidden}
 .stp{display:flex;gap:12px;align-items:center;padding:10px 14px;border-top:1px solid var(--ln)}.stp:first-child{border-top:none}
 .stp .si{width:22px;height:22px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:2px solid var(--ln);color:var(--mut)}
 .stp.done{opacity:.55}.stp.done .si{border-color:var(--ok);color:var(--ok)}
-.stp.next{background:rgba(255,255,255,.05)}.stp.next .si{background:var(--acc);border-color:var(--acc);color:#1a1405}
-.stp.running .si{border-color:var(--acc);border-top-color:transparent;animation:sp .8s linear infinite}
-.stp .sb{flex:1;min-width:0}.stp .st{font-weight:600}.stp .st .cnt{font-variant-numeric:tabular-nums;color:var(--acc);margin-left:6px}.stp.done .st .cnt{color:var(--ok)}
+.stp.next{background:rgba(255,255,255,.05)}.stp.next .si{background:var(--on);border-color:var(--on);color:var(--on-tx)}
+.stp.running .si{border-color:var(--blue);border-top-color:transparent;animation:sp .8s linear infinite}
+.stp .sb{flex:1;min-width:0}.stp .st{font-weight:600}.stp .st .cnt{font-variant-numeric:tabular-nums;color:var(--blue);margin-left:6px}.stp.done .st .cnt{color:var(--ok)}
 .stp .ss{color:var(--mut);font-size:12px}
 .stp .sa{display:flex;gap:6px;flex:none}
-.stp.next .sa button:first-child{background:var(--acc);color:#15171c;border-color:var(--acc)}
+.stp.next .sa button:first-child{background:var(--on);color:var(--on-tx);border-color:var(--on)}
 .srcs{width:100%;border-collapse:collapse;background:var(--pan);border:1px solid var(--ln);border-radius:10px;overflow:hidden;font-variant-numeric:tabular-nums}
 .srcs th{text-align:left;font-weight:500;color:var(--mut);font-size:11.5px;padding:8px 10px;border-bottom:1px solid var(--ln)}
 .srcs td{padding:9px 10px;border-top:1px solid var(--ln);vertical-align:middle}.srcs tr:first-child td{border-top:none}
@@ -526,7 +537,7 @@ details.svc .flex{background:var(--pan);border:1px solid var(--ln);border-radius
 </style></head><body>
 
 <header>
-  <div class="hl"><b>Carpet Pattern Studio <small id="appVer" data-tip="версия студии (кода на сервере)">v12.91</small></b><span id="userchip"></span><select id="langSel" aria-label="Language" style="padding:2px 6px;font-size:11px;border-radius:4px;background:var(--pan2);color:var(--tx);border:1px solid var(--ln)"><option value="az">AZ</option><option value="en">EN</option><option value="ru">RU</option></select><button id="bellBtn" class="bell" aria-label="Центр событий" data-tip="Центр событий: что ждёт вашего решения, что сделала система, кто что правил"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6zm-2.5 15.5a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span id="bellN" hidden></span></button></div>
+  <div class="hl"><b><span class="cps-badge">CPS</span>Carpet Pattern Studio <small id="appVer" data-tip="версия студии (кода на сервере)">v12.92</small></b><span id="userchip"></span><select id="langSel" aria-label="Language" style="padding:2px 6px;font-size:11px;border-radius:4px;background:var(--pan2);color:var(--tx);border:1px solid var(--ln)"><option value="az">AZ</option><option value="en">EN</option><option value="ru">RU</option></select><button id="bellBtn" class="bell" aria-label="Центр событий" data-tip="Центр событий: что ждёт вашего решения, что сделала система, кто что правил"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6zm-2.5 15.5a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span id="bellN" hidden></span></button></div>
   <nav id="crumbs" aria-label="Где вы сейчас"></nav>
   <span id="ovbar"><button id="rgPassBtn" class="hdpass" hidden data-tip="Паспорт ковра: название, школа, тип, источник, двойники (I)">ⓘ Паспорт ковра</button><button id="tab-edit" data-tip="Вернуться к рисунку, который вы правили последним">↩ К рисунку</button><button id="tab-grid" data-i18n="studio.nav.grid" data-tip="Геометрия и сетка (Tab — переключить с пикселями)">▦ Şəbəkə</button><button id="tab-pix" data-i18n="studio.nav.pix" data-tip="Пиксели (Tab — переключить с геометрией)">▪ Piksel</button><button id="tab-close" data-tip="Закрыть редактор и вернуться к списку (Esc)">✕ К списку</button></span>
 </header>
@@ -1281,7 +1292,7 @@ function renderRightGrid(){
   <div class="row"><label>гамма</label><input type="range" id="aG" min="0.3" max="3" step="0.05" value="${A.gamma}"><span id="aGv">${A.gamma}</span></div>
   <div class="row"><label>инверсия</label><input type="checkbox" id="aI" ${A.invert?'checked':''}><button class="sm" id="aReset">сброс</button></div>
   <h4>Сетка</h4>
-  <div class="flex"><button id="gAuto" class="pri">🔎 авто‑сетка</button><label class="flex" style="color:var(--mut);font-size:12px"><input type="checkbox" id="gSq" ${G.square?'checked':''}> квадратные клетки</label></div>
+  <div class="flex"><button id="gAuto">🔎 авто‑сетка</button><label class="flex" style="color:var(--mut);font-size:12px"><input type="checkbox" id="gSq" ${G.square?'checked':''}> квадратные клетки</label></div>
   <div class="row"><label>шаг X / Y, px</label><input type="number" id="gPw" step="0.01" value="${G.pw}"><input type="number" id="gPh" step="0.01" value="${G.ph}"></div>
   <div class="row"><label>начало X / Y</label><input type="number" id="gOx" step="0.1" value="${G.ox}"><input type="number" id="gOy" step="0.1" value="${G.oy}"></div>
   <div class="row"><label>клеток X / Y</label><input type="number" id="gCols" step="1" value="${G.cols}"><input type="number" id="gRows" step="1" value="${G.rows}"></div>
@@ -1289,7 +1300,7 @@ function renderRightGrid(){
   <h4>Сетка по узлу ковра ${HT('Для зарисовок без сетки. Узел ковра обычно не квадратный: при 38 узлах на 10 см по длине и 28 по ширине он шире своей высоты в 38/28 ≈ 1,36 раза. Задайте плотность из описания ковра и высоту рисунка в узлах — сетка станет прямоугольной с такой пропорцией. Высоту в узлах можно оценить по фото ковра: какую долю длины ковра занимает этот фрагмент × число узлов по длине (длина в см / 10 × узлов на 10 см).')}</h4>
   <div class="row"><label>узлов на 10 см: длина / ширина</label><input type="number" id="kL" step="0.5" value="${(G.knot&&G.knot.l)||''}" placeholder="38"><input type="number" id="kW" step="0.5" value="${(G.knot&&G.knot.w)||''}" placeholder="28"></div>
   <div class="row"><label>высота рисунка, узлов</label><input type="number" id="kR" step="1" value="${G.rows}"><button class="sm" id="kGo">сетка по узлу</button></div>
-  ${F.work.kind==='drawing'?`<div class="flex" style="margin:6px 0"><button class="sm pri" id="kPix">▦ Извлечь зарисовку →</button><label class="flex" style="color:var(--mut);font-size:12px"><input type="checkbox" id="kLv3" checked> две штриховки (редкая / густая)</label></div><div class="hint">Для рисунков пером: чёрная заливка и контур → обводка, густая штриховка → «тело 1», редкая → «тело 2», пустые области → фон. Пороги ниже на это не влияют.</div>`:''}
+  ${F.work.kind==='drawing'?`<div class="flex" style="margin:6px 0"><button class="sm pri2" id="kPix">▦ Извлечь зарисовку →</button><label class="flex" style="color:var(--mut);font-size:12px"><input type="checkbox" id="kLv3" checked> две штриховки (редкая / густая)</label></div><div class="hint">Для рисунков пером: чёрная заливка и контур → обводка, густая штриховка → «тело 1», редкая → «тело 2», пустые области → фон. Пороги ниже на это не влияют.</div>`:''}
   ${F.work.drawing&&F.work.drawing.dimensions_cm?`<div class="info">Ковёр: ${esc(F.work.drawing.dimensions_cm)} см${F.work.drawing.knots_10cm_length?` ≈ ${Math.round(parseFloat(F.work.drawing.dimensions_cm)/10*F.work.drawing.knots_10cm_length)} узлов по длине`:''} · ${esc(F.work.drawing.title||'')}, с. ${F.work.drawing.printed_page||'?'}</div>`:''}
   <div style="margin:6px 0">${HT('В режиме ② тяните сетку мышью; <b style=\'color:var(--ok)\'>зелёные точки</b> — углы сетки: поставьте левый верхний на пересечение линий, затем правый нижний — шаг пересчитается сам. Стрелки — сдвиг сетки на ¼ px (<kbd>Shift</kbd> — 1 px), <kbd>Alt</kbd>+стрелки — шаг ±0.01.')}</div>
   <h4>Цвета клеток ${HT('<b>Как это работает.</b> В каждой клетке сетки меряется средняя яркость (0 — чёрный, 255 — белый) — не во всей клетке, а в её центре (размер центра — «замер»), чтобы линии миллиметровки не мешали.<br><br><b>Гистограмма</b> — сколько клеток какой яркости: слева тёмные, справа светлые. Обычно видны 2–3 горба: справа большой — бумага (фон), слева — тушь контура, между ними — серая заливка.<br><br><b>Пороги</b> — вертикальные линии на гистограмме, их можно тянуть мышью. Они делят клетки на цвета: всё правее самого правого порога — фон, левее самого левого — цвет 1 (контур), между ними — цвет 2 (заливка). Цветная полоска под гистограммой показывает, какой цвет получит каждая яркость.<br><br>Обычно достаточно «подобрать» и включить «превью» — если заливка съела фон, сдвиньте правый порог влево.')}</h4>
@@ -1300,8 +1311,8 @@ function renderRightGrid(){
   <div id="thrBox"></div>
   ${notPatternHTML()}
   <div class="rfoot">
-    <button id="toPix" class="big on" data-tip="Перевести клетки в пиксели по текущей сетке и порогам${F.M?' — ручные правки пикселей будут заменены':''}">▦ Извлечь в пиксели ${G.cols}×${G.rows} →</button>
-    <button id="autoFig" class="big pri" data-tip="Сетка и пиксели автоматически (углы, шаг, наклон, контур и заливка)">⚡ Авто: сетка и пиксели</button>
+    <button id="toPix" class="big pri" data-tip="Перевести клетки в пиксели по текущей сетке и порогам${F.M?' — ручные правки пикселей будут заменены':''}">▦ Извлечь в пиксели ${G.cols}×${G.rows} →</button>
+    <button id="autoFig" class="big" data-tip="Сетка и пиксели автоматически (углы, шаг, наклон, контур и заливка)">⚡ Авто: сетка и пиксели</button>
     <div class="opts">${autoOpts('g',true)}</div>
   </div>`;
   $('vQuad').onclick=()=>{S.gridView='quad';renderRight();MODES.quad.fit();};
@@ -1584,13 +1595,13 @@ function renderRightPix(){
   R.innerHTML=`${kindBarHTML()}  <h4>Палитра <span class="hintbox" tabindex="0">i<span class="htxt">Клик — выбрать цвет для рисования, двойной клик — сменить цвет, ✕ при наведении — удалить. <kbd>1</kbd> — фон, <kbd>2</kbd>–<kbd>9</kbd> — цвета. <kbd>X</kbd> — переключиться на предыдущий цвет (как в Illustrator). <kbd>Alt</kbd>+клик по клетке — взять её цвет. Левая кнопка мыши рисует выбранным цветом, правая — фоном.</span></span></h4>
   <div class="palgrid" id="palBox"></div>
   <div class="flex" style="gap:10px;margin:4px 0 2px;font-size:12px;color:var(--mut)"><label class="flex" style="gap:6px" data-tip="Цвет фона (клетки без цвета). Тот же цвет можно сменить двойным кликом по плитке 1."><input type="color" id="bgCol" value="${F.palette[0]}" style="width:26px;height:22px;padding:0;border:1px solid var(--ln);background:none"> цвет фона</label><label class="flex" style="gap:5px" data-tip="Выключено — файлы «PNG» и «×12» тоже получат цвет фона. «×12 с фоном» всегда с фоном."><input type="checkbox" id="bgTr" ${F.transparent?'checked':''}> прозрачный в PNG</label></div>
-  <div class="opts" style="margin-top:2px"><button class="sm" id="palDye" data-tip="Выбрать краситель для выбранного цвета (или двойной клик по плитке)">краситель…</button><button class="sm" id="palSnap" data-tip="Связать все цвета с ближайшими красителями палитры: цвет и название берутся из общей палитры, цвет со скана остаётся замером">↻ связать с палитрой</button>${(F.palDyes||[]).some((d,i)=>d&&!(F.palLink||[])[i])?`<button class="sm pri" id="palAcc" data-tip="Автомат предложил красители (знак «?» на плитке) — подтвердить их все: цвета станут цветами общей палитры">✓ принять предложенные (${F.palDyes.filter((d,i)=>d&&!F.palLink[i]).length})</button>`:''}</div>
+  <div class="opts" style="margin-top:2px"><button class="sm" id="palDye" data-tip="Выбрать краситель для выбранного цвета (или двойной клик по плитке)">краситель…</button><button class="sm" id="palSnap" data-tip="Связать все цвета с ближайшими красителями палитры: цвет и название берутся из общей палитры, цвет со скана остаётся замером">↻ связать с палитрой</button>${(F.palDyes||[]).some((d,i)=>d&&!(F.palLink||[])[i])?`<button class="sm pri2" id="palAcc" data-tip="Автомат предложил красители (знак «?» на плитке) — подтвердить их все: цвета станут цветами общей палитры">✓ принять предложенные (${F.palDyes.filter((d,i)=>d&&!F.palLink[i]).length})</button>`:''}</div>
   <h4>Вид</h4>
   <div class="ibar">${IB('under','Подложка скана вкл/выкл · держите Пробел — оригинал скана','U','id="uTog"',F.under>0)}<input type="range" id="uA" min="0" max="1" step="0.05" value="${F.under}" style="flex:1;min-width:40px" data-tip="прозрачность подложки">
    <span class="gap"></span>${IB('flipH','Отразить матрицу по горизонтали','','id="mFH"')}${IB('flipV','Отразить матрицу по вертикали','','id="mFV"')}<span class="gap"></span>${IB('grid','Сетка узлов (скрыть/показать)',"⌘'",'id="vGridTog"',S.showGrid)}</div>
   <h4>Описание</h4>
   <div class="descbox" id="descBox">
-    <div class="dn">${esc(m.name_az||'—')}${m.name_az_auto?' <span class="dchip" style="background:var(--acc)" data-tip="черновик из кириллицы — проверьте">черн.</span>':''}</div>
+    <div class="dn">${esc(m.name_az||'—')}${m.name_az_auto?' <span class="dchip" style="background:var(--yel)" data-tip="черновик из кириллицы — проверьте">черн.</span>':''}</div>
     <div class="dm">${[m.translation,m.name?('в книге: '+m.name):''].filter(Boolean).map(esc).join(' · ')||'<span style="color:var(--mut)">без перевода</span>'}</div>
     <div class="dm">${[m.carpet,m.type,m.source||(F.work.table?('табл. '+F.work.table+', рис. '+F.work.fig):'')].filter(Boolean).map(esc).join(' · ')}</div>
     <div class="dm">${ids.length?ids.map(i=>`<span class="chip" data-tip="${esc(i)}">${esc(siteLabel(i))}</span>`).join(' '):'<span style="color:var(--bad)">нет привязки к сайту</span>'}</div>
@@ -1612,8 +1623,8 @@ function renderRightPix(){
   ${notPatternHTML()}
   <div class="rfoot">
     ${F.done||F.review?`<div class="info" style="margin:0">${F.done?'<span style="color:var(--ok)">✓ уже отмечен готовым</span>':'<span style="color:var(--bad)">⚠ отмечен на пересмотр</span>'} · <span class="suggest" id="backToWork">вернуть в работу</span></div>`:''}
-    <button id="reviewNext" class="big pri" data-tip="Отложить сложный рисунок (не идёт на сайт, легко найти в каталоге) и открыть следующий">⚠ На пересмотр → след.</button>
-    <button id="doneNext" class="big on" data-tip="Отметить готовым (попадёт в пакет для сайта) и открыть следующий неготовый" data-key="⌘↵">✓ Готово — на сайт → след.</button>
+    <button id="doneNext" class="big pri" data-tip="Отметить готовым (попадёт в пакет для сайта) и открыть следующий неготовый" data-key="⌘↵">✓ Готово — на сайт → след.</button>
+    <button id="reviewNext" class="big" data-tip="Отложить сложный рисунок (не идёт на сайт, легко найти в каталоге) и открыть следующий">⚠ На пересмотр → след.</button>
   </div>`;
   $('uTog').onclick=()=>{F.under=F.under>0?0:(F.underLast||0.35);renderRight();redraw();};
   $('uA').oninput=e=>{F.under=+e.target.value;if(F.under>0)F.underLast=F.under;$('uTog').classList.toggle('on',F.under>0);redraw();};
@@ -1795,7 +1806,7 @@ function renderCatalog(){
   const figs=catList(),done=figs.filter(f=>f.done).length;
   C.innerHTML=patBar()+`<div class="pstat">${figs.length} из ${S.figures.length} · ${done} готово</div>
   <div class="pcards"><div class="cards">${figs.map(f=>`<div class="card" data-id="${esc(f.id)}"><div class="im"><img loading="lazy" src="${f.size?('/out/'+encodeURIComponent(f.id)+'_x12.png'):('/api/crop/'+encodeURIComponent(f.id))}?t=${Math.round(f.t)}"></div>
-    <div class="t"><span class="dot ${f.done?'done':(f.size?'mid':'')}" style="display:inline-block;margin-right:5px"></span>${esc(dispName(f)||f.id)}${f.name_az_auto?'<small data-tip="черновик из кириллицы — проверьте">черн.</small>':''}${f.auto?` <span class="dchip" style="background:var(--acc)" data-tip="автооцифровка, ещё не проверена · уверенность ${Math.round((f.auto_conf??0)*100)}%">⚡</span>`:''}${f.review?' <span class="dchip rev" data-tip="отмечено на пересмотр">⚠</span>':''}</div>
+    <div class="t"><span class="dot ${f.done?'done':(f.size?'mid':'')}" style="display:inline-block;margin-right:5px"></span>${esc(dispName(f)||f.id)}${f.name_az_auto?'<small data-tip="черновик из кириллицы — проверьте">черн.</small>':''}${f.auto?` <span class="dchip" style="background:var(--yel)" data-tip="автооцифровка, ещё не проверена · уверенность ${Math.round((f.auto_conf??0)*100)}%">⚡</span>`:''}${f.review?' <span class="dchip rev" data-tip="отмечено на пересмотр">⚠</span>':''}</div>
     <div class="m">${esc(f.id)}${f.translation?' · '+esc(f.translation):''}${f.carpet?' · '+esc(f.carpet):''}${f.size?' · '+f.size[0]+'×'+f.size[1]:''}${f.colors?' · '+f.colors+' цв.':''}</div>
     <div class="m">${f.site_id?'→ '+esc(f.site_id):'<span style="color:var(--bad)">нет привязки к сайту</span>'}</div>
     ${f.size?`<div class="m files">${[['.png','PNG','1 узел = 1 пиксель, фон прозрачный'],['_x12.png','×12','крупно, фон прозрачный, без сетки'],['_bg.png','×12 фон','крупно, с цветом фона'],['_grid.png','сетка','сетка отдельным прозрачным слоем'],['.svg','SVG','векторный']].map(([suf,l,tp])=>`<a href="/out/${encodeURIComponent(f.id)}${suf}?t=${Math.round(f.t)}" target="_blank" data-tip="${tp}">${l}</a>`).join(' · ')} · <a href="/api/open/export/${encodeURIComponent(f.id)}.svg" download="${esc(f.id)}.svg">SVG&nbsp;v2</a> · <a href="/api/open/export/${encodeURIComponent(f.id)}.json" download="${esc(f.id)}.json">JSON</a></div>`:''}</div>`).join('')}</div>${figs.length?'':'<div class="info">Ничего не найдено по этим фильтрам. <button class="sm" id="patEmptyReset">сбросить всё</button></div>'}</div>`;
@@ -1860,7 +1871,7 @@ function patToolsToggle(on){S.patTools=on===undefined?!S.patTools:!!on;try{local
   const b=$('patToolsBtn');if(b)b.classList.toggle('on',!!S.patTools);
   if(S.patTools){patToolsBuild();patToolsState();patProwl();api('/api/model').then(m=>{const e=$('mdInfo');if(e)e.textContent=m.present?`обучена ${m.trained} · рисунков ${m.n_figures??'?'} · ошибка ${(100*m.cv_model).toFixed(1)}% против ${(100*m.cv_threshold).toFixed(1)}% у порогов`:'модели нет — работают пороги';}).catch(()=>{});}}
 function patToolsBuild(){const B=$('patToolsBody');if(!B||B.dataset.built)return;B.dataset.built='1';
-  B.innerHTML=PAT_TOOLS.map(G=>`<h4>${G.g}</h4>${G.auto?'<p class="hint">Работают сами или по кнопке. Кнопка активна, только когда есть что обрабатывать.</p>':''}`+G.items.map(T=>`<div class="tl" data-tool="${T.id}"><div class="tlh"><b>${T.t}</b><span class="tlc"></span></div><p>${T.d}</p>${T.none?'':`<div class="tlb">${T.link?T.link.map(([h,l],i)=>`<a class="btn sm" href="${h}" download data-lk="${i}">${l}</a>`).join(''):`<button class="sm pri" id="${T.id}">${T.b}</button>`}${T.b2?`<button class="sm" id="${T.b2[0]}">${T.b2[1]}</button>`:''}</div>`}${T.info?`<div class="info" id="${T.info}">…</div>`:''}<small class="mut tlw"></small></div>`).join('')).join('');
+  B.innerHTML=PAT_TOOLS.map(G=>`<h4>${G.g}</h4>${G.auto?'<p class="hint">Работают сами или по кнопке. Кнопка активна, только когда есть что обрабатывать.</p>':''}`+G.items.map(T=>`<div class="tl" data-tool="${T.id}"><div class="tlh"><b>${T.t}</b><span class="tlc"></span></div><p>${T.d}</p>${T.none?'':`<div class="tlb">${T.link?T.link.map(([h,l],i)=>`<a class="btn sm" href="${h}" download data-lk="${i}">${l}</a>`).join(''):`<button class="sm pri2" id="${T.id}">${T.b}</button>`}${T.b2?`<button class="sm" id="${T.b2[0]}">${T.b2[1]}</button>`:''}</div>`}${T.info?`<div class="info" id="${T.info}">…</div>`:''}<small class="mut tlw"></small></div>`).join('')).join('');
   PAT_TOOLS.forEach(G=>G.items.forEach(T=>{if(T.run)$(T.id).onclick=()=>T.run();if(T.b2)$(T.b2[0]).onclick=T.b2[2];}));
   $('patToolsX').onclick=()=>patToolsToggle(false);}
 function patToolsState(){
@@ -2213,7 +2224,7 @@ function svRender(){
   const f=S.figures.find(x=>x.id===id)||{};
   el.innerHTML=`<div class="rvh"><b>${esc(dispName(f)||id)}</b><span class="mut">${esc(id)}${V.why?' · '+esc(V.why):''}</span><span class="sp"></span><span class="mut">${V.i+1} / ${V.list.length}</span><button class="sm" id="svX">✕ закрыть (Esc)</button></div>
   <div class="svi"><img src="/api/crop/${encodeURIComponent(id)}?t=${Math.round(f.t||0)}"></div>
-  <div class="rvf"><button id="svS" style="background:var(--ok);color:#15171c">▦ схема узора <kbd>S</kbd></button><button id="svF" style="background:var(--acc);color:#15171c">📷 фото ковра <kbd>F</kbd></button><button id="svJ" style="background:var(--bad)">✕ не рисунок <kbd>D</kbd></button><span class="sp"></span><button class="sm" id="svE">✎ открыть в редакторе</button><button id="svN">→ пропустить</button></div>`;
+  <div class="rvf"><button id="svS" style="background:var(--ok);color:var(--on-tx)">▦ схема узора <kbd>S</kbd></button><button id="svF" style="background:var(--on);color:var(--on-tx)">📷 фото ковра <kbd>F</kbd></button><button id="svJ" style="background:var(--bad)">✕ не рисунок <kbd>D</kbd></button><span class="sp"></span><button class="sm" id="svE">✎ открыть в редакторе</button><button id="svN">→ пропустить</button></div>`;
   $('svX').onclick=svClose;$('svN').onclick=()=>{V.i++;svRender();};
   $('svS').onclick=()=>svMark('scheme');$('svF').onclick=()=>svMark('photo');$('svJ').onclick=()=>svMark('junk');
   $('svE').onclick=()=>{svClose();openFigure(id).then(()=>setMode(S.fig.M?'pix':'grid')).catch(fail);};
@@ -2612,7 +2623,7 @@ function rugList(){
   const ker=R.list.filter(r=>srcKind(r.src)==='kerimov'&&!(r.split_into&&r.split_into.length)),kb=ker.filter(r=>r._big).length;
   $('rgStat').innerHTML=`<span>показано ${cards.length} плиток (${ls.length} фото из ${R.list.length})</span>${syl}${im}<span>Керимов: ${ker.length} фото · у ${kb} есть двойник с фото крупнее — <a href="#" id="rgKBig">${R.fbig?'показать все':'показать их'}</a></span>`;
   if(R.fppl){const pp=ls.filter(r=>!R.pplKeep||!R.pplKeep.has(r.id));   // v11.18: фото с людьми — скрыть разом (клик по ✕ на плитке — оставить фото)
-    $('rgStat').insertAdjacentHTML('afterbegin',`<span class="rgppl">👤 фото, где машина видит лица: <b>${ls.length}</b>${R.pplKeep&&R.pplKeep.size?` · оставить ${R.pplKeep.size}`:''} ${rro()?'':`<button class="sm pri" id="rgPplHide" ${pp.length?'':'disabled'}>скрыть ${pp.length} из каталога</button> <a href="#" id="rgPplScan">проверить фото заново</a>`} <span id="rgPplSt" class="mut"></span></span>`);
+    $('rgStat').insertAdjacentHTML('afterbegin',`<span class="rgppl">👤 фото, где машина видит лица: <b>${ls.length}</b>${R.pplKeep&&R.pplKeep.size?` · оставить ${R.pplKeep.size}`:''} ${rro()?'':`<button class="sm pri2" id="rgPplHide" ${pp.length?'':'disabled'}>скрыть ${pp.length} из каталога</button> <a href="#" id="rgPplScan">проверить фото заново</a>`} <span id="rgPplSt" class="mut"></span></span>`);
     $('rgPplHide')&&($('rgPplHide').onclick=async()=>{if(!confirm('Скрыть '+pp.length+' фото из каталога? Вернуть можно в «скрытые».'))return;
       try{const j=await api('/api/rugs_hide',{ids:pp.map(r=>r.id),reason:'на фото люди / помещение'});stat('скрыто фото: '+j.n,'ok');R.pplKeep=null;await rugsLoadList();}catch(e){fail(e);}});
     $('rgPplScan')&&($('rgPplScan').onclick=async e=>{e.preventDefault();try{await api('/api/rugs_people',{all:true});pplPoll();}catch(x){fail(x);}});
@@ -2768,7 +2779,7 @@ function rugRender(){
   const EV=$('rgEditV');if(EV)EV.classList.toggle('step-patterns',step==='patterns'&&R.tool!=='split');
   C.innerHTML=`${stepsHtml}<div id="rgView"><div id="rgStage"><img id="rgImg" src="${rugImgSrc(r)}" draggable="false"><svg id="rgSvg"></svg></div>
     <div class="rgtb" role="toolbar" aria-label="Инструменты разметки" aria-orientation="vertical">${tbHtml}</div>
-    ${step!=='rectify'&&!hasQ?`<div id="rgNeedQuad" class="rgpill" style="display:flex;gap:8px;align-items:center"><span>${esc(rgSt('needQuad'))}</span><button class="sm pri" id="rgGoStep1">${esc(rgSt('goS1'))}</button></div>`:''}
+    ${step!=='rectify'&&!hasQ?`<div id="rgNeedQuad" class="rgpill" style="display:flex;gap:8px;align-items:center"><span>${esc(rgSt('needQuad'))}</span><button class="sm pri2" id="rgGoStep1">${esc(rgSt('goS1'))}</button></div>`:''}
     <div id="rgHint" class="rgpill" hidden></div></div>`;
   $('rgBack').onclick=rugBack;
   $('rgPassBtnTop').onclick=rugPassOpen;
@@ -2812,7 +2823,7 @@ async function rugFriezes(r){if(R.saveT)await rugSaveNow();stat('ищу кайм
   W.innerHTML=`<div class="mbox" style="width:min(820px,94vw)" role="dialog" aria-modal="true" aria-labelledby="fzH"><div class="flex" style="margin-bottom:8px"><b id="fzH" style="font-size:15px">Каймы: раппорты (тест)</b><span class="sp"></span><button class="sm" id="mClose">Закрыть</button></div>
     <p class="mut" style="margin:0 0 10px;font-size:12.5px">Каждая строка — полоса каймы, в которой узор повторяется. Картинка — «чистый» раппорт: медиана всех повторов, поэтому без бликов и случайных огрехов. Этого узора может не быть в базе — разметьте повторы и назовите элемент потом (или найдите его на других коврах).</p>
     ${j.bands.map((b,i)=>`<div class="fzrow"><div class="fzt" style="background-image:url(${b.tile})"></div><div class="fzi"><b>${b.boxes.length} повторов</b> <small class="mut">${Object.entries(b.sides).map(([k,v])=>SD[k]+' '+v.n).join(' · ')} · чёткость ${Math.round(b.q*100)}%</small>
-      <div class="rgrow"><button class="sm pri" data-fz="${i}">разметить повторы</button></div></div></div>`).join('')||'<p class="mut">Повторяющихся кайм не нашлось — у ковра нет кайм или фото снято под углом.</p>'}</div>`;
+      <div class="rgrow"><button class="sm pri2" data-fz="${i}">разметить повторы</button></div></div></div>`).join('')||'<p class="mut">Повторяющихся кайм не нашлось — у ковра нет кайм или фото снято под углом.</p>'}</div>`;
   W.hidden=false;const close=()=>{W.hidden=true;W.innerHTML='';W.onclick=null;};$('mClose').onclick=close;W.onclick=e=>{if(e.target===W)close();};
   W.querySelectorAll('[data-fz]').forEach(btn=>btn.onclick=()=>{const b=j.bands[+btn.dataset.fz],R0=R.rug;if(!R0||R0.id!==r.id)return;
     const OR={l:[0,0],r:[0,1],t:[90,0],b:[270,0]},ov=(p,q)=>{const ix=Math.max(0,Math.min(p[0]+p[2],q[0]+q[2])-Math.max(p[0],q[0])),iy=Math.max(0,Math.min(p[1]+p[3],q[1]+q[3])-Math.max(p[1],q[1]));return ix*iy/Math.min(p[2]*p[3],q[2]*q[3]);};
@@ -3002,7 +3013,7 @@ function rugTwinAsk(){const V=$('rgView'),r=R.rug;let E=$('rgTwinAsk');if(E)E.re
   const x=(r.same||[]).find(t=>!t.ok&&(byId[t.id]||!R.list.length));if(!x)return;const o=byId[x.id]||{},wh=x.wh||(o.w?[o.w,o.h]:null),n=(r.same||[]).filter(t=>!t.ok).length;
   E=document.createElement('div');E.id='rgTwinAsk';E.className='rgtwin';E.setAttribute('role','dialog');E.setAttribute('aria-label','Это тот же ковёр?');
   E.innerHTML=`<img src="/rugthumb/${encodeURIComponent(r.id)}.jpg" alt="этот ковёр"><img src="/rugthumb/${encodeURIComponent(x.id)}.jpg" alt="другое фото"><div class="q"><b>Это тот же ковёр?</b><small class="mut">${esc(SRCRU[x.src||o.src]||x.src||o.src||'')}${wh?' · '+wh[0]+'×'+wh[1]:''}${x.score?' · совпавших точек '+x.score:''}${n>1?' · ещё '+(n-1):''}</small>
-    <div class="rgrow"><button class="sm pri" data-vd="ok" data-tip="тот же экземпляр — пустые поля паспорта дополнятся">✓ тот же</button><button class="sm" data-vd="sim" data-tip="тот же рисунок, но другой ковёр">≈ похожи</button><button class="sm" data-vd="no">✗ другой</button>${n>1?`<button class="sm" data-vd="none" data-tip="все ${n} непроверенных «двойников» этого фото — другие ковры (фрагменты, похожие ковры)">✗ ни один из ${n}</button>`:''}<button class="sm" data-vd="later" data-tip="спросить в следующий раз">позже</button></div></div>`;
+    <div class="rgrow"><button class="sm pri2" data-vd="ok" data-tip="тот же экземпляр — пустые поля паспорта дополнятся">✓ тот же</button><button class="sm" data-vd="sim" data-tip="тот же рисунок, но другой ковёр">≈ похожи</button><button class="sm" data-vd="no">✗ другой</button>${n>1?`<button class="sm" data-vd="none" data-tip="все ${n} непроверенных «двойников» этого фото — другие ковры (фрагменты, похожие ковры)">✗ ни один из ${n}</button>`:''}<button class="sm" data-vd="later" data-tip="спросить в следующий раз">позже</button></div></div>`;
   V.appendChild(E);
   E.querySelectorAll('[data-vd]').forEach(b=>b.onclick=async ev=>{ev.stopPropagation();const v=b.dataset.vd;
     if(v==='later'){R.twinLater.add(r.id);R.twinAsk=false;E.remove();return;}
@@ -3612,7 +3623,7 @@ function rugSideFill(E,side,r){
   let body='';const dis=rro()?'disabled':'';
   if(side==='mark'&&!R.sel){const C=r.cat||{};
     body=`<div class="rgform"><div class="rgpass"><b>${esc(rugNmFull(r))}</b><br>${(r._nm||{}).nm?`<small class="mut">подпись: ${esc((r.title||'').slice(0,100))}</small><br>`:''}<small class="mut">${esc(SRCRU[C.src]||C.src||'')}${r.school?' · '+esc(RSCH[r.school]||r.school):' · школа ?'}${r._composition?' · '+esc(r._composition.az):''}</small>
-      <div class="rgrow"><button class="sm pri" id="rgPassBtn2" data-tip="Паспорт ковра (I)">Паспорт</button>${(r.multi&&r.multi.length&&!(r.split_into||[]).length&&!r.split_from)?`<small style="color:var(--warn)">✂ на фото, похоже, ${r.multi.length} ковра — разделить можно в паспорте</small>`:''}</div></div></div>`;}
+      <div class="rgrow"><button class="sm pri2" id="rgPassBtn2" data-tip="Паспорт ковра (I)">Паспорт</button>${(r.multi&&r.multi.length&&!(r.split_into||[]).length&&!r.split_from)?`<small style="color:var(--warn)">✂ на фото, похоже, ${r.multi.length} ковра — разделить можно в паспорте</small>`:''}</div></div></div>`;}
   if(side==='rug'){
     const f=(k,l,ph)=>`<label>${l}<input data-f="${k}" value="${esc(r[k]||'')}" placeholder="${ph||''}" ${dis}></label>`;
     const C=r.cat||{};
@@ -3795,7 +3806,7 @@ async function rugFieldBox(r,j){const E=$('rgFld');if(!E)return;
   const st=!F?'<i class="mut">не поставлена</i>':F.none?`<span>${F.none==='nofield'?'нет каймы / поля':F.none==='edges'?'края испорчены':'нет верной линии'} <small class="mut">· ${esc(F.by||'')}</small></span>`:`<span style="color:var(--ok)">✓ поставлена</span> <small class="mut">${F.src==='hand2'||F.src==='hand'?'вручную':'линия машины '+(+String(F.src||'').replace('cand','')+1)} · ${esc(F.by||'')} · глубина ${F.depth_pct}%</small>`;
   E.innerHTML=`<div class="rgrow">${st}</div>
     <small class="mut">${ed?'Тяните 4 жёлтых угла прямо на большом выпрямленном ковре слева на границу поля и каймы (Shift — свободный угол).':(j.cands.length?'Цветные линии показаны на большом ковре слева; синяя — принятая граница. Выберите линию или поставьте углы поля вручную.':'Машина линию поля не нашла — поставьте углы поля вручную на ковре слева.')}</small>
-    ${rro()?'':ed?`<div class="rgrow"><button class="sm pri" id="rgFldSave">✓ сохранить границу</button><button class="sm" id="rgFldCancel">отмена</button></div>`
+    ${rro()?'':ed?`<div class="rgrow"><button class="sm pri2" id="rgFldSave">✓ сохранить границу</button><button class="sm" id="rgFldCancel">отмена</button></div>`
       :`<div class="rgrow">${j.cands.map((c,i)=>`<button class="sm" data-fcand="${i}" style="background:${FLC[i]};color:#111" data-tip="линия ${i+1}: глубина ${c.pct}%">${i+1}</button>`).join('')}<button class="sm" id="rgFldDraw">✎ поставить самому</button><button class="sm" id="rgFldNo" data-tip="у этого ковра нет каймы (или поля)">нет каймы</button><button class="sm" id="rgFldEdges" data-tip="края ковра испорчены">края испорчены</button>${F?'<button class="sm" id="rgFldClr" style="color:var(--bad)">убрать</button>':''}</div>`}
     ${F&&F.curves&&!ed?`<div class="rgrow"><a class="sm btnlink" target="_blank" href="/rugmesh/${encodeURIComponent(r.id)}.jpg?f=1&s=2000">▦ ковёр с выровненным полем</a></div>`:''}`;
   rugDraw();
@@ -3860,11 +3871,11 @@ function rugRectifyPanel(E,r){const L=r.layout,Q=L&&L.quad,qs=L&&L.quad_status,e
   E.innerHTML=`<div class="rgform"><div class="rgwarn"><b>① Выпрямление ковра</b><br><small>Поставьте 4 угла ковра (жёлтые точки на фото, без бахромы) и нажмите «✓ углы верны». Если края волнистые — включите узлы по краям ниже.</small></div>
     <h4 style="margin:8px 0 4px">4 угла ковра</h4>
     <div class="rgrow"><span>${qst}</span></div>
-    ${rro()?'':`<div class="rgrow"><button class="sm" id="rgQAuto">⚙ ${Q?'найти углы заново':'найти 4 угла'}</button>${!Q&&L&&L.carpet?'<button class="sm" id="rgQRect">углы = рамка ковра</button>':''}${Q&&qs!=='confirmed'?'<button class="sm pri" id="rgQOk">✓ углы верны</button>':''}</div>`}
+    ${rro()?'':`<div class="rgrow"><button class="sm" id="rgQAuto">⚙ ${Q?'найти углы заново':'найти 4 угла'}</button>${!Q&&L&&L.carpet?'<button class="sm" id="rgQRect">углы = рамка ковра</button>':''}${Q&&qs!=='confirmed'?'<button class="sm pri2" id="rgQOk">✓ углы верны</button>':''}</div>`}
     ${Q?`<div class="rgcz" id="rgCz" aria-label="углы крупно">${[0,1,3,2].map(k=>`<button class="rgczt" data-k="${k}" data-tip="угол крупно (×6); клик — приблизить этот угол на фото">${['↖','↗','↘','↙'][k]}</button>`).join('')}</div><small class="mut">крест должен стоять на углу ковра — бахрома не в счёт</small>
     <h4 style="margin:10px 0 4px">Кривые краёв (узлы)</h4>
     <div class="rgrow">
-      ${rro()?'':`<button class="sm ${R.edgeCurveEdit?'pri':''}" id="rgEdgeCurveBtn">${R.edgeCurveEdit?'✓ завершить правку узлов':(ef?`〰 править узлы (${nNodes})`:'〰 поправить края узлами')}</button>`}
+      ${rro()?'':`<button class="sm ${R.edgeCurveEdit?'pri2':''}" id="rgEdgeCurveBtn">${R.edgeCurveEdit?'✓ завершить правку узлов':(ef?`〰 править узлы (${nNodes})`:'〰 поправить края узлами')}</button>`}
       ${!rro()&&ef?`<button class="sm" id="rgEdgeApply" data-tip="Сохранить узлы и перестроить выпрямленный ковёр">⟳ выпрямить по кривым</button><button class="sm" id="rgEdgeCurveClr" style="color:var(--bad)" data-tip="Убрать кривые краёв и вернуться к 4 углам">✕ сбросить</button>`:''}
     </div>
     ${R.edgeCurveEdit&&!rro()?`<div class="rgrow"><button class="sm" id="rgEdgeMode">линия: ${(ef&&ef.mode==='line')?'прямые отрезки':'плавная кривая'}</button></div><small class="mut">Кликните по оранжевой стороне на фото — добавить узел; тяните узел на край ворса; двойной клик по узлу — убрать.</small>`:''}
@@ -3923,7 +3934,7 @@ function rugSplitPanel(E,r){const pf=R.splitPF||[],n=R.split.length,info=R.split
       ${pf.length?`<select data-spf="${i}"><option value="" ${f==null?'selected':''}>подпись: ${pf.length===n&&pf[i]?'по порядку — '+figLab(pf[i]):'по порядку'}</option>${pf.map((x,k)=>`<option value="${k}" ${f===k?'selected':''}>${figLab(x)}</option>`).join('')}<option value="-1" ${f===-1?'selected':''}>без подписи</option></select>`:''}
       <div class="rgrow"><button class="sm" data-spu="${i}" ${i?'':'disabled'}>↑</button><button class="sm" data-spd="${i}" ${i<n-1?'':'disabled'}>↓</button><button class="sm" data-spx="${i}" style="color:var(--bad)">✕ убрать</button></div></div>`;}).join('')||'<p class="mut">Рамок нет — обведите каждый ковёр мышью.</p>'}</div>
     <div class="rgrow"><button class="sm" id="rgSpSort" ${n>1?'':'disabled'}>↕ по порядку чтения</button></div>
-    <div class="rgrow"><button id="rgSplitGo" ${n?'':'disabled'} style="border-color:var(--acc)">✂ ${(r.split_into||[]).length?'сохранить разделение':'создать карточки'} (${n})</button><button id="rgSplitX">отмена</button></div></div>`;
+    <div class="rgrow"><button id="rgSplitGo" ${n?'':'disabled'} style="border-color:var(--on)">✂ ${(r.split_into||[]).length?'сохранить разделение':'создать карточки'} (${n})</button><button id="rgSplitX">отмена</button></div></div>`;
   E.querySelectorAll('[data-spi]').forEach(e=>e.onclick=ev=>{if(ev.target.closest('select,button'))return;R.spSel=+e.dataset.spi;rugDraw();rugSide();});
   E.querySelectorAll('[data-spf]').forEach(e=>e.onchange=()=>{R.splitFigs[+e.dataset.spf]=e.value===''?null:+e.value;});
   E.querySelectorAll('[data-spu]').forEach(e=>e.onclick=()=>spMove(+e.dataset.spu,-1));E.querySelectorAll('[data-spd]').forEach(e=>e.onclick=()=>spMove(+e.dataset.spd,1));
@@ -3954,7 +3965,7 @@ function etDraw(){const D=ET.d;if(!D)return;const L=$('etTypes'),M=$('etMain');i
   const crop=e=>e.sample?`<img loading="lazy" src="/api/rugs/${encodeURIComponent(e.sample.rid)}/crop?b=${e.sample.box.map(v=>(+v).toFixed(4)).join(',')}&s=80" alt="">`:'<span class="etno"></span>';
   M.innerHTML=`<div class="sgbar"><b style="font-size:15px">${esc(cur.t.az)}</b><span class="mut">${esc(cur.t.ru||'')}</span><span class="sp"></span>
       ${st.running?`<span class="mut"><span class="spin"></span> ${esc(st.stage||'')} · ${st.done}/${st.total}</span>`:(st.last?`<small class="mut" title="${esc(st.last)}">последний поиск ${esc(st.finished||'')}: найдено ${st.found}</small>`:'')}
-      ${ro?'':`<button class="sm" id="etFinds" ${pend?'':'disabled'}>проверить находки (${pend})</button><button class="sm" id="etClear" ${pend?'':'disabled'} data-tip="удалить все непроверенные находки этого типа — например, перед новым поиском">очистить</button><button class="sm pri" id="etRun" ${st.running||!E.some(ready)?'disabled':''} data-tip="детектор учится на ✓ рамках каждого готового элемента и ищет его на коврах этого типа; находки — на проверку">▶ искать элементы на коврах типа</button>`}</div>
+      ${ro?'':`<button class="sm" id="etFinds" ${pend?'':'disabled'}>проверить находки (${pend})</button><button class="sm" id="etClear" ${pend?'':'disabled'} data-tip="удалить все непроверенные находки этого типа — например, перед новым поиском">очистить</button><button class="sm pri2" id="etRun" ${st.running||!E.some(ready)?'disabled':''} data-tip="детектор учится на ✓ рамках каждого готового элемента и ищет его на коврах этого типа; находки — на проверку">▶ искать элементы на коврах типа</button>`}</div>
     <div class="etwrap"><h4>Элементы типа <small class="mut">цель — ≥ 5 проверенных образцов на разных коврах; с ${D.min_pos} детектор уже ищет</small></h4>
     <div class="etels">${E.map(e=>`<div class="etel ${ready(e)?'ok':''}">${crop(e)}<div><b>${esc(e.name)}</b><small class="mut">${e.rugs} ${e.rugs===1?'ковёр':'ковров'}${e.nneg?` · ✗ ${e.nneg}`:''}${e.pending?` · ждут проверки ${e.pending}`:''}</small>
         <span class="etbar"><i style="width:${Math.min(100,e.npos*20)}%"></i></span><small>${e.npos} / 5 ✓${(ev=>ev?` · <span data-tip="самопроверка: машина по очереди прятала ваши ✓ на одном ковре, училась на остальных и искала элемент там; доля ваших рамок, которые она нашла с перекрытием ≥ 50 %">самопроверка: ${Math.round(100*ev.recall)} %</span>`:'')((e.eval&&e.eval.eval||{})[e.eval&&e.eval.cfg])}</small></div>
@@ -4014,12 +4025,12 @@ function sgDraw(){const E=$('rgSignsV'),D=SG.d;if(!E||!D)return;const st=D.state
       <span class="mut">просмотрено фото: ${D.rugs_done}${D.rugs_todo?` · ещё не смотрели: ${D.rugs_todo}`:''} · групп ${cl.length}, названо ${named}</span><span class="sp"></span>
       ${jk?`<label class="mut"><input type="checkbox" id="sgJunk" ${SG.junk?'checked':''}> «не знак» (${jk})</label>`:''}
       <select id="sgMin" aria-label="сколько ковров в группе">${[[1,'все группы'],[2,'в ≥2 коврах'],[3,'в ≥3 коврах'],[5,'в ≥5 коврах']].map(([v,l])=>`<option value="${v}" ${SG.min===v?'selected':''}>${l}</option>`).join('')}</select>
-      ${ro?'':st.running?`<span class="mut"><span class="spin"></span> ищу раппорты: ${st.done} / ${st.total}</span>`:(D.rugs_todo?`<button class="sm pri" id="sgRun">▶ найти на ${D.rugs_todo} фото</button>`:'')}</div>
+      ${ro?'':st.running?`<span class="mut"><span class="spin"></span> ищу раппорты: ${st.done} / ${st.total}</span>`:(D.rugs_todo?`<button class="sm pri2" id="sgRun">▶ найти на ${D.rugs_todo} фото</button>`:'')}</div>
     <p class="mut sgintro">Машина сама находит в каймах повторяющийся отрезок узора (раппорт) и собирает похожие раппорты со всех ковров в группы — без базы узоров, по форме, без учёта цвета. Группа = знак. Назовите знак один раз и разметьте его на всех коврах группы: рамки появятся как предложения машины (пунктир «?») — их проверяют C / X, как обычно.</p>
     <div class="sglist">${cl.slice(0,SG.n).map((g,gi)=>{const sch=Object.entries(g.schools).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`${k==='-'?'школа ?':esc(RSCH[k]||k)} ${n}`).join(' · '),reps=g.members.reduce((a,m)=>a+m.n,0);
       return `<div class="sgc" data-g="${gi}"><div class="sgt" style="background-image:url('/signs/tile/${encodeURIComponent(g.key)}.jpg')"></div>
         <div class="sgi"><div>${g.name&&!g.name.junk?`<b>${esc(g.name.az||g.name.motif_text||g.name.motif)}</b> ${g.name.ru?`<small class="mut">${esc(g.name.ru)}</small>`:''}`:'<i class="mut">без названия</i>'} <small class="mut">· в ${g.rugs} ${g.rugs===1?'ковре':'коврах'}, повторов ${reps} · ${sch}</small></div>
-          ${ro?'':`<div class="rgrow"><button class="sm" data-sgname="${gi}">${g.name&&!g.name.junk?'переименовать':'назвать'}</button><button class="sm pri" data-sgmark="${gi}" data-tip="на каждом ковре группы — рамки по всем повторам каймы">разметить на ${g.rugs} ${g.rugs===1?'ковре':'коврах'}</button><button class="sm" data-sgmem="${gi}">${SG.open[g.key]?'скрыть ковры':'ковры группы'}</button><button class="sm" data-sgjunk="${gi}" data-tip="не узор: полосы, линейка, размытое фото — группа скроется">${g.name&&g.name.junk?'↺ вернуть':'✕ не знак'}</button></div>`}
+          ${ro?'':`<div class="rgrow"><button class="sm" data-sgname="${gi}">${g.name&&!g.name.junk?'переименовать':'назвать'}</button><button class="sm pri2" data-sgmark="${gi}" data-tip="на каждом ковре группы — рамки по всем повторам каймы">разметить на ${g.rugs} ${g.rugs===1?'ковре':'коврах'}</button><button class="sm" data-sgmem="${gi}">${SG.open[g.key]?'скрыть ковры':'ковры группы'}</button><button class="sm" data-sgjunk="${gi}" data-tip="не узор: полосы, линейка, размытое фото — группа скроется">${g.name&&g.name.junk?'↺ вернуть':'✕ не знак'}</button></div>`}
           ${SG.open[g.key]?`<div class="sgmem">${g.members.map(m=>`<button class="sgm" data-open="${esc(m.rid)}" title="${esc(m.title||m.rid)}"><img loading="lazy" src="/signs/tile/${encodeURIComponent(m.key)}.jpg" alt=""><small>${esc((m.title||m.rid).slice(0,40))}</small></button>`).join('')}</div>`:''}</div></div>`;}).join('')||'<p class="mut" style="padding:20px 4px">Групп пока нет — запустите поиск раппортов (кнопка сверху). Ночью он идёт сам по новым фото.</p>'}
       ${cl.length>SG.n?`<div class="rgmore"><button id="sgMore">показать ещё (${cl.length-SG.n})</button></div>`:''}</div>`;
   $('sgBack').onclick=()=>{R.view='grid';rugView();rugList();};
@@ -4283,7 +4294,7 @@ window.addEventListener('blur',()=>{if(R.on){R.space=false;$('rgSvg')&&$('rgSvg'
         <button class="sm" id="rgGoldBtn" type="button" data-tip="Золотой пул: только целые высокого разрешения (≥800px) с открытой лицензией">🥇 Золотой пул</button>
         <button class="sm" id="rgTblBtn" type="button" data-tip="Табличный вид: аудит полноты разметки (углы, поле, масштаб, элементы)">☰ Таблица</button>
         <span class="sp"></span>
-        <span id="rgSyncBox" style="display:none;align-items:center;gap:8px;font-size:12px"><progress id="rgSyncPr" max="100" value="0" style="width:150px;accent-color:var(--acc)"></progress><span id="rgSyncSt" class="mut"></span></span>
+        <span id="rgSyncBox" style="display:none;align-items:center;gap:8px;font-size:12px"><progress id="rgSyncPr" max="100" value="0" style="width:150px;accent-color:var(--blue)"></progress><span id="rgSyncSt" class="mut"></span></span>
         <button class="sm" id="rgViewBtn" data-tip="Размер плиток, склейка двойников, значки, карточка справа">Вид ▾</button>
         <button class="sm" id="rgToolsBtn" data-tip="Панель инструментов обработки каталога: разметка, проверка, автоматические задачи">Инструменты <span class="rgtn" id="rgToolsN" hidden></span></button>
         <button class="sm upl" id="rgUpBtn" data-tip="Всё, что добавляет ковры в каталог: фото, архив, каталог музея, пакеты с Диска">＋ Загрузить ▾</button>
@@ -4401,7 +4412,7 @@ function evRender(){const D=EV.data,M=$('evList');if(!D)return;const ro=document
   if(EV.tab==='need'){
     const it=x=>`<div class="evit ${x.level==='need'?'need':''} ${x.hidden?'hid':''}" data-k="${esc(x.key)}"><span class="lv"></span><div class="bd"><b>${esc(x.title)}</b><p>${esc(x.body||'')}</p>
       ${x.sheets?`<div class="evsheets">${x.sheets.map(s=>`<div class="evsh"><img loading="lazy" src="/api/sheet_thumb?path=${encodeURIComponent(s.path)}&w=260" alt=""><small title="${esc(s.path)}">${esc(s.path.split('/').pop())} · ${s.n} рис.</small><div class="rgrow"><button class="sm" data-open-sheet="${esc(s.path)}">открыть</button>${ro?'':`<button class="sm" data-ok-sheet="${esc(s.path)}">✓ верно</button>`}</div></div>`).join('')}</div>`:''}
-      <div class="acts">${x.action&&!(ro&&x.action.do!=='open')?`<button class="sm pri" data-act="${esc(x.key)}">${esc(x.action.label||'Открыть')}</button>`:''}${x.sheets&&!ro?`<button class="sm" data-ok-all="${esc(x.key)}">✓ все показанные верны</button>`:''}${x.hidden?`<button class="sm" data-unhide="${esc(x.key)}">вернуть</button>`:`<button class="sm" data-hide="${esc(x.key)}" data-tip="Скрыть, пока не изменится">скрыть</button>`}</div></div></div>`;
+      <div class="acts">${x.action&&!(ro&&x.action.do!=='open')?`<button class="sm pri2" data-act="${esc(x.key)}">${esc(x.action.label||'Открыть')}</button>`:''}${x.sheets&&!ro?`<button class="sm" data-ok-all="${esc(x.key)}">✓ все показанные верны</button>`:''}${x.hidden?`<button class="sm" data-unhide="${esc(x.key)}">вернуть</button>`:`<button class="sm" data-hide="${esc(x.key)}" data-tip="Скрыть, пока не изменится">скрыть</button>`}</div></div></div>`;
     M.innerHTML=(vis.map(it).join('')||'<p class="mut" style="padding:20px 4px">Сейчас ничего не ждёт вашего решения.</p>')+(hid.length?`<h4 class="mut" style="margin:16px 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.06em">Скрытые (${hid.length})</h4>`+hid.map(it).join(''):'');
   }else if(EV.tab==='sys'){
     M.innerHTML=D.system.map(e=>`<div class="evit ${e.level==='warn'?'warn':''} ${e.new?'new':''}"><span class="lv"></span><div class="bd"><b>${esc(e.title)}</b>${e.body?`<p>${esc(e.body)}</p>`:''}</div><span class="t">${evAgo(e.t)}</span></div>`).join('')||'<p class="mut" style="padding:20px 4px">Пока ничего — здесь появятся итоги ночных прогонов, обучения, перекраски и недельные отчёты.</p>';
@@ -4540,7 +4551,7 @@ async function rugTriLeft(force){if(!force&&R.triT&&Date.now()-R.triT<45000)retu
 function G_old(T){return RG_TOOLS.some(G=>G.old&&G.items.includes(T));}
 function rugToolsPanel(){const B=$('rgToolsBody');if(!B)return;const none=!R.list.length;
   if(!B.dataset.built){B.dataset.built='1';
-    const tl=T=>`<div class="tl" data-tool="${T.id}"><div class="tlh"><b>${T.t}</b><span class="tlc"></span></div><p>${T.d}</p><button class="sm ${G_old(T)?'':'pri'}" id="${T.id}">Открыть</button><small class="mut tlw"></small></div>`;
+    const tl=T=>`<div class="tl" data-tool="${T.id}"><div class="tlh"><b>${T.t}</b><span class="tlc"></span></div><p>${T.d}</p><button class="sm ${G_old(T)?'':'pri2'}" id="${T.id}">Открыть</button><small class="mut tlw"></small></div>`;
     B.innerHTML=RG_TOOLS.map(G=>G.old?`<details class="tlold"><summary><h4 style="display:inline">${G.g}</h4></summary><p class="hint">${G.note}</p>${G.items.map(tl).join('')}</details>`
       :`<h4>${G.g}</h4>${G.note?`<p class="hint">${G.note}</p>`:''}`+G.items.map(tl).join('')).join('')+
       `<h4>Автоматические</h4><p class="hint">Работают сами или по кнопке. Кнопка активна, только когда есть что обрабатывать.</p><div id="rgKpi"></div>`;
@@ -4671,6 +4682,12 @@ function keysHelp(){const W=$('modal');
   window.addEventListener('keydown',e=>{const ae=document.activeElement;if(e.key==='?'&&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))&&$('modal').hidden&&!S.rv&&!S.hv&&!S.sv){e.preventDefault();e.stopImmediatePropagation();keysHelp();}},true);
   // v11.92: «Обзор» — один дашборд на все разделы (узоры, ковры, красители, что ждёт решения); «События» — колокольчик
   $('tab-pipe').setAttribute('data-tip','Обзор: цифры по всем разделам и что ждёт вашего решения');
+  const syncRng=el=>{const mn=parseFloat(el.min||'0'),mx=parseFloat(el.max||'100'),v=parseFloat(el.value||'0');el.style.setProperty('--p',(mx>mn?Math.max(0,Math.min(100,(v-mn)/(mx-mn)*100)):0).toFixed(1)+'%');};
+  const syncAllRng=(root=document)=>root.querySelectorAll('input[type=range]').forEach(syncRng);
+  document.addEventListener('input',e=>{if(e.target&&e.target.type==='range')syncRng(e.target);},true);
+  document.addEventListener('change',e=>{if(e.target&&e.target.type==='range')syncRng(e.target);},true);
+  new MutationObserver(()=>syncAllRng()).observe(document.body,{childList:true,subtree:true});
+  syncAllRng();
   setInterval(crumbsUpd,400);crumbsUpd();
 })();
 </script><script src="/api/studio_ext.js"></script></body></html>
