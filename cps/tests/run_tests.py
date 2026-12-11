@@ -315,6 +315,15 @@ def t03b_flag_menu(pg, ctx):
 
 
 @test
+def t03d_hidden_buttons_stay_hidden(pg, ctx):
+    """v12.98: кнопки с атрибутом hidden не показываются (общий стиль кнопок раньше перебивал hidden — «Паспорт ковра» висел на всех экранах)"""
+    pg.click('#tab-queue'); pg.wait_for_timeout(500)
+    assert not pg.is_visible('#rgPassBtn'), 'скрытая кнопка «Паспорт ковра» видна вне ковров'
+    bad = pg.evaluate("[...document.querySelectorAll('button[hidden]')].filter(b=>getComputedStyle(b).display!=='none').map(b=>b.id||b.textContent).slice(0,5)")
+    assert not bad, f'кнопки с hidden видны: {bad}'
+
+
+@test
 def t03c_sources_section(pg, ctx):
     """v12.96: раздел «Источники» — список источников, фильтры, выбранный источник справа, переходы в Узоры/Ковры"""
     pg.click('#tab-src'); pg.wait_for_timeout(1500)
