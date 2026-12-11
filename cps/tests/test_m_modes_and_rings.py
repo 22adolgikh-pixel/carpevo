@@ -15,8 +15,8 @@ class TestMobileModesAndRings(unittest.TestCase):
     def test_m_html_structure_modes_and_svg_donuts(self) -> None:
         html = M_HTML_PATH.read_text(encoding="utf-8")
         self.assertIn('id="modes"', html)
-        self.assertIn("⚙️ Механика", html)
-        self.assertIn("🎓 Экспертиза", html)
+        self.assertIn(">Механика<", html)   # v12.94: без эмодзи (Figma 27:875)
+        self.assertIn(">Экспертиза<", html)
         self.assertNotIn("💀 Архив", html)
         self.assertIn("кучи ⭐", html)
         self.assertNotIn("💀 край", html)

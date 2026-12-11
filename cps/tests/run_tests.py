@@ -331,7 +331,7 @@ def t04_rug_grid_and_editor(pg, ctx):
 @test
 def t05_rug_passport_popup(pg, ctx):
     pg.evaluate("rugOpen('kerimov_vol3_p100_1')"); pg.wait_for_timeout(1500)
-    pg.click('#rgPassBtn'); pg.wait_for_timeout(500)
+    pg.click('#rgPassBtnTop'); pg.wait_for_timeout(500)
     assert pg.is_visible('#modal') and pg.is_visible('#modal [data-f="title"]'), 'паспорт ковра не открылся во всплывающем окне'
     pg.screenshot(path=f'{OUT}/06_rug_passport.png')
     # v12.31: ID и кнопки «скачать» в паспорте
@@ -512,7 +512,16 @@ def t13_rail_crumbs_keys(pg, ctx):
         assert (pg.text_content('#crumbs') or '').startswith(word), f'«где вы сейчас» не показывает {word}: {pg.text_content("#crumbs")}'
         assert pg.evaluate(f"document.getElementById('{t}').classList.contains('on')"), f'раздел {word} не подсвечен в колонке'
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    # v12.94: Latif AI — отдельный раздел в колонке: задачи (с прогонами по кнопке) и модели
+    pg.click('#tab-latif'); pg.wait_for_timeout(1500)
+    assert pg.is_visible('#ltScr') and (pg.text_content('#crumbs') or '').startswith('Latif AI'), 'Latif AI не открылся'
+    assert pg.evaluate("document.getElementById('tab-latif').classList.contains('on')"), 'Latif AI не подсвечен в колонке'
+    assert pg.query_selector('#ltScr #pwGo') and pg.query_selector('#ltScr #mdTrain'), 'в «Задачах» Latif нет прогонов по кнопке'
+    pg.click('#ltTabs [data-lt="models"]'); pg.wait_for_timeout(600)
+    assert pg.query_selector('#ltMain .ltm'), 'в Latif AI → «Модели» нет моделей'
+    errors_ok(ctx, 'Latif AI')
     pg.click('#tab-pipe'); pg.wait_for_timeout(1500)
+    assert not pg.is_visible('#ltScr'), 'Latif AI не закрылся при переходе в «Обзор»'
     # v11.92: один дашборд на все разделы — в «Узорах» своей сводки нет
     for h in ('Узоры', 'Ковры', 'Красители'): assert h in (pg.inner_text('#catalog .dash') or ''), f'в общем «Обзоре» нет раздела «{h}»'
     assert pg.is_visible('#dbNeed'), 'в «Обзоре» нет блока «Ждёт вашего решения»'
@@ -580,21 +589,23 @@ def t14b_patterns_filters_tools(pg, ctx):
     pg.keyboard.press('Escape'); pg.click('#patViewBtn'); pg.wait_for_timeout(200); pg.click('#popMenu [data-sz="m"]'); pg.keyboard.press('Escape')
     pg.click('#patToolsBtn'); pg.wait_for_timeout(500)
     assert pg.is_visible('#patTools'), 'панель инструментов не открылась'
-    for i in ('qFast', 'qHard', 'pwGo', 'pwRedo', 'mdTrain', 'rkBack', 'lgDl'):
+    for i in ('qFast', 'qHard', 'lgDl'):
         assert pg.query_selector(f'#patTools #{i}'), f'в панели нет инструмента {i}'
+    for i in ('pwGo', 'pwRedo', 'mdTrain', 'rkBack'):   # v12.94: автоматические прогоны — в Latif AI → «Задачи»
+        assert not pg.query_selector(f'#patTools #{i}'), f'{i} должен быть в Latif AI, а не в «Инструментах»'
     assert pg.is_visible('#patToolsBtn') and pg.is_visible('[data-upl="pat"]'), 'панель закрыла кнопки сверху'
     pg.click('#patToolsX'); pg.wait_for_timeout(300); assert not pg.is_visible('#patTools')
     pg.click('#patToolsBtn'); pg.wait_for_timeout(300)
     pg.click('[data-vs="queue"]'); pg.wait_for_timeout(700)
     assert pg.is_visible('#patTools'), 'панель инструментов пропала при переходе в очередь'
     assert pg.evaluate("document.getElementById('qFast').disabled") == (pg.evaluate("patCounts().q") == 0), 'быстрая проверка: доступность не совпадает с очередью'
+    pg.click('#patToolsX'); pg.wait_for_timeout(300)   # v12.94: инструменты занимают правую колонку; «Принять» — внизу справа, когда панель закрыта
     n = pg.evaluate("document.querySelectorAll('#catalog .card').length")
     if n:
-        pg.click('#qThr', force=True) if False else None
         pg.evaluate("document.querySelector('#catalog [data-sel]').click()"); pg.wait_for_timeout(300)
         assert pg.is_visible('#qAccept'), 'после выбора рисунка нет панели «принять выбранные»'
-        pg.click('#qPickNone'); pg.wait_for_timeout(300); assert not pg.query_selector('#qAccept'), '«снять выбор» не убирает панель'
-    pg.click('#patToolsX'); pg.evaluate("setMode('sheet')"); pg.wait_for_timeout(400)
+        pg.click('#qPickNone'); pg.wait_for_timeout(300); assert not pg.query_selector('#qPickNone') and pg.evaluate('S.qSel.size') == 0, '«снять выбор» не снимает выбор'   # v12.94: «Принять (A)» всегда внизу справа
+    pg.click('#patToolsBtn'); pg.wait_for_timeout(300); pg.click('#patToolsX'); pg.evaluate("setMode('sheet')"); pg.wait_for_timeout(400)
     assert not pg.is_visible('#patTools'), 'панель инструментов осталась на листах'
     pg.evaluate("setMode('cat')"); pg.wait_for_timeout(300)
     pg.screenshot(path=f'{OUT}/11b_patterns_filters.png')
@@ -605,6 +616,8 @@ def t14b_patterns_filters_tools(pg, ctx):
 def t15_rugs_overview(pg, ctx):
     pg.click('#tab-rugs'); pg.wait_for_timeout(1500)
     if pg.evaluate("R.view") == 'edit': pg.evaluate("rugBack()"); pg.wait_for_timeout(600)
+    assert not pg.is_visible('#rgPeek'), 'v12.95 (Figma 3:3): карточка справа по умолчанию выключена'
+    pg.evaluate("R.vw.peek=true;localStorage.setItem('cps.rgview',JSON.stringify(R.vw));rugViewApply();rugList()"); pg.wait_for_timeout(300)   # включается в «Вид»
     assert pg.is_visible('#rgTree .ptree') and pg.is_visible('#rgPeek') and pg.is_visible('#rgChips'), 'у «Ковров» нет фильтров / карточки справа / строки активных фильтров'
     assert not pg.is_visible('#rgKpi'), 'инструменты каталога должны быть в отдельной панели, а не над плиткой'
     for b in ('rgTriBtn', 'rgTypesBtn', 'rgEtBtn', 'rgSignsBtn', 'rgDupChk', 'rgSync', 'rgSyncBooks'): assert not pg.is_visible('#' + b), f'кнопка {b} снова над плиткой'
@@ -758,9 +771,9 @@ def t18_feedback_v116(pg, ctx):
     if pg.evaluate("R.view") == 'edit': pg.evaluate("rugBack()"); pg.wait_for_timeout(600)
     ids = pg.evaluate("[...document.querySelectorAll('.rgcard')].map(c=>c.dataset.id)")
     assert 'am_bag' not in ids, 'сумка показана среди ковров'
-    pg.click('#rgTree [data-kind="items"]'); pg.wait_for_timeout(400)
+    pg.select_option('#rgFKind', 'items'); pg.wait_for_timeout(400)   # v12.95: «Показать» — список, как в Figma 3:3
     _it = pg.evaluate("[...document.querySelectorAll('.rgcard')].map(c=>c.dataset.id)"); assert _it == ['am_bag'], f'фильтр «Изделия» не работает: {_it}'
-    pg.click('#rgTree [data-kind="carpets"]'); pg.wait_for_timeout(300)
+    pg.select_option('#rgFKind', 'carpets'); pg.wait_for_timeout(300)
     # скрыть
     pg.evaluate("rugOpen('vam_4')"); pg.wait_for_timeout(1400)
     pg.evaluate("rugSetStep('patterns')"); pg.wait_for_timeout(400)
@@ -938,7 +951,8 @@ def t21_rug_editor_zones(pg, ctx):
     assert pg.evaluate("document.querySelectorAll('#rgPassBtnTop').length") == 1, 'кнопки «Паспорт» нет в степпере'
     assert pg.is_visible('#rgLeft'), 'левый сайдбар #rgLeft должен быть виден на шаге 3 (T-103)'
     lw, rw = pg.query_selector('#rgLeft').bounding_box()['width'], pg.query_selector('#rgSide').bounding_box()['width']
-    assert rw > lw and rw >= 350, f'правый сайдбар узоров должен быть шире левого: {rw} <= {lw}'
+    lx, sx = pg.query_selector('#rgLeft').bounding_box()['x'], pg.query_selector('#rgSide').bounding_box()['x']
+    assert sx < lx and rw >= 230 and lw >= 280, f'v12.94 (Figma 9:723): узоры слева (~248), выбранная рамка справа (300): узоры x={sx} w={rw}, рамка x={lx} w={lw}'
     title = pg.evaluate("R.rug.title")
     for sel in ('#rgLeft', '#rgSide', '#sbar'):
         assert title not in (pg.text_content(sel) or ''), f'название ковра повторяется в {sel}'
@@ -2023,7 +2037,7 @@ def t45_schools_7_v1190(pg, ctx):
     ids = pg.evaluate("()=>[...document.querySelectorAll('.rgcard')].map(e=>e.dataset.id)")
     assert "sc_ks" in ids and "sc_kuba" not in ids, ids[:20]
     pg.evaluate("()=>{R.fschs=new Set();rugList();}"); pg.wait_for_timeout(400)
-    pg.evaluate("rugOpen('sc_kuba')"); pg.wait_for_timeout(1500); pg.click('#rgPassBtn'); pg.wait_for_timeout(600)
+    pg.evaluate("rugOpen('sc_kuba')"); pg.wait_for_timeout(1500); pg.click('#rgPassBtnTop'); pg.wait_for_timeout(600)
     html = pg.inner_html('#modal')
     assert 'optgroup label="Губа-Ширван (тип Керимова)"' in html and 'было: Губа-Ширван' in html, 'паспорт: школы группами, видно прежнее значение'
     pg.screenshot(path=os.path.join(OUT, 't45_schools.png'))
@@ -2167,7 +2181,7 @@ def t49_versions_v1197(pg, ctx):
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import rugs as RG
     assert "sumax" in RG.COMP_MOVE and "talish" not in RG.COMP_MOVE
     pg.goto(u); pg.wait_for_timeout(1500); pg.click('#tab-rugs'); pg.wait_for_timeout(2000)
-    pg.evaluate("rugOpen('vr_k')"); pg.wait_for_timeout(1500); pg.click('#rgPassBtn'); pg.wait_for_timeout(600)
+    pg.evaluate("rugOpen('vr_k')"); pg.wait_for_timeout(1500); pg.click('#rgPassBtnTop'); pg.wait_for_timeout(600)
     t = pg.inner_text('#modal'); assert 'Версии по источникам' in t and 'спор' in t, t[:600]
     pg.screenshot(path=os.path.join(OUT, 't49_versions.png'))
     errors_ok(ctx, 'версии')
@@ -2804,12 +2818,12 @@ def t66_rug_editor_3steps(pg, ctx):
     pg.evaluate("rugOpen('persp_1')"); pg.wait_for_timeout(1200)
     assert not pg.is_visible('#rgLeft'), 'левый сайдбар #rgLeft должен быть скрыт на шаге 1'
     assert not pg.query_selector('#rgCenter #rgStrip'), 'нижняя лента двойников #rgStrip должна быть убрана из редактора (T-103)'
-    assert pg.query_selector('#rgSide').bounding_box()['width'] >= 430, 'ширина сайдбара на шаге 1 должна быть ≥ 430 px'
+    assert pg.query_selector('#rgSide').bounding_box()['width'] >= 280, 'ширина сайдбара на шаге 1 должна быть ≥ 280 px (Figma 51:1063 — 300)'
     assert pg.evaluate("document.querySelectorAll('#rgSteps [data-step]').length") == 3, 'в степпере должно быть 3 шага'
     assert not pg.query_selector('#rgLayAuto') and not pg.query_selector('#rgElt') and not pg.query_selector('#rgTZones'), 'старые инструменты не удалены'
     pg.evaluate("rugSetStep('patterns')"); pg.wait_for_timeout(400)
     assert pg.is_visible('#rgLeft'), 'на шаге 3 должен быть левый сайдбар элементов'
-    assert pg.query_selector('#rgSide').bounding_box()['width'] > pg.query_selector('#rgLeft').bounding_box()['width'], 'правый сайдбар узоров должен быть шире левого'
+    assert pg.query_selector('#rgSide').bounding_box()['x'] < pg.query_selector('#rgLeft').bounding_box()['x'], 'v12.94: узоры — слева, выбранная рамка — справа'
     assert pg.is_visible('#rgNeedQuad'), 'на шаге 3 без 4 углов должно быть приглашение поставить углы на шаге 1'
     pg.click('#rgGoStep1'); pg.wait_for_timeout(400)
     assert pg.evaluate("R.step") == 'rectify', 'кнопка перехода к шагу 1 не сработала'
