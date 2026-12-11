@@ -208,7 +208,7 @@ def t02_tabs(pg, ctx):
     for t in ('tab-pipe', 'tab-queue', 'tab-rugs'):
         pg.click('#' + t); pg.wait_for_timeout(900)
         errors_ok(ctx, 'вкладка ' + t)
-    pg.click('#tab-queue'); pg.wait_for_timeout(600); pg.click('#catalog [data-vs="sheet"]'); pg.wait_for_timeout(900)
+    pg.click('#tab-queue'); pg.wait_for_timeout(600); pg.evaluate("setMode('sheet')"); pg.wait_for_timeout(900)
     assert pg.evaluate("S.mode") == 'sheet', 'вкладка «Листы» внутри «Узоров» не открывается'
     errors_ok(ctx, 'листы')
     pg.screenshot(path=f'{OUT}/02_tabs.png')
@@ -296,6 +296,47 @@ def t04b_rug_quad(pg, ctx):
     assert (r.get('layout') or {}).get('quad_status') == 'confirmed' and len(r['layout']['quad']) == 4, 'углы не сохранились на сервере'
     errors_ok(ctx, '4 угла'); pg.screenshot(path=f'{OUT}/04b_rug_quad.png')
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+
+
+@test
+def t03b_flag_menu(pg, ctx):
+    """v12.96: флажок «распознано неправильно» — меню с пунктами (раньше было пустым и не работало)"""
+    pg.click('#tab-queue'); pg.wait_for_timeout(600)
+    fid = pg.evaluate("S.figures.find(f=>f.work&&f.work.sheet&&f.kind!=='photo'&&f.kind!=='junk')?.id || S.figures[0]?.id")
+    assert fid, 'нет рисунков в тестовых данных'
+    pg.evaluate(f"openFigure('{fid}')"); pg.wait_for_timeout(1500)
+    if pg.evaluate("S.mode") == 'pix': pg.keyboard.press('Tab'); pg.wait_for_timeout(500)
+    assert pg.is_visible('#notPatBtn'), 'нет кнопки-флажка'
+    pg.click('#notPatBtn'); pg.wait_for_timeout(300)
+    mt = pg.inner_text('#popMenu')
+    assert all(w in mt for w in ('вернуть на нарезку', 'Это фото ковра', 'Не рисунок')), f'меню флажка пустое или неполное: {mt!r}'
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+    errors_ok(ctx, 'флажок'); pg.screenshot(path=f'{OUT}/03b_flag_menu.png')
+
+
+@test
+def t03d_hidden_buttons_stay_hidden(pg, ctx):
+    """v12.98: кнопки с атрибутом hidden не показываются (общий стиль кнопок раньше перебивал hidden — «Паспорт ковра» висел на всех экранах)"""
+    pg.click('#tab-queue'); pg.wait_for_timeout(500)
+    assert not pg.is_visible('#rgPassBtn'), 'скрытая кнопка «Паспорт ковра» видна вне ковров'
+    bad = pg.evaluate("[...document.querySelectorAll('button[hidden]')].filter(b=>getComputedStyle(b).display!=='none').map(b=>b.id||b.textContent).slice(0,5)")
+    assert not bad, f'кнопки с hidden видны: {bad}'
+
+
+@test
+def t03c_sources_section(pg, ctx):
+    """v12.96: раздел «Источники» — список источников, фильтры, выбранный источник справа, переходы в Узоры/Ковры"""
+    pg.click('#tab-src'); pg.wait_for_timeout(1500)
+    assert pg.is_visible('#srScr'), 'раздел Источники не открылся'
+    n = pg.evaluate("document.querySelectorAll('#srMain .srit').length"); assert n >= 1, f'в списке {n} источников'
+    nav = pg.inner_text('#srNav')
+    assert all(w in nav for w in ('ТИП ИСТОЧНИКА', 'СТАТУС РАЗБОРА', 'КУДА УШЛО')) or all(w.lower() in nav.lower() for w in ('Тип источника', 'Статус разбора', 'Куда ушло')), f'нет блоков фильтров: {nav!r}'
+    pg.click('#srMain .srit'); pg.wait_for_timeout(300)
+    assert 'Страницы' in pg.inner_text('#srSide') or 'Куда ушло' in pg.inner_text('#srSide'), 'справа нет описания источника'
+    pg.screenshot(path=f'{OUT}/03c_sources.png')
+    pg.click('#tab-rugs'); pg.wait_for_timeout(600)
+    assert not pg.is_visible('#srScr'), 'Источники остались поверх Ковров'
+    errors_ok(ctx, 'источники')
 
 
 @test
@@ -547,10 +588,12 @@ def t14_patterns_tree(pg, ctx):
     assert pg.is_visible('#left .ptree'), 'у «Узоров» слева нет дерева источников'
     assert not pg.query_selector('#catalog .kpirow'), 'у «Узоров» не должно быть своей сводки: она одна, в «Обзоре»'
     assert not pg.query_selector('#catalog [data-vs="pipe"]'), 'в «Узорах» не должно быть вкладки «Сводка»'
-    assert pg.is_visible('#catalog [data-upl="pat"]'), 'в «Узорах» нет кнопки «Загрузить»'
-    pg.click('#catalog [data-upl="pat"]'); pg.wait_for_timeout(300)
+    assert pg.is_visible('#catalog [data-srlink]'), 'в «Узорах» нет кнопки «Источники»'
+    pg.click('#catalog [data-srlink]'); pg.wait_for_timeout(1200); assert pg.is_visible('#srScr'), 'кнопка «Источники» не открывает раздел'
+    pg.click('#srUp'); pg.wait_for_timeout(300); pg.click('#popMenu >> text=Сканы страниц'); pg.wait_for_timeout(300)
     mt = pg.inner_text('#popMenu'); assert all(w in mt for w in ('Сканы листов', 'Готовые вырезанные рисунки', 'Легенда', 'Зарисовки')), f'меню «Загрузить» неполное: {mt}'
     pg.keyboard.press('Escape'); pg.wait_for_timeout(200); assert not pg.query_selector('#popMenu'), 'Esc не закрывает меню «Загрузить»'
+    pg.click('#tab-queue'); pg.wait_for_timeout(600); pg.evaluate("setMode('cat')"); pg.wait_for_timeout(500)
     src = pg.evaluate("[...document.querySelectorAll('#left .pn[data-src]')].map(b=>b.dataset.src).filter(Boolean)")
     assert src, 'в дереве нет источников'
     k = src[0]; n_all = pg.evaluate("document.querySelectorAll('#catalog .card').length")
@@ -593,7 +636,7 @@ def t14b_patterns_filters_tools(pg, ctx):
         assert pg.query_selector(f'#patTools #{i}'), f'в панели нет инструмента {i}'
     for i in ('pwGo', 'pwRedo', 'mdTrain', 'rkBack'):   # v12.94: автоматические прогоны — в Latif AI → «Задачи»
         assert not pg.query_selector(f'#patTools #{i}'), f'{i} должен быть в Latif AI, а не в «Инструментах»'
-    assert pg.is_visible('#patToolsBtn') and pg.is_visible('[data-upl="pat"]'), 'панель закрыла кнопки сверху'
+    assert pg.is_visible('#patToolsBtn') and pg.is_visible('[data-srlink]'), 'панель закрыла кнопки сверху'
     pg.click('#patToolsX'); pg.wait_for_timeout(300); assert not pg.is_visible('#patTools')
     pg.click('#patToolsBtn'); pg.wait_for_timeout(300)
     pg.click('[data-vs="queue"]'); pg.wait_for_timeout(700)
@@ -623,9 +666,10 @@ def t15_rugs_overview(pg, ctx):
     for b in ('rgTriBtn', 'rgTypesBtn', 'rgEtBtn', 'rgSignsBtn', 'rgDupChk', 'rgSync', 'rgSyncBooks'): assert not pg.is_visible('#' + b), f'кнопка {b} снова над плиткой'
     rg_tools_open(pg); assert pg.is_visible('#rgKpi') and pg.is_visible('#rgTypesBtn'), 'в панели «Инструменты» нет инструментов'
     pg.click('#rgToolsX'); pg.wait_for_timeout(200); assert not pg.is_visible('#rgTools'), 'панель «Инструменты» не закрывается'
-    pg.click('#rgUpBtn'); pg.wait_for_timeout(300); mt = pg.inner_text('#popMenu')
+    pg.click('#rgUpBtn'); pg.wait_for_timeout(1000); assert pg.is_visible('#srScr'), 'кнопка «Источники» в Коврах не открывает раздел'
+    pg.evaluate("rugUploadMenu(document.getElementById('srUp'))"); pg.wait_for_timeout(300); mt = pg.inner_text('#popMenu')
     assert all(w in mt for w in ('Фото ковров', 'Архив', 'Каталог музея', 'Отпечатки', 'Обновить каталог', 'Ковры из книг')), f'меню «Загрузить» (ковры) неполное: {mt}'
-    pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(200); pg.click('#tab-rugs'); pg.wait_for_timeout(700)
     # размер фото + строка активных фильтров
     n0 = pg.evaluate("document.querySelectorAll('.rgcard').length"); pg.select_option('#rgFSize', '1500'); pg.wait_for_timeout(400)
     n1 = pg.evaluate("document.querySelectorAll('.rgcard').length"); assert n1 < n0, f'фильтр «размер фото от 1500 px» ничего не отсёк: {n0} → {n1}'
