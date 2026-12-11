@@ -897,7 +897,7 @@ function near(a,b,r){return Math.hypot(a.x-b.x,a.y-b.y)<=r*px1();}
 /* ============================ режимы ============================ */
 const MODES={};
 function H(){return MODES[S.mode==='grid'?(S.gridView||'grid'):S.mode];}
-function setMode(m,opt){if(typeof LT!=='undefined'&&LT&&LT.on)ltClose();
+function setMode(m,opt){queueMicrotask(sbarSync);if(typeof LT!=='undefined'&&LT&&LT.on)ltClose();
   opt=opt||{};
   const ov=m==='grid'||m==='pix',wasOv=S.mode==='grid'||S.mode==='pix';
   if(ov&&!wasOv){S.back=opt.back||S.mode||'queue';S.backScroll=$('catalog').scrollTop;}
@@ -2679,15 +2679,15 @@ async function triOpen(){
     };draw();
   }catch(e){fail(e);E.remove();}
 }
-function rugsOpen(){
+function rugsOpen(){queueMicrotask(sbarSync);
   if(S.mode==='grid'||S.mode==='pix'){try{ovClose('queue');}catch(e){}}
   R.on=true;document.body.classList.add('rugmode');$('rugs').style.display='block';rugsPlace();
   ['pipe','sheet','queue'].forEach(k=>$('tab-'+k).classList.remove('on'));$('tab-rugs').classList.add('on');
   // как с рисунками: вкладка открывает плитку, ковёр — по клику (редактор)
   R.view='grid';rugView();rugsLoadList();
 }
-function rugsClose(){R.on=false;document.body.classList.remove('rugmode');$('rugs').style.display='none';$('tab-rugs').classList.remove('on');}
-function rugView(){$('rgGridV').style.display=R.view==='grid'?'grid':'none';$('rgEditV').style.display=R.view==='edit'?'grid':'none';const T=$('rgTypesV');if(T)T.style.display=R.view==='types'?'grid':'none';const SG=$('rgSignsV');if(SG)SG.style.display=R.view==='signs'?'block':'none';const EV_=$('rgEtV');if(EV_)EV_.style.display=R.view==='etalon'?'grid':'none';rugSbar();}
+function rugsClose(){queueMicrotask(sbarSync);R.on=false;document.body.classList.remove('rugmode');$('rugs').style.display='none';$('tab-rugs').classList.remove('on');}
+function rugView(){queueMicrotask(sbarSync);$('rgGridV').style.display=R.view==='grid'?'grid':'none';$('rgEditV').style.display=R.view==='edit'?'grid':'none';const T=$('rgTypesV');if(T)T.style.display=R.view==='types'?'grid':'none';const SG=$('rgSignsV');if(SG)SG.style.display=R.view==='signs'?'block':'none';const EV_=$('rgEtV');if(EV_)EV_.style.display=R.view==='etalon'?'grid':'none';rugSbar();}
 // строка состояния в разделе «Ковры» — та же #sbar внизу, что у узоров: ‹ N / M › ковёр, название, число рамок
 function rugSbar(){let B=$('rgSb');if(!B){B=document.createElement('div');B.id='rgSb';$('sbar').prepend(B);}
   // v11.16: масштаб, «вписать» и «сохранено» — в строке состояния, не над фото
@@ -4853,7 +4853,7 @@ setTimeout(srWaitLoad,3500);
 
 function sbarSync(){const hide=!(S.mode==='grid'||S.mode==='pix'||(typeof R!=='undefined'&&R.on&&R.view!=='grid'));
   if(document.body.classList.contains('nosbar')!==hide){document.body.classList.toggle('nosbar',hide);try{if(R.on)rugsPlace();}catch(e){}}}
-setInterval(sbarSync,250);
+setInterval(sbarSync,60);
 /* ---- v11.3: «Ковры» — обзор: источники и школы слева, цифры сверху, карточка ковра под курсором справа ---- */
 function rugTree(){const E=$('rgTree'),A=$('rgTreeA'),B=$('rgTreeB');if(!E||!A||!B)return;const base=R.list.filter(r=>!(r.split_into&&r.split_into.length));R.fold=R.fold||{};
   const kinds={};base.forEach(r=>{const k=srcKind(r.src);const K=kinds[k]=kinds[k]||{n:0,src:{}};K.n++;K.src[r.src||'']=(K.src[r.src||'']||0)+1;});
