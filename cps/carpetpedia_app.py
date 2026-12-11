@@ -926,6 +926,13 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
                     ("Dublikatlar və sxem xanaları (twins, learn.py)", "Müxtəlif muzey və kataloqlardakı eyni xalçaları (DINOv3 + SIFT, xəta ≤ 1%) aşkarlayır və ağ-qara toxuma sxemlərinin xanalarını rəqəmsallaşdırır."),
                 ],
                 "h_honesty": "2. Akademik dürüstlük və insan nəzarəti",
+                "h_retrain": "2a. Son yenidən öyrətmə və nəticə dinamikası (09–11.12.2026)",
+                "retrain": [
+                    ("Kataloq paketi (rug_catalog_colab)", "3 766 foto (1 596 MB) və 238 dublikat qrupu (557 foto) yeniləndi."),
+                    ("Künclər (corner_refine_v7)", "Median xəta 0.0008 → 0.0007 yaxşılaşdı (1 524 train / 381 test; ≤1% künc payı 0.927, saçaq çıxışı 9; v6-da 0.92 və 15 idi)."),
+                    ("Dublikatlar (twin_embed_colab)", "4 141 / 4 399 foto üçün DINOv2 izləri hesablandı (top12 = 35.8%, rank_median = 41.0; photos.json dəyişmədiyi üçün stabil)."),
+                    ("Element axtarışı (element_embed_v2)", "Öyrətmə bazası 7× böyüdü: 44 → 321 xalça (704 qrup). Təkliflərin yoxlanmasında (n=1 560) AUC = 0.829 (köhnə maşın qiyməti 0.449 idi)."),
+                ],
                 "honesty": [
                     "Latif AI elmi mənbələri əvəz etmir: modelin bütün avtomatik fərziyyələri fiziki ölçülərdən və təsdiqlənmiş muzey/kitab atribusiyalarından sərt şəkildə ayrılır.",
                     "Ekspertlərin və moderatorların hər bir cavabı müvafiq modulları yenidən öyrədir — sistem fasiləsiz olaraq insan rəyi əsasında təkmilləşir.",
@@ -945,6 +952,13 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
                     ("Museum duplicates & grid cells (twins, learn.py)", "Matches identical carpets across museum collections (DINOv3 + SIFT with ≤ 1% error bound) and classifies cells in black-and-white weave charts."),
                 ],
                 "h_honesty": "2. Academic Integrity & Human-in-the-Loop",
+                "h_retrain": "2a. Latest Retraining & Progress (Dec 9–11, 2026)",
+                "retrain": [
+                    ("Catalog bundle (rug_catalog_colab)", "Rebuilt 3,766 photos (1,596 MB) and 238 duplicate groups (557 photos)."),
+                    ("Corner refinement (corner_refine_v7)", "Median error improved 0.0008 → 0.0007 (1,524 train / 381 test; worst_corner ≤ 1%: 0.927, fringe_out: 9, vs 0.92 and 15 in v6)."),
+                    ("Twin embeddings (twin_embed_colab)", "Fingerprinted 4,141 / 4,399 photos with DINOv2 (top12 = 35.8%, rank_median = 41.0; unchanged vs Nov 17 as photos.json is unchanged)."),
+                    ("Element search (element_embed_v2)", "Training pool grew 7×: 44 → 321 carpets (704 groups). Proposal verification (n=1,560) reached AUC = 0.829 vs 0.449 machine baseline."),
+                ],
                 "honesty": [
                     "Latif AI never replaces scholarly citations: automated hypotheses are strictly separated from physical measurements and source-backed attributions.",
                     "Every verification by domain experts continuously feeds back into model retraining and threshold calibration.",
@@ -964,6 +978,13 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
                     ("Двойники и клетки схем (twins, learn.py)", "Находит одинаковые ковры в разных музеях (DINOv3 + SIFT, ошибка ≤ 1%) и распознаёт клетки в чёрно-белых схемах плетения."),
                 ],
                 "h_honesty": "2. Академическая честность и роль экспертов",
+                "h_retrain": "2a. Последнее переобучение и динамика (09–11.12.2026)",
+                "retrain": [
+                    ("Пакет каталога (rug_catalog_colab)", "Собрано 3 766 фото (1 596 МБ) и 238 групп двойников (557 фото)."),
+                    ("Уточнение углов (corner_refine_v7)", "Медиана ошибки улучшилась: 0.0008 → 0.0007 (1 524 train / 381 test; доля ≤1% 0.927, бахрома 9, против 0.92 и 15 у v6)."),
+                    ("Отпечатки двойников (twin_embed_colab)", "Пересчитано 4 141 / 4 399 фото на DINOv2 (top12 = 35.8%, rank_median = 41.0; стабильно к 17.11, так как photos.json не менялся)."),
+                    ("Поиск элементов (element_embed_v2)", "Выборка выросла в 7 раз: 44 → 321 ковёр (704 группы). На проверке предложений (n=1 560) AUC = 0.829 против 0.449 у старой оценки машины."),
+                ],
                 "honesty": [
                     "Latif AI не подменяет научные источники: все автоматические гипотезы жёстко отделены от физических характеристик и подтверждённых музейных/книжных атрибуций.",
                     "Каждый ответ экспертов и модераторов пополняет обучающую выборку и дообучает соответствующие модули Latif.",
@@ -977,12 +998,18 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
             f'<div class="card"><b>{_e(m_title)}</b><span class="sub">{_e(m_desc)}</span></div>'
             for m_title, m_desc in copy["modules"]
         )
+        retrain_html = "".join(
+            f'<div class="card"><b>{_e(r_title)}</b><span class="sub">{_e(r_desc)}</span></div>'
+            for r_title, r_desc in copy["retrain"]
+        )
         honesty_html = "".join(f"<li>{_e(item)}</li>" for item in copy["honesty"])
         body = f"""
         <h1>{_e(copy["title"])}</h1>
         <p class="lead">{_e(copy["lead"])}</p>
         <h2>{_e(copy["h_pipe"])}</h2>
         <div class="grid">{cards_html}</div>
+        <h2>{_e(copy["h_retrain"])}</h2>
+        <div class="grid">{retrain_html}</div>
         <h2>{_e(copy["h_honesty"])}</h2>
         <ul>{honesty_html}</ul>
         <h2>{_e(copy["h_ip"])}</h2>
