@@ -83,6 +83,7 @@ button:disabled{opacity:.4}
 .modes{background:var(--pan2);border-radius:6px;padding:2px;gap:0}.modes button{border:0;background:none;border-radius:5px;padding:3px 10px;font-size:12px}.modes button.on{background:var(--on);color:var(--on-tx)}
 .chips button{background:none;border:1px solid var(--ln2);color:var(--tx);padding:4px 12px}.chips button.on{background:none;border-color:var(--tx);color:var(--tx);font-weight:600}
 .chips button.p1::before,.chips button.p2::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--bad)}.chips button.p2::before{background:var(--yel)}.chips button.p1,.chips button.p2{border-color:var(--ln2)}.chips button.on.p1,.chips button.on.p2{border-color:var(--tx)}
+@media(max-width:1099px){#rt{display:none}}
 @media(min-width:1100px){
   header{height:52px;padding:0 20px;gap:12px;font-size:12.5px}.mttl{font-size:15px}
   header #chips{padding:0;flex:0 1 auto;min-width:0}header #rt{padding:0;flex-wrap:nowrap;flex:none;gap:6px}header #rt .r{padding:2px 6px;border-radius:8px}header #rt .r .rt-donut{width:22px;height:22px}
@@ -192,7 +193,7 @@ function showFrame(t){document.documentElement.style.setProperty('--imh','40dvh'
   $('main').innerHTML=`${qhead('Это целый ковёр?',t.aud?'Разовая проверка: эти фото машина приняла как «целый» сама. Ответьте честно, как видите — так узнаем, сколько она ошибается. Целиком в кадре; срезано меньше ~3 % одного края — тоже целый.':(FA?`Очевидно целые (${FA}) машина решила сама (вероятностная модель и модель по картинке) — здесь только сомнительные и изредка контрольные. `:'')+'Целиком в кадре; срезано меньше ~3 % одного края — тоже целый. «Деталь» — снят кусок ковра, целого не видно. «Несколько ковров» — разворот книги или коллаж: потом такое фото разделим на ковры. Два пальца — увеличить, двойной тап — сбросить.')}${stage(t)}
    ${t.rc?`<div class="rcnote" style="margin:4px 0;padding:6px 8px;border-radius:8px;background:#3a3420;color:#ffe9a8;font-size:13px">Перепроверка: раньше ответили «${({whole:'целый',cropped:'обрезан',detail:'деталь',not_rug:'не ковёр',multi:'несколько ковров',fragment:'фрагмент'})[t.was]||t.was}», модель по картинке считает «${({whole:'целый',cropped:'обрезан',detail:'деталь',not_rug:'не ковёр',multi:'несколько ковров'})[t.vf]||t.vf}». Впритык к краю, но все каймы видны — это целый.</div>`:''}
    ${t.guess&&!t.rc&&t.gconf<0.7?`<div class="mut" style="text-align:center;margin:2px 0">модель по картинке не уверена</div>`:''}${t.guess&&!t.rc&&t.gconf>=0.7?`<div class="mut" style="text-align:center;margin:2px 0">модель по картинке: <b>${({whole:'целый',cropped:'обрезан',detail:'деталь',not_rug:'не ковёр',multi:'несколько ковров'})[t.guess]||t.guess}</b> (${Math.round(t.gconf*100)} %)${t.gmulti>=0.98?' · <b>похоже на несколько ковров</b>':''}</div>`:''}
-   <div class="flags"><label><input type="checkbox" id="fs">снят в перспективе</label><label><input type="checkbox" id="fd">рваные края / дыры</label></div>
+   <div class="flags"><label><input type="checkbox" id="fs">снят в перспективе</label><label><input type="checkbox" id="fd">край повреждён</label></div>
    <div class="btns"><button class="yes wide" id="a1">✓ целый ковёр</button><button id="a2">обрезан заметно</button><button id="a3">только деталь</button><button class="no" id="a4">не ковёр</button><button id="a6">несколько ковров</button><button class="sm wide" id="a5">не знаю</button></div>
   `;qtip();
   if(t.fl){$('fs').checked=!!t.fl.skew;$('fd').checked=!!t.fl.damaged;}
@@ -204,7 +205,7 @@ function showQuad(t){t.q=t.q||t.quad.map(p=>[...p]);document.documentElement.sty
   $('main').innerHTML=`${qhead('Рамка точно по краю ковра?','Внизу углы крупно: крест должен стоять на углу ковра (бахрома не в счёт). Чтобы поправить угол — тап по нему. Два пальца — увеличить фото.')}
    ${stage(t,`<svg viewBox="0 0 1 1" preserveAspectRatio="none"><polygon id="pg" points="${poly(t.q)}" fill="#ffe0661a" stroke="#ffe066" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`)}
    <div class="corners" id="cz">${[0,1,3,2].map(k=>`<div class="cz" data-k="${k}"><span>${C_SH[k]}</span></div>`).join('')}</div>
-   <div class="flags"><label><input type="checkbox" id="fw">края сильно кривые</label><label><input type="checkbox" id="fd">край / угол повреждён</label></div>
+   <div class="flags"><label><input type="checkbox" id="fw">края кривые</label><label><input type="checkbox" id="fd">край повреждён</label></div>
    <div class="row3"><button class="yes" id="a1" aria-label="да, точно">✓</button><button class="no" id="a3" aria-label="не то / не ковёр">✗</button><button class="unk" id="a4" aria-label="не знаю">?</button></div>`;qtip();
   if(t.fl){$('fw').checked=!!t.fl.wavy;$('fd').checked=!!t.fl.damaged;}S.im=$('im');const paint=()=>document.querySelectorAll('#cz .cz').forEach(e=>{const k=+e.dataset.k;zoomBg(e,t,t.q[k][0],t.q[k][1],6);});
   S.im.complete?paint():S.im.onload=paint;

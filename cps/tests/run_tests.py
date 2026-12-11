@@ -2686,7 +2686,7 @@ def t61_counts_progress_v1244(pg, ctx):
     assert get('api/micro/next?n=6&k=edge')['left']['edge'] == L['edge'], 'число у выключенного вида не совпало с числом у включённого'
     mc = pg.context.browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True); m = mc.new_page()
     errs = []; m.on('pageerror', lambda e: errs.append(str(e)))
-    m.goto(ctx['url'] + 'm?k=frame'); m.wait_for_selector('#chips button', timeout=15000); m.wait_for_selector('#rt .r', timeout=15000)
+    m.goto(ctx['url'] + 'm?k=frame'); m.wait_for_selector('#chips button', timeout=15000); m.wait_for_selector('#rt .r', state='attached', timeout=15000); assert not m.is_visible('#rt'), 'строка Latif на телефоне должна быть скрыта (v12.99)'
     off = m.eval_on_selector_all('#chips button:not(.on)', 'e=>e.map(b=>b.textContent)')
     assert off and all(any(c.isdigit() for c in t) for t in off), f'на выключенных кнопках нет чисел: {off}'
     assert m.eval_on_selector_all('#rt .bar i', 'e=>e.length') >= 1, 'шкала до переобучения не нарисована'
