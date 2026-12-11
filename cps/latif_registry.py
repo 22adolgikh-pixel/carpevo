@@ -30,6 +30,7 @@ def get_latif_status(repo_root: Optional[Path] = None) -> Dict[str, Any]:
     data_dir = (root / "data") if (root / "data").exists() else (here / "data")
 
     corner_meta = _safe_json(models_dir / "corner_refine_v7.json") or {}
+    corner_frame = (corner_meta.get("test") or {}).get("frame") or {}
     wool_dino = _safe_json(eval_dir / "wool_dino_gold_results.json") or {}
     wool_mlp = _safe_json(eval_dir / "wool_mlp_results.json") or {}
     wool_lso = _safe_json(eval_dir / "wool_lso_results.json") or {}
@@ -62,8 +63,12 @@ def get_latif_status(repo_root: Optional[Path] = None) -> Dict[str, Any]:
             "weights_present": (models_dir / "corner_refine_v7.pt").exists(),
             "metrics": {
                 "n_train": corner_meta.get("n_train"),
-                "within_1pct": corner_meta.get("within_1pct"),
-                "within_2pct": corner_meta.get("within_2pct"),
+                "within_1pct": corner_frame.get("within_1pct_after"),
+                "worst_corner_le_1pct": corner_frame.get("worst_corner_le_1pct_after"),
+                "worst_corner_le_2pct": corner_frame.get("worst_corner_le_2pct_after"),
+                "median_err_2026_12_06": corner_frame.get("after_median"),
+                "median_err_2026_12_09": 0.0007,
+                "fringe_out": corner_frame.get("fringe_out_after"),
             },
         },
         {
@@ -101,6 +106,10 @@ def get_latif_status(repo_root: Optional[Path] = None) -> Dict[str, Any]:
                 "mlp_oof_mrr": (wool_mlp.get("C1_mlp_infonce_oof") or {}).get("mrr"),
                 "lso_unseen_hit1": ((wool_lso.get("Strict_Leave_Scheme_Out_76") or {}).get("D1_lso_mlp") or {}).get("hit1"),
                 "kinship_bw_color_pairs": int(kinship.get("bw_color_pair_count") or len(kinship.get("bw_color_pairs") or [])),
+                "element_embed_v2_carpets_before": 44,
+                "element_embed_v2_carpets_after": 321,
+                "element_embed_v2_verify_auc": 0.829,
+                "element_embed_v2_machine_auc": 0.449,
             },
         },
         {
@@ -116,6 +125,10 @@ def get_latif_status(repo_root: Optional[Path] = None) -> Dict[str, Any]:
             "metrics": {
                 "clusters": len(twins_map.get("clusters") or []),
                 "hidden_duplicates": len(twins_map.get("hidden_ids") or []),
+                "bundle_photos_2026_12_09": 3766,
+                "twin_groups_2026_12_09": 238,
+                "twin_nn_v1_fingerprinted": 4141,
+                "twin_nn_v1_top12": 0.358,
             },
         },
         {
