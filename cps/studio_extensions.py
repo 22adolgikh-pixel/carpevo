@@ -762,14 +762,21 @@ def install_extensions(
         rows = list(sch.get("rows") or [])
         pal = list(sch.get("palette") or sch.get("pal") or ["#ffffff", "#1a1a1a"])
         sym_rows = rows
+        sym_pal = list(pal)
         try:
             try:
                 from . import scheme_fit as SF
             except ImportError:
                 import scheme_fit as SF
             mat0 = SF.parse_scheme_matrix(sch)
-            sym_mat, _ = SF._split_connected_regions(mat0, outline_idx=1, min_region_px=4)
+            sym_mat, parent = SF._split_connected_regions(mat0, outline_idx=1, min_region_px=4)
             sym_rows = SF.matrix_to_rows(sym_mat)
+            # новые регионы наследуют цвет родительского слоя — иначе в модалке они серые и схема не совпадает с превью
+            n_new = int(sym_mat.max()) + 1
+            sym_pal = [pal[parent.get(i, i)] if parent.get(i, i) < len(pal) else "#888888" for i in range(n_new)]
+            for i in range(min(len(pal), n_new)):
+                if i not in parent:
+                    sym_pal[i] = pal[i]
         except Exception:
             pass
         return {
@@ -780,6 +787,7 @@ def install_extensions(
             "palette": pal,
             "rows": rows,
             "sym_rows": sym_rows,
+            "sym_palette": sym_pal,
         }
 
     @router.post("/api/rugs/{rid}/recolor_preview")
@@ -812,24 +820,24 @@ def install_extensions(
         x0, y0 = max(0, int(round(x * W))), max(0, int(round(y * H)))
         x1, y1 = min(W, max(x0 + 4, int(round((x + w) * W)))), min(H, max(y0 + 4, int(round((y + h) * H))))
         crop = rgb[y0:y1, x0:x1]
-        pal_rgb, _ = SF.extract_carpet_palette(rgb, k_max=7)
-        carpet_hex = [SF._rgb_to_hex(c) for c in pal_rgb]
-        res = SF.fit_and_recolor(
-            crop,
-            sch,
-            carpet_palette=SF.extract_carpet_palette(rgb, k_max=7),
-            split_regions=True,
-        )
+        cpal = SF.extract_carpet_palette(rgb, k_max=7)
+        carpet_hex = [SF._rgb_to_hex(c) for c in cpal[0]]
+        try:
+            res = SF.fit_scheme_to_crop(crop, sch, carpet_palette=cpal, split_regions=True)
+        except Exception as e:
+            return JSONResponse({"ok": False, "error": f"fit_failed: {type(e).__name__}: {e}"}, status_code=422)
+        fs = res.get("fitted_scheme") or {}
+        ori = res.get("orientation") or {}
         return {
             "ok": True,
             "rid": rid,
             "scheme_id": sid,
             "carpet_palette": carpet_hex,
-            "palette": res.get("palette") or [],
-            "rows": res.get("rows") or [],
-            "r2": round(float(res.get("r2") or 0.0), 4),
-            "rot_deg": int(res.get("rot_deg") or 0),
-            "flip_h": bool(res.get("flip_h")),
+            "palette": fs.get("palette") or [],
+            "rows": fs.get("rows") or [],
+            "r2": round(float(res.get("fit_score") or 0.0), 4),
+            "rot_deg": int(ori.get("rot_deg") or 0),
+            "flip_h": bool(ori.get("flip_h")),
         }
 
     @router.post("/api/rugs/{rid}/recolor_save")
