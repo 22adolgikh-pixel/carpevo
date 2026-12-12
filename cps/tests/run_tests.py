@@ -2957,6 +2957,26 @@ def t03f_partial_and_scheme_all(pg, ctx):
     assert any(m.get('partial') for m in got.get('marks', [])), 'partial не сохранился на сервере'
 
 
+@test
+def t03g_queue_select_all_and_junk(pg, ctx):
+    """v13.03: в очереди — «выбрать все показанные», «Не схема» убирает рисунок, кнопки справа не упираются в край, на карточке — только результат."""
+    pg.goto(ctx['url']); pg.wait_for_timeout(2000)
+    pg.click('#tab-queue'); pg.wait_for_timeout(1000)
+    n = pg.evaluate("qItems().length")
+    assert n >= 2, f"в тестовых данных мало рисунков в очереди: {n}"
+    pg.click('#qPickAll'); pg.wait_for_timeout(300)
+    assert pg.evaluate("S.qSel.size") == n, 'выбрать все показанные выбрало не всё'
+    assert pg.is_visible('#qJunk'), 'нет кнопки «Не схема»'
+    box = pg.evaluate("(()=>{const b=document.getElementById('qJunk').getBoundingClientRect();const f=document.querySelector('#right .rfoot').getBoundingClientRect();return [innerHeight-b.bottom,b.left-f.left,f.right-b.right]})()")
+    assert box[0] >= 14 and box[1] >= 14 and box[2] >= 14, f'кнопки справа упираются в край: {box}'
+    assert pg.evaluate("getComputedStyle(document.querySelector('.card.qc .im2>span:first-child')).display") == 'none', 'на карточке очереди виден скан, должен быть только результат'
+    pg.evaluate("S.qSel.clear()"); pg.evaluate("S.qSel.add(qItems()[0].id)"); pg.evaluate("window.confirm=()=>true;renderRightQueue()")
+    first = pg.evaluate("qItems()[0].id")
+    pg.click('#qJunk'); pg.wait_for_timeout(1500)
+    assert not pg.evaluate(f"qItems().some(f=>f.id==={first!r})"), 'рисунок не ушёл из очереди после «Не схема»'
+    post(ctx['url'] + 'api/kind/' + first, {'kind': 'scheme'})
+
+
 if __name__ == '__main__':
     main()
 
