@@ -666,7 +666,7 @@ def t15_rugs_overview(pg, ctx):
     for b in ('rgTriBtn', 'rgTypesBtn', 'rgEtBtn', 'rgSignsBtn', 'rgDupChk', 'rgSync', 'rgSyncBooks'): assert not pg.is_visible('#' + b), f'кнопка {b} снова над плиткой'
     rg_tools_open(pg); assert pg.is_visible('#rgKpi') and pg.is_visible('#rgTypesBtn'), 'в панели «Инструменты» нет инструментов'
     pg.click('#rgToolsX'); pg.wait_for_timeout(200); assert not pg.is_visible('#rgTools'), 'панель «Инструменты» не закрывается'
-    pg.click('#rgUpBtn'); pg.wait_for_timeout(1000); assert pg.is_visible('#srScr'), 'кнопка «Источники» в Коврах не открывает раздел'
+    assert pg.query_selector('#rgUpBtn') is None, 'в Коврах лишняя кнопка «Источники»'; pg.evaluate('srOpen()'); pg.wait_for_timeout(1000); assert pg.is_visible('#srScr'), 'кнопка «Источники» в Коврах не открывает раздел'
     pg.evaluate("rugUploadMenu(document.getElementById('srUp'))"); pg.wait_for_timeout(300); mt = pg.inner_text('#popMenu')
     assert all(w in mt for w in ('Фото ковров', 'Архив', 'Каталог музея', 'Отпечатки', 'Обновить каталог', 'Ковры из книг')), f'меню «Загрузить» (ковры) неполное: {mt}'
     pg.keyboard.press('Escape'); pg.wait_for_timeout(200); pg.click('#tab-rugs'); pg.wait_for_timeout(700)
@@ -2915,3 +2915,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+
