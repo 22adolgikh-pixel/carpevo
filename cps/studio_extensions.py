@@ -915,6 +915,15 @@ def install_extensions(
         return {"ok": True, "rid": rid, **res}
 
     # ---- T-023 / Static JS & i18n serving ----
+    @router.get("/api/preloader_{n}.gif")
+    def api_preloader_gif(n: int):
+        """Прелоадер CPS: GIF без сжатия с потерями, пиксель в пиксель (22/44/60/120 px)."""
+        if n not in (22, 44, 60, 120):
+            return JSONResponse({"ok": False, "error": "no_such_size"}, status_code=404)
+        p = Path(__file__).resolve().parent / "static" / f"preloader_{n}.gif"
+        return Response(content=p.read_bytes(), media_type="image/gif",
+                        headers={"Cache-Control": "public, max-age=86400"})
+
     @router.get("/api/studio_ext.js")
     def api_studio_ext_js():
         p = Path(__file__).resolve().parent / "static" / "studio_ext.js"

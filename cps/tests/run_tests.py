@@ -2913,6 +2913,28 @@ def main():
     sys.exit(1 if fail else 0)
 
 
+@test
+def t03e_v1302_polish(pg, ctx):
+    """v13.02: прелоадер-GIF, карточки без овалов и чёрной подложки, нижняя панель — плавающие кнопки, Источники не пустые."""
+    import urllib.request
+    for n in (22, 44, 60, 120):
+        d = urllib.request.urlopen(ctx['url'] + f'api/preloader_{n}.gif').read()
+        assert d[:6] == b'GIF89a', f'прелоадер {n}px не GIF'
+    pg.evaluate("rugsOpen()"); pg.wait_for_timeout(2500)
+    assert pg.evaluate("getComputedStyle(document.getElementById('sbar')).display") == 'none', 'нижняя панель видна в каталоге ковров'
+    assert pg.query_selector('#rgUpBtn') is None, 'в Коврах лишняя кнопка «Источники»'
+    bad = pg.evaluate("""[...document.querySelectorAll('.rgbar>*:not([hidden]):not(.sp):not(#rgSyncBox)')].filter(e=>e.offsetHeight&&e.offsetHeight!==32&&getComputedStyle(e).display!=='none').map(e=>e.id||e.className||e.tagName+':'+e.offsetHeight)""")
+    assert not bad, f'элементы панели ковров не одной высоты (32): {bad}'
+    rad = pg.evaluate("""(()=>{const c=document.querySelector('.rgcard .rgbt>*');return c?getComputedStyle(c).borderRadius:'6px'})()""")
+    assert rad != '50%', 'кнопки на карточке круглые'
+    bg = pg.evaluate("(()=>{const c=document.querySelector('.rgcard .im');return c?getComputedStyle(c).backgroundColor:'rgba(0, 0, 0, 0)'})()")
+    assert bg in ('rgba(0, 0, 0, 0)', 'transparent'), f'у плитки чёрная подложка: {bg}'
+    pg.evaluate("srOpen()"); pg.wait_for_timeout(300)
+    assert pg.evaluate("!!document.querySelector('#srMain .cpsLoad img')") or pg.evaluate("document.querySelectorAll('#srMain .srit').length") > 0, 'Источники: нет ни загрузки, ни списка'
+    pg.wait_for_timeout(4000)
+    assert pg.evaluate("document.querySelectorAll('#srMain .srit').length") > 0, 'экран «Источники» пуст после загрузки'
+
+
 if __name__ == '__main__':
     main()
 
