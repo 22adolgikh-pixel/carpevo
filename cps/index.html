@@ -760,6 +760,9 @@ input[type=checkbox],input[type=radio]{margin:0;flex:none}
 .rgmsel{position:sticky;bottom:12px;margin:0 auto 12px;width:max-content;max-width:calc(100% - 24px);border:1px solid var(--ln2);border-radius:13px}
 .cpsLoad{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:48px 16px;color:var(--mut);font-size:12.5px;text-align:center}
 #cpsBusy{position:fixed;right:16px;top:58px;z-index:150;pointer-events:none;opacity:0;transition:opacity .2s}#cpsBusy.on{opacity:1}#cpsBusy img{width:44px;height:44px;border-radius:10px;image-rendering:pixelated;display:block;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+#right .rfoot{margin:auto -10px 0!important;padding:12px 16px 20px!important;bottom:0!important}
+.qjunk{width:100%}
+.card.qc .im2{grid-template-columns:1fr}.card.qc .im2>span:first-child{display:none}.card.qc .im2>span{aspect-ratio:4/3}
 button.ib-i{min-height:17px;height:17px;width:17px}
 #right .rsec-body button:not(.ib-i):not(.add):not(.del):not(.pal){min-height:32px;height:32px;padding-top:0;padding-bottom:0}
 #right .rsec-body button.big{height:32px;min-height:32px;font-size:12px}
@@ -780,7 +783,7 @@ body:not(.nosbar) #vpbar{margin-left:auto}
 <script>(function(){const el=document.getElementById("cpsPre"),t0=Date.now();const done=()=>{clearInterval(w);el.classList.add("off");setTimeout(()=>el.remove(),300);};const w=setInterval(()=>{if((typeof S!=='undefined'&&S.figures&&S.figures.length&&Date.now()-t0>500)||Date.now()-t0>8000)done();},200);})();</script>
 
 <header>
-  <div class="hl"><span class="cps-badge" aria-label="Carpet Pattern Studio" data-tip="Carpet Pattern Studio"><svg class="cps-glyph" viewBox="0 0 11 10" width="12" height="11" aria-hidden="true"><path d="M9 0h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1z" fill="currentColor"/></svg>CPS</span><small id="appVer" data-tip="версия студии (кода на сервере)">v13.02</small><span id="hdCtx"></span></div>
+  <div class="hl"><span class="cps-badge" aria-label="Carpet Pattern Studio" data-tip="Carpet Pattern Studio"><svg class="cps-glyph" viewBox="0 0 11 10" width="12" height="11" aria-hidden="true"><path d="M9 0h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1z" fill="currentColor"/></svg>CPS</span><small id="appVer" data-tip="версия студии (кода на сервере)">v13.03</small><span id="hdCtx"></span></div>
   <div id="hdMid"><nav id="crumbs" aria-label="Где вы сейчас"></nav><span class="seg hseg" id="edSeg" role="tablist" aria-label="Режим редактора"></span></div>
   <span id="ovbar"><button id="rgPassBtn" class="hdpass" hidden data-tip="Паспорт ковра: название, школа, тип, источник, двойники (I)">Паспорт ковра</button><button id="tab-edit" data-tip="Вернуться к рисунку, который вы правили последним">К рисунку</button><button id="tab-grid" data-i18n="studio.nav.grid" data-tip="Геометрия и сетка (Tab — переключить с пикселями)">▦ Şəbəkə</button><button id="tab-pix" data-i18n="studio.nav.pix" data-tip="Пиксели (Tab — переключить с геометрией)">▪ Piksel</button><button id="tab-close" data-tip="Закрыть редактор и вернуться к списку (Esc)">✕ К списку</button></span>
 </header>
@@ -2105,11 +2108,13 @@ function renderRightQueue(){if(S.mode!=='queue')return;const E=$('right');if(!E)
     <h3>${esc(dispName(f)||f.id)}</h3><div class="mut qmeta">${[f.table!=null?'табл. '+f.table+(f.fig!=null?', рис. '+f.fig:''):'',f.id].filter(Boolean).map(esc).join(' · ')}<br>${[f.carpet,f.translation].filter(Boolean).map(esc).join(' · ')}${f.carpet||f.translation?'<br>':''}${f.size[0]} × ${f.size[1]} узлов${f.colors?' · '+f.colors+' цв.':''} · риск ${qrisk(f).toFixed(2).replace('.',',')}</div>
     <button class="lnk" id="qOpen">Открыть в редакторе (Enter)</button>`:'<p class="mut">Выберите рисунок.</p>'}</div>
     <div class="rfoot">${n?`<div class="flex"><b>Выбрано: ${n}</b><span class="sp"></span><button class="lnk" id="qPickNone">снять выбор</button></div>`:''}
-    ${ro?'':`<div class="flex" style="flex-wrap:nowrap"><button class="pri" id="qAccept" ${ids().length?'':'disabled'}>Принять${n?' '+n:''} (A)</button><button id="qRev" ${ids().length?'':'disabled'}>На доработку${n?' '+n:''} (X)</button></div>`}</div>`;
+    ${ro?'':`<div class="flex" style="flex-wrap:nowrap"><button class="pri" id="qAccept" ${ids().length?'':'disabled'}>Принять${n?' '+n:''} (A)</button><button id="qRev" ${ids().length?'':'disabled'}>На доработку${n?' '+n:''} (X)</button></div><button id="qJunk" class="qjunk" ${ids().length?'':'disabled'} data-tip="Это не схема узора (фото, штрихкод, текст, чертёж). Рисунок уберётся из очереди и каталога, файлы не удаляются; вернуть можно в редакторе («снова схема»)">Не схема${n?' '+n:''} (N)</button>`}</div>`;
   const o=$('qOpen');if(o)o.onclick=()=>openFigure(f.id).then(()=>setMode(S.fig.M?'pix':'grid')).catch(fail);
   const pn=$('qPickNone');if(pn)pn.onclick=()=>{S.qSel.clear();renderQueue();};
   const ac=$('qAccept');if(ac)ac.onclick=async()=>{const L=ids();if(!L.length)return;if(L.length>1&&!confirm('Принять '+L.length+' рисунков как готовые?'))return;
     try{const r=await api('/api/accept',{ids:L});S.qSel.clear();await refreshFigures();stat('принято: '+r.accepted,'ok');}catch(e){fail(e);}};
+  const jk=$('qJunk');if(jk)jk.onclick=async()=>{const L=ids();if(!L.length)return;if(L.length>1&&!confirm('Убрать '+L.length+' рисунков как «не схема»? Файлы не удаляются.'))return;
+    try{for(const id of L)await api('/api/kind/'+encodeURIComponent(id),{kind:'junk'});S.qSel.clear();await refreshFigures();stat('убрано как «не схема»: '+L.length,'ok');}catch(e){fail(e);}};
   const rv=$('qRev');if(rv)rv.onclick=async()=>{const L=ids();if(!L.length)return;try{const r=await api('/api/review_mark',{ids:L,value:true});S.qSel.clear();await refreshFigures();stat('отмечено на доработку: '+r.marked+' (фильтр «на пересмотр»)','ok');}catch(e){fail(e);}};}
 function renderQueue(){
   pvHide();
@@ -2210,6 +2215,7 @@ async function qKey(e){
   if(k==='o'){const on=cs[i].dataset.hold!=='1';cs[i].dataset.hold=on?'1':'0';cardSwap(cs[i],on);return true;}
   if(k==='a'){try{await api('/api/accept',{ids:[id]});await refreshFigures();qFocus(i);stat('принят '+id,'ok');}catch(x){fail(x);}return true;}
   if(k==='x'){try{await api('/api/review_mark',{ids:[id],value:true});await refreshFigures();qFocus(i);stat('на доработку: '+id,'ok');}catch(x){fail(x);}return true;}
+  if(k==='n'&&!e.metaKey&&!e.ctrlKey){const jb=$('qJunk');if(jb&&!jb.disabled){jb.click();return true;}}
   if(e.key==='Enter'){openFigure(id).then(()=>setMode(S.fig.M?'pix':'grid')).catch(fail);return true;}
   return false;
 }
@@ -5075,7 +5081,7 @@ function patTree(){const L=$('left');if(!L)return;S.srcOpen=S.srcOpen||new Set()
   const diffH=`<div class="ptree">${DIFFL.map(([k,l])=>opt('data-fd',k,l,k?base.filter(f=>f.diff_est===k).length:base.length,(S.catDiff||'')===k)).join('')}</div>`;
   const stH=`<div class="ptree">${(Q?[]:[opt('data-fs','only','Принято (готово)',F.filter(f=>f.done).length,S.catOnly),opt('data-fs','auto','⚡ Не проверены (автооцифровка)',F.filter(f=>f.auto).length,S.catAuto)]).concat([opt('data-fs','rev','⚠ На пересмотр',base.filter(f=>f.review).length,S.catRev),opt('data-fs','nosite','Без привязки к сайту',base.filter(f=>!f.site_id).length,S.catNoSite)]).join('')}</div>`;
   const thr=S.qThr??0.25;
-  const massH=Q?G('mass','Массовое принятие',`<div class="fl-pad"><label class="fl" data-tip="Риск = 1 − уверенность + флаги + нарушения симметрии. Ниже порога — рисунок, скорее всего, верен.">Порог риска ≤ <b id="qThrV">${thr.toFixed(2)}</b><input type="range" id="qThr" min="0.05" max="0.8" step="0.05" value="${thr}"></label><button class="sm" id="qPickSure">выбрать надёжные (${qItems().filter(f=>qrisk(f)<=thr).length})</button></div>`):'';
+  const massH=Q?G('mass','Массовое принятие',`<div class="fl-pad"><label class="fl" data-tip="Риск = 1 − уверенность + флаги + нарушения симметрии. Ниже порога — рисунок, скорее всего, верен.">Порог риска ≤ <b id="qThrV">${thr.toFixed(2)}</b><input type="range" id="qThr" min="0.05" max="0.8" step="0.05" value="${thr}"></label><button class="sm" id="qPickAll" data-tip="выделить все карточки, которые сейчас видны (с учётом источника и фильтров)">выбрать все показанные (${qItems().length})</button> <button class="sm" id="qPickSure">выбрать надёжные (${qItems().filter(f=>qrisk(f)<=thr).length})</button></div>`):'';
   const act=!!(S.fsrc||S.catQ||S.catType||S.catDiff||S.catRev||S.catNoSite||(!Q&&(S.catAuto||S.catOnly)));
   L.innerHTML=`<div class="fhead"><b>Фильтры</b><span class="sp"></span><button class="lnk" id="patFReset" ${act?'':'hidden'}>сбросить всё</button></div>`+
     G('src','Источник',srcH)+G('type','Тип рисунка',typeH)+G('diff','Сложность',diffH)+G('st','Статус и привязка',stH)+massH;
@@ -5089,6 +5095,7 @@ function patTree(){const L=$('left');if(!L)return;S.srcOpen=S.srcOpen||new Set()
   L.querySelectorAll('details[data-pfold]').forEach(d=>d.ontoggle=()=>{S.fold[d.dataset.pfold]=!d.open;});
   $('patFReset').onclick=patResetAll;
   if(Q){$('qThr').oninput=e=>{S.qThr=+e.target.value;$('qThrV').textContent=S.qThr.toFixed(2);};$('qThr').onchange=()=>{patTree();renderQueue();};
+    $('qPickAll').onclick=()=>{qItems().forEach(f=>S.qSel.add(f.id));renderQueue();};
     $('qPickSure').onclick=()=>{qItems().filter(f=>qrisk(f)<=(S.qThr??0.25)).forEach(f=>S.qSel.add(f.id));renderQueue();};}}
 api('/api/config').then(c=>{S.srcTitles=c.src_titles||{};if(S.mode==='queue'||S.mode==='cat')patTree();}).catch(()=>{});
 
