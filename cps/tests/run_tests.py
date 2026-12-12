@@ -2935,6 +2935,28 @@ def t03e_v1302_polish(pg, ctx):
     assert pg.evaluate("document.querySelectorAll('#srMain .srit').length") > 0, 'экран «Источники» пуст после загрузки'
 
 
+@test
+def t03f_partial_and_scheme_all(pg, ctx):
+    """v13.01: признак «виден не полностью» (½) сохраняется; «Схема → все повторы» накладывает схему на группу."""
+    pg.goto(ctx['url']); pg.wait_for_timeout(2000)
+    pg.click('#tab-rugs'); pg.wait_for_timeout(1200); pg.evaluate("rugOpen('border_rep')"); pg.wait_for_timeout(1500)
+    pg.evaluate("rugSetStep('patterns')"); pg.wait_for_timeout(400)
+    pg.evaluate("""(()=>{const mk=(id,x,g)=>({id,box:[x,.1,0.08,0.05],zone:'field',status:'proposed',motif:'',motif_text:'',scheme:'',group:g,angle:0,flip:0,machine:0,certainty:'sure'});
+      R.rug.marks=[mk('p1',.1,'p1'),mk('p2',.3,'p1'),mk('p3',.5,'p1')];R.rug.marks[0].scheme='buta_x';
+      rugSelect(R.rug.marks[0]);rugDraw();rugSide();})()""")
+    assert pg.is_visible('#rgPart'), 'нет флажка «виден не полностью»'
+    pg.click('#rgPart'); pg.wait_for_timeout(300)
+    assert pg.evaluate("R.sel.partial") == 1, 'признак ½ не поставился: '+str(pg.evaluate("[R.sel&&R.sel.id,R.sel&&R.sel.partial,document.getElementById('rgPart').checked]"))
+    pg.wait_for_timeout(1200)
+    assert pg.evaluate("R.rug.marks[0].partial") == 1, 'признак ½ не поставился'
+    assert pg.is_visible('#rgSchAll'), 'нет кнопки «Схема → все повторы»'
+    pg.click('#rgSchAll'); pg.wait_for_timeout(300)
+    assert pg.evaluate("R.rug.marks.every(m=>m.scheme==='buta_x')"), 'схема не наложилась на все повторы'
+    pg.evaluate("rugSaveNow()"); pg.wait_for_timeout(800)
+    got = get(ctx['url'] + 'api/rugs/border_rep')
+    assert any(m.get('partial') for m in got.get('marks', [])), 'partial не сохранился на сервере'
+
+
 if __name__ == '__main__':
     main()
 

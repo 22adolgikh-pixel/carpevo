@@ -1311,6 +1311,7 @@ def install(app, DATA, D_WORK):
                     if keep["status"] not in STATUSES: keep["status"] = "proposed"
                     keep["angle"] = int(keep["angle"] or 0) % 360 if str(keep["angle"] or 0).lstrip("-").isdigit() else 0
                     keep["flip"] = 1 if keep["flip"] else 0
+                    keep["partial"] = 1 if m.get("partial") else 0      # v13.01: узор виден не полностью (обрезан краем кадра, часто в каймах)
                     if keep["variant"] not in ("", "color", "detail"): keep["variant"] = ""
                     if keep["motif"] and keep["motif"] not in BYID: keep["motif_text"] = keep["motif_text"] or keep["motif"]; keep["motif"] = ""
                     o = old.get(mid, {})
