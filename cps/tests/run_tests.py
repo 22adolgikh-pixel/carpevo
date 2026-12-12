@@ -2977,6 +2977,24 @@ def t03g_queue_select_all_and_junk(pg, ctx):
     post(ctx['url'] + 'api/kind/' + first, {'kind': 'scheme'})
 
 
+@test
+def t03h_rug_hint_is_alert(pg, ctx):
+    """v13.04: подсказка редактора ковра — алерт внизу слева с крестиком, а не плашка поверх фото."""
+    pg.goto(ctx['url']); pg.wait_for_timeout(1800); pg.click('#tab-rugs'); pg.wait_for_timeout(1000)
+    pg.evaluate("rugOpen('persp_1')"); pg.wait_for_timeout(1200)
+    assert pg.evaluate("document.getElementById('rgHint').hidden"), 'плашка #rgHint поверх фото должна быть скрыта'
+    pg.evaluate("rugSetStep('structure')"); pg.wait_for_timeout(300)
+    dbg = pg.evaluate("(()=>{R.hintOff=null;R.tool='split';rugTools();return (document.getElementById('alertBox')||{}).innerHTML})()")
+    assert dbg, 'сразу после rugTools алерта нет'
+    pg.wait_for_timeout(300)
+    assert pg.is_visible('#alertBox .cpsAlert.hv'), 'подсказка режима не показана алертом: '+str(pg.evaluate("[R.on,R.tool,R.hintOff,(document.getElementById('alertBox')||{}).innerHTML]"))
+    pg.click('#alertBox .cpsAlert.hv .x'); pg.wait_for_timeout(200)
+    assert not pg.query_selector('#alertBox .cpsAlert.hv'), 'алерт-подсказка не закрылась по крестику'
+    pg.evaluate("rugTools()"); pg.wait_for_timeout(200)
+    assert not pg.query_selector('#alertBox .cpsAlert.hv'), 'закрытая подсказка вернулась'
+    pg.evaluate("R.tool='box';rugTools()")
+
+
 if __name__ == '__main__':
     main()
 
