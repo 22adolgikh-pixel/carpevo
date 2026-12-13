@@ -22,6 +22,7 @@ import numpy as np, cv2
 
 sys.path.insert(0, os.getcwd())
 from cps import scheme_dino as SD
+from cps import wool_synth as WS
 
 URL = os.environ.get("CPS_URL", "https://studio.carpets.wiki").rstrip("/")
 KEY = os.environ.get("CPS_KEY", "").strip()
@@ -30,20 +31,24 @@ assert KEY, "задайте ключ: %env CPS_KEY=…"
 CD = os.environ.get("CPS_DATA", "/content/cd/data")
 MODEL = os.environ.get("T108_MODEL", "vit_small_patch16_dinov3.lvd1689m"); EPOCHS = int(os.environ.get("T108_EPOCHS", "15"))
 UNF = int(os.environ.get("T108_UNFREEZE", "2")); SYN = os.environ.get("SYNTH", "1") == "1"; MARGIN = float(os.environ.get("T108_MARGIN", "0.15"))
+SYN_V3 = os.environ.get("SYNTH_V3", "1") == "1"; SYN_PER_EP = int(os.environ.get("T113_SYNTH_PER_EPOCH", "512"))
 OUT = "/content/drive/MyDrive/cps_t108" if os.path.isdir("/content/drive/MyDrive") else "/content/t108"
 CACHE = os.path.join(OUT, "img"); os.makedirs(CACHE, exist_ok=True); T0 = time.time()
 random.seed(0); np.random.seed(0)
 def log(*a): print("[%5.0fs]" % (time.time() - T0), *a, flush=True)
 
 # ---------- схемы ----------
-SCH, SNAME = {}, {}
+SCH, SNAME, SMAT, SPAL = {}, {}, {}, {}
 for f in glob.glob(os.path.join(CD, "work", "*.json")):
     try: d = json.load(open(f, encoding="utf-8"))
     except Exception: continue
     m = d.get("matrix") or {}
-    im = SD.render(m.get("rows") or [], d.get("palette") or [])
+    rows = m.get("rows") or []
+    pal = d.get("palette") or []
+    im = SD.render(rows, pal)
     if im is None: continue
     SCH[d["id"]] = im; SNAME[d["id"]] = ((d.get("meta") or {}).get("name_az") or "").strip().lower()
+    SMAT[d["id"]] = WS.rows_to_matrix(rows); SPAL[d["id"]] = pal
 log("схем:", len(SCH))
 
 # ---------- пары ----------
@@ -96,7 +101,9 @@ def d8(im, k):  # 8 положений: 4 поворота × зеркало
     im = np.rot90(im, k % 4)
     return np.ascontiguousarray(im[:, ::-1] if k >= 4 else im)
 
-def wovenize(im):  # лёгкая «ткань»: палитра, шаг узла, ворс, размытие, перспектива
+def wovenize(im, sid=None):  # T-113 Synth v3 (wool_synth) или лёгкий fallback
+    if SYN_V3 and sid is not None and sid in SMAT:
+        return WS.render_synth_v3_crop(SMAT[sid], SPAL.get(sid), out_size=224, d8_k=random.randrange(8))
     a = im.astype(np.float32)
     a = a * np.random.uniform(0.6, 1.1, 3) + np.random.uniform(-30, 30, 3)
     k = random.choice([2, 3, 4]); small = cv2.resize(a, (224 // k, 224 // k), interpolation=cv2.INTER_AREA); a = cv2.resize(small, (224, 224), interpolation=cv2.INTER_NEAREST)
@@ -121,25 +128,32 @@ def embed(ims, bs=64):
     return torch.cat(out)
 
 SIDS = sorted(SCH)
+TRAIN_SCHEMES = {t["scheme"] for t in train}
+TRAIN_MOTIFS = {t["motif"] for t in train if t.get("motif")}
 def evaluate(tag):
     G = torch.stack([embed([d8(SCH[s], k) for s in SIDS]) for k in range(8)])  # 8 × S × D
     Q = embed([t["crop"] for t in test])
     sim = torch.einsum("qd,ksd->qks", Q, G).max(1).values  # лучший из 8 положений
     order = sim.argsort(1, descending=True)[:, :50].numpy()
-    t1 = t3 = n1 = n3 = 0; rows = []
+    t1 = t3 = n1 = n3 = 0; ut1 = un1 = un3 = nu = 0; rows = []
     for t, o in zip(test, order):
         ids = [SIDS[j] for j in o]
-        t1 += ids[0] == t["scheme"]; t3 += t["scheme"] in ids[:3]
+        hit_s1 = ids[0] == t["scheme"]
+        t1 += hit_s1; t3 += t["scheme"] in ids[:3]
         names = []
         for s in ids:
             nm = name_of.get(s, "")
             if nm and nm not in names: names.append(nm)
             if len(names) == 3: break
-        n1 += names[:1] == [t["motif"]]; n3 += t["motif"] in names[:3]
+        hit_n1 = names[:1] == [t["motif"]]; hit_n3 = t["motif"] in names[:3]
+        n1 += hit_n1; n3 += hit_n3
+        if t["motif"] not in TRAIN_MOTIFS or t["scheme"] not in TRAIN_SCHEMES:
+            nu += 1; ut1 += hit_s1; un1 += hit_n1; un3 += hit_n3
         rows.append({"task": "T2", "rid": t["rid"], "group": t["group"], "top3": names})
-    n = max(1, len(test))
-    log(f"{tag}: схема top-1 {t1 / n:.1%}, top-3 {t3 / n:.1%} · название top-1 {n1 / n:.1%}, top-3 {n3 / n:.1%}  (n={len(test)})")
-    return {"scheme_top1": t1 / n, "scheme_top3": t3 / n, "name_top1": n1 / n, "name_top3": n3 / n, "n": len(test)}, rows
+    n = max(1, len(test)); un = max(1, nu)
+    log(f"{tag}: схема top-1 {t1 / n:.1%}, top-3 {t3 / n:.1%} · название top-1 {n1 / n:.1%}, top-3 {n3 / n:.1%} (n={len(test)}) · unseen(n={nu}): схема {ut1 / un:.1%}, имя {un1 / un:.1%}/{un3 / un:.1%}")
+    return {"scheme_top1": t1 / n, "scheme_top3": t3 / n, "name_top1": n1 / n, "name_top3": n3 / n, "n": len(test),
+            "unseen_scheme_top1": ut1 / un, "unseen_name_top1": un1 / un, "unseen_name_top3": un3 / un, "n_unseen": nu}, rows
 
 base, _ = evaluate("замороженный " + MODEL)
 
@@ -169,13 +183,25 @@ for ep in range(EPOCHS):
         if len(bb) < 8: continue
         P = [photo_aug(it["crop"]) for it in bb]
         Sx = [d8(SCH[it["scheme"]], 0) for it in bb]
-        if SYN: Sx = [wovenize(s) if random.random() < 0.5 else s for s in Sx]
+        if SYN: Sx = [wovenize(s, it["scheme"]) if random.random() < 0.5 else s for s, it in zip(Sx, bb)]
         with torch.autocast("cuda", dtype=torch.float16, enabled=dev == "cuda"):
             zp = F.normalize(net(T(P)).float(), dim=-1); zs = F.normalize(net(T(Sx)).float(), dim=-1)
         # ориентация вырезки случайна (photo_aug) — модель учится не зависеть от поворота; при поиске схема берётся в лучшем из 8 положений
         logits = zp @ zs.T / tau; y = torch.arange(len(bb), device=dev)
         loss = (F.cross_entropy(logits, y) + F.cross_entropy(logits.T, y)) / 2
         opt.zero_grad(); scaler.scale(loss).backward(); scaler.step(opt); scaler.update(); tot += loss.item()
+    # T-113: дополнительные синтетические пары (ткань v3 ↔ чистая схема) по ВСЕМ 1 183 схемам (включая невидимые имена)
+    if SYN and SYN_V3 and SYN_PER_EP > 0:
+        syn_pool = random.sample(SIDS, min(len(SIDS), SYN_PER_EP))
+        for j in range(0, len(syn_pool) - BS + 1, BS):
+            sbatch = syn_pool[j:j + BS]
+            P_syn = [wovenize(SCH[sid], sid) for sid in sbatch]
+            S_clean = [d8(SCH[sid], 0) for sid in sbatch]
+            with torch.autocast("cuda", dtype=torch.float16, enabled=dev == "cuda"):
+                zp = F.normalize(net(T(P_syn)).float(), dim=-1); zs = F.normalize(net(T(S_clean)).float(), dim=-1)
+            logits = zp @ zs.T / tau; y = torch.arange(len(sbatch), device=dev)
+            loss = (F.cross_entropy(logits, y) + F.cross_entropy(logits.T, y)) / 2
+            opt.zero_grad(); scaler.scale(loss).backward(); scaler.step(opt); scaler.update(); tot += loss.item()
     log(f"эпоха {ep + 1}/{EPOCHS}: лосс {tot:.2f}")
     if (ep + 1) % 5 == 0 or ep + 1 == EPOCHS:
         cur, rows = evaluate(f"после {ep + 1} эпох")
