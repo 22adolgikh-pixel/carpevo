@@ -3,8 +3,13 @@
 .venv*
 venv
 eval_out
+!eval_out/latif_growth.jsonl
 staging
 data
+!data/gold_pool.json
+!data/schools_catalog.json
+!data/showcase_30.json
+!data/sources.json
 carriers
 elements
 motifs
@@ -18,6 +23,7 @@ cps/deploy/.env
 cps/deploy/carpetsite/data
 cps/deploy/carpetsite/.env
 cps/*.json
+!cps/pixel_schemes_bundle_v2.json
 *.zip
 .env
 __pycache__
