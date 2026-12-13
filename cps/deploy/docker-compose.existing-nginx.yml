@@ -25,18 +25,18 @@ services:
   # Веб-сервис carpets.wiki v1 (FastAPI + SQLite + SSR, T-042)
   carpetpedia:
     build:
-      context: ..
-      dockerfile: Dockerfile
-    command: ["uvicorn", "cps.carpetpedia_app:app", "--host", "0.0.0.0", "--port", "8001"]
+      context: ../..
+      dockerfile: cps/deploy/Dockerfile.carpetpedia
     restart: unless-stopped
     environment:
       - CARPETPEDIA_BASE_URL=https://carpets.wiki
-      - CARPETPEDIA_GATE_MODE=${CARPETPEDIA_GATE_MODE:-invite}
+      - CARPETPEDIA_DB_PATH=/var/lib/carpetpedia/carpetpedia_v1.sqlite
+      - CARPETPEDIA_GATE_MODE=${CARPETPEDIA_GATE_MODE:-public}
       - CARPETPEDIA_ADMIN_USER=${CARPETPEDIA_ADMIN_USER:-admin}
       - CARPETPEDIA_ADMIN_PASSWORD=${CARPETPEDIA_ADMIN_PASSWORD:-}
       - CARPETPEDIA_INVITE_CODE=${CARPETPEDIA_INVITE_CODE:-}
     volumes:
-      - cps_data:/app/data
+      - carpetpedia_data:/var/lib/carpetpedia
     networks:
       existing_nginx_net:
         aliases:
@@ -82,3 +82,4 @@ volumes:
   cps_data:
   cps_scans:
   wiki_data:
+  carpetpedia_data:

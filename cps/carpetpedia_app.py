@@ -1857,4 +1857,4 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
     return app
 
 
-app = create_carpetpedia_app()
+app = create_carpetpedia_app(os.environ.get("CARPETPEDIA_DB_PATH") or DEFAULT_DB_PATH)
