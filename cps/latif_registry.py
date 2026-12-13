@@ -37,6 +37,7 @@ def get_latif_status(repo_root: Optional[Path] = None) -> Dict[str, Any]:
     twins_map = _safe_json(data_dir / "twins_canonical_map.json") or {}
     kinship = _safe_json(models_dir / "scheme_kinship.json") or {}
     field_preds = _safe_json(eval_dir / "t043_field_net_gold_preds.json")
+    conformal = _safe_json(models_dir / "conformal_accept_v1.json") or {}
 
     components: List[Dict[str, Any]] = [
         {
@@ -155,4 +156,5 @@ def get_latif_status(repo_root: Optional[Path] = None) -> Dict[str, Any]:
         "components_count": len(components),
         "ready_count": sum(1 for c in components if c["weights_present"]),
         "components": components,
+        "conformal_accept": conformal,
     }

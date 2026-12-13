@@ -46,6 +46,13 @@ class TestLTT(unittest.TestCase):
         self.assertFalse(ca.accept(m, "repeats", 0.5))
         self.assertFalse(ca.accept(m, "sym", 0.99))
 
+    def test_registry_includes_conformal(self):
+        from cps import latif_registry as lr
+        st = lr.get_latif_status()
+        self.assertIn("conformal_accept", st)
+        self.assertEqual(st["conformal_accept"].get("alpha"), 0.02)
+        self.assertIn("repeats", st["conformal_accept"].get("queues", {}))
+
 
 if __name__ == "__main__":
     unittest.main()
