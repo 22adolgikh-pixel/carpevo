@@ -4032,7 +4032,7 @@ function rugSideFill(E,side,r){
         <label class="mut rgrow" style="margin:-4px 0 6px"><input type="checkbox" id="rgPart" ${m.partial?'checked':''} ${dis}> виден не полностью (½) <span class="hint">Узор обрезан краем кадра или кромкой — так бывает в каймах и иногда в поле. Рамка обводит только видимую часть.</span></label>
         <div class="rgsec"><h5>Отличие от образца <span class="hint">«Другие краски» — тот же узор в другой расцветке, название то же. «Другие детали» — тот же узор, но отличается деталями (крючки, заполнение, пропорции): вариант, опишите в комментарии.</span></h5><div class="rgzones">${[['','такой же'],['color','другие краски'],['detail','другие детали']].map(([k2,v])=>`<button class="sm ${(m.variant||'')===k2?'on':''}" data-var="${k2}" ${dis}>${v}</button>`).join('')}</div></div>
         <div class="rgsec"><h5>Повторы на фото <small class="mut">${g.length} · ✓ ${g.filter(x=>x.status==='confirmed').length}</small></h5>
-          ${rro()?'':`<div class="rgrow"><button class="sm" id="rgRepHand" data-tip="обвести такой же элемент в другом месте — название и схема перейдут сами (R)">＋ обвести повтор вручную <kbd>R</kbd></button><button class="sm" id="rgRepFind" data-tip="машина ищет повторы на фото; ещё раз — следующие по сходству места (E)">🔍 найти на фото</button><button class="sm" id="rgSym" data-tip="элемент обычно стоит парой: машина зеркалит рамку по осям ковра (по 4 углам) и предлагает, где он ещё должен быть (P)">⇋ парные места <kbd>P</kbd></button></div>`}
+          ${rro()?'':`<div class="rgrow"><button class="sm" id="rgRepHand" data-tip="обвести такой же элемент в другом месте — название и схема перейдут сами (R)">＋ обвести повтор вручную <kbd>R</kbd></button><button class="sm" id="rgRepFind" data-tip="машина ищет повторы на фото; ещё раз — следующие по сходству места (E)">🔍 найти на фото</button><button class="sm" id="rgSym" data-tip="элемент обычно стоит парой: машина зеркалит рамку по осям ковра (по 4 углам) и предлагает, где он ещё должен быть (P)">⇋ парные места <kbd>P</kbd></button><button class="sm" id="rgLattice" data-tip="оценить 2D-решётку повторов на поле и поставить рамки в её узлы (T-110)">⊞ по решётке</button></div>`}
           ${pm.length?`<p class="mut" style="margin:2px 0 6px">Машина предложила ${pm.length} (пунктир «?»)<span class="hint">Tab — следующая рамка этого элемента (сначала непроверенные), C — верно, X — неверно; Shift+протяжка по области — убрать машинные рамки внутри. Найти ещё — 🔍 ещё раз.</span></p>${rro()?'':`<div class="rgrow"><button class="sm" id="rgMachOk">✓ все</button><button class="sm" id="rgMachSure">✓ уверенные (${pm.filter(x=>x.certainty!=='maybe').length})</button><button class="sm" id="rgMachMaybe">✕ неуверенные (${pm.filter(x=>x.certainty==='maybe').length})</button><button class="sm" id="rgMachNo" style="color:var(--bad)">✕ все</button></div>`}`:`<span class="hint">Найти повторы — 🔍 (ещё раз — следующие похожие, E); обвести вручную — R.</span>`}
           <label class="mut rgrow"><input type="checkbox" id="rgAllG" ${R.allGroup?'checked':''}> правки — сразу для всех повторов</label>
           ${!rro()&&m.scheme&&g.length>1?`<div class="rgrow"><button class="sm" id="rgSchAll" data-tip="наложить эту схему, поворот и зеркало на все рамки-повторы этого элемента">Схема → все повторы (${g.length})</button></div>`:''}</div>
@@ -4100,7 +4100,7 @@ function rugSideFill(E,side,r){
     $('rgDelG')&&($('rgDelG').onclick=()=>{const g=rugGroup(m);if(!confirm('Удалить элемент «'+rugName(m)+'» и все его рамки ('+g.length+')?'))return;const del=new Set(g.map(x=>x.id));R.rug.marks=R.rug.marks.filter(x=>!del.has(x.id));R.sel=null;rugSaveSoon();rugDraw();rugSide();});
     $('rgRot')&&($('rgRot').onclick=()=>rugOrient(m,90,0));$('rgFlip')&&($('rgFlip').onclick=()=>rugOrient(m,0,1));
     $('rgRotL')&&($('rgRotL').onclick=()=>rugOrient(m,270,0));$('rgFlipY')&&($('rgFlipY').onclick=()=>rugOrient(m,180,1));
-    $('rgRepHand')&&($('rgRepHand').onclick=()=>rugRepeat());$('rgSym')&&($('rgSym').onclick=()=>rugSymmetry(m));$('rgRepFind')&&($('rgRepFind').onclick=()=>{const more=R.findMid===m.id;R.findMid=m.id;rugFindRepeats(m,false,more);});
+    $('rgRepHand')&&($('rgRepHand').onclick=()=>rugRepeat());$('rgSym')&&($('rgSym').onclick=()=>rugSymmetry(m));$('rgLattice')&&($('rgLattice').onclick=()=>rugLattice(m));$('rgRepFind')&&($('rgRepFind').onclick=()=>{const more=R.findMid===m.id;R.findMid=m.id;rugFindRepeats(m,false,more);});
     $('rgOrient0')&&($('rgOrient0').onclick=()=>{m.angle=0;m.flip=0;rugSaveSoon();rugDraw();rugSide();});
     const pm=()=>rugGroup(m).filter(x=>x.machine&&x.status==='proposed');
     $('rgMachOk')&&($('rgMachOk').onclick=()=>{pm().forEach(x=>x.status='confirmed');rugSaveSoon();rugDraw();rugSide();});
@@ -4472,6 +4472,19 @@ async function rugSymmetry(m0){if(rro()||!m0)return;const mid=m0.id,rid=R.rug.id
     const t=j.cands.length?`парных мест найдено: ${j.cands.length} (пунктир «?») — C / X, Tab`:'парных мест нет: напротив уже стоят рамки или там другой узор';
     stat(t,'ok');rugBusy(t,true);if(j.cands.length){rugSaveSoon();}rugDraw();rugSide();
   }catch(e){rugBusy('');fail(e);}}
+async function rugLattice(m0){if(rro()||!m0)return;const mid=m0.id,rid=R.rug.id;stat('оцениваю решётку поля…','busy');
+  try{if(R.saveT)await rugSaveNow();
+    const j=await api('/api/rugs/'+encodeURIComponent(rid)+'/lattice',{seed_box:m0.box});
+    const m=R.rug&&R.rug.id===rid&&R.rug.marks.find(x=>x.id===mid);if(!m){stat('');return;}
+    if(!j.lattice||!j.lattice.has_lattice){stat('решётка поля не найдена (медальон или мало повторов)','warn');return;}
+    const g=m.group||m.id;if(!m.group&&(j.candidates||[]).length)m.group=m.id;
+    const ov=(a,b)=>{const x0=Math.max(a[0],b[0]),y0=Math.max(a[1],b[1]),x1=Math.min(a[0]+a[2],b[0]+b[2]),y1=Math.min(a[1]+a[3],b[1]+b[3]);const iw=Math.max(0,x1-x0),ih=Math.max(0,y1-y0),inter=iw*ih;return inter/Math.max(1e-6,a[2]*a[3]+b[2]*b[3]-inter);};
+    let added=0;(j.candidates||[]).forEach((c,i)=>{if(R.rug.marks.some(ex=>ov(ex.box,c.box)>0.3))return;added++;
+      R.rug.marks.push({id:'m'+Date.now().toString(36)+'l'+i,box:c.box,zone:layZoneAt(R.rug.layout,c.box[0]+c.box[2]/2,c.box[1]+c.box[3]/2)||m.zone,motif:m.motif,motif_text:m.motif_text,scheme:m.scheme,_motif:m._motif,group:g,
+        certainty:'maybe',status:'proposed',note:'узел решётки',machine:'lattice',score:c.score,angle:m.angle||0,flip:m.flip||0,by:'машина (решётка поля)'});});
+    stat(added?`по решётке добавлено: ${added} (пунктир «?») — C / X, Tab`:'все узлы решётки уже размечены','ok');
+    if(added){rugSaveSoon();rugDraw();rugSide();}
+  }catch(e){fail(e);}}
 async function rugDropScheme(ds,p){
   // элемент перетащили на ковёр: сервер подбирает размер по масштабу уже отмеченного элемента со схемой (узлы → пиксели)
   // и ищет точное место и поворот рядом с точкой броска. Нет масштаба — ставит рамку примерно, человек подгоняет углы.
