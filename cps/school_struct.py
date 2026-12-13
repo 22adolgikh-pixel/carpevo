@@ -6,8 +6,6 @@ import math
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
-from sklearn.linear_model import LogisticRegression
-from sklearn.preprocessing import StandardScaler
 
 SCHOOLS_MAIN: Tuple[str, ...] = (
     "guba",
@@ -113,19 +111,30 @@ class SchoolStructClassifier:
 
     def __init__(self, proto_weight: float = 0.25) -> None:
         self.proto_weight = float(proto_weight)
-        self.scaler = StandardScaler()
-        self.clf = LogisticRegression(max_iter=1000, class_weight="balanced", C=1.0)
         self.classes_: List[str] = []
         self.centroids_: Optional[np.ndarray] = None
         self.motif_vocab: List[str] = []
+        self.scaler_mean_: Optional[np.ndarray] = None
+        self.scaler_scale_: Optional[np.ndarray] = None
+        self.coef_: Optional[np.ndarray] = None
+        self.intercept_: Optional[np.ndarray] = None
 
     def fit(self, X: np.ndarray, y: Sequence[str], motif_vocab: Optional[Sequence[str]] = None) -> "SchoolStructClassifier":
+        from sklearn.linear_model import LogisticRegression
+        from sklearn.preprocessing import StandardScaler
+
         X = np.asarray(X, dtype=np.float32)
         y_arr = np.asarray(list(y))
         self.motif_vocab = list(motif_vocab or ())
-        Xs = self.scaler.fit_transform(X)
-        self.clf.fit(Xs, y_arr)
-        self.classes_ = [str(c) for c in self.clf.classes_]
+        scaler = StandardScaler()
+        Xs = scaler.fit_transform(X)
+        clf = LogisticRegression(max_iter=1000, class_weight="balanced")
+        clf.fit(Xs, y_arr)
+        self.classes_ = [str(c) for c in clf.classes_]
+        self.scaler_mean_ = np.asarray(scaler.mean_, dtype=np.float64)
+        self.scaler_scale_ = np.where(np.asarray(scaler.scale_, dtype=np.float64) == 0.0, 1.0, np.asarray(scaler.scale_, dtype=np.float64))
+        self.coef_ = np.asarray(clf.coef_, dtype=np.float64)
+        self.intercept_ = np.asarray(clf.intercept_, dtype=np.float64)
 
         cents = []
         for c in self.classes_:
@@ -136,10 +145,21 @@ class SchoolStructClassifier:
         return self
 
     def predict_proba_one(self, x: np.ndarray) -> Dict[str, float]:
-        xs = self.scaler.transform(np.asarray(x, dtype=np.float32).reshape(1, -1))
-        lr_p = self.clf.predict_proba(xs)[0]
+        assert self.scaler_mean_ is not None and self.scaler_scale_ is not None
+        assert self.coef_ is not None and self.intercept_ is not None
+        xv = np.asarray(x, dtype=np.float64).ravel()
+        xs = (xv - self.scaler_mean_) / self.scaler_scale_
+        logits_lr = xs @ self.coef_.T + self.intercept_
+        if len(self.classes_) == 2 and logits_lr.size == 1:
+            p1 = 1.0 / (1.0 + math.exp(-max(-60.0, min(60.0, float(logits_lr[0])))))
+            lr_p = np.array([1.0 - p1, p1], dtype=np.float64)
+        else:
+            logits_lr = logits_lr - float(np.max(logits_lr))
+            ep_lr = np.exp(logits_lr)
+            lr_p = ep_lr / float(np.sum(ep_lr))
+
         if self.centroids_ is not None and self.proto_weight > 0:
-            xn = xs[0] / (float(np.linalg.norm(xs[0])) + 1e-8)
+            xn = xs / (float(np.linalg.norm(xs)) + 1e-8)
             logits = (self.centroids_ @ xn) * 5.0
             logits = logits - float(logits.max())
             ep = np.exp(logits)
@@ -160,15 +180,17 @@ class SchoolStructClassifier:
         }
 
     def to_dict(self) -> Dict[str, Any]:
+        assert self.scaler_mean_ is not None and self.scaler_scale_ is not None
+        assert self.coef_ is not None and self.intercept_ is not None
         return {
             "v": 1,
             "proto_weight": self.proto_weight,
             "classes": self.classes_,
             "motif_vocab": self.motif_vocab,
-            "scaler_mean": self.scaler.mean_.tolist(),
-            "scaler_scale": self.scaler.scale_.tolist(),
-            "coef": self.clf.coef_.tolist(),
-            "intercept": self.clf.intercept_.tolist(),
+            "scaler_mean": self.scaler_mean_.tolist(),
+            "scaler_scale": self.scaler_scale_.tolist(),
+            "coef": self.coef_.tolist(),
+            "intercept": self.intercept_.tolist(),
             "centroids": self.centroids_.tolist() if self.centroids_ is not None else None,
         }
 
@@ -177,13 +199,10 @@ class SchoolStructClassifier:
         obj = cls(proto_weight=float(d.get("proto_weight", 0.25)))
         obj.classes_ = list(d["classes"])
         obj.motif_vocab = list(d.get("motif_vocab") or ())
-        obj.scaler.mean_ = np.asarray(d["scaler_mean"], dtype=np.float64)
-        obj.scaler.scale_ = np.asarray(d["scaler_scale"], dtype=np.float64)
-        obj.scaler.var_ = obj.scaler.scale_ ** 2
-        obj.scaler.n_features_in_ = len(obj.scaler.mean_)
-        obj.clf.classes_ = np.asarray(obj.classes_)
-        obj.clf.coef_ = np.asarray(d["coef"], dtype=np.float64)
-        obj.clf.intercept_ = np.asarray(d["intercept"], dtype=np.float64)
+        obj.scaler_mean_ = np.asarray(d["scaler_mean"], dtype=np.float64)
+        obj.scaler_scale_ = np.where(np.asarray(d["scaler_scale"], dtype=np.float64) == 0.0, 1.0, np.asarray(d["scaler_scale"], dtype=np.float64))
+        obj.coef_ = np.asarray(d["coef"], dtype=np.float64)
+        obj.intercept_ = np.asarray(d["intercept"], dtype=np.float64)
         if d.get("centroids") is not None:
             obj.centroids_ = np.asarray(d["centroids"], dtype=np.float32)
         return obj
