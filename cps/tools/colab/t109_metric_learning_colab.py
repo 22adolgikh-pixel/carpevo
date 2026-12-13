@@ -83,6 +83,7 @@ def inject_lora(net: nn.Module, last_n_blocks: int = 6, r: int = 8) -> int:
 
 def supcon_loss(z: torch.Tensor, labels: torch.Tensor, tau: float = 0.07) -> torch.Tensor:
     """Supervised Contrastive Loss (Khosla et al., NeurIPS 2020) over L2-normalized embeddings."""
+    z = z.float()
     sim = (z @ z.T) / tau
     B = z.size(0)
     eye = torch.eye(B, device=z.device, dtype=torch.bool)
@@ -235,7 +236,7 @@ for ep in range(EPOCHS):
         y_t = torch.tensor(batch_y, device=dev)
         with torch.autocast("cuda", dtype=torch.float16, enabled=dev == "cuda"):
             z = F.normalize(net(to_tensor(batch_ims)).float(), dim=-1)
-            loss = supcon_loss(z, y_t, tau=0.07)
+        loss = supcon_loss(z, y_t, tau=0.07)
         opt.zero_grad()
         scaler.scale(loss).backward()
         scaler.step(opt)

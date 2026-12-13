@@ -1,0 +1,30 @@
+{
+ "base": {
+  "scheme_top1": 0.0,
+  "scheme_top3": 0.015384615384615385,
+  "name_top1": 0.09230769230769231,
+  "name_top3": 0.14615384615384616,
+  "n": 130,
+  "unseen_scheme_top1": 0.0,
+  "unseen_name_top1": 0.0,
+  "unseen_name_top3": 0.1,
+  "n_unseen": 10
+ },
+ "after": {
+  "scheme_top1": 0.4846153846153846,
+  "scheme_top3": 0.7076923076923077,
+  "name_top1": 0.5615384615384615,
+  "name_top3": 0.7769230769230769,
+  "n": 130,
+  "unseen_scheme_top1": 0.5,
+  "unseen_name_top1": 0.5,
+  "unseen_name_top3": 0.8,
+  "n_unseen": 10
+ },
+ "model": "vit_small_patch16_dinov3.lvd1689m",
+ "epochs": 15,
+ "unfreeze": 2,
+ "synth": true,
+ "n_train": 1749,
+ "t": 1797183306.2232113
+}

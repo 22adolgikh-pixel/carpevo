@@ -108,20 +108,29 @@ opt = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=1e-2)
 scaler = torch.cuda.amp.GradScaler(enabled=dev == "cuda")
 best_m, best_rows = base_m, []
 
+BS = int(os.environ.get("T114_BS", "4"))
 for ep in range(EPOCHS):
     model.train()
     random.shuffle(train_rugs)
     tot = 0.0
     cnt = 0
-    for item in train_rugs[:400]:
-        try:
-            rgb = load_rgb(item["rid"])
-        except Exception:
+    pool = train_rugs[:400]
+    for i in range(0, len(pool) - BS + 1, BS):
+        batch_x, batch_y = [], []
+        for item in pool[i : i + BS]:
+            try:
+                rgb = load_rgb(item["rid"])
+            except Exception:
+                continue
+            gt_m = FE.quad_to_mask(item["quad"], IMG_SIZE, IMG_SIZE)
+            batch_x.append(prep(rgb))
+            batch_y.append(torch.from_numpy((gt_m > 127).astype(np.float32)).to(dev).unsqueeze(0).unsqueeze(0))
+        if len(batch_x) < 2:
             continue
-        gt_m = FE.quad_to_mask(item["quad"], IMG_SIZE, IMG_SIZE)
-        y = torch.from_numpy((gt_m > 127).astype(np.float32)).to(dev).unsqueeze(0).unsqueeze(0)
+        x = torch.cat(batch_x, dim=0)
+        y = torch.cat(batch_y, dim=0)
         with torch.autocast("cuda", dtype=torch.float16, enabled=dev == "cuda"):
-            logits = model(prep(rgb))[-1]
+            logits = model(x)[-1]
             bce = F.binary_cross_entropy_with_logits(logits, y)
             p = logits.sigmoid()
             inter = (p * y).sum()
