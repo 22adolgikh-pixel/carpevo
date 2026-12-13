@@ -26,6 +26,7 @@ from fastapi import Cookie, FastAPI, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 
 from cps.carpetpedia_db import CarpetpediaDB, DEFAULT_DB_PATH
+from cps.latif_growth import get_growth_summary, render_growth_html
 from cps.vector_export import export_pattern_vector
 
 BASE_URL = os.environ.get("CARPETPEDIA_BASE_URL", "https://carpets.wiki").rstrip("/")
@@ -1002,6 +1003,7 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
             f'<div class="card"><b>{_e(r_title)}</b><span class="sub">{_e(r_desc)}</span></div>'
             for r_title, r_desc in copy["retrain"]
         )
+        growth_html = render_growth_html(get_growth_summary(), lang=lang)
         honesty_html = "".join(f"<li>{_e(item)}</li>" for item in copy["honesty"])
         body = f"""
         <h1>{_e(copy["title"])}</h1>
@@ -1010,6 +1012,7 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
         <div class="grid">{cards_html}</div>
         <h2>{_e(copy["h_retrain"])}</h2>
         <div class="grid">{retrain_html}</div>
+        {growth_html}
         <h2>{_e(copy["h_honesty"])}</h2>
         <ul>{honesty_html}</ul>
         <h2>{_e(copy["h_ip"])}</h2>

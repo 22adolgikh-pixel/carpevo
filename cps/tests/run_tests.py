@@ -2999,6 +2999,14 @@ def t03h_rug_hint_is_alert(pg, ctx):
     pg.evaluate("R.tool='box';rugTools()")
 
 
+@test
+def t03i_latif_growth_dashboard(pg, ctx):
+    """T-119: дашборд «Рост Latif» в Latif AI → Модели."""
+    pg.evaluate("ltOpen('models')"); pg.wait_for_timeout(1200)
+    assert pg.is_visible('#ltGrowth'), 'блок #ltGrowth не отобразился в Latif AI → Модели'
+    pg.evaluate("ltClose()")
+
+
 if __name__ == '__main__':
     main()
 

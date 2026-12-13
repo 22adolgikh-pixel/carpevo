@@ -30,6 +30,7 @@ try:
     from . import carpet_naming as CN
     from . import expert_triage as ET
     from . import gold_gaps as GG
+    from . import latif_growth as LG
     from . import latif_registry as LR
     from . import scheme_passport as SP
     from . import touchdesigner_export as TDE
@@ -41,6 +42,7 @@ except ImportError:
     import carpet_naming as CN
     import expert_triage as ET
     import gold_gaps as GG
+    import latif_growth as LG
     import latif_registry as LR
     import scheme_passport as SP
     import touchdesigner_export as TDE
@@ -394,6 +396,11 @@ def install_extensions(
     @router.get("/api/latif/status")
     def api_latif_status():
         return LR.get_latif_status(repo_root=repo_root)
+
+    # ---- T-119: Latif Weekly Growth Dashboard ----
+    @router.get("/api/latif/growth")
+    def api_latif_growth():
+        return LG.get_growth_summary(repo_root=repo_root)
 
     # ---- T-070 (T-038): Unified Scheme Passport Index ----
     @router.get("/api/schemes/passport")
