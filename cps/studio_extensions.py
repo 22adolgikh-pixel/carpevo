@@ -29,6 +29,7 @@ try:
     from . import batch_export as BE
     from . import carpet_naming as CN
     from . import expert_triage as ET
+    from . import field_lattice as FL
     from . import gold_gaps as GG
     from . import latif_growth as LG
     from . import latif_registry as LR
@@ -41,6 +42,7 @@ except ImportError:
     import batch_export as BE
     import carpet_naming as CN
     import expert_triage as ET
+    import field_lattice as FL
     import gold_gaps as GG
     import latif_growth as LG
     import latif_registry as LR
@@ -401,6 +403,34 @@ def install_extensions(
     @router.get("/api/latif/growth")
     def api_latif_growth():
         return LG.get_growth_summary(repo_root=repo_root)
+
+    # ---- T-110: 2D Translational Lattice Prior ----
+    @router.post("/api/rugs/{rid}/lattice")
+    def api_rug_lattice(rid: str, body: Dict[str, Any] = Body(default_factory=dict)):
+        import cv2
+        rug = _load_rug_safe(rid)
+        if not rug:
+            return JSONResponse({"error": "not_found"}, status_code=404)
+        p = (rect_path_fn(rid) if rect_path_fn else None) or (img_path_fn(rid) if img_path_fn else None)
+        if not p or not os.path.exists(p):
+            return JSONResponse({"error": "image_not_found"}, status_code=404)
+        img = cv2.imread(p)
+        if img is None:
+            return JSONResponse({"error": "image_unreadable"}, status_code=422)
+        h, w = img.shape[:2]
+        fb = (rug.get("layout") or {}).get("field") or {"x": 0.15, "y": 0.15, "w": 0.70, "h": 0.70}
+        fx, fy, fw, fh = float(fb.get("x", 0.15)), float(fb.get("y", 0.15)), float(fb.get("w", 0.70)), float(fb.get("h", 0.70))
+        x0, y0 = max(0, int(round(fx * w))), max(0, int(round(fy * h)))
+        x1, y1 = min(w, int(round((fx + fw) * w))), min(h, int(round((fy + fh) * h)))
+        crop = img[y0:y1, x0:x1]
+        lat = FL.estimate_field_lattice(crop, min_score=float(body.get("min_score", 0.25)))
+        seed_box = body.get("seed_box")
+        cands = (
+            FL.generate_lattice_candidates(seed_box, lat, field_box=(fx, fy, fw, fh))
+            if seed_box and lat.get("has_lattice")
+            else []
+        )
+        return {"rid": rid, "field_box": [fx, fy, fw, fh], "lattice": lat, "candidates": cands}
 
     # ---- T-070 (T-038): Unified Scheme Passport Index ----
     @router.get("/api/schemes/passport")
