@@ -30,10 +30,12 @@ try:
     from . import carpet_naming as CN
     from . import expert_triage as ET
     from . import field_lattice as FL
+    from . import fringe_edge as FE
     from . import gold_gaps as GG
     from . import latif_growth as LG
     from . import latif_registry as LR
     from . import scheme_passport as SP
+    from . import school_struct as SS
     from . import touchdesigner_export as TDE
     from . import translation_queue as TQ
 except ImportError:
@@ -43,10 +45,12 @@ except ImportError:
     import carpet_naming as CN
     import expert_triage as ET
     import field_lattice as FL
+    import fringe_edge as FE
     import gold_gaps as GG
     import latif_growth as LG
     import latif_registry as LR
     import scheme_passport as SP
+    import school_struct as SS
     import touchdesigner_export as TDE
     import translation_queue as TQ
 
@@ -431,6 +435,44 @@ def install_extensions(
             else []
         )
         return {"rid": rid, "field_box": [fx, fy, fw, fh], "lattice": lat, "candidates": cands}
+
+    # ---- Wave 5 Track A1: T-115 school_suggest & T-114 quad_uncertainty ----
+    _school_clf_cache: Dict[str, Any] = {"mtime": None, "clf": None}
+
+    @router.get("/api/rugs/{rid}/school_suggest")
+    def api_rug_school_suggest(rid: str):
+        import cv2
+        rug = _load_rug_safe(rid)
+        if not rug:
+            return JSONResponse({"error": "not_found"}, status_code=404)
+        model_path = repo_root / "cps" / "models" / "school_struct_v1.json"
+        if not model_path.exists():
+            model_path = Path(__file__).resolve().parent / "models" / "school_struct_v1.json"
+        ip = (rect_path_fn(rid) if rect_path_fn else None) or (img_path_fn(rid) if img_path_fn else None)
+        img = cv2.imread(ip) if (ip and os.path.exists(ip)) else None
+        if not model_path.exists():
+            feats = SS.extract_structural_features(rug, image_bgr=img)
+            return {"rid": rid, "model_present": False, "school": None, "top3": [], "feature_dim": int(len(feats))}
+        mt = model_path.stat().st_mtime
+        if _school_clf_cache["mtime"] != mt or _school_clf_cache["clf"] is None:
+            _school_clf_cache["clf"] = SS.SchoolStructClassifier.from_dict(json.loads(model_path.read_text(encoding="utf-8")))
+            _school_clf_cache["mtime"] = mt
+        clf = _school_clf_cache["clf"]
+        x = SS.extract_structural_features(rug, image_bgr=img, motif_vocab=clf.motif_vocab)
+        pred = clf.predict(x)
+        return {"rid": rid, "model_present": True, **pred}
+
+    @router.post("/api/rugs/{rid}/quad_uncertainty")
+    def api_rug_quad_uncertainty(rid: str, body: Dict[str, Any] = Body(default_factory=dict)):
+        quads = body.get("quads") or []
+        threshold = float(body.get("threshold", 0.015))
+        dis = FE.quad_disagreement(quads)
+        return {
+            "rid": rid,
+            **dis,
+            "threshold": threshold,
+            "needs_manual_review": dis["max_corner_spread"] > threshold,
+        }
 
     # ---- T-070 (T-038): Unified Scheme Passport Index ----
     @router.get("/api/schemes/passport")

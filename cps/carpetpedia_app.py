@@ -28,6 +28,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Red
 from cps.carpetpedia_db import CarpetpediaDB, DEFAULT_DB_PATH
 from cps.latif_growth import get_growth_summary, render_growth_html
 from cps.vector_export import export_pattern_vector
+from cps import wool_synth as WS
 
 BASE_URL = os.environ.get("CARPETPEDIA_BASE_URL", "https://carpets.wiki").rstrip("/")
 COOKIE_NAME = "cp_session"
@@ -833,6 +834,43 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
         _, meta_json = export_pattern_vector(item)
         return JSONResponse(meta_json)
 
+    @app.get("/sxem/{fid}/wool.png")
+    def scheme_wool_png(
+        fid: str,
+        palette: str = Query(default="guba_indigo"),
+        age: float = Query(default=0.15, ge=0.0, le=1.0),
+        cp_session: Optional[str] = Cookie(default=None),
+    ) -> Response:
+        import io as _io
+        from PIL import Image as _Image
+        if _gate_mode() == "invite" and not _current_user(cp_session):
+            raise HTTPException(status_code=401, detail="Invitation or login required")
+        sch = db.get_scheme(fid)
+        if not sch or not sch["publishable_svg"]:
+            raise HTTPException(status_code=404, detail="Scheme not found or blocked")
+        item = json.loads(sch["raw_json"])
+        rows = item.get("rows") or (item.get("matrix") or {}).get("rows") or []
+        if not rows:
+            raise HTTPException(status_code=422, detail="Scheme has no knot matrix")
+        mat = WS.rows_to_matrix(rows, w=item.get("w"), h=item.get("h"))
+        pal_key = palette if palette in WS.SCHOOL_PALETTES else "guba_indigo"
+        orig_pal = item.get("palette") or []
+        if int(mat.max()) <= 2 and len(orig_pal) <= 3:
+            mat_c, pal_c = WS.colorize_bw_scheme(mat, palette_name=pal_key, seed=7)
+        elif palette == "original" and orig_pal:
+            mat_c, pal_c = mat, list(orig_pal)
+        else:
+            mat_c, pal_c = mat, list(WS.SCHOOL_PALETTES[pal_key])
+        px_k = max(4, min(10, int(round(360 / max(1, max(mat_c.shape))))))
+        rgb = WS.render_wool_pile(mat_c, pal_c, px_per_knot=px_k, age=float(age), seed=42)
+        buf = _io.BytesIO()
+        _Image.fromarray(rgb).save(buf, format="PNG")
+        return Response(
+            content=buf.getvalue(),
+            media_type="image/png",
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
+
     # ---------- Home & Search ----------
 
     def _home(lang: str, request: Request, cp_session: Optional[str]) -> HTMLResponse:
@@ -1134,10 +1172,24 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
         role_tags = "".join(f'<span class="tag">{_e(r)}</span>' for r in roles)
 
         first_svg = pub_schemes[0] if pub_schemes else None
-        ib_img = (
-            f'<div class="ib-img"><img class="scheme-img" src="{_url(px, "/sxem/" + _e(first_svg["id"]) + ".svg")}" alt="{_e(c["headword"])}"></div>'
-            if first_svg else ""
-        )
+        if first_svg:
+            fid0 = _e(first_svg["id"])
+            svg_u = _url(px, f"/sxem/{fid0}.svg")
+            wool_btns = {
+                "az": [("svg", "Sxem"), ("guba_indigo", "Quba"), ("karabakh", "Qarabağ"), ("gazakh_madder", "Qazax"), ("shirvan_ivory", "Şirvan"), ("tabriz_silk", "Təbriz")],
+                "en": [("svg", "Chart"), ("guba_indigo", "Guba"), ("karabakh", "Karabakh"), ("gazakh_madder", "Gazakh"), ("shirvan_ivory", "Shirvan"), ("tabriz_silk", "Tabriz")],
+                "ru": [("svg", "Схема"), ("guba_indigo", "Губа"), ("karabakh", "Карабах"), ("gazakh_madder", "Газах"), ("shirvan_ivory", "Ширван"), ("tabriz_silk", "Тебриз")],
+            }[lang]
+            sw_html = "".join(
+                f'<button type="button" class="tag" style="cursor:pointer;border:1px solid var(--bd)" onclick="document.getElementById(\'ibMainImg\').src=\'{svg_u if k == "svg" else _url(px, f"/sxem/{fid0}/wool.png?palette=" + k)}\'">{_e(lbl)}</button>'
+                for k, lbl in wool_btns
+            )
+            ib_img = (
+                f'<div class="ib-img"><img id="ibMainImg" class="scheme-img" src="{svg_u}" alt="{_e(c["headword"])}">'
+                f'<div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:8px">{sw_html}</div></div>'
+            )
+        else:
+            ib_img = ""
         infobox = f"""
         <aside class="infobox">
           <div class="ib-title">{_e(c["headword"])}</div>
@@ -1154,7 +1206,7 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
         sch_html = "".join(
             f'<div class="card"><img class="scheme-img" src="{_url(px, "/sxem/" + _e(s["id"]) + ".svg")}" alt="{_e(s["az_name"] or s["id"])}" loading="lazy">'
             f'<b>{_e(s["az_name"] or s["ru_name"] or s["id"])}</b>'
-            f'<span class="sub">{s["w"]}×{s["h"]} · <a href="{_url(px, "/sxem/" + _e(s["id"]) + ".svg")}">SVG</a> · <a href="{_url(px, "/sxem/" + _e(s["id"]) + ".json")}">JSON</a></span></div>'
+            f'<span class="sub">{s["w"]}×{s["h"]} · <a href="{_url(px, "/sxem/" + _e(s["id"]) + ".svg")}">SVG</a> · <a href="{_url(px, "/sxem/" + _e(s["id"]) + ".json")}">JSON</a> · <a href="{_url(px, "/sxem/" + _e(s["id"]) + "/wool.png")}">Wool</a></span></div>'
             for s in pub_schemes
         )
         rc_html = "".join(
