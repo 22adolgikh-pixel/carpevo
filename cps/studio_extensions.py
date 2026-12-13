@@ -459,6 +459,12 @@ def install_extensions(
             _school_clf_cache["mtime"] = mt
         clf = _school_clf_cache["clf"]
         x = SS.extract_structural_features(rug, image_bgr=img, motif_vocab=clf.motif_vocab)
+        need_dim = len(clf.scaler_mean_) if clf.scaler_mean_ is not None else len(x)
+        if len(x) < need_dim:
+            import numpy as _np
+            x = _np.pad(x, (0, need_dim - len(x)))
+        elif len(x) > need_dim:
+            x = x[:need_dim]
         pred = clf.predict(x)
         return {"rid": rid, "model_present": True, **pred}
 
