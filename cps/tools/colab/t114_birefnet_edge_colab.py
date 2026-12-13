@@ -86,7 +86,11 @@ def evaluate(tag: str):
         except Exception:
             continue
         with torch.autocast("cuda", dtype=torch.float16, enabled=dev == "cuda"):
-            out = model(prep(rgb))[-1].sigmoid()[0, 0].float().cpu().numpy()
+            out_ev = model(prep(rgb))
+            pred_ev = out_ev[-1] if isinstance(out_ev, (list, tuple)) else out_ev
+            while isinstance(pred_ev, (list, tuple)):
+                pred_ev = pred_ev[-1]
+            out = pred_ev.sigmoid()[0, 0].float().cpu().numpy()
         quad = FE.mask_to_quad(out, erode_fringe_px=3)
         if not quad:
             continue
@@ -130,7 +134,10 @@ for ep in range(EPOCHS):
         x = torch.cat(batch_x, dim=0)
         y = torch.cat(batch_y, dim=0)
         with torch.autocast("cuda", dtype=torch.float16, enabled=dev == "cuda"):
-            logits = model(x)[-1]
+            out = model(x)
+            logits = out[-1] if isinstance(out, (list, tuple)) else out
+            while isinstance(logits, (list, tuple)):
+                logits = logits[-1]
             bce = F.binary_cross_entropy_with_logits(logits, y)
             p = logits.sigmoid()
             inter = (p * y).sum()
