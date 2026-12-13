@@ -336,6 +336,10 @@ def t03c_sources_section(pg, ctx):
     pg.screenshot(path=f'{OUT}/03c_sources.png')
     pg.click('#tab-rugs'); pg.wait_for_timeout(600)
     assert not pg.is_visible('#srScr'), 'Источники остались поверх Ковров'
+    pg.evaluate("srOpen()"); pg.wait_for_timeout(300)
+    assert pg.is_visible('#srScr'), 'srOpen() не открыл Источники'
+    pg.evaluate("setMode('cat')"); pg.wait_for_timeout(300)
+    assert not pg.is_visible('#srScr'), 'Источники остались поверх при setMode()'
     errors_ok(ctx, 'источники')
 
 

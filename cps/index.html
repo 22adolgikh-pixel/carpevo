@@ -952,7 +952,7 @@ function near(a,b,r){return Math.hypot(a.x-b.x,a.y-b.y)<=r*px1();}
 /* ============================ режимы ============================ */
 const MODES={};
 function H(){return MODES[S.mode==='grid'?(S.gridView||'grid'):S.mode];}
-function setMode(m,opt){queueMicrotask(sbarSync);if(typeof LT!=='undefined'&&LT&&LT.on)ltClose();
+function setMode(m,opt){queueMicrotask(sbarSync);if(typeof LT!=='undefined'&&LT&&LT.on)ltClose();if(typeof SR!=='undefined'&&SR&&SR.on)srClose();
   opt=opt||{};
   const ov=m==='grid'||m==='pix',wasOv=S.mode==='grid'||S.mode==='pix';
   if(ov&&!wasOv){S.back=opt.back||S.mode||'queue';S.backScroll=$('catalog').scrollTop;}
@@ -2737,7 +2737,7 @@ async function triOpen(){
     };draw();
   }catch(e){fail(e);E.remove();}
 }
-function rugsOpen(){queueMicrotask(sbarSync);
+function rugsOpen(){queueMicrotask(sbarSync);if(typeof SR!=='undefined'&&SR&&SR.on)srClose();
   if(S.mode==='grid'||S.mode==='pix'){try{ovClose('queue');}catch(e){}}
   R.on=true;document.body.classList.add('rugmode');$('rugs').style.display='block';rugsPlace();
   ['pipe','sheet','queue'].forEach(k=>$('tab-'+k).classList.remove('on'));$('tab-rugs').classList.add('on');
@@ -4673,7 +4673,7 @@ window.addEventListener('blur',()=>{if(R.on){R.space=false;$('rgSvg')&&$('rgSvg'
 /* ============ v11.1: экран «Красители» — одна палитра на все рисунки ============ */
 const DY={on:false,list:[],sel:null,figs:[],pollT:null};
 function dyesPlace(){const E=$('dyesScr');E.style.top=document.querySelector('header').getBoundingClientRect().bottom+'px';E.style.bottom=Math.max(0,window.innerHeight-$('sbar').getBoundingClientRect().top)+'px';}
-async function dyesOpen(){if(R.on)rugsClose();if(S.mode==='grid'||S.mode==='pix'){try{ovClose();}catch(e){}}
+async function dyesOpen(){if(typeof SR!=='undefined'&&SR&&SR.on)srClose();if(R.on)rugsClose();if(S.mode==='grid'||S.mode==='pix'){try{ovClose();}catch(e){}}
   DY.on=true;$('dyesScr').style.display='grid';dyesPlace();['pipe','sheet','queue','rugs'].forEach(k=>$('tab-'+k)&&$('tab-'+k).classList.remove('on'));$('tab-dyes').classList.add('on');await dyesLoad();}
 function dyesClose(){DY.on=false;$('dyesScr').style.display='none';$('tab-dyes').classList.remove('on');}
 async function dyesLoad(){const j=await api('/api/dyes?usage=1');DY.list=j.dyes;S.dyes=j.dyes;DY.rc=j.recolor;if(!DY.sel||!DY.list.find(d=>d.id===DY.sel))DY.sel=(DY.list[0]||{}).id||null;dyesList();await dyesSide();dyesPoll(j.recolor);}
@@ -4729,7 +4729,7 @@ async function evCount(){clearTimeout(EV.pollT);try{const c=await api('/api/even
   if(c.need){b.hidden=false;b.className='rbadge';b.textContent=c.need>99?'99+':c.need;}else if(c.can||c.unseen){b.hidden=false;b.className='rbadge dot';b.textContent='';}else b.hidden=true;
   $('bellBtn').setAttribute('aria-label',`Центр событий: нужно решение ${c.need}, можно сделать ${c.can}, новых в «Система» ${c.unseen}`);}catch(e){}
   EV.pollT=setTimeout(evCount,60000);}
-async function evOpen(tab){if(LT&&LT.on)ltClose();if(R.on)rugsClose();if(DY.on)dyesClose();if(S.mode==='grid'||S.mode==='pix'){try{await ovClose();}catch(e){}}
+async function evOpen(tab){if(typeof SR!=='undefined'&&SR&&SR.on)srClose();if(LT&&LT.on)ltClose();if(R.on)rugsClose();if(DY.on)dyesClose();if(S.mode==='grid'||S.mode==='pix'){try{await ovClose();}catch(e){}}
   EV.on=true;if(tab)EV.tab=tab;$('evScr').style.display='grid';$('bellBtn').classList.add('on');evPlace();await evLoad();
   try{await api('/api/events/seen',{});}catch(e){}evCount();}
 function evClose(){EV.on=false;$('evScr').style.display='none';$('bellBtn').classList.remove('on');}
@@ -4795,7 +4795,7 @@ var LT={on:false,tab:'tasks',ev:null,mods:null,cells:null,sel:null,chk:new Set()
 const LT_TABS=[['tasks','Задачи'],['models','Модели'],['log','Журнал'],['arch','Архив']];
 const LT_AUTO_TOOLS=['pwGo','pwRedo','pwGray','mdTrain','rkBack'];
 function ltIsLearn(d){return d.group==='learn'||d.group==='auto'||/^auto:|^train/.test(d.key||'');}
-async function ltOpen(tab){if(R.on)rugsClose();if(DY.on)dyesClose();if(EV.on)evClose();if(S.mode==='grid'||S.mode==='pix'){try{await ovClose();}catch(e){}}
+async function ltOpen(tab){if(typeof SR!=='undefined'&&SR&&SR.on)srClose();if(R.on)rugsClose();if(DY.on)dyesClose();if(EV.on)evClose();if(S.mode==='grid'||S.mode==='pix'){try{await ovClose();}catch(e){}}
   LT.on=true;if(tab)LT.tab=tab;$('ltScr').style.display='grid';ltRender();await ltLoad();}
 function ltClose(){if(!LT.on)return;LT.on=false;$('ltScr').style.display='none';}
 async function ltLoad(){const [ev,m,c]=await Promise.all([api('/api/events').catch(()=>null),api('/api/latif/models').catch(()=>null),api('/api/model').catch(()=>null)]);
@@ -4918,9 +4918,9 @@ function srRender(){if(!SR.on)return;const all=srBuild(),ro=document.body.classL
   const go=(fn)=>()=>{const k=SR.sel;srClose();fn(k);};
   if($('srToSheets'))$('srToSheets').onclick=go(k=>{S.fsrc=k;S.ftab=null;setMode('sheet');});
   if($('srToPat'))$('srToPat').onclick=go(k=>{S.fsrc=k;S.ftab=null;setMode('cat');});
-  if($('srToRugs'))$('srToRugs').onclick=go(k=>{rugsOpen();});}
+  if($('srToRugs'))$('srToRugs').onclick=go(k=>{const sv=k==='(загружено)'?'':k;R.fsrc=srcKind(sv);R.fsrc2=sv;rugsOpen();});}
 async function srOpen(){if(R.on)rugsClose();if(DY.on)dyesClose();if(EV.on)evClose();if(LT&&LT.on)ltClose();if(S.mode==='grid'||S.mode==='pix'){try{await ovClose();}catch(e){}}
-  SR.on=true;SR.loading=true;$('srScr').style.display='grid';['pipe','sheet','queue','rugs','dyes'].forEach(k=>$('tab-'+k)&&$('tab-'+k).classList.remove('on'));$('tab-src').classList.add('on');srRender();if(typeof crumbsUpd==='function')crumbsUpd();
+  SR.on=true;SR.loading=true;$('srScr').style.display='grid';['pipe','sheet','queue','rugs','dyes','latif'].forEach(k=>$('tab-'+k)&&$('tab-'+k).classList.remove('on'));$('tab-src').classList.add('on');srRender();if(typeof crumbsUpd==='function')crumbsUpd();
   try{const [pg,rg]=await Promise.all([api('/api/sheets'),SR.rugs?Promise.resolve({rugs:SR.rugs}):api('/api/rugs')]);SR.pages=pg;SR.rugs=rg.rugs;S.srWait=pg.filter(p=>!p.no_figures&&!p.n).length;}catch(e){fail(e);}SR.loading=false;srRender();}
 function srClose(){if(!SR.on)return;SR.on=false;setTimeout(()=>{if(typeof crumbsUpd==='function')crumbsUpd();},0);$('srScr').style.display='none';$('tab-src').classList.remove('on');}
 function srWaitLoad(){api('/api/sheets').then(L=>{S.srWait=L.filter(p=>!p.no_figures&&!p.n).length;document.querySelectorAll('[data-srlink],#rgUpBtn').forEach(b=>{b.textContent='⇥ Источники'+(S.srWait?' · '+S.srWait+' ждут':'');});}).catch(()=>{});}
