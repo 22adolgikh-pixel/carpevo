@@ -1,10 +1,10 @@
 {
- "at": "2026-12-12 22:08:27",
- "rss_mb": 1508,
- "avail_mb": 4535,
+ "at": "2026-12-13 22:07:21",
+ "rss_mb": 1523,
+ "avail_mb": 4209,
  "heavy": "",
  "ui_heavy": "",
- "up_s": 20088,
+ "up_s": 2882,
  "threads": [
   "MainThread",
   "rect-periodic",
@@ -23,26 +23,26 @@
   "Thread-8 (_loop)",
   "vlm-frame",
   "text-facts",
-  "AnyIO worker thread",
   "Thread-12 (go)",
+  "AnyIO worker thread",
   "AnyIO worker thread"
  ],
  "mem_tail": [
-  "2026-12-12 22:06:17 rss=1321MB avail=4596/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-12 22:06:27 rss=1339MB avail=4618/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-12 22:06:37 rss=1416MB avail=4716/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-12 22:06:47 rss=1336MB avail=4569/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-12 22:06:57 rss=1361MB avail=4535/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-12 22:07:07 rss=1386MB avail=4569/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-12 22:07:17 rss=1329MB avail=4866/11925MB limit=0MB heavy=эталоны: поиск wait=0",
-  "2026-12-12 22:07:27 rss=1352MB avail=4524/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-12 22:07:37 rss=1349MB avail=4466/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-12 22:07:47 rss=1327MB avail=4557/11925MB limit=0MB heavy=эталоны: поиск wait=0",
-  "2026-12-12 22:07:57 rss=1388MB avail=4616/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-12 22:08:07 rss=1349MB avail=4461/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-12 22:08:17 rss=1355MB avail=4727/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-12 22:08:27 rss=1529MB avail=4535/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-12 22:08:27 malloc_trim: rss 1531MB -> 1507MB"
+  "2026-12-13 22:05:11 rss=1297MB avail=4427/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-13 22:05:21 rss=1319MB avail=4353/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-13 22:05:31 rss=1301MB avail=4401/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-13 22:05:41 rss=1304MB avail=4404/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-13 22:05:51 rss=1314MB avail=4387/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-13 22:06:01 rss=1488MB avail=4224/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-13 22:06:11 rss=1298MB avail=4407/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-13 22:06:21 rss=1287MB avail=4359/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-13 22:06:31 rss=1348MB avail=4338/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-13 22:06:41 rss=1316MB avail=4375/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-13 22:06:51 rss=1367MB avail=4347/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-13 22:07:01 rss=1337MB avail=4361/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-13 22:07:11 rss=1378MB avail=4316/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-13 22:07:21 rss=1519MB avail=4209/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-13 22:07:21 malloc_trim: rss 1526MB -> 1523MB"
  ],
  "stacks": {
   "AnyIO worker thread": [
@@ -120,10 +120,12 @@
    "rugs.py:5770 _periodic_rn"
   ],
   "elem-name": [
-   "threading.py:1002 _bootstrap",
-   "threading.py:1045 _bootstrap_inner",
-   "threading.py:982 run",
-   "rugs.py:5696 _periodic_en"
+   "rugs.py:5631 _en_build",
+   "elem_name.py:61 build",
+   "element_embed.py:147 emb_rot",
+   "element_embed.py:136 _run",
+   "module.py:1787 _wrapped_call_impl",
+   "module.py:1798 _call_impl"
   ],
   "xfind-pull": [
    "threading.py:1002 _bootstrap",
