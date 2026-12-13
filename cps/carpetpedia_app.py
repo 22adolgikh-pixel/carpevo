@@ -62,6 +62,7 @@ UI: Dict[str, Dict[str, str]] = {
         "nav_schools": "Məktəblər",
         "nav_sources": "Mənbələr",
         "nav_latif": "Latif AI",
+        "nav_studio": "Carpet Studio",
         "nav_mod": "Moderasiya",
         "nav_profile": "Profil",
         "nav_login": "Giriş",
@@ -103,6 +104,9 @@ UI: Dict[str, Dict[str, str]] = {
         "invite_name": "Ad və soyad",
         "invite_email": "E-poçt",
         "invite_affil": "Təşkilat / fəaliyyət (tədqiqatçı, muzey, toxucu...)",
+        "invite_occ": "Fəaliyyət sahəsi",
+        "invite_contact": "Əlaqə (Telegram, telefon, sayt)",
+        "invite_sections": "Maraqlı bölmələr",
         "invite_note": "Qeyd",
         "invite_btn": "Dəvət istə",
         "invite_ok": "Sorğunuz qeydə alındı! Təsdiqləndikdən sonra dəvət kodu alacaqsınız.",
@@ -119,6 +123,7 @@ UI: Dict[str, Dict[str, str]] = {
         "nav_schools": "Schools",
         "nav_sources": "Sources",
         "nav_latif": "Latif AI",
+        "nav_studio": "Carpet Studio",
         "nav_mod": "Moderation",
         "nav_profile": "Profile",
         "nav_login": "Sign in",
@@ -159,7 +164,10 @@ UI: Dict[str, Dict[str, str]] = {
         "invite_title": "Request an invitation",
         "invite_name": "Full name",
         "invite_email": "Email",
-        "invite_affil": "Affiliation / role (researcher, museum, weaver...)",
+        "invite_affil": "Affiliation / organization",
+        "invite_occ": "Occupation / role",
+        "invite_contact": "Contacts (Telegram, phone, website)",
+        "invite_sections": "Sections of interest",
         "invite_note": "Note",
         "invite_btn": "Request invite",
         "invite_ok": "Your request has been saved! Once approved, you will receive an invite code.",
@@ -176,6 +184,7 @@ UI: Dict[str, Dict[str, str]] = {
         "nav_schools": "Школы",
         "nav_sources": "Источники",
         "nav_latif": "Latif AI",
+        "nav_studio": "Carpet Studio",
         "nav_mod": "Модерация",
         "nav_profile": "Профиль",
         "nav_login": "Вход",
@@ -216,7 +225,10 @@ UI: Dict[str, Dict[str, str]] = {
         "invite_title": "Запросить приглашение",
         "invite_name": "Имя и фамилия",
         "invite_email": "E-mail",
-        "invite_affil": "Роль / организация (исследователь, музей, мастер...)",
+        "invite_affil": "Организация / проект",
+        "invite_occ": "Род деятельности",
+        "invite_contact": "Контакты (Telegram, телефон, сайт)",
+        "invite_sections": "Интересующие разделы",
         "invite_note": "Комментарий",
         "invite_btn": "Отправить запрос",
         "invite_ok": "Заявка принята! После одобрения мы пришлём код приглашения.",
@@ -742,14 +754,83 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
             out[sc["slug"]] = _loc_json(sc["names_json"], lang) or sc["slug"]
         return out
 
-    def _gate_response(lang: str, px: str, path_no_lang: str, invite_ok: bool = False) -> HTMLResponse:
+    def _invite_form_html(lang: str, px: str) -> str:
+        u = UI[lang]
+        occ_opts = {
+            "az": ["Tədqiqatçı / sənətşünas", "Muzey əməkdaşı", "Xalçaçı / usta", "Dizayner / memar", "Kolleksiyaçı / qalereya", "Digər"],
+            "en": ["Researcher / Art Historian", "Museum Curator", "Master Weaver", "Designer / Architect", "Collector / Gallery", "Developer / Other"],
+            "ru": ["Исследователь / искусствовед", "Сотрудник музея", "Мастер-ткач", "Дизайнер / архитектор", "Коллекционер / галерист", "Разработчик / другое"],
+        }[lang]
+        opts_h = "".join(f'<option value="{_e(o)}">{_e(o)}</option>' for o in occ_opts)
+        return f"""
+          <form class="box" method="post" action="{_url(px, "/invite-request")}" style="border-top:3px solid var(--text)">
+            <h3>{_e(u["invite_title"])}</h3>
+            <input type="hidden" name="lang" value="{lang}">
+            <label>{_e(u["invite_name"])}<input name="name" required minlength="2"></label>
+            <label>{_e(u["invite_occ"])}<select name="occupation">{opts_h}</select></label>
+            <label>{_e(u["invite_affil"])}<input name="affiliation"></label>
+            <label>{_e(u["invite_email"])}<input type="email" name="email" required></label>
+            <label>{_e(u["invite_contact"])}<input name="contact" placeholder="@telegram / +994..."></label>
+            <div style="margin:6px 0"><span style="font-size:13px;color:var(--soft)">{_e(u["invite_sections"])}</span>
+              <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:4px;font-size:13px">
+                <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" name="sections" value="Wiki" checked> Wiki</label>
+                <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" name="sections" value="Carpet Studio" checked> Carpet Studio</label>
+                <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" name="sections" value="Latif AI"> Latif AI</label>
+              </div>
+            </div>
+            <label>{_e(u["invite_note"])}<textarea name="note" rows="2"></textarea></label>
+            <button class="btn sec" type="submit">{_e(u["invite_btn"])}</button>
+          </form>
+        """
+
+    def _public_landing_response(lang: str, px: str, path_no_lang: str, invite_ok: bool = False) -> HTMLResponse:
         u = UI[lang]
         lp = _lp(lang)
         cnt = db.counts()
         ok_banner = f'<div class="notice-ok">{_e(u["invite_ok"])}</div>' if invite_ok else ""
+        copy = {
+            "az": {
+                "lead": "Əl toxuması Azərbaycan xalçalarının akademik ensiklopediyası, vektor sxem arxivi və tədqiqat alətləri.",
+                "wiki_t": "Viki və Ensiklopediya",
+                "wiki_d": "Naxışlar, açıq muzey xalçaları, məktəblər və yoxlanılmış kitab mənbələri. Giriş şifrə / dəvət ilədir.",
+                "latif_t": "Latif AI (təsvir)",
+                "latif_d": "Künclər, sahə, haşiyə, dublikatlar və Kərimov sxemləri üçün kompüter görməsi ansamblı və həftəlik inkişaf qrafiki.",
+                "studio_t": "Carpet Studio (alətlər)",
+                "studio_d": "Mənbələrin qəbulu, vərəqlərin kəsimi, 3-addımlı xalça redaktoru, 2.5D xov və SVG ixracı.",
+                "open_lbl": "Açıq səhifə",
+                "lock_lbl": "Şifrə / dəvət ilə",
+                "h_access": "Giriş və dəvət sorğusu",
+            },
+            "en": {
+                "lead": "Academic encyclopedia of handmade Azerbaijani carpets, clean vector weave archive, and computer-vision research tools.",
+                "wiki_t": "Wiki & Encyclopedia",
+                "wiki_d": "Motifs, open museum carpets, weaving schools, and source-backed attributions. Protected by password / invite.",
+                "latif_t": "Latif AI (overview)",
+                "latif_d": "Computer-vision ensemble for corners, field/borders, duplicates, and Kerimov schemes with weekly growth charts.",
+                "studio_t": "Carpet Studio (tools)",
+                "studio_d": "Sources intake, sheet digitization, 3-step carpet editor, 2.5D wool pile rendering, and clean SVG export.",
+                "open_lbl": "Open overview",
+                "lock_lbl": "Password / invite",
+                "h_access": "Sign in & Request Access",
+            },
+            "ru": {
+                "lead": "Академическая энциклопедия азербайджанского ковроделия, векторный архив схем и инструменты компьютерного зрения.",
+                "wiki_t": "Вики и Энциклопедия",
+                "wiki_d": "Узоры, открытые музейные ковры, школы и проверенные книжные источники. Вход по паролю / приглашению.",
+                "latif_t": "Latif AI (описание)",
+                "latif_d": "Ансамбль нейросетей для углов, поля, двойников и схем Керимова + еженедельный график роста.",
+                "studio_t": "Carpet Studio (инструменты)",
+                "studio_d": "Раздел «Источники», оцифровка листов, 3-шаговый редактор ковров, 2.5D-ворс и чистый SVG-экспорт.",
+                "open_lbl": "Открытое описание",
+                "lock_lbl": "Под паролем",
+                "h_access": "Вход в энциклопедию и запрос доступа",
+            },
+        }[lang]
         body = f"""
-        <h1>{_e(u["gate_title"])}</h1>
-        <p class="sub">{_e(u["gate_desc"])}</p>
+        <div style="border-bottom:2px solid var(--text);padding-bottom:14px;margin-bottom:18px">
+          <h1 style="margin:0">{_e(u["brand"])}</h1>
+          <p class="sub" style="margin:6px 0 0">{_e(copy["lead"])}</p>
+        </div>
         {ok_banner}
         <div class="stats">
           <div class="stat"><b>{cnt["concepts"]}</b>{_e(u["stats_concepts"])}</div>
@@ -758,23 +839,58 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
           <div class="stat"><b>{cnt["schools"]}</b>{_e(u["stats_schools"])}</div>
           <div class="stat"><b>{cnt["sources"]}</b>{_e(u["stats_sources"])}</div>
         </div>
+        <div class="grid" style="margin-top:18px">
+          <div class="card" style="border-top:3px solid var(--text)">
+            <b>{_e(copy["wiki_t"])}</b>
+            <span class="tag">{_e(copy["lock_lbl"])}</span>
+            <p class="sub" style="margin:8px 0">{_e(copy["wiki_d"])}</p>
+            <div style="font-size:13px"><a href="#access">{_e(u["nav_login"])}</a> · <a href="{_url(px, lp + "/naxis/")}">{_e(u["nav_patterns"])}</a> · <a href="{_url(px, lp + "/xalca/")}">{_e(u["nav_carpets"])}</a> · <a href="{_url(px, lp + "/mekteb/")}">{_e(u["nav_schools"])}</a> · <a href="{_url(px, lp + "/menbe/")}">{_e(u["nav_sources"])}</a></div>
+          </div>
+          <div class="card" style="border-top:3px solid var(--text)">
+            <b>{_e(copy["latif_t"])}</b>
+            <span class="tag">{_e(copy["open_lbl"])}</span>
+            <p class="sub" style="margin:8px 0">{_e(copy["latif_d"])}</p>
+            <div style="font-size:13px"><a href="{_url(px, lp + "/latif-ai")}">{_e(u["nav_latif"])} →</a></div>
+          </div>
+          <div class="card" style="border-top:3px solid var(--text)">
+            <b>{_e(copy["studio_t"])}</b>
+            <span class="tag">{_e(copy["open_lbl"])}</span>
+            <p class="sub" style="margin:8px 0">{_e(copy["studio_d"])}</p>
+            <div style="font-size:13px"><a href="{_url(px, lp + "/studio")}">{_e(u["nav_studio"])} →</a> · <a href="https://studio.carpets.wiki/" target="_blank" rel="noopener">studio.carpets.wiki ↗</a></div>
+          </div>
+        </div>
+        <h2 id="access" style="margin-top:28px">{_e(copy["h_access"])}</h2>
         <div class="gate-grid">
-          <form class="box" method="post" action="{_url(px, "/login")}">
+          <form class="box" method="post" action="{_url(px, "/login")}" style="border-top:3px solid var(--text)">
+            <h3>{_e(u["nav_login"])}</h3>
+            <label>Email / Username<input name="login" required></label>
+            <label>Password<input type="password" name="password" required></label>
+            <button class="btn" type="submit">{_e(u["nav_login"])}</button>
+            <p class="sub" style="margin:6px 0 0"><a href="{_url(px, lp + "/register")}">{_e(u["nav_register"])}</a></p>
+          </form>
+          {_invite_form_html(lang, px)}
+        </div>
+        """
+        return _render_page(lang, u["brand"], body, path_no_lang, user=None, noindex=False, px=px, counts=cnt, hide_sidebar=True)
+
+    def _gate_response(lang: str, px: str, path_no_lang: str, invite_ok: bool = False) -> HTMLResponse:
+        u = UI[lang]
+        lp = _lp(lang)
+        cnt = db.counts()
+        ok_banner = f'<div class="notice-ok">{_e(u["invite_ok"])}</div>' if invite_ok else ""
+        body = f"""
+        <h1>{_e(u["gate_title"])}</h1>
+        <p class="sub">{_e(u["gate_desc"])} <a href="{_url(px, lp + "/")}">← {_e(u["nav_home"])}</a></p>
+        {ok_banner}
+        <div class="gate-grid">
+          <form class="box" method="post" action="{_url(px, "/login")}" style="border-top:3px solid var(--text)">
             <h3>{_e(u["nav_login"])}</h3>
             <label>Email / Username<input name="login" required></label>
             <label>Password<input type="password" name="password" required></label>
             <button class="btn" type="submit">{_e(u["nav_login"])}</button>
             <p class="sub" style="margin:4px 0 0"><a href="{_url(px, lp + "/register")}">{_e(u["nav_register"])}</a></p>
           </form>
-          <form class="box" method="post" action="{_url(px, "/invite-request")}">
-            <h3>{_e(u["invite_title"])}</h3>
-            <input type="hidden" name="lang" value="{lang}">
-            <label>{_e(u["invite_name"])}<input name="name" required minlength="2"></label>
-            <label>{_e(u["invite_email"])}<input type="email" name="email" required></label>
-            <label>{_e(u["invite_affil"])}<input name="affiliation"></label>
-            <label>{_e(u["invite_note"])}<textarea name="note" rows="2"></textarea></label>
-            <button class="btn sec" type="submit">{_e(u["invite_btn"])}</button>
-          </form>
+          {_invite_form_html(lang, px)}
         </div>
         """
         return _render_page(lang, u["gate_title"], body, path_no_lang, user=None, noindex=True, px=px, counts=cnt, hide_sidebar=True)
@@ -877,7 +993,7 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
         px = _req_prefix(request)
         user = _current_user(cp_session)
         if _gate_mode() == "invite" and not user:
-            return _gate_response(lang, px, "/")
+            return _public_landing_response(lang, px, "/")
         u = UI[lang]
         lp = _lp(lang)
         cnt = db.counts()
@@ -948,8 +1064,6 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
     def _latif_ai_page(lang: str, request: Request, cp_session: Optional[str]) -> HTMLResponse:
         px = _req_prefix(request)
         user = _current_user(cp_session)
-        if _gate_mode() == "invite" and not user:
-            return _gate_response(lang, px, "/latif-ai")
         cnt = db.counts()
 
         copy = {
@@ -1064,7 +1178,7 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
             "inLanguage": lang,
             "url": f"{BASE_URL}{px}{_lp(lang)}/latif-ai",
         }
-        return _render_page(lang, copy["title"], body, "/latif-ai", user, jsonld=jsonld, px=px, counts=cnt, active_nav="latif")
+        return _render_page(lang, copy["title"], body, "/latif-ai", user, jsonld=jsonld, px=px, counts=cnt, active_nav="latif", hide_sidebar=(_gate_mode() == "invite" and not user))
 
     @app.get("/latif-ai", response_class=HTMLResponse)
     def latif_ai_az(request: Request, cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
@@ -1077,6 +1191,75 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
     @app.get("/ru/latif-ai", response_class=HTMLResponse)
     def latif_ai_ru(request: Request, cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
         return _latif_ai_page("ru", request, cp_session)
+
+    # ---------- Carpet Studio overview page ----------
+
+    def _studio_page(lang: str, request: Request, cp_session: Optional[str]) -> HTMLResponse:
+        px = _req_prefix(request)
+        user = _current_user(cp_session)
+        cnt = db.counts()
+        lp = _lp(lang)
+        copy = {
+            "az": {
+                "title": "Carpet Studio — Xalça və naxış rəqəmsallaşdırma alətləri",
+                "lead": "Tədqiqatçılar, muzeylər və ustalar üçün peşəkar iş mühiti: mənbələrin qəbulundan vektor SVG və 2.5D xov ixracına qədər.",
+                "modules": [
+                    ("Mənbələr", "Kitabların, jurnalların, PDF-lərin və muzey kataloqlarının ilkin qəbulu və çeşidlənməsi."),
+                    ("Vərəqlər və Naxışlar", "Skanların xanalara bölünməsi, rəng/boya palitrası, simmetriya yoxlaması, təmiz SVG və 2.5D xov ixracı."),
+                    ("3-addımlı Xalça Redaktoru", "1) Künclərin düzəldilməsi · 2) Orta sahə və haşiyə zolaqları · 3) Elementlərin axtarışı, 2D şəbəkə və Kərimov sxemləri ilə uyğunlaşdırma."),
+                    ("Boyalar və /m Mikro-nişanlama", "Təbii boya palitrası, dublikatların tapılması və mobil cihazda sürətli ekspert təsdiqi."),
+                ],
+                "cta_open": "Studio-ya keç (studio.carpets.wiki)",
+                "cta_req": "Giriş sorğusu göndər",
+            },
+            "en": {
+                "title": "Carpet Studio — Digitization & Cataloguing Toolkit",
+                "lead": "Research workspace for scholars, curators, and weavers: from source intake to clean vector SVG and 2.5D wool pile synthesis.",
+                "modules": [
+                    ("Sources", "Intake and triage of books, journals, PDFs, and museum catalogs separated from editing tools."),
+                    ("Sheets & Patterns", "Scan-to-grid digitization, natural dye palette mapping, symmetry checks, clean <path> SVG, and 2.5D pile renders."),
+                    ("3-Step Carpet Editor", "1) Corner rectification · 2) Field & border bands · 3) Motif detection, 2D lattice repeats, and Kerimov scheme fitting."),
+                    ("Dyes & /m Micro-Triage", "Unified historical dye palette, cross-museum duplicate matching, and mobile expert verification."),
+                ],
+                "cta_open": "Open Studio (studio.carpets.wiki)",
+                "cta_req": "Request access",
+            },
+            "ru": {
+                "title": "Carpet Studio — Инструментарий оцифровки и каталогизации",
+                "lead": "Рабочая среда для исследователей, музеев и мастеров: от приёма книжных/музейных источников до чистого SVG и 2.5D-ворса.",
+                "modules": [
+                    ("Источники", "Отдельный раздел приёма и первичной сортировки PDF, журналов, книг и музейных каталогов."),
+                    ("Листы и Узоры", "Оцифровка сканов в матрицы узлов, палитра красителей, контроль симметрии, векторный <path> SVG и рендер 2.5D-ворса."),
+                    ("3-шаговый редактор ковров", "1) Выпрямление по 4 углам · 2) Границы поля и кайм · 3) Разметка элементов, 2D-решётка повторов и совмещение со схемами Керимова."),
+                    ("Красители и /m-разметка", "Единая палитра исторических красителей, поиск музейных двойников и быстрая мобильная проверка."),
+                ],
+                "cta_open": "Перейти в Студию (studio.carpets.wiki)",
+                "cta_req": "Запросить доступ",
+            },
+        }[lang]
+        cards = "".join(f'<div class="card" style="border-top:3px solid var(--text)"><b>{_e(t)}</b><span class="sub">{_e(d)}</span></div>' for t, d in copy["modules"])
+        body = f"""
+        <h1>{_e(copy["title"])}</h1>
+        <p class="lead">{_e(copy["lead"])}</p>
+        <div class="grid">{cards}</div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px">
+          <a class="btn" href="https://studio.carpets.wiki/" target="_blank" rel="noopener">{_e(copy["cta_open"])} ↗</a>
+          <a class="btn sec" href="{_url(px, lp + "/#access")}">{_e(copy["cta_req"])}</a>
+        </div>
+        """
+        return _render_page(lang, copy["title"], body, "/studio", user, px=px, counts=cnt, hide_sidebar=(_gate_mode() == "invite" and not user))
+
+    @app.get("/studio", response_class=HTMLResponse)
+    def studio_az(request: Request, cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
+        return _studio_page("az", request, cp_session)
+
+    @app.get("/en/studio", response_class=HTMLResponse)
+    def studio_en(request: Request, cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
+        return _studio_page("en", request, cp_session)
+
+    @app.get("/ru/studio", response_class=HTMLResponse)
+    def studio_ru(request: Request, cp_session: Optional[str] = Cookie(default=None)) -> HTMLResponse:
+        return _studio_page("ru", request, cp_session)
 
     def _search_page(lang: str, q: str, request: Request, cp_session: Optional[str]) -> HTMLResponse:
         px = _req_prefix(request)
@@ -1605,14 +1788,7 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
         body = f"""
         <h1>{_e(u["invite_title"])}</h1>
         {ok_banner}
-        <form class="box" method="post" action="{_url(px, "/invite-request")}">
-          <input type="hidden" name="lang" value="{lang}">
-          <label>{_e(u["invite_name"])}<input name="name" required minlength="2"></label>
-          <label>{_e(u["invite_email"])}<input type="email" name="email" required></label>
-          <label>{_e(u["invite_affil"])}<input name="affiliation"></label>
-          <label>{_e(u["invite_note"])}<textarea name="note" rows="3"></textarea></label>
-          <button class="btn" type="submit">{_e(u["invite_btn"])}</button>
-        </form>
+        {_invite_form_html(lang, px)}
         """
         return _render_page(lang, u["invite_title"], body, "/invite-request", _current_user(cp_session), noindex=True, px=px, counts=db.counts(), hide_sidebar=(_gate_mode() == "invite"))
 
@@ -1622,14 +1798,26 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
         name: str = Form(...),
         email: str = Form(...),
         affiliation: str = Form(""),
+        occupation: str = Form(""),
+        contact: str = Form(""),
+        sections: List[str] = Form(default=[]),
         note: str = Form(""),
         lang: str = Form("az"),
     ) -> RedirectResponse:
         px = _req_prefix(request)
         if lang not in ("az", "en", "ru"):
             lang = "az"
+        affil_full = " | ".join(p for p in (occupation.strip(), affiliation.strip()) if p)
+        meta_parts = []
+        if contact.strip():
+            meta_parts.append(f"Contacts: {contact.strip()}")
+        if sections:
+            meta_parts.append(f"Sections: {', '.join(sections)}")
+        if note.strip():
+            meta_parts.append(note.strip())
+        note_full = "\n".join(meta_parts)
         try:
-            db.create_invite_request(name, email, affiliation, note)
+            db.create_invite_request(name, email, affil_full, note_full)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
         return RedirectResponse(_url(px, _lp(lang) + "/invite-request?ok=1"), status_code=303)

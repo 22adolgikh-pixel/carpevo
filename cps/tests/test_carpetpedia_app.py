@@ -168,7 +168,19 @@ class TestCarpetpediaApp(unittest.TestCase):
             self.assertEqual(g.status_code, 200)
             self.assertIn("/invite-request", g.text)
             self.assertIn("/login", g.text)
+            self.assertIn("/latif-ai", g.text)
+            self.assertIn("/studio", g.text)
+            self.assertIn('name="occupation"', g.text)
+            self.assertIn('name="contact"', g.text)
             self.assertNotIn('<nav class="side"', g.text)
+
+            # /latif-ai and /studio are publicly readable in invite mode, while /naxis/ is gated
+            self.assertEqual(anon.get("/latif-ai").status_code, 200)
+            self.assertEqual(anon.get("/studio").status_code, 200)
+            naxis_anon = anon.get("/naxis/")
+            self.assertEqual(naxis_anon.status_code, 200)
+            self.assertIn("/login", naxis_anon.text)
+            self.assertNotIn('<nav class="side"', naxis_anon.text)
 
             # Submit invite request
             ir = anon.post(
