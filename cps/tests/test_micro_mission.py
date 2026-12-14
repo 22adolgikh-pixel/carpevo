@@ -207,8 +207,10 @@ class TestMicroMission(unittest.TestCase):
             self.assertEqual(len(et_lines), 1)
             self.assertEqual(json.loads(et_lines[0])["rid"], "rug_r2")
 
-            # Mission counters updated
+            # Mission counters & retrain meters updated
             m1 = client.get("/api/micro/mission").json()
+            self.assertIsInstance(m1.get("retrain"), list)
+            self.assertGreaterEqual(len(m1["retrain"]), 1)
             g_by_id = {g["id"]: g for g in m1["goals"]}
             self.assertGreaterEqual(g_by_id["scheme_match"]["done"], 1)
             self.assertGreaterEqual(g_by_id["recolor"]["done"], 1)
@@ -225,8 +227,24 @@ class TestMicroMission(unittest.TestCase):
             "/api/micro/mission",
             "В эталон",
             "Поправить в Студии",
+            "window.open('/?rug='",
+            'target="_blank" rel="noopener"',
+            "#ecg .tl img{position:static",
+            'id="hubRetrain"',
+            "body.from-hub #rt",
+            "Очередь пуста",
         ):
             self.assertIn(needle, html)
+
+        idx_html = (CPS_DIR / "index.html").read_text(encoding="utf-8")
+        for needle in (
+            "hasPre",
+            "hasInline",
+            "srRoleOf",
+            "gans[_-]?ruedin",
+            "Сопоставить с Керимовым",
+        ):
+            self.assertIn(needle, idx_html)
 
         # Config file in repo root must be valid JSON
         cfg = json.loads((REPO_ROOT / "data" / "micro_mission.json").read_text(encoding="utf-8"))

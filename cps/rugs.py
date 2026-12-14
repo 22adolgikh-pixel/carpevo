@@ -5666,6 +5666,7 @@ def install(app, DATA, D_WORK):
             "pct": round(min(100.0, 100.0 * tot_done / max(1, tot_target)), 1),
             "sections": sections,
             "left": left,
+            "retrain": _retrain_meters(_mcounts()),
             "me": {"name": me, **_mstats(me)},
         }
 

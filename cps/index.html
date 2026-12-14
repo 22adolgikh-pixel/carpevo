@@ -826,7 +826,11 @@ const HT=html=>'<span class="hintbox" tabindex="0" aria-label="Пояснени�
 const LOADING=(msg)=>`<div class="cpsLoad"><img src="/api/preloader_60.gif" srcset="/api/preloader_60.gif 1x,/api/preloader_120.gif 2x" width="60" height="60" alt="">${msg?'<span>'+msg+'</span>':''}</div>`;
 const BUSY={n:0,tm:null};
 function busyUpd(){let E=document.getElementById('cpsBusy');if(!E){E=document.createElement('div');E.id='cpsBusy';E.setAttribute('aria-hidden','true');E.innerHTML='<img src="/api/preloader_44.gif" width="44" height="44" alt="">';document.body.appendChild(E);}
-  const hasAl=!!document.querySelector('#alertBox .cpsAlert.busy');E.classList.toggle('on',BUSY.n>0&&!hasAl);}
+  const pre=document.getElementById('cpsPre');
+  const hasPre=!!(pre&&!pre.classList.contains('off'));
+  const hasAl=!!document.querySelector('#alertBox .cpsAlert.busy');
+  const hasInline=[...document.querySelectorAll('.cpsLoad')].some(el=>el.offsetParent!==null);
+  E.classList.toggle('on',BUSY.n>0&&!hasAl&&!hasPre&&!hasInline);}
 function busyMark(d){BUSY.n=Math.max(0,BUSY.n+d);clearTimeout(BUSY.tm);if(BUSY.n>0)BUSY.tm=setTimeout(busyUpd,400);else busyUpd();}
 async function api(path,body,method){busyMark(1);try{return await api0(path,body,method);}finally{busyMark(-1);}}
 async function api0(path,body,method){
@@ -4948,33 +4952,41 @@ function ltSide(){const E=$('ltSide');if(!E)return;const ev=LT.ev,sel=LT.sel||''
 
 
 /* ============ v12.96: раздел «Источники» — приём материала и первичная сортировка; дальше работа в «Узорах» и «Коврах» ============ */
-var SR={on:false,pages:null,rugs:null,sel:null,q:'',kinds:new Set(),stat:new Set(),dest:new Set()};
+var SR={on:false,pages:null,rugs:null,sel:null,q:'',kinds:new Set(),stat:new Set(),dest:new Set(),roles:new Set()};
 const SR_KIND={book:'книги, PDF',mag:'журналы',museum:'музеи, каталоги',mine:'загруженные мной'};
+const SR_ROLE={schemes:'📐 схемы Керимова',drawings:'🎨 зарисовки (не схемы)',open:'🟢 открытые музеи',book:'🟡 книги / журналы',other:'📁 загрузки и прочее'};
+function srRoleOf(key){const k=String(key||'').toLowerCase();
+  if(/gans[_-]?ruedin|yetkin|drawing/.test(k))return {role:'drawings',badge:'🎨 зарисовки (не схемы)',note:'Рисунки и иллюстрации, не узловые схемы; тяжёлые сканы. Полезны для названий и сопоставления с Керимовым, в публичный пул не идут.'};
+  if(/^kerimov/.test(k))return {role:'schemes',badge:'📐 схемы Керимова',note:'Узловые схемы Керимова: базовый словарь орнаментов и эталонный масштаб.'};
+  if(/^(met|vam|aic|cleveland|wikimedia|commons|azcarpetmuseum|azerbaijanrugs)$/.test(k))return {role:'open',badge:'🟢 открытый музей',note:'Открытая коллекция: фото ковров для золотого пула и разметки.'};
+  if(/^book:|журнал|journal|jurnal|magazine|mag[_-]/i.test(k))return {role:'book',badge:'🟡 книга / журнал',note:'Книжный или журнальный скан: только для внутренней разметки и атрибуции.'};
+  return {role:'other',badge:'📁 архив / загрузки',note:''};}
 function srKindOf(key,fromRug){const k=String(key||'');if(/журнал|journal|jurnal|magazine|mag[_-]/i.test(k))return 'mag';if(fromRug){const t=srcKind(k);return t==='upload'?'mine':(t==='kerimov'||t==='book')?'book':'museum';}return /^\(/.test(k)?'mine':'book';}
-function srBuild(){const M={};const get=(k,fr)=>M[k]=M[k]||{key:k,title:srcTitle(k),kind:srKindOf(k,fr),pw:0,pk:0,pd:0,ps:0,figs:0,rugs:0};
+function srBuild(){const M={};const get=(k,fr)=>M[k]=M[k]||{key:k,title:srcTitle(k),kind:srKindOf(k,fr),...srRoleOf(k),pw:0,pk:0,pd:0,ps:0,figs:0,rugs:0};
   (SR.pages||[]).forEach(p=>{const o=get(p.source,false);if(p.no_figures)o.ps++;else if(!p.n)o.pw++;else if(p.done<p.n)o.pk++;else o.pd++;o.figs+=p.n||0;});
   (SR.rugs||[]).filter(r=>!(r.split_into&&r.split_into.length)).forEach(r=>{const k=r.src||'(загружено)';const o=get(k,true);o.rugs++;});
   return Object.values(M).map(o=>{o.pages=o.pw+o.pk+o.pd+o.ps;o.wait=o.pw;return o;}).sort((a,b)=>(b.pw-a.pw)||(b.pages+b.rugs)-(a.pages+a.rugs));}
 function srStat(o){const a=[];if(o.pw)a.push('wait');if(o.pk)a.push('work');if(o.pd)a.push('done');if(o.ps)a.push('skip');if(!a.length&&o.rugs)a.push('done');return a;}
-function srFiltered(){const q=SR.q.trim().toLowerCase();return srBuild().filter(o=>(!q||(o.title+' '+o.key).toLowerCase().includes(q))&&(!SR.kinds.size||SR.kinds.has(o.kind))&&(!SR.stat.size||srStat(o).some(x=>SR.stat.has(x)))&&(!SR.dest.size||[...SR.dest].some(d=>d==='pat'?o.figs>0:d==='rug'?o.rugs>0:o.ps>0)));}
+function srFiltered(){const q=SR.q.trim().toLowerCase();return srBuild().filter(o=>(!q||(o.title+' '+o.key).toLowerCase().includes(q))&&(!SR.kinds.size||SR.kinds.has(o.kind))&&(!SR.roles.size||SR.roles.has(o.role))&&(!SR.stat.size||srStat(o).some(x=>SR.stat.has(x)))&&(!SR.dest.size||[...SR.dest].some(d=>d==='pat'?o.figs>0:d==='rug'?o.rugs>0:o.ps>0)));}
 function srRender(){if(!SR.on)return;const all=srBuild(),ro=document.body.classList.contains('viewer');
   const cnt=f=>all.filter(f).length;const row=(set,k,l,n)=>`<label class="srrow"><input type="checkbox" data-sf="${set}" data-k="${k}" ${SR[set].has(k)?'checked':''}> ${l}<span class="c">${n}</span></label>`;
   const T={wait:'ждёт',work:'в работе',done:'разобран',skip:'пропуск'};
   $('srNav').innerHTML=`<h3>Фильтры</h3>
    <div class="srsec" style="margin-top:0;border-top:0;padding-top:0"><h4>Тип источника</h4>${Object.entries(SR_KIND).map(([k,l])=>row('kinds',k,l,cnt(o=>o.kind===k))).join('')}</div>
+   <div class="srsec"><h4>Назначение</h4>${Object.entries(SR_ROLE).map(([k,l])=>row('roles',k,l,cnt(o=>o.role===k))).join('')}</div>
    <div class="srsec"><h4>Статус разбора</h4>${Object.entries(T).map(([k,l])=>row('stat',k,l,cnt(o=>srStat(o).includes(k)))).join('')}</div>
    <div class="srsec"><h4>Куда ушло</h4>${row('dest','pat','в Узоры',all.reduce((a,o)=>a+o.figs,0))}${row('dest','rug','в Ковры',all.reduce((a,o)=>a+o.rugs,0))}${row('dest','skip','пропущено',all.reduce((a,o)=>a+o.ps,0))}</div>`;
   $('srNav').querySelectorAll('[data-sf]').forEach(c=>c.onchange=()=>{const s=SR[c.dataset.sf];c.checked?s.add(c.dataset.k):s.delete(c.dataset.k);srRender();});
   const L=srFiltered();const wait=all.reduce((a,o)=>a+o.pw,0);
   $('srMain').innerHTML=`<div class="srhd"><h2>Источники <span class="mut" style="font-weight:400;font-size:12px">${L.length} из ${all.length} · ждут разбора ${wait}</span></h2><input type="search" id="srQ" placeholder="название источника…" value="${esc(SR.q)}">${ro?'':'<button class="upl" id="srUp" data-tip="Всё, что добавляет материал: сканы и PDF — в Узоры, фото и каталоги — в Ковры">＋ Загрузить ▾</button>'}</div>
    <div class="srhead"><span>Источник</span><span>Тип</span><span>Страницы</span><span>Рисунков</span><span>Ковров</span></div>`+
-   (SR.loading&&!all.length?LOADING('загружаю источники…'):L.map(o=>{const t=o.pages||1;return `<div class="srit ${SR.sel===o.key?'sel':''}" data-sk="${esc(o.key)}"><div><b>${esc(o.title)}</b><small>${o.pw?`ждёт ${o.pw}`:'нет ожидающих'}${o.ps?` · пропуск ${o.ps}`:''}</small></div><span class="mut">${SR_KIND[o.kind]}</span><div><small>${o.pages?`${o.pd} из ${o.pages} разобрано`:'страниц нет'}</small><div class="srbar"><i style="width:${100*o.pd/t}%;background:var(--ok)"></i><i style="width:${100*o.pk/t}%;background:var(--yel)"></i></div></div><span>${o.figs||'—'}</span><span>${o.rugs||'—'}</span></div>`;}).join('')||'<p class="mut">Источников под такие фильтры нет.</p>');
+   (SR.loading&&!all.length?LOADING('загружаю источники…'):L.map(o=>{const t=o.pages||1;return `<div class="srit ${SR.sel===o.key?'sel':''}" data-sk="${esc(o.key)}"><div><b>${esc(o.title)}</b><small>${esc(o.badge)} · ${o.pw?`ждёт ${o.pw}`:'нет ожидающих'}${o.ps?` · пропуск ${o.ps}`:''}</small></div><span class="mut">${SR_KIND[o.kind]}</span><div><small>${o.pages?`${o.pd} из ${o.pages} разобрано`:'страниц нет'}</small><div class="srbar"><i style="width:${100*o.pd/t}%;background:var(--ok)"></i><i style="width:${100*o.pk/t}%;background:var(--yel)"></i></div></div><span>${o.figs||'—'}</span><span>${o.rugs||'—'}</span></div>`;}).join('')||'<p class="mut">Источников под такие фильтры нет.</p>');
   $('srQ').oninput=e=>{SR.q=e.target.value;const p=e.target.selectionStart;srRender();const q=$('srQ');q.focus();q.setSelectionRange(p,p);};
   if($('srUp'))$('srUp').onclick=e=>{const ub=e.currentTarget;popMenu(ub,[{label:'Сканы страниц, PDF, готовые рисунки…',hint:'в Узоры',run:()=>patUploadMenu(ub)},{label:'Фото ковров, архив, каталог музея…',hint:'в Ковры',run:()=>rugUploadMenu(ub)}]);}
   $('srMain').querySelectorAll('[data-sk]').forEach(r=>r.onclick=()=>{SR.sel=r.dataset.sk;srRender();if(typeof crumbsUpd==='function')crumbsUpd();});
   const o=all.find(x=>x.key===SR.sel);const E=$('srSide');
-  E.innerHTML=o?`<div class="bd"><h3>${esc(o.title)}</h3><span class="mut">${SR_KIND[o.kind]}</span><dl><dt>Страницы</dt><dd>${o.pages} · ждёт ${o.pw} · в работе ${o.pk} · разобрано ${o.pd} · пропуск ${o.ps}</dd><dt>Куда ушло</dt><dd>в Узоры: ${o.figs} рисунков<br>в Ковры: ${o.rugs}</dd><dt>Папка</dt><dd>${esc(o.key)}</dd></dl></div>
-   <div class="ft">${o.pages?'<button class="sm" id="srToSheets">Страницы и рамки</button><button class="sm" id="srToPat">Рисунки</button>':''}${o.rugs?'<button class="sm" id="srToRugs">Ковры</button>':''}</div>`:'<div class="bd"><p class="mut">Выберите источник слева в списке.</p></div>';
+  E.innerHTML=o?`<div class="bd"><h3>${esc(o.title)}</h3><span class="mut">${SR_KIND[o.kind]} · ${esc(o.badge)}</span>${o.note?`<p class="mut" style="font-size:12px;margin:8px 0 4px;line-height:1.4">${esc(o.note)}</p>`:''}<dl><dt>Страницы</dt><dd>${o.pages} · ждёт ${o.pw} · в работе ${o.pk} · разобрано ${o.pd} · пропуск ${o.ps}</dd><dt>Куда ушло</dt><dd>в Узоры: ${o.figs} рисунков<br>в Ковры: ${o.rugs}</dd><dt>Папка</dt><dd>${esc(o.key)}</dd></dl></div>
+   <div class="ft">${o.pages?`<button class="sm" id="srToSheets">Страницы и рамки</button><button class="sm" id="srToPat">${o.role==='drawings'?'Сопоставить с Керимовым':'Рисунки'}</button>`:''}${o.rugs?'<button class="sm" id="srToRugs">Ковры</button>':''}</div>`:'<div class="bd"><p class="mut">Выберите источник слева в списке.</p></div>';
   const go=(fn)=>()=>{const k=SR.sel;srClose();fn(k);};
   if($('srToSheets'))$('srToSheets').onclick=go(k=>{S.fsrc=k;S.ftab=null;setMode('sheet');});
   if($('srToPat'))$('srToPat').onclick=go(k=>{S.fsrc=k;S.ftab=null;setMode('cat');});
