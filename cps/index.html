@@ -2453,6 +2453,7 @@ async function renderPipe(){
     <details class="csteps"><summary>все шаги и кнопки</summary><div class="steps">${steps}</div></details>`)}
   <section class="wd w4" id="dbNeed"><h5>Ждёт вашего решения${HT('Срочное — красным, можно отложить — жёлтым. Справа — куда идти.')}</h5><div class="mut">загрузка…</div></section>
   ${W('w4','Latif AI · точность','Точность моделей на проверке. Красным — пора переобучать.',`<div id="dbLtAcc" class="hbars"><div class="mut">загрузка…</div></div>`)}
+  ${W('w4','Что нужно Latif прямо сейчас','Самонапоминающий движок по 7 моделям: сбор ответов в /m, пороги переобучения, калибровка SchemeFit и фокус Баку vs Ширван.',`<div id="dbLatifNext"><div class="mut">загрузка…</div></div>`)}
   ${W('w4','Решений за 7 дней','Сколько правок сделали люди: рисунки, ковры и другое.',`<div id="dbAct" class="vbars"><div class="mut">загрузка…</div></div>`)}
   ${W('w4','Источники','Книги и коллекции: листов нарезано, схем, готово. Скрытые не трогаются прогонами.',`<table class="srcs"><tr><th>источник</th><th class="n">листов</th><th class="n">схем</th><th class="n">готово</th><th></th></tr>${vis.map(srow).join('')}${hid.map(srow).join('')}</table>`)}
   ${W('w6','Ковры · разметка','',`<div id="dbRugs" class="kpirow"><div class="mut">считаю…</div></div>`)}
@@ -2515,6 +2516,7 @@ function dbFill(C){
   api('/api/latif/growth').then(g=>{if(!alive()||!$('dbLtAcc')||!g||!g.latest)return;const b=g.latest.bench||{};const extra=[];
     if(b.T1&&b.T1.f1)extra.push(['Бенчмарк Т1 (F1)',b.T1.f1[0]]);if(b.T5&&b.T5.le1)extra.push(['Бенчмарк Т5 (≤1%)',b.T5.le1[0]]);
     if(extra.length)$('dbLtAcc').innerHTML+=extra.map(([n,v])=>`<div><span>${esc(n)}</span><span class="wbar"><i style="width:${Math.round(v*100)}%;background:var(--blue)"></i></span><b>${Math.round(v*100)} %</b></div>`).join('');}).catch(()=>{});
+  api('/api/latif/next_actions').then(d=>{if(!alive()||!$('dbLatifNext'))return;LT.next=d;lnaRenderWidget($('dbLatifNext'),d,()=>renderPipe());}).catch(()=>{if($('dbLatifNext'))$('dbLatifNext').innerHTML='<div class="mut">не удалось загрузить подсказки Latif</div>';});
   setTimeout(()=>{['dbRugs','dbDyes'].forEach(id=>{const e=$(id);if(e&&/считаю/.test(e.textContent))e.innerHTML='<div class="mut">сервер долго считает сводку — <button class="lnk" data-dbre="1">обновить</button></div>';});const n=$('dbRugN');if(n&&n.textContent.startsWith('…'))n.innerHTML='— <small>фото</small>';document.querySelectorAll('[data-dbre]').forEach(b=>b.onclick=()=>renderPipe());},45000);   // v12.95: не оставлять «считаю…» навсегда
   (async()=>{try{let L=R.list;if(!L||!L.length){const j=await api('/api/rugs');L=R.list=j.rugs;R.imp=j.import;R.elx=j.elx||{};}
     if(!alive()||!$('dbRugs'))return;const base=L.filter(r=>!(r.split_into&&r.split_into.length)),marked=base.filter(r=>r.n).length,fr=base.reduce((a,r)=>a+(r.n||0),0),ok=base.reduce((a,r)=>a+(r.confirmed||0),0),grp=new Set(base.filter(r=>r.group).map(r=>r.group)).size,noc=base.filter(r=>!r.composition).length;
@@ -2858,7 +2860,7 @@ function syncShow(y){const B=$('rgSyncBox'),P=$('rgSyncPr'),E=$('rgSyncSt');if(!
   E.textContent=`шаг ${i+1} из 5: ${y.stage}${y.total?` ${y.done} / ${y.total}${i===0?' МБ':''}`:''} · ${Math.round(pct)}% · идёт ${mmss(y.now-(y.t0||y.now))}${eta}${warn}`;}
 function syncPoll(){clearTimeout(R.syT);R.syT=setTimeout(async()=>{try{const y=await api('/api/rugs_sync');R.sync=y;syncShow(y);
     if(y.running){R.syWas=true;syncPoll();}else if(R.syWas){R.syWas=false;stat(y.error?'загрузка не удалась: '+y.error:'загрузка с Диска закончена','ok');await rugsLoadList();}}catch(e){syncPoll();}},1500);}
-async function rugsLoadList(){const j=await api('/api/rugs');R.list=j.rugs;await favLoad();R.imp=j.import;R.elx=j.elx||{};
+async function rugsLoadList(){R._pf={};const j=await api('/api/rugs');R.list=j.rugs;await favLoad();R.imp=j.import;R.elx=j.elx||{};
   try{R.sync=await api('/api/rugs_sync');}catch(e){}
   syncShow(R.sync||{});if(R.sync&&R.sync.running){R.syWas=true;syncPoll();}
   rugList();catPoll();if(R.imp&&R.imp.running){clearTimeout(R.impT);R.impT=setTimeout(rugsLoadList,3000);}}
@@ -3059,8 +3061,28 @@ function rugSetStep(step){
   else{R.tool='box';R.rect=layH(R.rug.layout);if(R.showZones==null)R.showZones=true;}
   R.fitNext=true;rugRender();
 }
+function rugPrefetchNext(id){
+  try{
+    const ls=R.shown||[],i=ls.indexOf(id);
+    if(i<0||i+1>=ls.length)return;
+    const nid=ls[i+1];
+    R._pf=R._pf||{};R._pfImg=R._pfImg||[];
+    const sm=(R.list||[]).find(x=>x.id===nid);
+    const hasRect=!!(sm&&['confirmed','accepted'].includes(sm.quad));
+    const url=hasRect?`/rugrect/${encodeURIComponent(nid)}.jpg?t=${(sm&&sm.updated)||0}`:`/rugimg/${encodeURIComponent(nid)}.jpg?t=${(sm&&sm.updated)||0}`;
+    if(!R._pf['im:'+url]){
+      R._pf['im:'+url]=1;
+      const im=new Image();im.src=url;
+      R._pfImg.push(im);if(R._pfImg.length>8)R._pfImg.shift();
+    }
+    if(!R._pf['js:'+nid]||(Date.now()-R._pf['js:'+nid]>15000)){
+      R._pf['js:'+nid]=Date.now();
+      api('/api/rugs/'+encodeURIComponent(nid)).then(d=>{if(d&&R._pf)R._pf['d:'+nid]={t:Date.now(),d};}).catch(()=>{});
+    }
+  }catch(e){}
+}
 async function rugOpen(id){const V=$('rgView');if(V&&R.view==='edit'){let o=$('rgLoad');if(!o){o=document.createElement('div');o.id='rgLoad';V.appendChild(o);}o.innerHTML='<span class="spin"></span> открываю ковёр…'+(R.busyHeavy?' <small>(сервер занят: '+esc(R.busyHeavy)+')</small>':'');}
-  try{if(R.saveT)await rugSaveNow();R.rug=await api('/api/rugs/'+encodeURIComponent(id));}finally{const o=$('rgLoad');o&&o.remove();}
+  try{if(R.saveT)await rugSaveNow();const pf=R._pf&&R._pf['d:'+id];if(pf&&(Date.now()-pf.t)<15000){delete R._pf['d:'+id];R.rug=pf.d;}else{R.rug=await api('/api/rugs/'+encodeURIComponent(id));}}finally{const o=$('rgLoad');o&&o.remove();}
   R.sel=null;R.repeatOf=null;R.preset=null;R.split=null;R.fldEd=null;R.fld=null;R.kerType=null;R.libQ='';R.libN=0;R.libFamId=null;
   R.step=rugDefaultStep(R.rug);
   R.tool=R.step==='rectify'?'zones':'box';
@@ -3070,6 +3092,7 @@ async function rugOpen(id){const V=$('rgView');if(V&&R.view==='edit'){let o=$('r
 function rugSaveSoon(){if(rro())return;R.ver=(R.ver||0)+1;clearTimeout(R.saveT);$('rgSaved')&&($('rgSaved').textContent='…');R.saveT=setTimeout(rugSaveNow,500);}
 async function rugSaveNow(){
   clearTimeout(R.saveT);const r=R.rug;if(!r)return;
+  if(R._pf){delete R._pf['d:'+r.id];delete R._pf['js:'+r.id];}
   const body={};['title','museum','inv','url','license','place','date','school','composition','technique','size','notes','status'].forEach(k=>body[k]=r[k]);
   body.layout=r.layout||null;if(r.school_suggest===null)body.school_suggest=null;if('obj' in r)body.obj=r.obj||'';if('hidden' in r)body.hidden=r.hidden||'';if('fragment' in r)body.fragment=r.fragment;if('control' in r)body.control=!!r.control;if('eltest' in r)body.eltest=!!r.eltest;
   body.marks=r.marks.map(m=>({id:m.id,box:m.box,zone:m.zone,motif:m.motif,motif_text:m.motif_text,scheme:m.scheme,scheme_variant:m.scheme_variant||'',group:m.group,certainty:m.certainty,status:m.status,note:m.note,angle:m.angle||0,flip:m.flip||0,machine:m.machine||0,score:m.score||0,xfer:m.xfer||'',variant:m.variant||'',partial:m.partial?1:0,poly:m.poly||null,recolor:m.recolor||null}));
@@ -3148,7 +3171,7 @@ function rugRender(){
   $('rgFindRep')&&($('rgFindRep').onclick=()=>{const m=sel();if(!m)return;const more=R.findMid===m.id;R.findMid=m.id;rugFindRepeats(m,false,more);});
   $('rgMotSearch')&&($('rgMotSearch').onclick=()=>sel()&&rugMotifSearch(sel(),'mark'));
   const img=$('rgImg');img.onerror=()=>{if(rugRectOn()&&!img._re){img._re=1;rugRectify().then(()=>{img.src=rugImgSrc(r);});}};img.onload=()=>{R.iw=img.naturalWidth;R.ih=img.naturalHeight;if(R.fitNext){R.fitNext=false;rugFit();}else rugApply();
-    if(R.hl&&R.hl.rid===r.id&&!R.hl.shown){R.hl.shown=1;const V=$('rgView'),b=R.hl.box;{const pb=rugPx(b);R.z=Math.min(4,Math.min(V.clientWidth/pb[2],V.clientHeight/pb[3])*0.35);}rugFocus({box:b});}rugDraw();};
+    if(R.hl&&R.hl.rid===r.id&&!R.hl.shown){R.hl.shown=1;const V=$('rgView'),b=R.hl.box;{const pb=rugPx(b);R.z=Math.min(4,Math.min(V.clientWidth/pb[2],V.clientHeight/pb[3])*0.35);}rugFocus({box:b});}rugDraw();setTimeout(()=>rugPrefetchNext(r.id),100);};
   rugViewEvents();rugTools();rugSide();
 }
 // поле и каймы — отдельный режим: свои инструменты справа, на фото только линии границ
@@ -5098,15 +5121,31 @@ async function evReport(){const E=$('evRep');try{EV.rep=await api('/api/events/r
 })();
 
 /* ============ v12.94: Latif AI — экран: Задачи (ждут согласия, идут сами, прогоны по кнопке), Модели, Журнал, Архив ============ */
-var LT={on:false,tab:'tasks',ev:null,mods:null,cells:null,sel:null,chk:new Set()};
+var LT={on:false,tab:'tasks',ev:null,mods:null,cells:null,next:null,sel:null,chk:new Set()};
 const LT_TABS=[['tasks','Задачи'],['models','Модели'],['log','Журнал'],['arch','Архив']];
 const LT_AUTO_TOOLS=['pwGo','pwRedo','pwGray','mdTrain','rkBack'];
 function ltIsLearn(d){return d.group==='learn'||d.group==='auto'||/^auto:|^train/.test(d.key||'');}
+function lnaRenderWidget(box,d,reloadFn){
+  if(!box)return;
+  const acts=(d&&d.actions)||[];
+  if(!acts.length){box.innerHTML='<div class="mut">Все 7 моделей Latif в актуальном состоянии.</div>';return;}
+  box.innerHTML=acts.slice(0,5).map((a,i)=>`<div class="dneed ${a.priority===1?'need':''}" style="align-items:center"><span class="lv"></span><span class="tt" title="${esc((a.detail||'')+(a.cmd?'\nКоманда: '+a.cmd:''))}"><b>${esc(a.title)}</b><br><small class="mut">${esc(a.detail||'')}</small></span><button class="wlink" data-lna="${i}">${esc(a.cta||'Открыть')}</button></div>`).join('');
+  box.querySelectorAll('[data-lna]').forEach(btn=>btn.onclick=async()=>{
+    const a=acts[Number(btn.dataset.lna)];if(!a)return;
+    if(a.method==='POST'&&a.url){
+      btn.disabled=true;try{const res=await api(a.url,{});stat(res.improved?'Калибровка сохранена ✓':'Калибровка выполнена ✓','ok');if(reloadFn)await reloadFn();}catch(e){fail(e);btn.disabled=false;}
+    }else if(a.url&&a.url.startsWith('/m')){
+      window.open(a.url,'_blank','noopener');
+    }else if(a.cmd){
+      try{await navigator.clipboard.writeText(a.cmd);stat('Команда скопирована: '+a.cmd,'ok');}catch(_){stat(a.cmd,'ok');}
+    }
+  });
+}
 async function ltOpen(tab){if(typeof SR!=='undefined'&&SR&&SR.on)srClose();if(R.on)rugsClose();if(DY.on)dyesClose();if(EV.on)evClose();if(S.mode==='grid'||S.mode==='pix'){try{await ovClose();}catch(e){}}
   LT.on=true;if(tab)LT.tab=tab;$('ltScr').style.display='grid';ltRender();await ltLoad();}
 function ltClose(){if(!LT.on)return;LT.on=false;$('ltScr').style.display='none';}
-async function ltLoad(){const [ev,m,c]=await Promise.all([api('/api/events').catch(()=>null),api('/api/latif/models').catch(()=>null),api('/api/model').catch(()=>null)]);
-  LT.ev=ev;LT.mods=m;LT.cells=c;ltBadge();ltRender();}
+async function ltLoad(){const [ev,m,c,nx]=await Promise.all([api('/api/events').catch(()=>null),api('/api/latif/models').catch(()=>null),api('/api/model').catch(()=>null),api('/api/latif/next_actions').catch(()=>null)]);
+  LT.ev=ev;LT.mods=m;LT.cells=c;LT.next=nx;ltBadge();ltRender();}
 function ltModels(){const M=((LT.mods&&LT.mods.models)||[]).map(x=>({...x}));const c=LT.cells;
   M.push({k:'cells',name:'Клетки ЧБ (узоры)',acc:c&&c.present&&c.cv_model!=null?1-c.cv_model:null,acc_lbl:'точность на готовых',trained:c&&c.trained,n:c&&c.n_figures,what:'цвет каждой клетки ч/б рисунка: как вы исправили автомат',server:1,
     meter:(()=>{const d=(LT.ev&&LT.ev.decisions||[]).find(x=>x.key==='train');return d?{new:null,need:null,ready:d.level==='need',txt:d.title}:{new:0,need:0,ready:false,txt:'новых ответов нет'};})()});
@@ -5128,6 +5167,7 @@ function ltRender(){if(!LT.on)return;const ev=LT.ev,ro=document.body.classList.c
     const autos=((ev&&ev.automations)||[]);
     if(!LT.sel&&asks[0])LT.sel='d:'+asks[0].key;
     M.innerHTML=`<div class="lthd"><h2>Задачи</h2><span class="mut">${asks.length?asks.length+' ждут вашего согласия · ':''}по журналу ответов /m</span><span class="sp"></span>${ro?'':`<button class="pri2" id="ltRunSel" ${LT.chk.size?'':'disabled'}>Запустить выбранные (${LT.chk.size})</button>`}</div>
+      <div class="ltdash" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>Что нужно Latif прямо сейчас</b><small class="mut">${LT.next?`${LT.next.models_count||7} моделей · ${LT.next.ready_count||0} готовы к обучению`:''}</small></div><div id="ltNextActions"></div></div>
       <div class="ltsec">Ждут согласия · ${asks.length}</div>
       ${asks.map(d=>`<div class="ltrow">${ro?'':`<input type="checkbox" data-chk="${esc(d.key)}" ${LT.chk.has(d.key)?'checked':''} aria-label="выбрать">`}<div class="ltcard ${LT.sel==='d:'+d.key?'sel':''}" data-sel="d:${esc(d.key)}"><b>${esc(d.title)}</b><p>${esc(d.body||'')}</p></div></div>`).join('')||'<p class="mut">Сейчас ничего не ждёт согласия.</p>'}
       <div class="ltsec">Идут сами</div>
@@ -5136,6 +5176,7 @@ function ltRender(){if(!LT.on)return;const ev=LT.ev,ro=document.body.classList.c
         ${ro?'':`<button data-run="${esc(a.id)}">Запустить сейчас</button>`}</div>`).join('')}
       <details class="ltdash" id="ltManual"><summary>Прогоны по кнопке: ночной прогон сейчас, перепрогнать непроверенные, вернуть серую заливку, модель клеток, досчитать риск<span class="sp"></span>· ${LT_AUTO_TOOLS.length}</summary><div id="ltManualBody"></div></details>`;
     ltManualBuild();
+    if($('ltNextActions'))lnaRenderWidget($('ltNextActions'),LT.next,()=>ltLoad());
   }else if(LT.tab==='models'){
     if(!LT.sel&&mods[0])LT.sel='m:'+mods[0].k;
     M.innerHTML=`<div class="lthd"><h2>Модели</h2><span class="mut">${hot?hot+' пора переобучать · ':''}модели только упорядочивают очередь</span><span class="sp"></span>${ro?'':`<button class="pri2" id="ltTrainSel" ${LT.chk.size?'':'disabled'}>Обучить отмеченные (${LT.chk.size})</button>`}</div>

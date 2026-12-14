@@ -4,7 +4,8 @@
 # Метка (элемент на ковре): рамка в долях фото [x, y, w, h] (0..1), зона (поле / кайма / угол / медальон …), узор из словаря
 # (models/dictionary.json — выгрузка вики-части сайта), схема студии (id рисунка), группа повторов, уверенность, статус проверки,
 # кто отметил и кто подтвердил. Повторы одного элемента — метки с одинаковой group.
-import os, re, json, time, threading, io, math, urllib.request, urllib.parse, hashlib
+import os, re, json, time, threading, io, math, urllib.request, urllib.parse, hashlib, copy
+from pathlib import Path
 import cv2, numpy as np
 import twins
 import audit_policy as AP   # T-035: приоритет очереди автополя (вышивки, молитвенные, тонкая рамка)
@@ -262,15 +263,52 @@ def install(app, DATA, D_WORK):
 
     def user(req): return getattr(req.state, "user", None) or "local"
 
+    _rug_cache = {}
+    _rug_cache_lock = threading.Lock()
+    MISSION_CACHE_TTL = float(os.environ.get("CPS_MISSION_TTL", "12"))
+    _mission_cache = {}
+    _mission_cache_lock = threading.Lock()
+
+    def _invalidate_mission_cache():
+        with _mission_cache_lock:
+            _mission_cache.clear()
+
     def load(rid):
+        if not rid: return None
+        rid = os.path.basename(str(rid))
         p = os.path.join(D_RUGS, rid + ".json")
-        if not os.path.exists(p): return None
-        with open(p, encoding="utf-8") as f: return json.load(f)
+        try:
+            st = os.stat(p); sig = (st.st_mtime_ns, st.st_size)
+        except OSError:
+            with _rug_cache_lock: _rug_cache.pop(rid, None)
+            return None
+        with _rug_cache_lock:
+            c = _rug_cache.get(rid)
+            if c and c[0] == sig:
+                return json.loads(c[1])
+        try:
+            with open(p, encoding="utf-8") as f: raw = f.read()
+            data = json.loads(raw)
+        except OSError:
+            with _rug_cache_lock: _rug_cache.pop(rid, None)
+            return None
+        with _rug_cache_lock:
+            _rug_cache[rid] = (sig, raw)
+        return data
 
     def save(r):
-        tmp = os.path.join(D_RUGS, r["id"] + ".json.tmp")
-        with open(tmp, "w", encoding="utf-8") as f: json.dump(r, f, ensure_ascii=False, indent=1)
-        os.replace(tmp, os.path.join(D_RUGS, r["id"] + ".json"))
+        rid = os.path.basename(str(r["id"]))
+        p = os.path.join(D_RUGS, rid + ".json")
+        tmp = os.path.join(D_RUGS, rid + ".json.tmp")
+        raw = json.dumps(r, ensure_ascii=False, indent=1)
+        with open(tmp, "w", encoding="utf-8") as f: f.write(raw)
+        os.replace(tmp, p)
+        try:
+            st = os.stat(p); sig = (st.st_mtime_ns, st.st_size)
+            with _rug_cache_lock: _rug_cache[rid] = (sig, raw)
+        except OSError:
+            with _rug_cache_lock: _rug_cache.pop(rid, None)
+        _invalidate_mission_cache()
 
     def new_id(seed):
         base = re.sub(r"[^\w\-]+", "_", seed.lower())[:40].strip("_") or "rug"
@@ -1384,8 +1422,11 @@ def install(app, DATA, D_WORK):
 
     @app.delete("/api/rugs/{rid}")
     def api_rug_del(rid: str):
-        for p in (os.path.join(D_RUGS, rid + ".json"), os.path.join(D_IMG, rid + ".jpg"), os.path.join(D_TH, rid + ".jpg")):
+        rid_b = os.path.basename(str(rid))
+        for p in (os.path.join(D_RUGS, rid_b + ".json"), os.path.join(D_IMG, rid_b + ".jpg"), os.path.join(D_TH, rid_b + ".jpg")):
             if os.path.exists(p): os.remove(p)
+        with _rug_cache_lock: _rug_cache.pop(rid_b, None)
+        _invalidate_mission_cache()
         return {"ok": True}
 
     @app.post("/api/rugs_upload")
@@ -2491,11 +2532,26 @@ def install(app, DATA, D_WORK):
     def api_catalog_run(body: dict = Body(default={})):
         catalog_run(bool(body.get("force"))); return catst
 
+    def _img_cache_response(request: Request, p: str, tag: str = ""):
+        try:
+            st = os.stat(p)
+        except OSError:
+            return Response(status_code=404)
+        etag_raw = f"{st.st_mtime_ns}:{st.st_size}:{tag}"
+        etag = f'"{hashlib.md5(etag_raw.encode(), usedforsecurity=False).hexdigest()}"'
+        headers = {"Cache-Control": "public, max-age=3600", "ETag": etag}
+        inm = (request.headers.get("if-none-match") or "").strip()
+        if inm:
+            tags = [x.strip() for x in inm.split(",")]
+            if "*" in tags or etag in tags or f"W/{etag}" in tags:
+                return Response(status_code=304, headers=headers)
+        return FileResponse(p, headers=headers)
+
     @app.get("/rugrect/{rid}.jpg")
-    def rug_rect_img(rid: str):
+    def rug_rect_img(request: Request, rid: str, t: str = ""):
         p = os.path.join(D_RECT, os.path.basename(rid) + ".jpg")
         if not os.path.exists(p): p = rect_path(rid) or p                 # v11.72: строится по подтверждённым углам, если его ещё нет
-        return FileResponse(p, headers={"Cache-Control": "no-cache"}) if os.path.exists(p) else Response(status_code=404)
+        return _img_cache_response(request, p, tag=f"rect:{t}") if os.path.exists(p) else Response(status_code=404)
 
     @app.post("/api/rugs_from_figures")
     def api_rugs_from_figures(request: Request):
@@ -3262,21 +3318,122 @@ def install(app, DATA, D_WORK):
 
     def _wt(role): return 2 if role in ("admin", "editor") else 1
 
+    _micro_tail_lock = threading.Lock()
+    _micro_tail = {
+        "sig": None, "offset": 0, "day": "", "head": b"", "tail": b"",
+        "n": {}, "ts": {}, "stats": {}, "fra": {}, "sm_done": set(), "ecl_done": set(),
+    }
+
+    def _micro_tail_reset(day):
+        _micro_tail.update(
+            sig=None, offset=0, day=day, head=b"", tail=b"",
+            n={}, ts={}, stats={}, fra={}, sm_done=set(), ecl_done=set(),
+        )
+
+    def _micro_tail_apply(e, today):
+        u = _micro_tail["stats"].setdefault(e.get("u"), {"total": 0, "today": 0, "ctl": 0, "ctl_ok": 0})
+        u["total"] += 1
+        if time.strftime("%Y-%m-%d", time.localtime(e.get("t", 0))) == today:
+            u["today"] += 1
+        if "ctl" in e:
+            u["ctl"] += 1
+            u["ctl_ok"] += bool(e["ctl"])
+        a, ty = e.get("a"), e.get("type")
+        if ty and "ctl" not in e and a not in ("skip", "unk", "unknown", ""):
+            _micro_tail["n"][ty] = _micro_tail["n"].get(ty, 0) + 1
+            _micro_tail["ts"].setdefault(ty, []).append(e.get("t", 0))
+        if ty == "frame" and e.get("aud") and "u" in e and "rid" in e:
+            _micro_tail["fra"][(e["u"], e["rid"])] = e
+        if ty == "scheme_match" and a not in ("skip", "none", ""):
+            _micro_tail["sm_done"].add((str(e.get("rid") or ""), str(e.get("mark_id") or e.get("scheme") or "")))
+        if ty == "ecl" and a not in ("skip", "") and e.get("key"):
+            _micro_tail["ecl_done"].add(str(e["key"]))
+
+    def _micro_tail_sync_locked():
+        today = time.strftime("%Y-%m-%d")
+        try:
+            fstat = os.stat(D_MICRO)
+        except OSError:
+            _micro_tail_reset(today)
+            return _micro_tail
+        sig = (fstat.st_ino, fstat.st_size, fstat.st_mtime_ns)
+        if _micro_tail["sig"] == sig and _micro_tail["day"] == today:
+            return _micro_tail
+        need_reset = (
+            _micro_tail["sig"] is None
+            or _micro_tail["day"] != today
+            or _micro_tail["sig"][0] != fstat.st_ino
+            or fstat.st_size < _micro_tail["offset"]
+            or (fstat.st_size == _micro_tail["offset"] and _micro_tail["sig"][2] != fstat.st_mtime_ns)
+        )
+        try:
+            with open(D_MICRO, "rb") as f:
+                if not need_reset and _micro_tail["offset"] > 0:
+                    off = _micro_tail["offset"]
+                    hlen, tlen = len(_micro_tail["head"]), len(_micro_tail["tail"])
+                    f.seek(0)
+                    if hlen and f.read(hlen) != _micro_tail["head"]:
+                        need_reset = True
+                    elif tlen:
+                        f.seek(off - tlen)
+                        if f.read(tlen) != _micro_tail["tail"]:
+                            need_reset = True
+                if need_reset:
+                    _micro_tail_reset(today)
+                off = _micro_tail["offset"]
+                f.seek(off)
+                chunk = f.read()
+                if chunk:
+                    ends_nl = chunk.endswith(b"\n")
+                    raw_lines = chunk.splitlines(keepends=True)
+                    consumed = 0
+                    for idx, raw_ln in enumerate(raw_lines):
+                        is_last = (idx == len(raw_lines) - 1)
+                        ln_str = raw_ln.decode("utf-8", "replace").strip()
+                        if not ln_str:
+                            consumed += len(raw_ln)
+                            continue
+                        try:
+                            e = json.loads(ln_str)
+                        except ValueError:
+                            if is_last and not ends_nl:
+                                break
+                            consumed += len(raw_ln)
+                            continue
+                        if isinstance(e, dict):
+                            _micro_tail_apply(e, today)
+                        consumed += len(raw_ln)
+                    new_off = off + consumed
+                    if new_off > off:
+                        if off == 0:
+                            f.seek(0)
+                            _micro_tail["head"] = f.read(min(64, new_off))
+                        tlen = min(64, new_off)
+                        f.seek(new_off - tlen)
+                        _micro_tail["tail"] = f.read(tlen)
+                        _micro_tail["offset"] = new_off
+                _micro_tail["sig"] = sig
+        except OSError:
+            _micro_tail_reset(today)
+        return _micro_tail
+
     def _mlog(rec):
         with open(D_MICRO, "a", encoding="utf-8") as f: f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        _invalidate_mission_cache()
 
     def _mstats(name=None):
-        today = time.strftime("%Y-%m-%d"); S = {}
-        try:
-            with open(D_MICRO, encoding="utf-8") as f:
-                for ln in f:
-                    try: e = json.loads(ln)
-                    except Exception: continue
-                    u = S.setdefault(e.get("u"), {"total": 0, "today": 0, "ctl": 0, "ctl_ok": 0})
-                    u["total"] += 1; u["today"] += time.strftime("%Y-%m-%d", time.localtime(e.get("t", 0))) == today
-                    if "ctl" in e: u["ctl"] += 1; u["ctl_ok"] += bool(e["ctl"])
-        except OSError: pass
-        for u in S.values(): u["acc"] = round(100 * u["ctl_ok"] / u["ctl"]) if u["ctl"] else None
+        with _micro_tail_lock:
+            st = _micro_tail_sync_locked()
+            S = {
+                u: {
+                    "total": d["total"],
+                    "today": d["today"],
+                    "ctl": d["ctl"],
+                    "ctl_ok": d["ctl_ok"],
+                    "acc": round(100 * d["ctl_ok"] / d["ctl"]) if d["ctl"] else None,
+                }
+                for u, d in st["stats"].items()
+            }
         return S.get(name, {"total": 0, "today": 0, "ctl": 0, "ctl_ok": 0, "acc": None}) if name is not None else S
 
     # ---------- v11.47: углы моделью в два шага (vlm_corners.py) — в фоне, по очереди, с дневным лимитом ----------
@@ -5124,7 +5281,6 @@ def install(app, DATA, D_WORK):
     RETRAIN_FRAME = int(os.environ.get("CPS_RETRAIN_FRAME", "200"))              # сколько новых ответов «кадр» после обучения модели, чтобы пора было переобучать
     RETRAIN_QUAD = int(os.environ.get("CPS_RETRAIN_QUAD", "250"))                # то же для сети углов (все ответы на карточках «углы»)
     RETRAIN_TWINS = int(os.environ.get("CPS_RETRAIN_TWINS", "300"))              # то же для двойников (twin_score_v1)
-    _mc = {"sig": None, "d": None}
 
     def _idle_counts(me, rows, by, off):
         off = tuple(off)
@@ -5154,21 +5310,10 @@ def install(app, DATA, D_WORK):
         return d
 
     def _mcounts():
-        """ответы по видам карточек из журнала: {"n": {вид: сколько ответов}, "ts": {вид: [время ответа, …]}} (контрольные и «не знаю» не считаются); кэш по размеру файла"""
-        try: st = os.stat(D_MICRO); sig = (st.st_size, int(st.st_mtime))
-        except OSError: return {"n": {}, "ts": {}}
-        if _mc["sig"] == sig and _mc["d"]: return _mc["d"]
-        n, ts = {}, {}
-        try:
-            with open(D_MICRO, encoding="utf-8") as f:
-                for ln in f:
-                    try: e = json.loads(ln)
-                    except ValueError: continue
-                    a, ty = e.get("a"), e.get("type")
-                    if not ty or "ctl" in e or a in ("skip", "unk", "unknown", ""): continue
-                    n[ty] = n.get(ty, 0) + 1; ts.setdefault(ty, []).append(e.get("t", 0))
-        except OSError: pass
-        _mc.update(sig=sig, d={"n": n, "ts": ts}); return _mc["d"]
+        """ответы по видам карточек из журнала: {"n": {вид: сколько ответов}, "ts": {вид: [время ответа, …]}} (контрольные и «не знаю» не считаются); инкрементальный tail-кэш"""
+        with _micro_tail_lock:
+            st = _micro_tail_sync_locked()
+            return {"n": dict(st["n"]), "ts": {k: list(v) for k, v in st["ts"].items()}}
 
     def _as_ts(v):
         """время обучения модели → секунды Unix: число или строка «2026-11-21 01:02» / «2026-11-21»"""
@@ -5179,24 +5324,35 @@ def install(app, DATA, D_WORK):
         return None
 
     def _retrain_meters(mc):
-        """сколько новых ответов накопилось после последнего обучения моделей; need — порог, когда пора переобучать (CPS_RETRAIN_*)"""
-        out = []
-        def add(k, name, t0, need):
-            if not t0: return
-            new = sum(1 for t in (mc["ts"].get(k) or []) if t > t0)
-            out.append({"k": k, "name": name, "new": new, "need": need, "since": time.strftime("%d.%m", time.localtime(t0)), "ready": new >= need})
-        try: add("frame", "модель «кадр»", _as_ts((_f2() or {}).get("t")), RETRAIN_FRAME)
+        """сколько новых ответов накопилось после последнего обучения 7 моделей; need — порог переобучения (CPS_RETRAIN_*)"""
+        try:
+            from cps import latif_next_actions as _LNA
+        except ImportError:
+            import latif_next_actions as _LNA
+        ovr = {}
+        try:
+            t_fr = _as_ts((_f2() or {}).get("t"))
+            if t_fr: ovr["frame"] = t_fr
         except Exception: pass
         try:
             import corner_refine; ci = corner_refine.info() or {}
-            if ci.get("ok"): add("quad", "сеть углов", _as_ts(ci.get("trained")), RETRAIN_QUAD)
+            if ci.get("ok"):
+                t_qd = _as_ts(ci.get("trained"))
+                if t_qd: ovr["quad"] = t_qd
         except Exception: pass
         try:
             ts_p = os.path.join(HERE, "models", "twin_score_v1.json")
             if os.path.exists(ts_p):
-                add("tw", "двойники", _as_ts(json.load(open(ts_p, encoding="utf-8")).get("t")), RETRAIN_TWINS)
+                t_tw = _as_ts(json.load(open(ts_p, encoding="utf-8")).get("t"))
+                if t_tw: ovr["tw"] = t_tw
         except Exception: pass
-        return out
+        return _LNA.compute_retrain_meters(
+            mc,
+            models_dir=Path(HERE) / "models",
+            data_dir=Path(DATA),
+            overrides=ovr,
+            include_untrained=True,
+        )
 
     # ---- v12.58: разовая проверка автоприёма «целый» — случайные 100 ковров, которые модель кадра приняла сама (человек их не видел).
     # Карточка та же «кадр», но без подсказки модели (вслепую). Ответ — обычный голос «кадр» плюс пометка aud=1 в журнале;
@@ -5213,16 +5369,9 @@ def install(app, DATA, D_WORK):
         return [{"type": "frame", "rid": x["id"], "aud": 1} for x in _fra_pick(rows, fst) if (me, x["id"]) not in done]
 
     def _fra_done():
-        out = {}
-        try:
-            with open(D_MICRO, encoding="utf-8") as f:
-                for ln in f:
-                    if '"aud"' not in ln: continue
-                    try: e = json.loads(ln)
-                    except Exception: continue
-                    if e.get("type") == "frame" and e.get("aud"): out[(e["u"], e["rid"])] = e
-        except OSError: pass
-        return out
+        with _micro_tail_lock:
+            st = _micro_tail_sync_locked()
+            return {k: dict(v) for k, v in st["fra"].items()}
 
     @app.get("/api/open/frame_audit")
     def api_frame_audit():
@@ -5284,16 +5433,9 @@ def install(app, DATA, D_WORK):
             for m in x["mk"]:
                 if m["sc"] and m.get("sby") in ("micro", "/m"):
                     done.add((x["id"], m["id"]))
-        try:
-            with open(D_MICRO, encoding="utf-8") as f:
-                for ln in f:
-                    if '"scheme_match"' not in ln: continue
-                    try: e = json.loads(ln)
-                    except Exception: continue
-                    if e.get("type") == "scheme_match" and e.get("a") not in ("skip", "none", ""):
-                        done.add((str(e.get("rid") or ""), str(e.get("mark_id") or e.get("scheme") or "")))
-        except OSError:
-            pass
+        with _micro_tail_lock:
+            st = _micro_tail_sync_locked()
+            done |= st["sm_done"]
         return len(done)
 
     def _ecl_done_count():
@@ -5301,16 +5443,9 @@ def install(app, DATA, D_WORK):
         for k, d in _cl_votes().items():
             if any((v or {}).get("a") in ("ok", "mixed", "junk") for v in (d or {}).values()):
                 done.add(k)
-        try:
-            with open(D_MICRO, encoding="utf-8") as f:
-                for ln in f:
-                    if '"ecl"' not in ln: continue
-                    try: e = json.loads(ln)
-                    except Exception: continue
-                    if e.get("type") == "ecl" and e.get("a") not in ("skip", "") and e.get("key"):
-                        done.add(str(e["key"]))
-        except OSError:
-            pass
+        with _micro_tail_lock:
+            st = _micro_tail_sync_locked()
+            done |= st["ecl_done"]
         return len(done)
 
     def _scheme_match_queue(me, rows):
@@ -5578,6 +5713,13 @@ def install(app, DATA, D_WORK):
             _mlog(rec)
         return {"ok": True, "applied": applied}
 
+    @app.post("/api/micro/answer")
+    def micro_answer(request: Request, body: dict = Body(...)):
+        res = _micro_answer_impl(request, body)
+        if not isinstance(res, JSONResponse) or res.status_code < 400:
+            _invalidate_mission_cache()
+        return res
+
     def _mission_cfg():
         default_cfg = {
             "title": "Генеральная линия",
@@ -5609,6 +5751,12 @@ def install(app, DATA, D_WORK):
     def micro_mission(request: Request, rect_only: int = 1):
         """T-120: конфиг и живой прогресс «Генеральной линии» + счётчики 3 разделов стартового экрана /m."""
         me = user(request)
+        ro = int(bool(rect_only))
+        now = time.time()
+        with _mission_cache_lock:
+            ent = _mission_cache.get((me, ro))
+            if ent and (now - ent["t"]) < MISSION_CACHE_TTL:
+                return copy.deepcopy(ent["v"])
         cfg = _mission_cfg()
         rows = _mrows(); H = _micro_hide(); fst = fr_auto_state()
         by = {x["id"]: x for x in rows}
@@ -5698,7 +5846,34 @@ def install(app, DATA, D_WORK):
                 "rect_only_default": bool(sec.get("rect_only_default")),
                 "items": items,
             })
-        return {
+        try:
+            from cps import latif_next_actions as _LNA
+        except ImportError:
+            import latif_next_actions as _LNA
+        mc = _mcounts()
+        goals, stage_transitions = _LNA.apply_mission_auto_transition(
+            goals,
+            data_dir=Path(DATA),
+            models_dir=Path(HERE) / "models",
+            mc=mc,
+            left=left,
+        )
+        tot_done = sum(min(int(g.get("done") or 0), int(g.get("target") or 1)) for g in goals)
+        tot_target = sum(max(1, int(g.get("target") or 1)) for g in goals)
+        meters = _retrain_meters(mc)
+        bs_cnt = len(_sch_baku_shirvan_queue(me, by))
+        left["sch_baku_shirvan"] = bs_cnt
+        na = _LNA.build_next_actions(
+            data_dir=Path(DATA),
+            models_dir=Path(HERE) / "models",
+            meters=meters,
+            mc=mc,
+            left=left,
+            recolor_etalons_count=done_map["recolor"],
+            baku_shirvan_count=bs_cnt,
+            catalog_rugs_count=len(rows),
+        )
+        res = {
             "title": cfg.get("title") or "Генеральная линия",
             "subtitle": cfg.get("subtitle") or "",
             "priority_queues": cfg.get("priority_queues") or ["scheme_match", "marks", "xfind", "ecl", "name", "recolor"],
@@ -5709,12 +5884,34 @@ def install(app, DATA, D_WORK):
             "pct": round(min(100.0, 100.0 * tot_done / max(1, tot_target)), 1),
             "sections": sections,
             "left": left,
-            "retrain": _retrain_meters(_mcounts()),
+            "retrain": meters,
+            "stage_transitions": stage_transitions,
+            "next_actions": na["actions"],
             "me": {"name": me, **_mstats(me)},
         }
+        with _mission_cache_lock:
+            _mission_cache[(me, ro)] = {"t": time.time(), "v": copy.deepcopy(res)}
+        return res
+
+    @app.post("/api/micro/mission/advance")
+    def micro_mission_advance(body: dict = Body(default={})):
+        """T-129: ручной или авто-переход закрытого этапа миссии на следующий этап."""
+        try:
+            from cps import latif_next_actions as _LNA
+        except ImportError:
+            import latif_next_actions as _LNA
+        gid = str(body.get("goal_id") or "recolor")
+        to_stage = str(body.get("to_stage") or "recolor_verify")
+        st = _LNA.load_mission_state(Path(DATA))
+        if gid == "recolor":
+            st["recolor_stage"] = to_stage
+            st["recolor_stage_ts"] = int(time.time())
+        _LNA.save_mission_state(Path(DATA), st)
+        _invalidate_mission_cache()
+        return {"ok": True, "state": st}
 
     @app.get("/api/micro/next")
-    def micro_next(request: Request, n: int = 6, k: str = "", pool: str = "", require_quad: int = 0, guest: int = 0, order: str = "", rect_only: int = 0):
+    def micro_next(request: Request, n: int = 6, k: str = "", pool: str = "", require_quad: int = 0, guest: int = 0, order: str = "", rect_only: int = 0, sch_focus: str = ""):
         import random
         try: from cps import pipeline_gates as _PG
         except ImportError: import pipeline_gates as _PG
@@ -5781,7 +5978,7 @@ def install(app, DATA, D_WORK):
         xfq = _xf_queue(me, by) if "xfind" in want else []; Q["xfind"] = xfq[:n]
         clq = _cl_queue(me, by) if "ecl" in want else []; Q["ecl"] = clq[:n]
         twq = _tw_queue(me, by) if "tw" in want else []; Q["tw"] = twq[:n]
-        schq = [t for t in _sch_queue(me) if t["rid"] in by] if "sch" in want else []; Q["sch"] = schq[:n]
+        schq = (_sch_baku_shirvan_queue(me, by) if sch_focus == "baku_shirvan" else [t for t in _sch_queue(me) if t["rid"] in by]) if "sch" in want else []; Q["sch"] = schq[:n]
         faq = _fra_queue(me, rows, fst) if "fra" in want else []; Q["fra"] = faq[:n]
         smq = _scheme_match_queue(me, rows) if "scheme_match" in want else []; Q["scheme_match"] = smq[:n]
         rcq2 = _recolor_queue(me, rows) if "recolor" in want else []; Q["recolor"] = rcq2[:n]
@@ -5825,8 +6022,7 @@ def install(app, DATA, D_WORK):
         return {"tasks": tasks, "left": left, "ans": mc["n"], "retrain": _retrain_meters(mc),
                 "kinds": want, "me": {"name": me, **_mstats(me)}, "ver": _app_ver(), "rs": {k: rpr[k] for k in ("running", "done", "total", "found", "t", "err")}, "ms": dict(mesh_st)}
 
-    @app.post("/api/micro/answer")
-    def micro_answer(request: Request, body: dict = Body(...)):
+    def _micro_answer_impl(request: Request, body: dict):
         me = user(request); role = getattr(request.state, "role", None) or "admin"
         typ, rid, a = body.get("type"), os.path.basename(str(body.get("rid", ""))), str(body.get("a", ""))
         rec = {"t": int(time.time()), "u": me, "type": typ, "rid": rid, "a": a}
@@ -5923,6 +6119,13 @@ def install(app, DATA, D_WORK):
             _mlog(rec)
         return {"ok": True, "applied": applied}
 
+    @app.post("/api/micro/answer")
+    def micro_answer(request: Request, body: dict = Body(...)):
+        res = _micro_answer_impl(request, body)
+        if not isinstance(res, JSONResponse) or res.status_code < 400:
+            _invalidate_mission_cache()
+        return res
+
     @app.get("/api/micro/stats")
     def micro_stats():
         import frame_model
@@ -5944,13 +6147,13 @@ def install(app, DATA, D_WORK):
 
     @app.get("/api/latif/models")
     def latif_models():
-        """v12.94: экран Latif AI → «Модели»: точность и сколько новых ответов /m накопилось с последнего обучения (порог — CPS_RETRAIN_*)"""
+        """v12.94 + T-129: экран Latif AI → «Модели»: все 7 моделей и новые ответы /m (порог — CPS_RETRAIN_*)"""
         import frame_model
         mc = _mcounts(); met = {m["k"]: m for m in _retrain_meters(mc)}
         out = []
         fi = frame_model.info() or {}
         out.append({"k": "frame", "name": "Кадр", "acc": fi.get("cv_acc"), "acc_lbl": "точность", "trained": fi.get("trained"), "n": fi.get("n"),
-                    "what": "целый / обрезан / деталь / не ковёр", "thr": fi.get("auto_thr"), "meter": met.get("frame")})
+                    "what": "целый / обрезан / деталь / не ковёр", "thr": fi.get("auto_thr"), "server": True, "meter": met.get("frame")})
         try:
             import corner_refine; ci = corner_refine.info() or {}
         except Exception: ci = {"ok": False}
@@ -5962,9 +6165,74 @@ def install(app, DATA, D_WORK):
             tp = os.path.join(HERE, "models", "twin_score_v1.json")
             if os.path.exists(tp): tw = json.load(open(tp, encoding="utf-8"))
         except Exception: pass
-        out.append({"k": "tw", "name": "Двойники", "acc": tw.get("auc"), "acc_lbl": "AUC", "trained": tw.get("t"), "n": tw.get("n"),
+        out.append({"k": "tw", "name": "Двойники", "acc": tw.get("auc") or tw.get("cv_auc"), "acc_lbl": "AUC", "trained": tw.get("t"), "n": tw.get("n"),
                     "what": "тот же ковёр в разных источниках", "meter": met.get("tw")})
+        # T-129: 4 new models (scheme_match / T-108, recolor / T-130, name / T-109, sch / T-115)
+        sm_m = met.get("scheme_match") or {}
+        out.append({"k": "scheme_match", "name": "Схема ↔ фото (T-108)", "acc": 0.485 if sm_m.get("model_present") else None, "acc_lbl": "top-1 схем",
+                    "trained": sm_m.get("trained_ts"), "n": None, "what": "связь вырезки ковра со схемой Керимова", "meter": sm_m})
+        rc_m = met.get("recolor") or {}
+        rc_cal = {}
+        try:
+            cp = os.path.join(HERE, "models", "schemefit_calib_v1.json")
+            if os.path.exists(cp): rc_cal = json.load(open(cp, encoding="utf-8"))
+        except Exception: pass
+        out.append({"k": "recolor", "name": "Автораскраска (SchemeFit T-130)", "acc": rc_cal.get("loo_mean_de00"), "acc_lbl": "ΔE00 LOO",
+                    "trained": rc_cal.get("trained_ts") or rc_m.get("trained_ts"), "n": rc_cal.get("n_etalons"),
+                    "what": "калибровка слияния подрегионов и палитры", "server": True, "meter": rc_m})
+        nm_m = met.get("name") or {}
+        out.append({"k": "name", "name": "Имена (T-109)", "acc": 0.802 if nm_m.get("model_present") else None, "acc_lbl": "T2 top-1",
+                    "trained": nm_m.get("trained_ts"), "n": None, "what": "DINOv3-S LoRA для названий орнаментов", "meter": nm_m})
+        sc_m = met.get("sch") or {}
+        out.append({"k": "sch", "name": "Школа (T-115)", "acc": 0.88 if sc_m.get("model_present") else None, "acc_lbl": "T6 acc",
+                    "trained": sc_m.get("trained_ts"), "n": None, "what": "структурный классификатор школы ковра", "server": True, "meter": sc_m})
         return {"models": out, "answers": sum((mc.get("n") or {}).values())}
+
+    @app.get("/api/latif/next_actions")
+    def api_latif_next_actions(request: Request):
+        """T-129: самонапоминающий движок «Что нужно Latif прямо сейчас» по всем 7 моделям."""
+        try:
+            from cps import latif_next_actions as _LNA
+        except ImportError:
+            import latif_next_actions as _LNA
+        me = user(request)
+        rows = _mrows()
+        by = {x["id"]: x for x in rows}
+        mc = _mcounts()
+        meters = _retrain_meters(mc)
+        bs_cnt = len(_sch_baku_shirvan_queue(me, by))
+        return _LNA.build_next_actions(
+            data_dir=Path(DATA),
+            models_dir=Path(HERE) / "models",
+            meters=meters,
+            mc=mc,
+            recolor_etalons_count=_recolor_etalon_count(),
+            baku_shirvan_count=bs_cnt,
+            catalog_rugs_count=len(rows),
+        )
+
+    @app.post("/api/latif/calibrate_schemefit")
+    def api_latif_calibrate_schemefit(body: dict = Body(default={})):
+        """T-130: запустить калибровку SchemeFit по data/recolor_etalons.jsonl."""
+        try:
+            from cps.tools import calibrate_schemefit as _CS
+        except ImportError:
+            from tools import calibrate_schemefit as _CS
+        et_path = body.get("etalons_path") or os.path.join(DATA, "recolor_etalons.jsonl")
+        if not os.path.exists(et_path):
+            rp = os.path.join(os.path.dirname(HERE), "data", "recolor_etalons.jsonl")
+            if os.path.exists(rp):
+                et_path = rp
+        res = _CS.run_calibration(
+            etalons_path=Path(et_path),
+            work_dir=Path(D_WORK),
+            img_dir=Path(DATA) / "rug_img",
+            rect_dir=Path(DATA) / "rect",
+            out_model=Path(HERE) / "models" / "schemefit_calib_v1.json",
+            out_report=Path(os.path.dirname(HERE)) / "eval_out" / "t130_schemefit_calib.md",
+            force_save=bool(body.get("force")),
+        )
+        return res
 
     def _quad_days():
         """v11.57: карточки углов по дням и по тому, чьи углы показаны (auto — find_quad, vlm — модель по картинке, ref — сеть уточнения):
@@ -6004,7 +6272,7 @@ def install(app, DATA, D_WORK):
         return FileResponse(p) if p else Response(status_code=404)
 
     @app.get("/rugthumb/{rid}.jpg")
-    def rug_thumb(rid: str, raw: int = 0):
+    def rug_thumb(request: Request, rid: str, raw: int = 0, t: str = ""):
         rid = os.path.basename(rid)
         if not raw:                                              # v11.72: у ковров с подтверждёнными углами миниатюра — выпрямленный ковёр
             rp = rect_path(rid, build=False)
@@ -6012,13 +6280,13 @@ def install(app, DATA, D_WORK):
                 with THUMB: rp = rect_path(rid)
             if rp:
                 p = os.path.join(D_TH, rid + ".r.jpg")
-                if not os.path.exists(p):
+                if not os.path.exists(p) or os.path.getmtime(p) < os.path.getmtime(rp):
                     with THUMB:
                         a = read_small(rp, 220)
                         if a is not None:
                             s = 220 / max(a.shape[:2]); a = cv2.resize(a, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
                             os.makedirs(D_TH, exist_ok=True); cv2.imwrite(p, a, [cv2.IMWRITE_JPEG_QUALITY, 80])
-                if os.path.exists(p): return FileResponse(p, headers={"Cache-Control": "no-cache"})
+                if os.path.exists(p): return _img_cache_response(request, p, tag=f"thumb:r:{t}")
         p = os.path.join(D_TH, rid + ".jpg"); src = img_path(rid)
         if not os.path.exists(p) and src:
             with THUMB:                                          # не больше двух разверток одновременно: страница просит сотни миниатюр сразу
@@ -6027,7 +6295,7 @@ def install(app, DATA, D_WORK):
                     if a is not None:
                         s = 220 / max(a.shape[:2]); a = cv2.resize(a, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
                         cv2.imwrite(p, a, [cv2.IMWRITE_JPEG_QUALITY, 80])
-        return FileResponse(p, headers={"Cache-Control": "max-age=3600"}) if os.path.exists(p) else Response(status_code=404)
+        return _img_cache_response(request, p, tag=f"thumb:{raw}:{t}") if os.path.exists(p) else Response(status_code=404)
 
     _imc = {"k": None, "a": None}; _imc_lock = threading.Lock()
 
@@ -6075,7 +6343,8 @@ def install(app, DATA, D_WORK):
         for fn in os.listdir(D_RUGS):
             if not fn.endswith(".json"): continue
             try:
-                with open(os.path.join(D_RUGS, fn), encoding="utf-8") as f: out[fn[:-5]] = json.load(f)
+                r = load(fn[:-5])
+                if r is not None: out[fn[:-5]] = r
             except Exception: pass
         return out
 
@@ -6224,7 +6493,8 @@ def install(app, DATA, D_WORK):
         for f in os.listdir(D_RUGS):
             if not f.endswith(".json"): continue
             try:
-                with open(os.path.join(D_RUGS, f), encoding="utf-8") as fh: t = json.load(fh)
+                t = load(f[:-5])
+                if not t: continue
             except Exception: continue
             if t.get("dup_of"): continue
             for m in t.get("marks") or []:
@@ -7745,6 +8015,117 @@ def install(app, DATA, D_WORK):
             if len(out) >= 40: break
         return out
 
+    _sch_bs_cache = {"t": 0.0, "v": []}
+    _sch_t115_clf = {"mt": None, "clf": None}
+
+    def _sch_t115_predict(r, batch_rugs):
+        sug = (batch_rugs.get(r["id"]) or {}).get("school_suggest") or r.get("batch_school_suggest") or r.get("school_suggest")
+        if isinstance(sug, dict) and (sug.get("probs") or sug.get("top3")):
+            return sug
+        mp = os.path.join(HERE, "models", "school_struct_v1.json")
+        if not os.path.exists(mp):
+            return None
+        try:
+            try:
+                from cps import school_struct as _SS
+            except ImportError:
+                import school_struct as _SS
+            mt = os.path.getmtime(mp)
+            if _sch_t115_clf["mt"] != mt or _sch_t115_clf["clf"] is None:
+                _sch_t115_clf["clf"] = _SS.SchoolStructClassifier.from_dict(json.load(open(mp, encoding="utf-8")))
+                _sch_t115_clf["mt"] = mt
+            clf = _sch_t115_clf["clf"]
+            x = _SS.extract_structural_features(r, image_bgr=None, motif_vocab=clf.motif_vocab, emb=r.get("dinov3_emb"))
+            need_dim = len(clf.scaler_mean_) if clf.scaler_mean_ is not None else len(x)
+            if len(x) < need_dim:
+                x = np.pad(x, (0, need_dim - len(x)))
+            elif len(x) > need_dim:
+                x = x[:need_dim]
+            return clf.predict(x)
+        except Exception:
+            return None
+
+    def _sch_baku_shirvan_build():
+        if time.time() - _sch_bs_cache["t"] < 120:
+            return _sch_bs_cache["v"]
+        try:
+            from cps import latif_next_actions as _LNA
+        except ImportError:
+            import latif_next_actions as _LNA
+        batch_rugs = {}
+        bp = os.path.join(DATA, "wave5_batch_suggestions.json")
+        if os.path.exists(bp):
+            try:
+                raw = json.load(open(bp, encoding="utf-8"))
+                if isinstance(raw, dict) and isinstance(raw.get("rugs"), dict):
+                    batch_rugs = raw["rugs"]
+            except Exception:
+                pass
+        out = []
+        for fn in os.listdir(D_RUGS):
+            if not fn.endswith(".json"): continue
+            r = load(fn[:-5])
+            if not r or r.get("hidden") or r.get("dup_of") or r.get("split_into") or r.get("frame") in ("multi", "notrug", "part"):
+                continue
+            if r.get("sch_keep") or r.get("sch_unk"):
+                continue
+            if by_kind(r.get("school_by")) == "human" and r.get("school") in ("baku", "shirvan"):
+                continue
+            sug = _sch_t115_predict(r, batch_rugs)
+            if not sug:
+                continue
+            probs = dict(sug.get("probs") or {})
+            for it in (sug.get("top3") or []):
+                if isinstance(it, dict) and it.get("school") and it.get("p") is not None:
+                    probs.setdefault(str(it["school"]), float(it["p"]))
+            p_b = float(probs.get("baku") or 0.0)
+            p_s = float(probs.get("shirvan") or 0.0)
+            conflict = r.get("school") in ("baku", "shirvan") and sug.get("school") in ("baku", "shirvan") and sug.get("school") != r.get("school")
+            if not (_LNA.is_baku_shirvan_ambiguous(sug) or conflict):
+                continue
+            margin = abs(p_b - p_s)
+            out.append({
+                "rid": r["id"],
+                "cur": r.get("school", ""),
+                "comp": r.get("composition") if r.get("composition") in BYID else "",
+                "p_baku": round(p_b, 4),
+                "p_shirvan": round(p_s, 4),
+                "margin": round(margin, 4),
+            })
+        out.sort(key=lambda x: (x["margin"], -(x["p_baku"] + x["p_shirvan"]), x["rid"]))
+        _sch_bs_cache.update(t=time.time(), v=out)
+        return out
+
+    def _sch_baku_shirvan_queue(me, by=None):
+        """T-132: прицельная очередь ковров, где T-115 колеблется между `baku` и `shirvan`."""
+        out = []
+        for x in _sch_baku_shirvan_build():
+            if by is not None and x["rid"] not in by:
+                continue
+            r = load(x["rid"])
+            if not r or me in ((r.get("micro") or {}).get("sch") or {}).get("s", {}):
+                continue
+            V = versions(x["rid"], {x["rid"]}).get("school") or {}
+            cd = BYID.get(x["comp"]) or {}
+            opts_order = ["baku", "shirvan"] + [o for o in SCH_FINE if o not in ("baku", "shirvan")]
+            out.append({
+                "type": "sch",
+                "rid": x["rid"],
+                "kind": "dispute",
+                "sch_focus": "baku_shirvan",
+                "t115_probs": {"baku": x["p_baku"], "shirvan": x["p_shirvan"]},
+                "cur": x["cur"],
+                "n": 1,
+                "opts": [{"v": o, "name": SCHOOLS.get(o, o), "grp": SCHOOL_GROUPS.get(school_group(o), "")} for o in opts_order],
+                "keep": "",
+                "vers": [{"name": i["name"], "src": i["src"], "rank": i["rank"], "how": i["how"], "by": i["by"]} for i in V.get("items", []) if i["rank"] < 9],
+                "comp": ({"az": cd.get("az", ""), "ru": cd.get("ru", ""), "schools": [SCHOOLS.get(z, z) for z in cd.get("schools") or []]} if cd else None),
+                "src": (r.get("cat") or {}).get("src", ""),
+            })
+            if len(out) >= 40:
+                break
+        return out
+
     def _sch_answer(me, role, rid, a, body, rec):
         """a: школа (ключ SCHOOLS) — так; keep — «не уточнить», оставить группу Керимова; unk — по фото не определить; skip — пропустить (без голоса)"""
         if a not in SCHOOLS and a not in ("keep", "unk", "skip") or a == "": return JSONResponse({"error": "ответ?"}, status_code=400)
@@ -7761,7 +8142,7 @@ def install(app, DATA, D_WORK):
             elif a == "keep" and tot("keep") >= 2: r["sch_keep"] = True; applied = "keep"
             elif a == "unk" and tot("unk") >= 2: r["sch_unk"] = True; applied = "unk"
             r["updated"] = now; save(r)
-        _mlog(rec); _schc["t"] = 0; _dcl["t"] = 0
+        _mlog(rec); _schc["t"] = 0; _sch_bs_cache["t"] = 0; _dcl["t"] = 0
         return {"ok": True, "applied": applied}
 
     def _tw_answer(me, role, rid, a, body, rec):
@@ -7986,6 +8367,18 @@ def install(app, DATA, D_WORK):
         dup_check_run(only_new=not body.get("all"))
         return dchk
 
+    app.state.invalidate_mission_cache = _invalidate_mission_cache
+    app.state._rugs_internals = {
+        "load": load,
+        "save": save,
+        "rug_cache": _rug_cache,
+        "mcounts": _mcounts,
+        "mstats": _mstats,
+        "fra_done": _fra_done,
+        "micro_tail": _micro_tail,
+        "mission_cache": _mission_cache,
+        "invalidate_mission_cache": _invalidate_mission_cache,
+    }
     threading.Thread(target=repair_parts, daemon=True).start()   # после того как определены img_path и остальное
     try: from . import studio_extensions as _se
     except ImportError: import studio_extensions as _se

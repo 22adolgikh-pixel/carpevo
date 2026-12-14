@@ -1133,6 +1133,9 @@ def install_extensions(
         }
         with out_path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        inv_cb = getattr(app.state, "invalidate_mission_cache", None)
+        if callable(inv_cb):
+            inv_cb()
         stats = _recolor_etalon_stats()
         return {"ok": True, "saved": True, "path": str(out_path), **stats}
 
@@ -1352,6 +1355,36 @@ def install_extensions(
         except ImportError:
             import roadmap_page as RP
         return HTMLResponse(RP.render_roadmap_html(repo_root))
+
+    existing_paths = {getattr(r, "path", None) for r in app.routes}
+    if "/api/latif/next_actions" not in existing_paths:
+        @router.get("/api/latif/next_actions")
+        def api_latif_next_actions():
+            try:
+                from . import latif_next_actions as _LNA
+            except ImportError:
+                import latif_next_actions as _LNA
+            models_dir = (repo_root / "cps" / "models") if (repo_root / "cps" / "models").exists() else (Path(__file__).resolve().parent / "models")
+            return _LNA.build_next_actions(data_dir=Path(DATA), models_dir=models_dir)
+
+    if "/api/latif/calibrate_schemefit" not in existing_paths:
+        @router.post("/api/latif/calibrate_schemefit")
+        def api_latif_calibrate_schemefit(body: Dict[str, Any] = Body(default_factory=dict)):
+            try:
+                from cps.tools import calibrate_schemefit as _CS
+            except ImportError:
+                from tools import calibrate_schemefit as _CS
+            models_dir = (repo_root / "cps" / "models") if (repo_root / "cps" / "models").exists() else (Path(__file__).resolve().parent / "models")
+            et_path = Path(body["etalons_path"]) if body.get("etalons_path") else (Path(DATA) / "recolor_etalons.jsonl")
+            return _CS.run_calibration(
+                etalons_path=et_path,
+                work_dir=Path(D_WORK),
+                img_dir=Path(DATA) / "rug_img",
+                rect_dir=Path(DATA) / "rect",
+                out_model=models_dir / "schemefit_calib_v1.json",
+                out_report=repo_root / "eval_out" / "t130_schemefit_calib.md",
+                force_save=bool(body.get("force")),
+            )
 
     app.include_router(router)
     return router

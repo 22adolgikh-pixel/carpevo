@@ -23,6 +23,113 @@ from PIL import Image, ImageFilter
 
 CPS_DIR = Path(__file__).resolve().parent
 DYES_PATH = CPS_DIR / "dyes.json"
+CALIB_PATH = CPS_DIR / "models" / "schemefit_calib_v1.json"
+
+DEFAULT_CALIB: Dict[str, float] = {
+    "merge_de": 18.0,
+    "thin_pct": 65.0,
+    "outline_dark_bias": 0.0,
+    "palette_adj_penalty": 18.0,
+    "palette_snap_max_de": 28.0,
+    "palette_min_de": 14.0,
+}
+_CALIB_CACHE: Dict[str, Any] = {"path": None, "mtime": None, "params": None}
+
+
+def load_calibration(calib_path: Optional[Path] = None, force_reload: bool = False) -> Dict[str, float]:
+    """Load calibrated SchemeFit parameters from `schemefit_calib_v1.json` with safe defaults."""
+    p = Path(calib_path) if calib_path is not None else CALIB_PATH
+    if not p.exists():
+        return dict(DEFAULT_CALIB)
+    try:
+        mt = p.stat().st_mtime
+        if not force_reload and _CALIB_CACHE["path"] == str(p) and _CALIB_CACHE["mtime"] == mt and _CALIB_CACHE["params"] is not None:
+            return dict(_CALIB_CACHE["params"])
+        raw = json.loads(p.read_text(encoding="utf-8"))
+        src = raw.get("params") if isinstance(raw.get("params"), dict) else raw
+        merged = dict(DEFAULT_CALIB)
+        for k, dv in DEFAULT_CALIB.items():
+            if k in src and src[k] is not None:
+                merged[k] = float(src[k])
+        _CALIB_CACHE.update(path=str(p), mtime=mt, params=merged)
+        return dict(merged)
+    except Exception:
+        return dict(DEFAULT_CALIB)
+
+
+def delta_e_2000(lab1: np.ndarray, lab2: np.ndarray) -> np.ndarray:
+    """Vectorized CIEDE2000 color difference (Sharma et al., 2005) over `Lab[..., 3]` arrays."""
+    a1 = np.asarray(lab1, dtype=np.float64)
+    a2 = np.asarray(lab2, dtype=np.float64)
+    L1, a_1, b_1 = a1[..., 0], a1[..., 1], a1[..., 2]
+    L2, a_2, b_2 = a2[..., 0], a2[..., 1], a2[..., 2]
+
+    C1 = np.hypot(a_1, b_1)
+    C2 = np.hypot(a_2, b_2)
+    C_bar = 0.5 * (C1 + C2)
+    C_bar7 = C_bar ** 7
+    G = 0.5 * (1.0 - np.sqrt(C_bar7 / (C_bar7 + 25.0 ** 7 + 1e-18)))
+
+    a1p = (1.0 + G) * a_1
+    a2p = (1.0 + G) * a_2
+    C1p = np.hypot(a1p, b_1)
+    C2p = np.hypot(a2p, b_2)
+
+    h1p = np.degrees(np.arctan2(b_1, a1p)) % 360.0
+    h2p = np.degrees(np.arctan2(b_2, a2p)) % 360.0
+
+    dLp = L2 - L1
+    dCp = C2p - C1p
+
+    c_prod = C1p * C2p
+    dh_diff = h2p - h1p
+    dhp = np.where(
+        c_prod == 0.0,
+        0.0,
+        np.where(np.abs(dh_diff) <= 180.0, dh_diff, np.where(dh_diff > 180.0, dh_diff - 360.0, dh_diff + 360.0)),
+    )
+    dHp = 2.0 * np.sqrt(np.maximum(0.0, c_prod)) * np.sin(np.radians(dhp / 2.0))
+
+    L_bar_p = 0.5 * (L1 + L2)
+    C_bar_p = 0.5 * (C1p + C2p)
+
+    h_sum = h1p + h2p
+    h_bar_p = np.where(
+        c_prod == 0.0,
+        h_sum,
+        np.where(
+            np.abs(h1p - h2p) <= 180.0,
+            0.5 * h_sum,
+            np.where(h_sum < 360.0, 0.5 * (h_sum + 360.0), 0.5 * (h_sum - 360.0)),
+        ),
+    )
+
+    T = (
+        1.0
+        - 0.17 * np.cos(np.radians(h_bar_p - 30.0))
+        + 0.24 * np.cos(np.radians(2.0 * h_bar_p))
+        + 0.32 * np.cos(np.radians(3.0 * h_bar_p + 6.0))
+        - 0.20 * np.cos(np.radians(4.0 * h_bar_p - 63.0))
+    )
+    d_theta = 30.0 * np.exp(-(((h_bar_p - 275.0) / 25.0) ** 2))
+    C_bar_p7 = C_bar_p ** 7
+    RC = 2.0 * np.sqrt(C_bar_p7 / (C_bar_p7 + 25.0 ** 7 + 1e-18))
+
+    L_term = (L_bar_p - 50.0) ** 2
+    SL = 1.0 + (0.015 * L_term) / np.sqrt(20.0 + L_term)
+    SC = 1.0 + 0.045 * C_bar_p
+    SH = 1.0 + 0.015 * C_bar_p * T
+    RT = -np.sin(np.radians(2.0 * d_theta)) * RC
+
+    return np.sqrt(
+        np.maximum(
+            0.0,
+            (dLp / SL) ** 2
+            + (dCp / SC) ** 2
+            + (dHp / SH) ** 2
+            + RT * (dCp / SC) * (dHp / SH),
+        )
+    )
 
 
 def _hex_to_rgb(h: str) -> Tuple[int, int, int]:
@@ -359,8 +466,10 @@ def _sample_crop_grid(
     return (top * (1.0 - wy) + bot * wy).astype(np.float32)
 
 
-def extract_carpet_palette(rgb: np.ndarray, k_max: int = 7, min_de: float = 14.0) -> Tuple[np.ndarray, np.ndarray]:
+def extract_carpet_palette(rgb: np.ndarray, k_max: int = 7, min_de: Optional[float] = None) -> Tuple[np.ndarray, np.ndarray]:
     """Extract compact global dye palette `(rgb[K,3], lab[K,3])` from a carpet image via Lab k-means++."""
+    if min_de is None:
+        min_de = float(load_calibration().get("palette_min_de", DEFAULT_CALIB["palette_min_de"]))
     h, w = rgb.shape[:2]
     scale = min(1.0, 256.0 / max(h, w, 1))
     small = np.asarray(
@@ -426,8 +535,10 @@ def fit_scheme_to_crop(
     dyes: Optional[List[Dict[str, Any]]] = None,
     carpet_palette: Optional[Tuple[np.ndarray, np.ndarray]] = None,
     split_regions: bool = False,
+    calib: Optional[Dict[str, float]] = None,
 ) -> Dict[str, Any]:
-    """Fit a scheme onto a carpet crop (v2): Lab-ANOVA R² + edge alignment + scale/shift + clean recolor."""
+    """Fit a scheme onto a carpet crop (v2/v3): Lab-ANOVA R² + edge alignment + scale/shift + calibrated recolor."""
+    cfg = {**DEFAULT_CALIB, **(calib if calib is not None else load_calibration())}
     mat0 = parse_scheme_matrix(scheme)
     dyes = dyes if dyes is not None else load_dyes()
     orig_palette = list(scheme.get("palette") or scheme.get("pal") or ["#ffffff", "#1a1a1a"])
@@ -499,14 +610,66 @@ def fit_scheme_to_crop(
                     }
 
     assert best is not None
-    mat_orig = best["mat"]
-    aligned_rgb = best["aligned_rgb"]
-    aligned_lab = best["aligned_lab"]
-    mh, mw = mat_orig.shape
+    out_mat, recolored_palette, palette_map, fit_r2 = _apply_recolor_passes(
+        mat_orig=best["mat"],
+        aligned_rgb=best["aligned_rgb"],
+        aligned_lab=best["aligned_lab"],
+        orig_palette=orig_palette,
+        palette_names=palette_names,
+        dyes=dyes,
+        carpet_palette=carpet_palette,
+        split_regions=split_regions,
+        calib=cfg,
+        base_r2=best["r2"],
+    )
+    mh, mw = best["mat"].shape
+
+    fitted_scheme = {
+        "id": scheme.get("id"),
+        "name": scheme.get("name"),
+        "name_az": scheme.get("name_az"),
+        "w": int(mw),
+        "h": int(mh),
+        "rows": matrix_to_rows(out_mat),
+        "palette": recolored_palette,
+        "palette_names": palette_names,
+    }
+
+    return {
+        "scheme_id": scheme.get("id"),
+        "orientation": {"rot_deg": best["rot_deg"], "flip_h": best["flip_h"]},
+        "scale": {"sx": best["sx"], "sy": best["sy"]},
+        "shift": {"dx": best["dx"], "dy": best["dy"]},
+        "fit_score": round(float(fit_r2), 4),
+        "edge_corr": round(float(best["edge_corr"]), 4),
+        "palette_map": palette_map,
+        "fitted_scheme": fitted_scheme,
+        "calib_used": {k: float(cfg[k]) for k in DEFAULT_CALIB},
+    }
+
+
+def _apply_recolor_passes(
+    mat_orig: np.ndarray,
+    aligned_rgb: np.ndarray,
+    aligned_lab: np.ndarray,
+    orig_palette: List[str],
+    palette_names: List[str],
+    dyes: List[Dict[str, Any]],
+    carpet_palette: Optional[Tuple[np.ndarray, np.ndarray]],
+    split_regions: bool,
+    calib: Dict[str, float],
+    base_r2: Optional[float] = None,
+) -> Tuple[np.ndarray, List[str], List[Dict[str, Any]], float]:
+    """Run symmetric sub-region merge, thin-outline extraction, and carpet-palette snapping."""
+    merge_de = float(calib.get("merge_de", DEFAULT_CALIB["merge_de"]))
+    thin_pct = float(calib.get("thin_pct", DEFAULT_CALIB["thin_pct"]))
+    outline_dark_bias = float(calib.get("outline_dark_bias", DEFAULT_CALIB["outline_dark_bias"]))
+    palette_adj_penalty = float(calib.get("palette_adj_penalty", DEFAULT_CALIB["palette_adj_penalty"]))
+    palette_snap_max_de = float(calib.get("palette_snap_max_de", DEFAULT_CALIB["palette_snap_max_de"]))
 
     if split_regions and len(np.unique(mat_orig)) <= 4:
         mat, parent_map = _split_connected_regions(mat_orig, outline_idx=1, min_region_px=6)
-        mat, parent_map = _merge_symmetric_regions(mat, parent_map, aligned_lab=aligned_lab, max_lab_de=18.0)
+        mat, parent_map = _merge_symmetric_regions(mat, parent_map, aligned_lab=aligned_lab, max_lab_de=merge_de)
     else:
         mat = mat_orig
         parent_map = {c: c for c in range(max(int(mat_orig.max()), len(orig_palette) - 1) + 1)}
@@ -558,8 +721,13 @@ def fit_scheme_to_crop(
         pts_lab = aligned_lab[mask]
         pts_rgb = aligned_rgb[mask]
         min_d = np.min(np.linalg.norm(pts_lab[:, None, :] - nbr_arr[None, :, :], axis=-1), axis=1)
-        thr = float(np.percentile(min_d, 65))
-        keep = min_d >= thr
+        if c == 1 and outline_dark_bias > 0.0:
+            l_med = float(np.median(pts_lab[:, 0]))
+            score = min_d - outline_dark_bias * (pts_lab[:, 0] - l_med)
+        else:
+            score = min_d
+        thr = float(np.percentile(score, thin_pct))
+        keep = score >= thr
         if int(keep.sum()) >= 2:
             layer_rgb[c] = np.median(pts_rgb[keep], axis=0)
             layer_lab[c] = np.median(pts_lab[keep], axis=0)
@@ -582,9 +750,9 @@ def fit_scheme_to_crop(
                 }
                 penalized = dists.copy()
                 for sl in adj_slots:
-                    penalized[sl] += 18.0
+                    penalized[sl] += palette_adj_penalty
                 best_sl = int(np.argmin(penalized))
-                if float(dists[best_sl]) <= 28.0:
+                if float(dists[best_sl]) <= palette_snap_max_de:
                     assigned_slot[c] = best_sl
                     final_rgb[c] = cp_rgb[best_sl]
 
@@ -592,18 +760,15 @@ def fit_scheme_to_crop(
     out_mat = mat.copy()
     if split_regions:
         hex_to_new: Dict[str, int] = {}
-        recolored_palette = []
-        palette_map = []
-        # Reserve 0 (outer bg) and 1 (outline) in order
+        recolored_palette: List[str] = []
+        palette_map: List[Dict[str, Any]] = []
         ordered_c = [c for c in (0, 1) if c in present_ids] + [c for c in present_ids if c not in (0, 1)]
         old_to_new: Dict[int, int] = {}
         for c in ordered_c:
             hx = _rgb_to_hex(final_rgb[c])
-            # Merge sub-regions that share the same snapped color (except keep 0 vs 1 distinct if possible)
             if hx in hex_to_new and c not in (0, 1):
                 old_to_new[c] = hex_to_new[hx]
             elif len(recolored_palette) >= 34:
-                # Merge into closest existing color
                 c_lab = _rgb_to_lab(np.array(final_rgb[c], dtype=np.float32))
                 best_k = min(
                     range(len(recolored_palette)),
@@ -653,29 +818,8 @@ def fit_scheme_to_crop(
                 "dye_ru": dye["ru"],
             })
 
-    fit_r2 = _lab_anova_r2(out_mat, aligned_lab) if split_regions else best["r2"]
-
-    fitted_scheme = {
-        "id": scheme.get("id"),
-        "name": scheme.get("name"),
-        "name_az": scheme.get("name_az"),
-        "w": int(mw),
-        "h": int(mh),
-        "rows": matrix_to_rows(out_mat),
-        "palette": recolored_palette,
-        "palette_names": palette_names,
-    }
-
-    return {
-        "scheme_id": scheme.get("id"),
-        "orientation": {"rot_deg": best["rot_deg"], "flip_h": best["flip_h"]},
-        "scale": {"sx": best["sx"], "sy": best["sy"]},
-        "shift": {"dx": best["dx"], "dy": best["dy"]},
-        "fit_score": round(float(fit_r2), 4),
-        "edge_corr": round(float(best["edge_corr"]), 4),
-        "palette_map": palette_map,
-        "fitted_scheme": fitted_scheme,
-    }
+    fit_r2 = _lab_anova_r2(out_mat, aligned_lab) if (split_regions or base_r2 is None) else base_r2
+    return out_mat, recolored_palette, palette_map, float(fit_r2)
 
 
 def refine_box_with_scheme(

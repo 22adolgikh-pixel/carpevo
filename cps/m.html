@@ -138,6 +138,17 @@ body.hub #chips,body.hub #rt,body.hub #dots,body.hub #modes,body.from-hub #rt{di
 .sm-cand small{font-size:11px;color:var(--mut)}
 .rc-prev{background:#0b0c0f;border:1px solid var(--ln);border-radius:10px;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
 .rc-prev canvas{max-width:100%;max-height:42dvh;image-rendering:pixelated;border-radius:4px;border:1px solid var(--ln)}
+.lna-card{background:var(--pan);border:1px solid var(--ln2);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.lna-card h3{margin:0;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lna-list{display:flex;flex-direction:column;gap:6px}
+.lna-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:9px;background:var(--pan2);border:1px solid var(--ln)}
+.lna-row.p1{border-color:var(--acc)}.lna-row.p2{border-color:var(--blue)}
+.lna-row .lna-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lna-row .lna-t b{font-size:13px;color:var(--tx)}
+.lna-row .lna-t small{font-size:11.5px;color:var(--mut)}
+.lna-row button{flex:none;min-height:34px;padding:5px 11px;font-size:12px;font-weight:600;border-radius:8px;cursor:pointer}
+.lna-row button.pri{background:var(--acc);color:var(--acc-tx);border-color:var(--acc)}
+.sec-item.focus-bs{border-color:var(--blue);background:#1b262a}
 </style></head><body>
 <header><span class="cpsb" aria-hidden="true">CPS</span><button id="menuBtn" type="button" class="sm" style="min-height:24px;padding:1px 8px;font-size:12px;border-radius:6px;display:none">← Меню</button><b class="mttl" data-i18n="nav.carpets">Xalçalar</b><span class="modes" id="modes"><button data-m="mech" class="on">Механика</button><button data-m="exp">Экспертиза</button></span><button id="goldBtn" type="button" class="sm" style="min-height:24px;padding:1px 6px;font-size:12px;margin-left:4px;border-radius:6px;border:1px solid var(--ln);background:var(--pan);color:var(--tx)" title="Золотой пул: только целые высокого разрешения без брака">🥇</button><span class="sp"></span><select id="langSel" aria-label="Language" style="min-height:24px;padding:1px 6px;font-size:11px;border-radius:6px;background:var(--pan);color:var(--tx);border:1px solid var(--ln);margin-right:6px"><option value="az">AZ</option><option value="en">EN</option><option value="ru">RU</option></select><button id="undo" class="sm" style="min-height:30px;padding:2px 10px;margin-right:8px;display:none" title="вернуться к прошлой карточке и ответить заново">↶ назад</button><small id="me"></small><a href="/" target="_blank" rel="noopener" data-i18n="nav.studio">Studiya</a></header>
 <script src="/i18n.js"></script>
@@ -165,7 +176,7 @@ const KOLD=[];
 const MODE_MAP={mech:['scheme_match','recolor','split','frame','tw','quad','field','marks','xfind','xsame','fra'],exp:['ecl','name','sch','comp','cdup']};
 const PRIO_MAP={scheme_match:1,recolor:1,split:1,frame:1,tw:1,quad:1,field:1,marks:2,xfind:2,xsame:2,ecl:2,name:2,sch:2,comp:2,cdup:3,fra:3};
 S.mode='mech';S.pool=(new URLSearchParams(location.search).get('pool')||localStorage.getItem('cps_m_pool')||'');
-S.rectOnly=(new URLSearchParams(location.search).get('rect_only')==='1');S.inSession=false;
+S.rectOnly=(new URLSearchParams(location.search).get('rect_only')==='1');S.schFocus=(new URLSearchParams(location.search).get('sch_focus')||'');S.inSession=false;
 function kindsInit(){let k=new URLSearchParams(location.search).get('k');const fromUrl=!!k;
   if(!k){try{k=localStorage.getItem('cps_m_k');}catch(e){}}
   try{if(!fromUrl&&k&&!localStorage.getItem('cps_m_xf')){if(!k.split(',').includes('xfind'))k+=',xfind';localStorage.setItem('cps_m_k',k);localStorage.setItem('cps_m_xf','1');}}catch(e){}
@@ -195,17 +206,67 @@ function rtbar(){const R=S.retrain||[],C=75.4;$('rt').innerHTML=(R.length?'<span
 function bump(t){if(!t||t.c)return;const ty=t.type;S.ans=S.ans||{};S.ans[ty]=(S.ans[ty]||0)+1;if(S.left&&S.left[ty]!=null)S.left[ty]=Math.max(0,S.left[ty]-1);
   (S.retrain||[]).forEach(r=>{if(r.k===ty){r.new++;r.ready=r.new>=r.need;}});chips();rtbar();}
 async function load(){$('main').innerHTML='<div class="end"><span class="mut">загружаю…</span></div>';
-  try{const j=await api('/api/micro/next?n=6&k='+S.k.join(',')+(S.pool==='gold'?'&pool=gold':'')+(S.rectOnly?'&rect_only=1':''));S.tasks=j.tasks;S.i=0;S.me=j.me;S.left=j.left;S.ans=j.ans||{};S.retrain=j.retrain||[];S.rs=j.rs;S.ms=j.ms;S.ver=j.ver||S.ver;chips();rtbar();head();show();}
+  try{const j=await api('/api/micro/next?n=6&k='+S.k.join(',')+(S.pool==='gold'?'&pool=gold':'')+(S.rectOnly?'&rect_only=1':'')+(S.schFocus?'&sch_focus='+encodeURIComponent(S.schFocus):''));S.tasks=j.tasks;S.i=0;S.me=j.me;S.left=j.left;S.ans=j.ans||{};S.retrain=j.retrain||[];S.rs=j.rs;S.ms=j.ms;S.ver=j.ver||S.ver;chips();rtbar();head();show();}
   catch(e){$('main').innerHTML=`<div class="end"><span>Не загрузилось: ${esc(e.message)}</span><button onclick="load()">ещё раз</button></div>`;}}
 const img=t=>'/rugmid/'+encodeURIComponent(t.rid)+'.jpg';
 function zoomBg(el,t,x,y,Z){const r=el.getBoundingClientRect(),im=S.im;if(!im||!im.naturalWidth)return;
   const BW=r.width*Z,BH=BW*im.naturalHeight/im.naturalWidth;
   el.style.backgroundImage=`url("${img(t)}")`;el.style.backgroundSize=`${BW}px ${BH}px`;el.style.backgroundPosition=`${r.width/2-x*BW}px ${r.height/2-y*BH}px`;}
+function prefetchNextCards(){
+  try{
+    const list=(S.tasks||[]).slice(S.i+1,S.i+3);
+    if(!list.length)return;
+    S._pf=S._pf||new Set();S._pfImgs=S._pfImgs||[];
+    const add=u=>{
+      if(!u||S._pf.has(u))return;
+      S._pf.add(u);
+      const im=new Image();im.src=u;
+      S._pfImgs.push(im);if(S._pfImgs.length>48)S._pfImgs.shift();
+    };
+    list.forEach(t=>{
+      if(!t||!t.type)return;
+      if(t.type==='marks'){
+        if(t.sample)add(crop(t.rid,t.sample,200,0.15,0));
+        if(t.scheme)add(t.scheme);
+        (t.items||[]).slice(0,8).forEach(m=>add(crop(t.rid,m.box,240,0.35,1)));
+      }else if(t.type==='name'){
+        if(t.sample)add(crop(t.rid,t.sample,260,0.3,1));
+        (t.opts||[]).slice(0,8).forEach(o=>add(o.rid?crop(o.rid,o.box,140,0.15,0):o.img));
+      }else if(t.type==='scheme_match'){
+        if(t.box)add(crop(t.rid,t.box,340,0.25,1));
+        (t.cands||[]).slice(0,3).forEach(c=>add(c.img));
+      }else if(t.type==='recolor'){
+        if(t.box)add(crop(t.rid,t.box,340,0.2,1));
+      }else if(t.type==='xsame'){
+        if(t.a)add(crop(t.a.rid,t.a.box,300,0.3,1));
+        if(t.b)add(crop(t.b.rid,t.b.box,300,0.3,1));
+      }else if(t.type==='xfind'){
+        if(t.q)add(t.q.sc?t.q.img:crop(t.q.rid,t.q.box,300,0.35,1));
+        (t.items||[]).slice(0,6).forEach(x=>add(crop(x.rid,x.box,240,0.35,1)));
+      }else if(t.type==='field'){
+        add('/rugmesh/'+encodeURIComponent(t.rid)+'.jpg');
+      }else if(t.type==='edge'||t.type==='rcmp'){
+        add('/rugpad/'+encodeURIComponent(t.rid)+'.jpg');
+        if(t.type==='rcmp')add('/rugpad/'+encodeURIComponent(t.rid)+'.jpg?m=1');
+      }else if(t.type==='same'){
+        const p=r=>(t.rect?'/rectmid/':'/rugmid/')+encodeURIComponent(r)+'.jpg';
+        add(p(t.rid));if(t.other)add(p(t.other));
+      }else if(t.type==='tw'){
+        add(img(t));(t.items||[]).slice(0,8).forEach(x=>add('/rugmid/'+encodeURIComponent(x.id)+'.jpg'));
+      }else if(t.type==='comp'){
+        add(img(t));(t.refs||[]).slice(0,4).forEach(r=>add('/rugthumb/'+encodeURIComponent(r)+'.jpg'));
+      }else if(t.rid&&t.type!=='cdup'){
+        add(img(t));
+      }
+    });
+  }catch(e){}
+}
 function show(){head();const t=S.tasks[S.i];const u=$('undo');if(u&&!u.onclick)u.onclick=undo;undoBtn();
   if(!t){const L=S.left||{};$('main').innerHTML=`<div class="end"><div class="big">✓ ${S.done}</div><div>готово! сегодня ${(S.me||{}).today||0}${(S.me||{}).acc!=null?` · точность ${S.me.acc}%`:''}</div>
     <div class="mut">в очереди: ${KINDS.concat(KOLD).filter(a=>S.k.includes(a[0])).map(a=>`${a[1]} — ${L[a[0]]||0}`).join(', ')}</div>${S.k.includes('field')&&S.ms&&S.ms.running?`<div class="mut">готовлю карточки «поле»: ${S.ms.done} из ${S.ms.total}</div>`:''}${S.k.includes('rsame')&&S.rs?`<div class="mut">поиск новых дублей: ${S.rs.running?`идёт, проверено ${S.rs.done} из ${S.rs.total||'…'} пар`:(S.rs.t?'проход закончен':'ещё не запускался')}${S.rs.err?' · ошибка: '+S.rs.err:''}</div>`:''}${L.name_wait&&S.k.includes('name')?`<div class="mut">ещё ${L.name_wait} элементов ждут имени, но у их ковров не указан тип</div>`:''}
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${S.k.some(k=>L[k])?'<button class="yes" style="min-width:200px" onclick="load()">ещё 6 карточек</button>':'<div>Всё проверено — спасибо!</div>'}<button class="sm" onclick="showHub()">← Меню</button></div></div>`;return;}
-  ({frame:showFrame,quad:showQuad,marks:showMarks,name:showName,comp:showComp,same:showSame,tw:showTw,sch:showSch,split:showSplit,cdup:showCdup,xsame:showXsame,field:showField,rcmp:showRcmp,edge:showEdge,xfind:showXfind,ecl:showEcl,scheme_match:showSchemeMatch,recolor:showRecolor})[t.type](t);}
+  ({frame:showFrame,quad:showQuad,marks:showMarks,name:showName,comp:showComp,same:showSame,tw:showTw,sch:showSch,split:showSplit,cdup:showCdup,xsame:showXsame,field:showField,rcmp:showRcmp,edge:showEdge,xfind:showXfind,ecl:showEcl,scheme_match:showSchemeMatch,recolor:showRecolor})[t.type](t);
+  setTimeout(prefetchNextCards,60);}
 function qhead(q,tip){return `<div class="qrow"><span class="q">${q}</span><button class="ib" id="ib" aria-label="подсказка">i</button></div><div class="tip hint" id="tip">${tip}</div>`;}
 function qtip(){const b=$('ib'),t=$('tip');if(b&&t)b.onclick=()=>{t.classList.toggle('on');b.classList.toggle('on');};}
 function stage(t,extra=''){return `<div class="stage" id="stage"><div class="ph" id="ph"><img id="im" src="${img(t)}" alt="">${extra}</div></div>`;}
@@ -346,6 +407,7 @@ function showSch(t){document.documentElement.style.setProperty('--imh','42dvh');
   const H={dispute:'Источники одного веса называют разные школы. Выберите, если видите по ковру; иначе — «не знаю».',coarse:`Сейчас стоит «${t.keep||''}» — тип Керимова, школа внутри не уточнена. Выберите школу, если узнаёте; «оставить» — если по ковру не понять.`,none:'Школа не указана ни в одном источнике. Выберите, если узнаёте ковёр; иначе — «не знаю».'};
   const sug=new Set((t.vers||[]).map(v=>v.name));
   $('main').innerHTML=`${qhead(Q[t.kind]||'Школа',H[t.kind]+' Ответ становится главным значением ковра (выше книг и дилеров), прежние значения сохраняются в версиях.')}
+   ${t.sch_focus==='baku_shirvan'?`<div class="rcnote" style="margin:2px 0;padding:5px 8px;border-radius:8px;background:#1b262a;color:#a9d2d8;font-size:12px;text-align:center">⚖️ Фокус «Баку vs Ширван»${t.t115_probs?` · T-115: Баку ${Math.round((t.t115_probs.baku||0)*100)}% vs Ширван ${Math.round((t.t115_probs.shirvan||0)*100)}%`:''}</div>`:''}
    ${stage(t)}<div class="mut" style="font-size:11px;text-align:center">${esc((t.title||t.rid).slice(0,90))}${t.n>1?` · ковёр, ${t.n} снимк${t.n<5?'а':'ов'}`:''}</div>
    <div class="typ">${(t.vers||[]).length?`<div class="lb">что говорят источники</div>${t.vers.map(v=>`<div style="font-size:12.5px"><span class="lb" style="display:inline-block;min-width:54px">${RK[v.rank]||''}</span> <b>${esc(v.name)}</b> <span class="lb">· ${esc(v.src||'')}${v.how==='machine'?' · машина: '+esc(v.by):v.how==='human'?' · '+esc(v.by):''}</span></div>`).join('')}`:'<div class="lb">ни один источник школу не называет</div>'}
     ${t.comp?`<div class="lb" style="margin-top:4px">тип ковра: <b>${esc(t.comp.az||t.comp.ru)}</b>${t.comp.schools.length?' — по словарю: '+esc(t.comp.schools.join(', ')):''}</div>`:''}</div>
@@ -711,19 +773,31 @@ function showRecolor(t){
   $('rcSkip').onclick=()=>answer(t,'skip',null,{mark_id:t.mark_id,scheme_id:t.scheme});
 }
 
-// T-120: Стартовый экран «Генеральная линия» и 3 раздела
+// T-120 + T-129 + T-132: Стартовый экран «Генеральная линия», виджет «Что нужно Latif прямо сейчас» и 3 раздела
 function renderRtDonuts(rt){
   if(!rt||!rt.length)return '';
   const r=11,C=2*Math.PI*r;
-  return rt.map(m=>{const p=Math.max(0,Math.min(100,Math.round(m.pct||0)));const off=C*(1-p/100);
-    return `<span class="rt-donut" title="${esc((m.hint||'')+'\n'+m.done+' из '+m.need+' ('+p+'%)')}">
+  return rt.map(m=>{const dn=(m.done!=null?m.done:(m.new||0)),nd=Math.max(1,m.need||1),p=Math.max(0,Math.min(100,Math.round(m.pct!=null?m.pct:100*dn/nd)));const off=C*(1-p/100);
+    return `<span class="rt-donut" title="${esc((m.hint||m.name||'')+'\n'+dn+' из '+nd+' ('+p+'%)')}">
       <svg viewBox="0 0 28 28"><circle class="bg" cx="14" cy="14" r="${r}"/><circle class="fg" cx="14" cy="14" r="${r}" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/><text x="14" y="14">${p}%</text></svg>
-      <span><b>${esc(m.title)}</b><small>${m.done}/${m.need}</small><span class="bar"><i style="width:${p}%"></i></span></span>
+      <span><b>${esc(m.title||m.name||m.k)}</b><small>${dn}/${nd}</small><span class="bar"><i style="width:${p}%"></i></span></span>
     </span>`;}).join('');
+}
+
+function renderLatifNextWidget(actions){
+  if(!actions||!actions.length)return '';
+  return `<section class="lna-card" id="latifNextWidget">
+    <h3><span>🧠 Что нужно Latif прямо сейчас</span><small class="mut">${actions.length} шаг.</small></h3>
+    <div class="lna-list">${actions.slice(0,5).map((a,idx)=>`<div class="lna-row p${a.priority||3}">
+      <span class="lna-t"><b>${esc(a.title)}</b><small>${esc(a.detail||'')}${a.cmd?` · <code>${esc(a.cmd)}</code>`:''}</small></span>
+      <button type="button" class="${a.priority===1?'pri':''}" data-lna-idx="${idx}">${esc(a.cta||'Открыть')}</button>
+    </div>`).join('')}</div>
+  </section>`;
 }
 
 async function showHub(){
   S.inSession=false;
+  S.schFocus='';
   document.body.classList.add('hub');
   document.body.classList.remove('from-hub');
   $('startHub').hidden=false;
@@ -737,6 +811,8 @@ async function showHub(){
     const pq=(m.priority_queues||['scheme_match','marks','xfind','ecl','name','recolor']);
     const rectOn=(S.rectOnly!=null?!!S.rectOnly:!!m.default_rect_only);
     const rtHtml=renderRtDonuts(m.retrain);
+    const lnaActions=m.next_actions||[];
+    const bsCnt=(m.left&&m.left.sch_baku_shirvan)||0;
     $('startHub').innerHTML=`
       <section class="mission-card" id="missionCard">
         <div class="mission-head">
@@ -750,7 +826,7 @@ async function showHub(){
           ${(m.goals||[]).map(g=>`<div class="m-goal" data-q="${esc(g.queue||g.id)}">
             <div class="mg-top"><b>${esc(g.label)}</b><span class="mg-num">${g.done} / ${g.target}</span></div>
             <div class="m-bar"><i style="width:${Math.min(100,g.pct||0)}%"></i></div>
-            <small class="mut">${g.unit?esc(g.unit)+' · ':''}в очереди: ${g.left||0}</small>
+            <small class="mut">${g.unit?esc(g.unit)+' · ':''}в очереди: ${g.left||0}${g.next_action?' · готово к '+esc(g.next_action.label):''}</small>
           </div>`).join('')}
         </div>
         <div class="mission-act">
@@ -760,32 +836,51 @@ async function showHub(){
           </label>
         </div>
       </section>
+      ${renderLatifNextWidget(lnaActions)}
       <section class="sec-grid" id="hubSections">
         ${(m.sections||[]).map(sec=>`<div class="sec-card" data-sec="${esc(sec.id)}">
           <h3><span>${esc(sec.icon||'')}</span><span>${esc(sec.title)}</span></h3>
           <div class="sec-items">${(sec.items||[]).map(it=>`<button type="button" class="sec-item" data-qk="${esc(it.k)}" data-left="${it.left||0}" data-ro="${sec.rect_only_default?1:0}">
             <span class="si-t"><b>${esc(it.name)}</b><small>${esc(it.desc||'')}</small></span>
             <span class="si-c ${it.left?'':'z0'}">${it.left||0}</span>
-          </button>`).join('')}</div>
+          </button>`).join('')}${sec.id==='theory'?`<button type="button" class="sec-item focus-bs" id="hubFocusBakuShirvan">
+            <span class="si-t"><b>⚖️ Баку vs Ширван (T-115)</b><small>Спорные ковры между Baku и Shirvan</small></span>
+            <span class="si-c ${bsCnt?'':'z0'}">${bsCnt}</span>
+          </button>`:''}</div>
         </div>`).join('')}
       </section>
-      ${rtHtml?`<section class="hub-rt-card" id="hubRetrain"><h3>Дообучение моделей</h3><div class="hub-rt">${rtHtml}</div></section>`:''}`;
+      ${rtHtml?`<section class="hub-rt-card" id="hubRetrain"><h3>Дообучение моделей (${(m.retrain||[]).length})</h3><div class="hub-rt">${rtHtml}</div></section>`:''}`;
     $('missionGoBtn').onclick=()=>{const ro=$('rectOnlyChk')&&$('rectOnlyChk').checked?1:0;enterSession(pq,ro);};
     $('startHub').querySelectorAll('.m-goal').forEach(el=>el.onclick=()=>{const ro=$('rectOnlyChk')&&$('rectOnlyChk').checked?1:0;enterSession([el.dataset.q],ro);});
-    $('startHub').querySelectorAll('.sec-item').forEach(el=>el.onclick=()=>{
+    $('startHub').querySelectorAll('.sec-item[data-qk]').forEach(el=>el.onclick=()=>{
       if(Number(el.dataset.left||0)<=0){toast('Очередь пуста (0 карточек)');return;}
       const ro=el.dataset.ro==='1'&&($('rectOnlyChk')?$('rectOnlyChk').checked:true)?1:0;
       enterSession([el.dataset.qk],ro);
+    });
+    const bsBtn=$('hubFocusBakuShirvan');
+    if(bsBtn)bsBtn.onclick=()=>enterSession(['sch'],0,{sch_focus:'baku_shirvan'});
+    $('startHub').querySelectorAll('[data-lna-idx]').forEach(btn=>btn.onclick=async()=>{
+      const a=lnaActions[Number(btn.dataset.lnaIdx)];if(!a)return;
+      if(a.method==='POST'&&a.url){
+        btn.disabled=true;try{const res=await api(a.url,{});toast(res.improved?'Калибровка сохранена ✓':'Готово ✓');await showHub();}catch(err){toast('Ошибка: '+err.message);btn.disabled=false;}
+      }else if(a.sch_focus){
+        enterSession([a.queue||'sch'],0,{sch_focus:a.sch_focus});
+      }else if(a.queue){
+        const ro=$('rectOnlyChk')&&$('rectOnlyChk').checked?1:0;enterSession([a.queue],ro);
+      }else if(a.cmd){
+        try{await navigator.clipboard.writeText(a.cmd);toast('Команда скопирована');}catch(_){toast(a.cmd);}
+      }
     });
   }catch(e){
     $('startHub').innerHTML=`<div class="mission-card"><span>Не удалось загрузить миссию: ${esc(e.message)}</span><button onclick="showHub()">повторить</button></div>`;
   }
 }
 
-function enterSession(queues,rectOnly){
+function enterSession(queues,rectOnly,opts){
   S.inSession=true;
   S.k=(queues&&queues.length)?queues.slice():['scheme_match','marks','xfind','ecl','name','recolor'];
   S.rectOnly=!!rectOnly;
+  S.schFocus=(opts&&opts.sch_focus)||'';
   S.mode=MODE_MAP.exp.includes(S.k[0])?'exp':'mech';
   try{localStorage.setItem('cps_m_k',S.k.join(','));}catch(e){}
   document.body.classList.remove('hub');
