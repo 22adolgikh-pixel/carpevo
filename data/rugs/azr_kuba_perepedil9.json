@@ -4527,9 +4527,9 @@
     0.04791
    ],
    "zone": "other",
-   "motif": "",
+   "motif": "gul",
    "motif_text": "",
-   "scheme": "",
+   "scheme": "t106_f01",
    "group": "gclker_t165_f10_azr_kuba_per",
    "certainty": "sure",
    "status": "confirmed",
@@ -4606,7 +4606,8 @@
      "votes": 1,
      "engine": "motif_names_t109"
     }
-   ]
+   ],
+   "named_by": "/m"
   },
   {
    "id": "m1796223585527c5",
@@ -4617,9 +4618,9 @@
     0.04798
    ],
    "zone": "other",
-   "motif": "",
+   "motif": "gul",
    "motif_text": "",
-   "scheme": "",
+   "scheme": "t106_f01",
    "group": "gclker_t165_f10_azr_kuba_per",
    "certainty": "sure",
    "status": "confirmed",
@@ -4688,7 +4689,8 @@
      "votes": 1,
      "engine": "motif_names_t109"
     }
-   ]
+   ],
+   "named_by": "/m"
   },
   {
    "id": "m1796237256401c4",
@@ -5247,9 +5249,9 @@
     0.0485
    ],
    "zone": "other",
-   "motif": "",
+   "motif": "gul",
    "motif_text": "",
-   "scheme": "",
+   "scheme": "t106_f01",
    "group": "gclker_t061_f01_azr_kuba_per",
    "certainty": "sure",
    "status": "confirmed",
@@ -5318,7 +5320,8 @@
      "votes": 1,
      "engine": "motif_names_t109"
     }
-   ]
+   ],
+   "named_by": "/m"
   },
   {
    "id": "m6b11e871e808937_0",
@@ -7384,7 +7387,7 @@
   }
  ],
  "created": 1791736134,
- "updated": 1797281943,
+ "updated": 1797282040,
  "cat": {
   "title": "kuba perepedil9",
   "museum": "",
@@ -7751,6 +7754,27 @@
      "a": "mo:qeychi",
      "w": 2,
      "t": 1797281943
+    }
+   },
+   "gclker_t165_f10_azr_kuba_per": {
+    "dolgikh": {
+     "a": "mo:gul",
+     "w": 2,
+     "t": 1797282015
+    }
+   },
+   "gclker_t170_f03_azr_kuba_per": {
+    "dolgikh": {
+     "a": "none",
+     "w": 2,
+     "t": 1797282031
+    }
+   },
+   "gclker_t061_f01_azr_kuba_per": {
+    "dolgikh": {
+     "a": "mo:gul",
+     "w": 2,
+     "t": 1797282040
     }
    }
   }
@@ -8286,5 +8310,8 @@
     }
    ]
   }
- }
+ },
+ "name_none": [
+  "gclker_t170_f03_azr_kuba_per"
+ ]
 }
