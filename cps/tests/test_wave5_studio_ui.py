@@ -255,6 +255,23 @@ class TestWave5StudioUI(unittest.TestCase):
                 self.assertEqual(mk["scheme_variant"], "t01_f01_v1")
                 self.assertEqual(mk["recolor"]["palette"], ["#ffffff", "#112233"])
 
+    def test_global_heavy_status_endpoint_and_header_indicator(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            app, _, _ = _make_full_test_app(td)
+            client = TestClient(app)
+            r = client.get("/api/heavy")
+            self.assertEqual(r.status_code, 200)
+            j = r.json()
+            self.assertIn("elapsed_s", j)
+            self.assertIn("ui_elapsed_s", j)
+            self.assertIn("bg_tasks", j)
+            self.assertIsInstance(j["bg_tasks"], list)
+
+        html = (CPS_DIR / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="srvBusy"', html)
+        self.assertIn("pollHeavyStatus", html)
+        self.assertIn("fmtHeavyDur", html)
+
     def test_studio_html_contains_t126_t127_t128_controls(self) -> None:
         html = (CPS_DIR / "index.html").read_text(encoding="utf-8")
 

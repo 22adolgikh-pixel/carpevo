@@ -69,7 +69,7 @@ _lock = threading.Lock()
 # остальные ждут в очереди: так сервер не захлёбывается и успевает отдавать миниатюры и сохранять правки. CPS_HEAVY — сколько одновременно.
 HEAVY = threading.BoundedSemaphore(int(os.environ.get("CPS_HEAVY") or 1))          # фоновые: проверка склеек, элементы Керимова
 HEAVY_UI = threading.BoundedSemaphore(int(os.environ.get("CPS_HEAVY_UI") or 1))    # v11.11: то, что человек ждёт у экрана (повторы, поиск по схеме), — своя полоса, чтобы не стоять за фоновой проверкой
-heavy_q = {"wait": 0, "run": "", "since": 0, "ui_wait": 0, "ui_run": ""}
+heavy_q = {"wait": 0, "run": "", "since": 0, "ui_wait": 0, "ui_run": "", "ui_since": 0}
 try: cv2.setNumThreads(int(os.environ.get("CPS_CV_THREADS") or 2))
 except Exception: pass
 
@@ -105,10 +105,13 @@ def heavy(fn, name="", ui=False):
         import health as _H; t0 = time.time()
         while _H._sys_mb()[1] < _H.GATE_MIN_AVAIL_MB and time.time() - t0 < 1200: time.sleep(15)
         heavy_q["since"] = int(time.time())
+    else:
+        heavy_q["ui_since"] = int(time.time())
     try: return fn()
     finally:
         heavy_q[r] = ""
         if not ui: heavy_q["since"] = 0
+        else: heavy_q["ui_since"] = 0
         sem.release()
 
 
@@ -1174,7 +1177,37 @@ def install(app, DATA, D_WORK):
 
     @app.get("/api/heavy")
     def api_heavy():
-        return heavy_q
+        now = int(time.time())
+        elapsed = max(0, now - int(heavy_q.get("since") or 0)) if (heavy_q.get("run") and heavy_q.get("since")) else 0
+        ui_elapsed = max(0, now - int(heavy_q.get("ui_since") or 0)) if (heavy_q.get("ui_run") and heavy_q.get("ui_since")) else 0
+        bg_tasks = []
+        try:
+            st_ms = MS.status()
+            if st_ms and st_ms.get("running"):
+                dn, tot = int(st_ms.get("done") or 0), int(st_ms.get("total") or 0)
+                rem = max(0, tot - dn)
+                eta = rem if rem > 0 else None
+                bg_tasks.append({"name": f"индекс узоров ({st_ms.get('stage') or ''})".strip(), "done": dn, "total": tot, "eta_s": eta})
+        except Exception:
+            pass
+        try:
+            if dchk.get("running"):
+                dn, tot = int(dchk.get("done") or 0), int(dchk.get("total") or 0)
+                rem = max(0, tot - dn)
+                bg_tasks.append({"name": "проверка склеек", "done": dn, "total": tot, "eta_s": rem * 2 if rem > 0 else None})
+        except Exception:
+            pass
+        try:
+            if _tone.get("run"):
+                bg_tasks.append({"name": "оценка цвет/чб фото"})
+        except Exception:
+            pass
+        try:
+            if _xu.get("run"):
+                bg_tasks.append({"name": "индекс форм элементов"})
+        except Exception:
+            pass
+        return {**heavy_q, "elapsed_s": elapsed, "ui_elapsed_s": ui_elapsed, "bg_tasks": bg_tasks}
 
     @app.get("/api/rugs")
     def api_rugs():

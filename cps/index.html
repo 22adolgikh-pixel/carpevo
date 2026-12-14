@@ -467,6 +467,8 @@ label.btn{display:inline-block;border:1px solid var(--ln);border-radius:6px;padd
 .rgit b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .rgsch[draggable=true]{cursor:grab}.rgsch .rgfind{display:none}#rgView.drop{outline:3px dashed var(--blue);outline-offset:-3px}
 .rgorient img{width:64px;height:64px;object-fit:contain;image-rendering:pixelated;background:#fff;border-radius:4px;transition:transform .15s}
+.srv-busy{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:999px;background:var(--pan2);border:1px solid var(--ln2);color:var(--warn,#ffb454);font-size:11.5px;white-space:nowrap;max-width:440px;overflow:hidden;text-overflow:ellipsis;margin-left:8px}
+.srv-busy[hidden]{display:none!important}
 .rgmach{background:#4dd0e11a;border:1px solid #4dd0e155;border-radius:6px;padding:6px 8px;margin:8px 0;color:var(--tx)}
 .rgwarn{background:#ffb4541a;border:1px solid #ffb45455;border-radius:6px;padding:6px 8px;margin:6px 0;color:var(--tx)}
 .rgtxt{white-space:pre-wrap;font-size:13px;line-height:1.5;color:var(--tx)}
@@ -799,7 +801,7 @@ body:not(.nosbar) #vpbar{margin-left:auto}
 <script>(function(){const el=document.getElementById("cpsPre"),t0=Date.now();const done=()=>{clearInterval(w);el.classList.add("off");setTimeout(()=>el.remove(),300);};const w=setInterval(()=>{if((typeof S!=='undefined'&&S.figures&&S.figures.length&&Date.now()-t0>500)||Date.now()-t0>8000)done();},200);})();</script>
 
 <header>
-  <div class="hl"><span class="cps-badge" aria-label="Carpet Pattern Studio" data-tip="Carpet Pattern Studio"><svg class="cps-glyph" viewBox="0 0 11 10" width="12" height="11" aria-hidden="true"><path d="M9 0h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1z" fill="currentColor"/></svg>CPS</span><small id="appVer" data-tip="версия студии (кода на сервере)">v13.04</small><span id="hdCtx"></span></div>
+  <div class="hl"><span class="cps-badge" aria-label="Carpet Pattern Studio" data-tip="Carpet Pattern Studio"><svg class="cps-glyph" viewBox="0 0 11 10" width="12" height="11" aria-hidden="true"><path d="M9 0h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1z" fill="currentColor"/></svg>CPS</span><small id="appVer" data-tip="версия студии (кода на сервере)">v13.04</small><span id="hdCtx"></span><span id="srvBusy" class="srv-busy" hidden aria-live="polite"></span></div>
   <div id="hdMid"><nav id="crumbs" aria-label="Где вы сейчас"></nav><span class="seg hseg" id="edSeg" role="tablist" aria-label="Режим редактора"></span></div>
   <span id="ovbar"><button id="rgPassBtn" class="hdpass" hidden data-tip="Паспорт ковра: название, школа, тип, источник, двойники (I)">Паспорт ковра</button><button id="tab-edit" data-tip="Вернуться к рисунку, который вы правили последним">К рисунку</button><button id="tab-grid" data-i18n="studio.nav.grid" data-tip="Геометрия и сетка (Tab — переключить с пикселями)">▦ Şəbəkə</button><button id="tab-pix" data-i18n="studio.nav.pix" data-tip="Пиксели (Tab — переключить с геометрией)">▪ Piksel</button><button id="tab-close" data-tip="Закрыть редактор и вернуться к списку (Esc)">✕ К списку</button></span>
 </header>
@@ -2730,8 +2732,18 @@ const rro=()=>window.ME&&window.ME.role==='viewer';
 function rugsPlace(){const R2=$('rugs');R2.style.top=document.querySelector('header').getBoundingClientRect().bottom+'px';R2.style.bottom=Math.max(0,window.innerHeight-$('sbar').getBoundingClientRect().top)+'px';}
 document.addEventListener('error',e=>{const im=e.target;if(!(im instanceof HTMLImageElement))return;if(!/\/(rugthumb|rugimg|api\/rugs\/[^/]+\/crop)/.test(im.src)||(im.dataset.retry|0)>=3)return;
   im.dataset.retry=(im.dataset.retry|0)+1;const u=im.src.replace(/([?&])r=\d+/,'').replace(/[?&]$/,'');setTimeout(()=>{im.src=u+(u.includes('?')?'&':'?')+'r='+im.dataset.retry;},1500*im.dataset.retry);},true);
-// v11.8: что сейчас считает сервер (тяжёлые расчёты идут по одному) — в строке состояния
-setInterval(async()=>{if(!R.on||document.hidden)return;try{const h=await api('/api/heavy');const hr=[h.ui_run&&(h.ui_run+(h.ui_wait?` · в очереди ${h.ui_wait}`:'')),h.run&&(h.run+(h.wait?` · в очереди ${h.wait}`:''))].filter(Boolean);R.busyHeavy=hr.join(' · ');const B=$('rgBusy')||(()=>{const b=document.createElement('span');b.id='rgBusy';b.className='mut';b.style.marginLeft='10px';$('sbar').appendChild(b);return b;})();B.innerHTML=R.busyHeavy?'<span class="spin"></span> сервер считает: '+esc(R.busyHeavy):'';}catch(e){}},4000);
+// v11.8 + Wave 5: глобальная индикация тяжёлых расчётов и фоновых прогонов на всех экранах (с временем/оценкой)
+function fmtHeavyDur(sec){sec=Math.max(0,Math.round(sec||0));if(sec<60)return sec+' с';const m=Math.floor(sec/60),s=sec%60;return s?`${m} мин ${s} с`:`${m} мин`;}
+async function pollHeavyStatus(){if(document.hidden)return;try{const h=await api('/api/heavy');
+  const parts=[];
+  if(h.ui_run)parts.push(h.ui_run+(h.ui_elapsed_s?` (${fmtHeavyDur(h.ui_elapsed_s)})`:'')+(h.ui_wait?` · в очереди ${h.ui_wait}`:''));
+  if(h.run)parts.push(h.run+(h.elapsed_s?` (${fmtHeavyDur(h.elapsed_s)})`:'')+(h.wait?` · в очереди ${h.wait}`:''));
+  (h.bg_tasks||[]).forEach(t=>{if(!t||!t.name)return;const pr=(t.total>0)?` ${t.done}/${t.total}`:'';const eta=(t.eta_s>0)?` · ≈${fmtHeavyDur(t.eta_s)}`:'';parts.push(t.name+pr+eta);});
+  R.busyHeavy=parts.join(' · ');
+  const SB=$('srvBusy');if(SB){SB.hidden=!R.busyHeavy;SB.innerHTML=R.busyHeavy?`<span class="spin"></span> считаю: ${esc(R.busyHeavy)}`:'';SB.title=R.busyHeavy?('Сервер сейчас считает: '+R.busyHeavy):'';}
+  const B=$('rgBusy')||($('sbar')?(()=>{const b=document.createElement('span');b.id='rgBusy';b.className='mut';b.style.marginLeft='10px';$('sbar').appendChild(b);return b;})():null);
+  if(B)B.innerHTML=R.busyHeavy?'<span class="spin"></span> сервер считает: '+esc(R.busyHeavy):'';}catch(e){}}
+setInterval(pollHeavyStatus,4000);setTimeout(pollHeavyStatus,800);
 
 // v11.44: проверка пачкой — этапы 0–1 (вид кадра и 4 угла). Машина предлагает, человек кликает по неверным, остальное принимается
 const TRI_FR={whole:'целый',cropped:'обрезан кадром',unsure:'не уверена'};
