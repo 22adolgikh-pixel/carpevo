@@ -1434,10 +1434,10 @@
   {
    "id": "m17965874860e",
    "box": [
-    0.41973,
-    0.6,
-    0.03778,
-    0.02443
+    0.40097,
+    0.59663,
+    0.07165,
+    0.02757
    ],
    "zone": "other",
    "motif": "deve",
@@ -1445,7 +1445,7 @@
    "scheme": "t22_f03",
    "group": "gm1796211684659x0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -1454,8 +1454,8 @@
    "xfer": "",
    "by": "машина (поиск по образцу, сеть)",
    "at": 1796587486,
-   "confirmed_by": "",
-   "confirmed_at": 0,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1797238225,
    "rf": 1,
    "rf_s": 0.68,
    "box0": [
@@ -1464,7 +1464,9 @@
     0.03106,
     0.03618
    ],
-   "rf_moved": 0.583
+   "rf_moved": 0.583,
+   "fixed_by": "dolgikh",
+   "fixed_at": 1797238225
   },
   {
    "id": "m17965874861e",
@@ -1480,7 +1482,7 @@
    "scheme": "t22_f03",
    "group": "gm1796211684659x0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -1504,10 +1506,10 @@
   {
    "id": "m17965874862e",
    "box": [
-    0.41087,
-    0.20385,
-    0.04011,
-    0.02538
+    0.39764,
+    0.20358,
+    0.07019,
+    0.027
    ],
    "zone": "other",
    "motif": "deve",
@@ -1515,7 +1517,7 @@
    "scheme": "t22_f03",
    "group": "gm1796211684659x0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -1524,8 +1526,8 @@
    "xfer": "",
    "by": "машина (поиск по образцу, сеть)",
    "at": 1796587486,
-   "confirmed_by": "",
-   "confirmed_at": 0,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1797238225,
    "rf": 1,
    "rf_s": 0.713,
    "box0": [
@@ -1534,15 +1536,17 @@
     0.0264,
     0.03075
    ],
-   "rf_moved": 0.737
+   "rf_moved": 0.737,
+   "fixed_by": "dolgikh",
+   "fixed_at": 1797238225
   },
   {
    "id": "m17965874863e",
    "box": [
-    0.40294,
-    0.52851,
-    0.04197,
-    0.02715
+    0.38825,
+    0.53066,
+    0.07082,
+    0.02876
    ],
    "zone": "other",
    "motif": "deve",
@@ -1550,7 +1554,7 @@
    "scheme": "t22_f03",
    "group": "gm1796211684659x0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "",
    "angle": 0,
    "flip": 0,
@@ -1559,8 +1563,8 @@
    "xfer": "",
    "by": "машина (поиск по образцу, сеть)",
    "at": 1796587486,
-   "confirmed_by": "",
-   "confirmed_at": 0,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1797238225,
    "rf": 1,
    "rf_s": 0.767,
    "box0": [
@@ -1569,7 +1573,9 @@
     0.04193,
     0.0268
    ],
-   "rf_moved": 0.549
+   "rf_moved": 0.549,
+   "fixed_by": "dolgikh",
+   "fixed_at": 1797238225
   },
   {
    "id": "m6b15ee88e254540_0",
@@ -3725,7 +3731,7 @@
   }
  ],
  "created": 1791736134,
- "updated": 1797199959,
+ "updated": 1797238225,
  "cat": {
   "title": "kuba perepedil55",
   "museum": "",
@@ -4091,6 +4097,34 @@
      "a": "ok",
      "w": 2,
      "t": 1796308241
+    }
+   },
+   "m17965874861e": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797238225
+    }
+   },
+   "m17965874860e": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1797238225
+    }
+   },
+   "m17965874862e": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1797238225
+    }
+   },
+   "m17965874863e": {
+    "dolgikh": {
+     "a": "ok",
+     "w": 2,
+     "t": 1797238225
     }
    }
   },
