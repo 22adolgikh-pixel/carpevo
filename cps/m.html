@@ -6,6 +6,7 @@
 <style>
 :root{--bg:#141617;--canvas:#0f1112;--pan:#1d2021;--pan2:#282828;--sel:#3a3735;--ln:#2e2c2b;--ln2:#45403d;--tx:#d4be98;--mut:#a89984;--acc:#e78a4e;--acc-tx:#141617;--on:#a89984;--on-tx:#141617;--zog:#ea6962;--yel:#d8a657;--ok:#a9b665;--bad:#ea6962;--blue:#7daea3}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow-x:hidden;background:var(--bg);color:var(--tx);font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 body{display:flex;flex-direction:column;min-height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 header{display:flex;align-items:center;gap:8px;padding:6px 14px;border-bottom:1px solid var(--ln);font-size:12px;color:var(--mut);white-space:nowrap}
@@ -93,13 +94,53 @@ button:disabled{opacity:.4}
   main.desk>.mside{display:flex;flex-direction:column;gap:14px;min-height:0;overflow:auto;padding:24px;background:var(--pan);border-left:1px solid var(--ln)}
   main.desk>.mside .q{font-size:20px;font-weight:600;line-height:1.3}main.desk>.mside .btns{margin-top:auto}
 }
+/* T-120..T-122: Стартовый экран «Генеральная линия» и карточки scheme_match / recolor */
+body.hub #chips,body.hub #rt,body.hub #dots,body.hub #modes{display:none!important}
+#startHub{max-width:980px;width:100%;margin:0 auto;padding:16px 14px 28px;display:flex;flex-direction:column;gap:16px}
+.mission-card{background:var(--pan);border:1px solid var(--ln2);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.mission-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.mission-head h2{margin:0;font-size:18px;font-weight:700;color:var(--tx)}
+.mission-goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.m-goal{background:var(--pan2);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;cursor:pointer}
+.m-goal:hover{border-color:var(--on)}
+.m-goal .mg-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px}
+.m-goal .mg-num{font-variant-numeric:tabular-nums;font-weight:700;color:var(--tx)}
+.m-bar{height:7px;background:var(--bg);border-radius:4px;overflow:hidden}
+.m-bar>i{display:block;height:100%;background:var(--ok);border-radius:4px;transition:width .35s}
+.mission-act{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mission-go{background:var(--acc);color:var(--acc-tx);border-color:var(--acc);font-weight:700;font-size:15px;padding:12px 18px;min-height:48px;border-radius:12px;cursor:pointer;flex:1 1 260px}
+.sec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}
+.sec-card{background:var(--pan);border:1px solid var(--ln);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.sec-card h3{margin:0;font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px}
+.sec-items{display:flex;flex-direction:column;gap:6px}
+.sec-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;min-height:42px;border-radius:9px;background:var(--pan2);border:1px solid var(--ln);text-align:left;cursor:pointer}
+.sec-item:hover{border-color:var(--on)}
+.sec-item .si-t{display:flex;flex-direction:column;gap:1px;min-width:0}
+.sec-item .si-t b{font-size:13px;font-weight:600;color:var(--tx)}
+.sec-item .si-t small{font-size:11px;color:var(--mut)}
+.sec-item .si-c{flex:none;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--bg);color:var(--tx)}
+.sec-item .si-c.z0{color:var(--mut);opacity:.6}
+.sm-layout{display:grid;grid-template-columns:1fr;gap:12px;flex:1;min-height:0;align-items:start}
+@media(min-width:820px){.sm-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:stretch}}
+.sm-crop{background:#0b0c0f;border:1px solid var(--ln);border-radius:10px;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.sm-crop img{max-width:100%;max-height:42dvh;object-fit:contain;border-radius:6px}
+.sm-cands{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sm-cand{background:var(--pan2);border:2px solid var(--ln);border-radius:10px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;min-height:0;text-align:center}
+.sm-cand:hover{border-color:var(--on)}
+.sm-cand img{width:100%;height:110px;object-fit:contain;background:#f2eee2;border-radius:6px;image-rendering:pixelated}
+.sm-cand.wool img{background:#141617;image-rendering:auto}
+.sm-cand b{font-size:12px;color:var(--tx);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sm-cand small{font-size:11px;color:var(--mut)}
+.rc-prev{background:#0b0c0f;border:1px solid var(--ln);border-radius:10px;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.rc-prev canvas{max-width:100%;max-height:42dvh;image-rendering:pixelated;border-radius:4px;border:1px solid var(--ln)}
 </style></head><body>
-<header><span class="cpsb" aria-hidden="true">CPS</span><b class="mttl" data-i18n="nav.carpets">Xalçalar</b><span class="modes" id="modes"><button data-m="mech" class="on">Механика</button><button data-m="exp">Экспертиза</button></span><button id="goldBtn" type="button" class="sm" style="min-height:24px;padding:1px 6px;font-size:12px;margin-left:4px;border-radius:6px;border:1px solid var(--ln);background:var(--pan);color:var(--tx)" title="Золотой пул: только целые высокого разрешения без брака">🥇</button><span class="sp"></span><select id="langSel" aria-label="Language" style="min-height:24px;padding:1px 6px;font-size:11px;border-radius:6px;background:var(--pan);color:var(--tx);border:1px solid var(--ln);margin-right:6px"><option value="az">AZ</option><option value="en">EN</option><option value="ru">RU</option></select><button id="undo" class="sm" style="min-height:30px;padding:2px 10px;margin-right:8px;display:none" title="вернуться к прошлой карточке и ответить заново">↶ назад</button><small id="me"></small><a href="/" data-i18n="nav.studio">Studiya</a></header>
+<header><span class="cpsb" aria-hidden="true">CPS</span><button id="menuBtn" type="button" class="sm" style="min-height:24px;padding:1px 8px;font-size:12px;border-radius:6px;display:none">← Меню</button><b class="mttl" data-i18n="nav.carpets">Xalçalar</b><span class="modes" id="modes"><button data-m="mech" class="on">Механика</button><button data-m="exp">Экспертиза</button></span><button id="goldBtn" type="button" class="sm" style="min-height:24px;padding:1px 6px;font-size:12px;margin-left:4px;border-radius:6px;border:1px solid var(--ln);background:var(--pan);color:var(--tx)" title="Золотой пул: только целые высокого разрешения без брака">🥇</button><span class="sp"></span><select id="langSel" aria-label="Language" style="min-height:24px;padding:1px 6px;font-size:11px;border-radius:6px;background:var(--pan);color:var(--tx);border:1px solid var(--ln);margin-right:6px"><option value="az">AZ</option><option value="en">EN</option><option value="ru">RU</option></select><button id="undo" class="sm" style="min-height:30px;padding:2px 10px;margin-right:8px;display:none" title="вернуться к прошлой карточке и ответить заново">↶ назад</button><small id="me"></small><a href="/" data-i18n="nav.studio">Studiya</a></header>
 <script src="/i18n.js"></script>
 <script>(function(){if(!window.CPS_I18N)return;const s=document.getElementById('langSel');const l=window.CPS_I18N.detectLang();if(s){s.value=l;s.onchange=()=>window.CPS_I18N.setLang(s.value);}window.CPS_I18N.setLang(l).catch(()=>{});})();</script>
 <div class="chips" id="chips"></div>
 <div class="rt" id="rt"></div>
 <div class="dots" id="dots"></div>
+<div id="startHub" hidden></div>
 <main id="main"><div class="end"><span class="mut">загружаю…</span></div></main>
 <div class="toast" id="toast"></div>
 <script>
@@ -114,11 +155,12 @@ function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt
 function head(){const m=S.me||{};$('me').textContent=`сегодня ${m.today||0}`+(m.acc!=null?` · точность ${m.acc}%`:'')+(S.ver?` · ${S.ver}`:'');
   $('dots').innerHTML=S.tasks.map((t,k)=>`<i class="${k<S.i?'d':k===S.i?'c':''}"></i>`).join('');}
 // v11.52: виды карточек. Кнопки вверху включают и выключают вид; выбор помнится на этом телефоне. /m?k=quad,frame — задать выбор ссылкой.
-const KINDS=[['split','развороты'],['frame','кадр'],['tw','двойники'],['quad','углы'],['field','поле'],['marks','элементы'],['xfind','на других коврах'],['xsame','между коврами'],['fra','проверка «целый»'],['ecl','кучи ⭐'],['name','имена'],['sch','школа'],['comp','тип'],['cdup','дубли слов']];
+const KINDS=[['scheme_match','вырезка ↔ схема'],['recolor','автораскраска'],['split','развороты'],['frame','кадр'],['tw','двойники'],['quad','углы'],['field','поле'],['marks','элементы'],['xfind','на других коврах'],['xsame','между коврами'],['fra','проверка «целый»'],['ecl','кучи ⭐'],['name','имена'],['sch','школа'],['comp','тип'],['cdup','дубли слов']];
 const KOLD=[];
-const MODE_MAP={mech:['split','frame','tw','quad','field','marks','xfind','xsame','fra'],exp:['ecl','name','sch','comp','cdup']};
-const PRIO_MAP={split:1,frame:1,tw:1,quad:1,field:1,marks:2,xfind:2,xsame:2,ecl:2,name:2,sch:2,comp:2,cdup:3,fra:3};
+const MODE_MAP={mech:['scheme_match','recolor','split','frame','tw','quad','field','marks','xfind','xsame','fra'],exp:['ecl','name','sch','comp','cdup']};
+const PRIO_MAP={scheme_match:1,recolor:1,split:1,frame:1,tw:1,quad:1,field:1,marks:2,xfind:2,xsame:2,ecl:2,name:2,sch:2,comp:2,cdup:3,fra:3};
 S.mode='mech';S.pool=(new URLSearchParams(location.search).get('pool')||localStorage.getItem('cps_m_pool')||'');
+S.rectOnly=(new URLSearchParams(location.search).get('rect_only')==='1');S.inSession=false;
 function kindsInit(){let k=new URLSearchParams(location.search).get('k');const fromUrl=!!k;
   if(!k){try{k=localStorage.getItem('cps_m_k');}catch(e){}}
   try{if(!fromUrl&&k&&!localStorage.getItem('cps_m_xf')){if(!k.split(',').includes('xfind'))k+=',xfind';localStorage.setItem('cps_m_k',k);localStorage.setItem('cps_m_xf','1');}}catch(e){}
@@ -148,7 +190,7 @@ function rtbar(){const R=S.retrain||[],C=75.4;$('rt').innerHTML=(R.length?'<span
 function bump(t){if(!t||t.c)return;const ty=t.type;S.ans=S.ans||{};S.ans[ty]=(S.ans[ty]||0)+1;if(S.left&&S.left[ty]!=null)S.left[ty]=Math.max(0,S.left[ty]-1);
   (S.retrain||[]).forEach(r=>{if(r.k===ty){r.new++;r.ready=r.new>=r.need;}});chips();rtbar();}
 async function load(){$('main').innerHTML='<div class="end"><span class="mut">загружаю…</span></div>';
-  try{const j=await api('/api/micro/next?n=6&k='+S.k.join(',')+(S.pool==='gold'?'&pool=gold':''));S.tasks=j.tasks;S.i=0;S.me=j.me;S.left=j.left;S.ans=j.ans||{};S.retrain=j.retrain||[];S.rs=j.rs;S.ms=j.ms;S.ver=j.ver||S.ver;chips();rtbar();head();show();}
+  try{const j=await api('/api/micro/next?n=6&k='+S.k.join(',')+(S.pool==='gold'?'&pool=gold':'')+(S.rectOnly?'&rect_only=1':''));S.tasks=j.tasks;S.i=0;S.me=j.me;S.left=j.left;S.ans=j.ans||{};S.retrain=j.retrain||[];S.rs=j.rs;S.ms=j.ms;S.ver=j.ver||S.ver;chips();rtbar();head();show();}
   catch(e){$('main').innerHTML=`<div class="end"><span>Не загрузилось: ${esc(e.message)}</span><button onclick="load()">ещё раз</button></div>`;}}
 const img=t=>'/rugmid/'+encodeURIComponent(t.rid)+'.jpg';
 function zoomBg(el,t,x,y,Z){const r=el.getBoundingClientRect(),im=S.im;if(!im||!im.naturalWidth)return;
@@ -157,8 +199,8 @@ function zoomBg(el,t,x,y,Z){const r=el.getBoundingClientRect(),im=S.im;if(!im||!
 function show(){head();const t=S.tasks[S.i];const u=$('undo');if(u&&!u.onclick)u.onclick=undo;undoBtn();
   if(!t){const L=S.left||{};$('main').innerHTML=`<div class="end"><div class="big">✓ ${S.done}</div><div>готово! сегодня ${(S.me||{}).today||0}${(S.me||{}).acc!=null?` · точность ${S.me.acc}%`:''}</div>
     <div class="mut">в очереди: ${KINDS.concat(KOLD).filter(a=>S.k.includes(a[0])).map(a=>`${a[1]} — ${L[a[0]]||0}`).join(', ')}</div>${S.k.includes('field')&&S.ms&&S.ms.running?`<div class="mut">готовлю карточки «поле»: ${S.ms.done} из ${S.ms.total}</div>`:''}${S.k.includes('rsame')&&S.rs?`<div class="mut">поиск новых дублей: ${S.rs.running?`идёт, проверено ${S.rs.done} из ${S.rs.total||'…'} пар`:(S.rs.t?'проход закончен':'ещё не запускался')}${S.rs.err?' · ошибка: '+S.rs.err:''}</div>`:''}${L.name_wait&&S.k.includes('name')?`<div class="mut">ещё ${L.name_wait} элементов ждут имени, но у их ковров не указан тип</div>`:''}
-    ${S.k.some(k=>L[k])?'<button class="yes" style="min-width:220px" onclick="load()">ещё 6 карточек</button>':'<div>Всё проверено — спасибо!</div>'}</div>`;return;}
-  ({frame:showFrame,quad:showQuad,marks:showMarks,name:showName,comp:showComp,same:showSame,tw:showTw,sch:showSch,split:showSplit,cdup:showCdup,xsame:showXsame,field:showField,rcmp:showRcmp,edge:showEdge,xfind:showXfind,ecl:showEcl})[t.type](t);}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${S.k.some(k=>L[k])?'<button class="yes" style="min-width:200px" onclick="load()">ещё 6 карточек</button>':'<div>Всё проверено — спасибо!</div>'}<button class="sm" onclick="showHub()">← Меню</button></div></div>`;return;}
+  ({frame:showFrame,quad:showQuad,marks:showMarks,name:showName,comp:showComp,same:showSame,tw:showTw,sch:showSch,split:showSplit,cdup:showCdup,xsame:showXsame,field:showField,rcmp:showRcmp,edge:showEdge,xfind:showXfind,ecl:showEcl,scheme_match:showSchemeMatch,recolor:showRecolor})[t.type](t);}
 function qhead(q,tip){return `<div class="qrow"><span class="q">${q}</span><button class="ib" id="ib" aria-label="подсказка">i</button></div><div class="tip hint" id="tip">${tip}</div>`;}
 function qtip(){const b=$('ib'),t=$('tip');if(b&&t)b.onclick=()=>{t.classList.toggle('on');b.classList.toggle('on');};}
 function stage(t,extra=''){return `<div class="stage" id="stage"><div class="ph" id="ph"><img id="im" src="${img(t)}" alt="">${extra}</div></div>`;}
@@ -576,7 +618,177 @@ function showXfind(t){document.documentElement.style.setProperty('--imh','26dvh'
   render();
   $('a1').onclick=()=>answer(t,'done',null,{key:t.key,items:t.items.map(x=>({rid:x.rid,box:x.box,box0:x.box0,s:x.s,ed:x.ed?1:0})),yes:[...sel]});
   $('a4').onclick=()=>answer(t,'skip',null,{key:t.key});}
-kindsInit();load();
+// T-121: «Вырезка ↔ Схема Керимова» (scheme_match)
+function showSchemeMatch(t){
+  let woolMode=false;
+  const cands=(t.cands||[]).slice(0,3);
+  $('main').innerHTML=`${qhead('Какая схема Керимова подходит к этому элементу?','Слева вырезка подтверждённой рамки с выпрямленного ковра. Справа топ-3 кандидата схем Керимова. Переключите «В шерсти / Ч/Б схема», чтобы сравнить форму и фактуру.')}
+    <div class="sm-layout">
+      <div class="sm-crop">
+        <img src="${crop(t.rid,t.box,340,0.25,1)}" alt="элемент">
+        <small class="mut">${esc(t.title||t.rid)}${t.zone?' · '+esc(t.zone):''}</small>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <span class="mut" style="font-size:12px">Топ-${cands.length} кандидатов</span>
+          <button type="button" class="sm" id="smWoolTog" style="min-height:30px;padding:3px 10px">🐑 В шерсти</button>
+        </div>
+        <div class="sm-cands" id="smCands">${cands.map((c,i)=>`
+          <button type="button" class="sm-cand" data-idx="${i}">
+            <img src="${esc(c.img)}" data-bw="${esc(c.img)}" data-wool="${esc(c.wool_img||('/sxem/'+encodeURIComponent(c.id)+'/wool.png'))}" alt="${esc(c.id)}">
+            <b>${i+1}. ${esc(c.az||c.name||c.id)}</b>
+            <small>${esc(c.id)}${c.kw?` · ${c.kw}×${c.kh}`:''}${c.score!=null?` · ${Math.round(c.score*100)}%`:''}</small>
+          </button>`).join('')}
+        </div>
+        <div class="row3">${[0,1,2].map(i=>`<button class="yes" id="smB${i}" ${cands[i]?'':'disabled'}>${i+1}</button>`).join('')}</div>
+        <div class="btns"><button class="no" id="smNone">ни одна</button><button class="sm unk" id="smSkip">пропустить</button></div>
+      </div>
+    </div>`;
+  qtip();
+  const tog=$('smWoolTog');
+  if(tog)tog.onclick=()=>{
+    woolMode=!woolMode;
+    tog.textContent=woolMode?'⬛ Ч/Б схема':'🐑 В шерсти';
+    tog.classList.toggle('yes',woolMode);
+    document.querySelectorAll('#smCands .sm-cand').forEach(card=>{
+      card.classList.toggle('wool',woolMode);
+      const im=card.querySelector('img');
+      if(im)im.src=woolMode?im.dataset.wool:im.dataset.bw;
+    });
+  };
+  const pick=i=>{const c=cands[i];if(!c)return;answer(t,String(i),null,{mark_id:t.mark_id,scheme:c.id});};
+  document.querySelectorAll('#smCands .sm-cand').forEach(b=>b.onclick=()=>pick(+b.dataset.idx));
+  [0,1,2].forEach(i=>{const b=$('smB'+i);if(b)b.onclick=()=>pick(i);});
+  $('smNone').onclick=()=>answer(t,'none',null,{mark_id:t.mark_id});
+  $('smSkip').onclick=()=>answer(t,'skip',null,{mark_id:t.mark_id});
+}
+
+// T-122: «Проверка автораскраски схемы» (recolor)
+function showRecolor(t){
+  const pv=t.preview||{palette:['#f5f0e6','#1a1a1a'],rows:['01','10'],r2:0};
+  const pal=pv.palette||['#f5f0e6','#1a1a1a'],rows=pv.rows||['01','10'];
+  $('main').innerHTML=`${qhead('Верна ли автораскраска SchemeFit v3?','Слева реальный кроп элемента с ковра, справа схема, раскрашенная SchemeFit v3. Если цвета точны — «👍 В эталон» (пополнит data/recolor_etalons.jsonl). Если нужно доправить — «🎨 Поправить в Студии».')}
+    <div class="sm-layout">
+      <div class="sm-crop">
+        <img src="${crop(t.rid,t.box,340,0.2,1)}" alt="кроп">
+        <small class="mut">${esc(t.title||t.rid)}</small>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="rc-prev">
+          <canvas id="rcPrevC"></canvas>
+          <small class="mut">схема ${esc(t.scheme)}${t.scheme_name?' · '+esc(t.scheme_name):''}${pv.r2!=null?' · R²='+pv.r2:''}</small>
+        </div>
+        <div class="btns">
+          <button class="yes wide" id="rcOk">👍 В эталон</button>
+          <button id="rcStudio">🎨 Поправить в Студии</button>
+          <button class="no" id="rcBad">👎 Мимо</button>
+          <button class="sm unk wide" id="rcSkip">пропустить</button>
+        </div>
+      </div>
+    </div>`;
+  qtip();
+  const cv=$('rcPrevC');
+  if(cv&&rows.length&&rows[0]){
+    const h=rows.length,w=rows[0].length,ch='0123456789abcdefghijklmnopqrstuvwxyz';
+    const cell=Math.max(4,Math.min(16,Math.floor(280/Math.max(w,h,1))));
+    cv.width=w*cell;cv.height=h*cell;
+    const ctx=cv.getContext('2d');
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const idx=ch.indexOf(String(rows[y][x]||'0').toLowerCase());
+      ctx.fillStyle=pal[idx>=0?idx:0]||'#888';
+      ctx.fillRect(x*cell,y*cell,cell,cell);
+    }
+  }
+  $('rcOk').onclick=()=>answer(t,'etalon',null,{mark_id:t.mark_id,scheme_id:t.scheme,box:t.box,palette:pal,rows:rows,angle:pv.rot_deg||0,flip:pv.flip_h?1:0});
+  $('rcStudio').onclick=()=>{location.href='/?rug='+encodeURIComponent(t.rid)+'&mark='+encodeURIComponent(t.mark_id)+'&recolor=1';};
+  $('rcBad').onclick=()=>answer(t,'bad',null,{mark_id:t.mark_id,scheme_id:t.scheme});
+  $('rcSkip').onclick=()=>answer(t,'skip',null,{mark_id:t.mark_id,scheme_id:t.scheme});
+}
+
+// T-120: Стартовый экран «Генеральная линия» и 3 раздела
+async function showHub(){
+  S.inSession=false;
+  document.body.classList.add('hub');
+  $('startHub').hidden=false;
+  $('main').hidden=true;
+  $('menuBtn').style.display='none';
+  $('undo').style.display='none';
+  $('startHub').innerHTML='<div class="mission-card"><span class="mut">загружаю миссию…</span></div>';
+  try{
+    const m=await api('/api/micro/mission?rect_only='+(S.rectOnly!==false?1:0));
+    S.mission=m;S.me=m.me||S.me;head();
+    const pq=(m.priority_queues||['scheme_match','marks','xfind','ecl','name','recolor']);
+    const rectOn=(S.rectOnly!=null?!!S.rectOnly:!!m.default_rect_only);
+    $('startHub').innerHTML=`
+      <section class="mission-card" id="missionCard">
+        <div class="mission-head">
+          <div>
+            <h2>🎯 ${esc(m.title||'Генеральная линия')}</h2>
+            <small class="mut">${esc(m.subtitle||'Цели текущего этапа разметки')}</small>
+          </div>
+          <span class="mut" style="font-variant-numeric:tabular-nums">Общий прогресс: <b>${m.pct||0}%</b></span>
+        </div>
+        <div class="mission-goals">
+          ${(m.goals||[]).map(g=>`<div class="m-goal" data-q="${esc(g.queue||g.id)}">
+            <div class="mg-top"><b>${esc(g.label)}</b><span class="mg-num">${g.done} / ${g.target}</span></div>
+            <div class="m-bar"><i style="width:${Math.min(100,g.pct||0)}%"></i></div>
+            <small class="mut">${g.unit?esc(g.unit)+' · ':''}в очереди: ${g.left||0}</small>
+          </div>`).join('')}
+        </div>
+        <div class="mission-act">
+          <button type="button" class="mission-go" id="missionGoBtn">▶ Решать приоритетные задачи</button>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);cursor:pointer">
+            <input type="checkbox" id="rectOnlyChk" ${rectOn?'checked':''}> только выпрямленные ковры
+          </label>
+        </div>
+      </section>
+      <section class="sec-grid" id="hubSections">
+        ${(m.sections||[]).map(sec=>`<div class="sec-card" data-sec="${esc(sec.id)}">
+          <h3><span>${esc(sec.icon||'')}</span><span>${esc(sec.title)}</span></h3>
+          <div class="sec-items">${(sec.items||[]).map(it=>`<button type="button" class="sec-item" data-qk="${esc(it.k)}" data-ro="${sec.rect_only_default?1:0}">
+            <span class="si-t"><b>${esc(it.name)}</b><small>${esc(it.desc||'')}</small></span>
+            <span class="si-c ${it.left?'':'z0'}">${it.left||0}</span>
+          </button>`).join('')}</div>
+        </div>`).join('')}
+      </section>`;
+    $('missionGoBtn').onclick=()=>{const ro=$('rectOnlyChk')&&$('rectOnlyChk').checked?1:0;enterSession(pq,ro);};
+    $('startHub').querySelectorAll('.m-goal').forEach(el=>el.onclick=()=>{const ro=$('rectOnlyChk')&&$('rectOnlyChk').checked?1:0;enterSession([el.dataset.q],ro);});
+    $('startHub').querySelectorAll('.sec-item').forEach(el=>el.onclick=()=>{
+      const ro=el.dataset.ro==='1'&&($('rectOnlyChk')?$('rectOnlyChk').checked:true)?1:0;
+      enterSession([el.dataset.qk],ro);
+    });
+  }catch(e){
+    $('startHub').innerHTML=`<div class="mission-card"><span>Не удалось загрузить миссию: ${esc(e.message)}</span><button onclick="showHub()">повторить</button></div>`;
+  }
+}
+
+function enterSession(queues,rectOnly){
+  S.inSession=true;
+  S.k=(queues&&queues.length)?queues.slice():['scheme_match','marks','xfind','ecl','name','recolor'];
+  S.rectOnly=!!rectOnly;
+  S.mode=MODE_MAP.exp.includes(S.k[0])?'exp':'mech';
+  try{localStorage.setItem('cps_m_k',S.k.join(','));}catch(e){}
+  document.body.classList.remove('hub');
+  $('startHub').hidden=true;
+  $('main').hidden=false;
+  $('menuBtn').style.display='';
+  load();
+}
+
+$('menuBtn').onclick=()=>showHub();
+
+if(new URLSearchParams(location.search).get('k')){
+  kindsInit();
+  S.inSession=true;
+  document.body.classList.remove('hub');
+  $('startHub').hidden=true;
+  $('main').hidden=false;
+  $('menuBtn').style.display='';
+  load();
+}else{
+  S.rectOnly=true;
+  showHub();
+}
 
 // v12.94: широкий экран — фото слева, вопрос, образец, плитки и ответы справа (Figma 27:875); виды карточек — в шапке
 (function(){const W=matchMedia('(min-width:1100px)');

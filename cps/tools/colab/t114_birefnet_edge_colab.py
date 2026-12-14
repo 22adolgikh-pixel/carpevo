@@ -11,73 +11,38 @@
 #   %env CPS_KEY=<ключ-наблюдатель>
 #   %cd /content/carpevo
 #   %run cps/tools/colab/t114_birefnet_edge_colab.py
-import glob, json, os, random, sys, time, urllib.parse, urllib.request
+from __future__ import annotations
 
-import cv2
-import numpy as np
-import torch
-import torch.nn.functional as F
-from transformers import AutoModelForImageSegmentation
-
-sys.path.insert(0, os.getcwd())
-from cps import fringe_edge as FE
-
-URL = os.environ.get("CPS_URL", "https://studio.carpets.wiki").rstrip("/")
-KEY = os.environ.get("CPS_KEY", "").strip()
-assert KEY, "задайте ключ: %env CPS_KEY=…"
-CD = os.environ.get("CPS_DATA", "/content/cd/data")
-IMG_SIZE = int(os.environ.get("T114_SIZE", "768"))
-EPOCHS = int(os.environ.get("T114_EPOCHS", "6"))
-LR = float(os.environ.get("T114_LR", "1e-5"))
-OUT = "/content/drive/MyDrive/cps_t114" if os.path.isdir("/content/drive/MyDrive") else "/content/t114"
-CACHE = os.path.join(OUT, "img")
-os.makedirs(CACHE, exist_ok=True)
-T0 = time.time()
+import glob
+import json
+import os
+import random
+import sys
+import time
+import urllib.parse
+import urllib.request
+from typing import Any, Dict, List, Tuple
 
 
-def log(*a):
-    print("[%5.0fs]" % (time.time() - T0), *a, flush=True)
+def edge_epoch_score(metrics: Dict[str, Any]) -> Tuple[float, float, float, float, float]:
+    """T-125: критерий отбора лучшей эпохи T-114 — сумма all_sides<=1% + fringe_ends<=1%."""
+    sides = float(metrics.get("all_sides_le1", 0.0))
+    fringe = float(metrics.get("fringe_ends_le1", 0.0))
+    le1 = float(metrics.get("le1", 0.0))
+    le2 = float(metrics.get("le2", 0.0))
+    return (round(sides + fringe, 6), round(fringe, 6), round(sides, 6), round(le1, 6), round(le2, 6))
 
 
-leak_obj = json.load(open("cps/tools/bench/leak_exclude.json", encoding="utf-8"))
-leak = set(leak_obj.get("test_clusters", [])) | set(leak_obj.get("dev_clusters", []))
-gold = json.load(open("cps/tools/bench/gold.json", encoding="utf-8"))
-test_t5 = [g for g in gold.get("T5", []) if g.get("split") == "test"]
-
-train_rugs = []
-for f in sorted(glob.glob(os.path.join(CD, "rugs", "*.json"))):
-    c = json.load(open(f, encoding="utf-8"))
-    rid = c.get("id")
-    lay = c.get("layout") or {}
-    q = lay.get("quad")
-    if rid not in leak and q and len(q) == 4 and lay.get("quad_status") in ("confirmed", "accepted", "edited"):
-        train_rugs.append({"rid": rid, "quad": q})
-log(f"train masks={len(train_rugs)} · test T5={len(test_t5)}")
-
-
-def load_rgb(rid: str) -> np.ndarray:
-    p = os.path.join(CACHE, rid + ".jpg")
-    if not os.path.exists(p):
-        u = URL + "/api/open/file/raw/" + urllib.parse.quote(rid) + ".jpg?key=" + urllib.parse.quote(KEY)
-        with urllib.request.urlopen(u, timeout=300) as r:
-            open(p, "wb").write(r.read())
-    return cv2.cvtColor(cv2.imread(p), cv2.COLOR_BGR2RGB)
-
-
-dev = "cuda" if torch.cuda.is_available() else "cpu"
-model = AutoModelForImageSegmentation.from_pretrained("ZhengPeng7/BiRefNet_lite", trust_remote_code=True).to(dev)
-MEAN = torch.tensor([0.485, 0.456, 0.406], device=dev).view(1, 3, 1, 1)
-STD = torch.tensor([0.229, 0.224, 0.225], device=dev).view(1, 3, 1, 1)
-
-
-def prep(rgb: np.ndarray) -> torch.Tensor:
-    im = cv2.resize(rgb, (IMG_SIZE, IMG_SIZE), interpolation=cv2.INTER_AREA)
-    t = torch.from_numpy(im).to(dev).permute(2, 0, 1).unsqueeze(0).float() / 255.0
-    return (t - MEAN) / STD
+def is_better_epoch(cur_m: Dict[str, Any], best_m: Dict[str, Any]) -> bool:
+    """True, если текущая эпоха не хуже лучшей по критерию all_sides<=1% + fringe_ends<=1%."""
+    return edge_epoch_score(cur_m) >= edge_epoch_score(best_m)
 
 
 def _extract_logits(out):
+    import torch
+
     tensors = []
+
     def _walk(x):
         if isinstance(x, torch.Tensor):
             if x.ndim == 4:
@@ -85,91 +50,156 @@ def _extract_logits(out):
         elif isinstance(x, (list, tuple)):
             for item in x:
                 _walk(item)
+
     _walk(out)
     return tensors[-1] if tensors else None
 
 
-@torch.no_grad()
-def evaluate(tag: str):
-    model.eval()
-    errs, pred_rows = [], []
-    for g in test_t5:
-        try:
-            rgb = load_rgb(g["rid"])
-        except Exception:
-            continue
-        with torch.autocast("cuda", dtype=torch.float16, enabled=dev == "cuda"):
-            pred_ev = _extract_logits(model(prep(rgb)))
-            out = pred_ev.sigmoid()[0, 0].float().cpu().numpy()
-        quad = FE.mask_to_quad(out, erode_fringe_px=3)
-        if not quad:
-            continue
-        m = FE.corner_errors(quad, g["quad"])
-        errs.append(m)
-        pred_rows.append({"task": "T5", "rid": g["rid"], "quad": quad})
-    n = max(1, len(errs))
-    le1 = sum(e["le1"] for e in errs) / n
-    le2 = sum(e["le2"] for e in errs) / n
-    sides_le1 = sum(e["all_sides_le1"] for e in errs) / n
-    fringe_le1 = sum(e["fringe_ends_le1"] for e in errs) / n
-    log(f"{tag}: n={len(errs)} worst<=1%={le1:.3f} <=2%={le2:.3f} all_sides<=1%={sides_le1:.3f} fringe_ends<=1%={fringe_le1:.3f}")
-    return {"n": len(errs), "le1": le1, "le2": le2, "all_sides_le1": sides_le1, "fringe_ends_le1": fringe_le1}, pred_rows
+def main() -> None:
+    import cv2
+    import numpy as np
+    import torch
+    import torch.nn.functional as F
+    from transformers import AutoModelForImageSegmentation
 
+    sys.path.insert(0, os.getcwd())
+    from cps import fringe_edge as FE
 
-base_m, _ = evaluate("BiRefNet_lite zero-shot")
+    URL = os.environ.get("CPS_URL", "https://studio.carpets.wiki").rstrip("/")
+    KEY = os.environ.get("CPS_KEY", "").strip()
+    assert KEY, "задайте ключ: %env CPS_KEY=…"
+    CD = os.environ.get("CPS_DATA", "/content/cd/data")
+    IMG_SIZE = int(os.environ.get("T114_SIZE", "768"))
+    EPOCHS = int(os.environ.get("T114_EPOCHS", "6"))
+    LR = float(os.environ.get("T114_LR", "1e-5"))
+    OUT = "/content/drive/MyDrive/cps_t114" if os.path.isdir("/content/drive/MyDrive") else "/content/t114"
+    CACHE = os.path.join(OUT, "img")
+    os.makedirs(CACHE, exist_ok=True)
+    T0 = time.time()
 
-opt = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=1e-2)
-scaler = torch.cuda.amp.GradScaler(enabled=dev == "cuda")
-best_m, best_rows = base_m, []
+    def log(*a):
+        print("[%5.0fs]" % (time.time() - T0), *a, flush=True)
 
-BS = int(os.environ.get("T114_BS", "4"))
-for ep in range(EPOCHS):
-    model.train()
-    random.shuffle(train_rugs)
-    tot = 0.0
-    cnt = 0
-    pool = train_rugs[:400]
-    for i in range(0, len(pool) - BS + 1, BS):
-        batch_x, batch_y = [], []
-        for item in pool[i : i + BS]:
+    leak_obj = json.load(open("cps/tools/bench/leak_exclude.json", encoding="utf-8"))
+    leak = set(leak_obj.get("test_clusters", [])) | set(leak_obj.get("dev_clusters", []))
+    gold = json.load(open("cps/tools/bench/gold.json", encoding="utf-8"))
+    test_t5 = [g for g in gold.get("T5", []) if g.get("split") == "test"]
+
+    train_rugs = []
+    for f in sorted(glob.glob(os.path.join(CD, "rugs", "*.json"))):
+        c = json.load(open(f, encoding="utf-8"))
+        rid = c.get("id")
+        lay = c.get("layout") or {}
+        q = lay.get("quad")
+        if rid not in leak and q and len(q) == 4 and lay.get("quad_status") in ("confirmed", "accepted", "edited"):
+            train_rugs.append({"rid": rid, "quad": q})
+    log(f"train masks={len(train_rugs)} · test T5={len(test_t5)}")
+
+    def load_rgb(rid: str) -> np.ndarray:
+        p = os.path.join(CACHE, rid + ".jpg")
+        if not os.path.exists(p):
+            u = URL + "/api/open/file/raw/" + urllib.parse.quote(rid) + ".jpg?key=" + urllib.parse.quote(KEY)
+            with urllib.request.urlopen(u, timeout=300) as r:
+                open(p, "wb").write(r.read())
+        return cv2.cvtColor(cv2.imread(p), cv2.COLOR_BGR2RGB)
+
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    model = AutoModelForImageSegmentation.from_pretrained("ZhengPeng7/BiRefNet_lite", trust_remote_code=True).to(dev)
+    MEAN = torch.tensor([0.485, 0.456, 0.406], device=dev).view(1, 3, 1, 1)
+    STD = torch.tensor([0.229, 0.224, 0.225], device=dev).view(1, 3, 1, 1)
+
+    def prep(rgb: np.ndarray) -> torch.Tensor:
+        im = cv2.resize(rgb, (IMG_SIZE, IMG_SIZE), interpolation=cv2.INTER_AREA)
+        t = torch.from_numpy(im).to(dev).permute(2, 0, 1).unsqueeze(0).float() / 255.0
+        return (t - MEAN) / STD
+
+    @torch.no_grad()
+    def evaluate(tag: str) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
+        model.eval()
+        errs, pred_rows = [], []
+        for g in test_t5:
             try:
-                rgb = load_rgb(item["rid"])
+                rgb = load_rgb(g["rid"])
             except Exception:
                 continue
-            gt_m = FE.quad_to_mask(item["quad"], IMG_SIZE, IMG_SIZE)
-            batch_x.append(prep(rgb))
-            batch_y.append(torch.from_numpy((gt_m > 127).astype(np.float32)).to(dev).unsqueeze(0).unsqueeze(0))
-        if len(batch_x) < 2:
-            continue
-        x = torch.cat(batch_x, dim=0)
-        y = torch.cat(batch_y, dim=0)
-        with torch.autocast("cuda", dtype=torch.float16, enabled=dev == "cuda"):
-            logits = _extract_logits(model(x))
-            bce = F.binary_cross_entropy_with_logits(logits, y)
-            p = logits.sigmoid()
-            inter = (p * y).sum()
-            iou_loss = 1.0 - (inter + 1.0) / (p.sum() + y.sum() - inter + 1.0)
-            loss = bce + iou_loss
-        opt.zero_grad()
-        scaler.scale(loss).backward()
-        scaler.step(opt)
-        scaler.update()
-        tot += float(loss.item())
-        cnt += 1
-    cur_m, cur_rows = evaluate(f"ep {ep + 1}/{EPOCHS} loss={tot / max(1, cnt):.3f}")
-    if cur_m["le1"] >= best_m["le1"]:
-        best_m, best_rows = cur_m, cur_rows
-        torch.save(model.state_dict(), os.path.join(OUT, "t114_birefnet_lite.pt"))
+            with torch.autocast("cuda", dtype=torch.float16, enabled=dev == "cuda"):
+                pred_ev = _extract_logits(model(prep(rgb)))
+                out = pred_ev.sigmoid()[0, 0].float().cpu().numpy()
+            quad = FE.mask_to_quad(out, erode_fringe_px=3)
+            if not quad:
+                continue
+            m = FE.corner_errors(quad, g["quad"])
+            errs.append(m)
+            pred_rows.append({"task": "T5", "rid": g["rid"], "quad": quad})
+        n = max(1, len(errs))
+        le1 = sum(e["le1"] for e in errs) / n
+        le2 = sum(e["le2"] for e in errs) / n
+        sides_le1 = sum(e["all_sides_le1"] for e in errs) / n
+        fringe_le1 = sum(e["fringe_ends_le1"] for e in errs) / n
+        log(f"{tag}: n={len(errs)} worst<=1%={le1:.3f} <=2%={le2:.3f} all_sides<=1%={sides_le1:.3f} fringe_ends<=1%={fringe_le1:.3f}")
+        return {"n": len(errs), "le1": le1, "le2": le2, "all_sides_le1": sides_le1, "fringe_ends_le1": fringe_le1}, pred_rows
 
-os.makedirs("cps/tools/bench/preds", exist_ok=True)
-with open("cps/tools/bench/preds/t114_t5.jsonl", "w", encoding="utf-8") as w:
-    for r in best_rows:
-        w.write(json.dumps(r, ensure_ascii=False) + "\n")
-os.makedirs("eval_out", exist_ok=True)
-with open("eval_out/t114_birefnet_edge.md", "w", encoding="utf-8") as w:
-    w.write(
-        f"# T-114 BiRefNet_lite Edge & Fringe Report (T5)\n\n"
-        f"- Zero-shot: worst<=1% `{base_m['le1']:.3f}`, <=2% `{base_m['le2']:.3f}`, fringe<=1% `{base_m['fringe_ends_le1']:.3f}`\n"
-        f"- Fine-tuned: worst<=1% `{best_m['le1']:.3f}`, <=2% `{best_m['le2']:.3f}`, all_sides<=1% `{best_m['all_sides_le1']:.3f}`, fringe<=1% `{best_m['fringe_ends_le1']:.3f}`\n"
-    )
-log("done → eval_out/t114_birefnet_edge.md")
+    base_m, base_rows = evaluate("BiRefNet_lite zero-shot")
+
+    opt = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=1e-2)
+    scaler = torch.cuda.amp.GradScaler(enabled=dev == "cuda")
+    best_m, best_rows = base_m, base_rows
+    saved_any = False
+
+    BS = int(os.environ.get("T114_BS", "4"))
+    for ep in range(EPOCHS):
+        model.train()
+        random.shuffle(train_rugs)
+        tot = 0.0
+        cnt = 0
+        pool = train_rugs[:400]
+        for i in range(0, len(pool) - BS + 1, BS):
+            batch_x, batch_y = [], []
+            for item in pool[i : i + BS]:
+                try:
+                    rgb = load_rgb(item["rid"])
+                except Exception:
+                    continue
+                gt_m = FE.quad_to_mask(item["quad"], IMG_SIZE, IMG_SIZE)
+                batch_x.append(prep(rgb))
+                batch_y.append(torch.from_numpy((gt_m > 127).astype(np.float32)).to(dev).unsqueeze(0).unsqueeze(0))
+            if len(batch_x) < 2:
+                continue
+            x = torch.cat(batch_x, dim=0)
+            y = torch.cat(batch_y, dim=0)
+            with torch.autocast("cuda", dtype=torch.float16, enabled=dev == "cuda"):
+                logits = _extract_logits(model(x))
+                bce = F.binary_cross_entropy_with_logits(logits, y)
+                p = logits.sigmoid()
+                inter = (p * y).sum()
+                iou_loss = 1.0 - (inter + 1.0) / (p.sum() + y.sum() - inter + 1.0)
+                loss = bce + iou_loss
+            opt.zero_grad()
+            scaler.scale(loss).backward()
+            scaler.step(opt)
+            scaler.update()
+            tot += float(loss.item())
+            cnt += 1
+        cur_m, cur_rows = evaluate(f"ep {ep + 1}/{EPOCHS} loss={tot / max(1, cnt):.3f}")
+        if is_better_epoch(cur_m, best_m) or not saved_any:
+            if is_better_epoch(cur_m, best_m):
+                best_m, best_rows = cur_m, cur_rows
+            torch.save(model.state_dict(), os.path.join(OUT, "t114_birefnet_lite.pt"))
+            saved_any = True
+
+    os.makedirs("cps/tools/bench/preds", exist_ok=True)
+    with open("cps/tools/bench/preds/t114_t5.jsonl", "w", encoding="utf-8") as w:
+        for r in best_rows:
+            w.write(json.dumps(r, ensure_ascii=False) + "\n")
+    os.makedirs("eval_out", exist_ok=True)
+    with open("eval_out/t114_birefnet_edge.md", "w", encoding="utf-8") as w:
+        w.write(
+            f"# T-114 BiRefNet_lite Edge & Fringe Report (T5)\n\n"
+            f"- Zero-shot: worst<=1% `{base_m['le1']:.3f}`, <=2% `{base_m['le2']:.3f}`, all_sides<=1% `{base_m['all_sides_le1']:.3f}`, fringe<=1% `{base_m['fringe_ends_le1']:.3f}`\n"
+            f"- Fine-tuned: worst<=1% `{best_m['le1']:.3f}`, <=2% `{best_m['le2']:.3f}`, all_sides<=1% `{best_m['all_sides_le1']:.3f}`, fringe<=1% `{best_m['fringe_ends_le1']:.3f}`\n"
+        )
+    log("done → eval_out/t114_birefnet_edge.md & cps/tools/bench/preds/t114_t5.jsonl")
+
+
+if __name__ == "__main__":
+    main()

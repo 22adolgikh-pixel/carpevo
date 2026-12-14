@@ -19,6 +19,17 @@ import numpy as np
 
 CPS_DIR = Path(__file__).resolve().parent
 DEFAULT_BANK_PATH = CPS_DIR / "models" / "wool_mlp_bank.npz"
+BRIDGE_BANK_PATH = CPS_DIR / "models" / "scheme_bridge_t108.npz"
+MOTIF_BANK_PATH = CPS_DIR / "models" / "motif_names_t109.npz"
+
+
+def resolve_scheme_bank_path(bank_path: Optional[Path] = None) -> Path:
+    """Prefer `scheme_bridge_t108.npz` when present, falling back to `wool_mlp_bank.npz`."""
+    if bank_path is not None:
+        return Path(bank_path)
+    if BRIDGE_BANK_PATH.exists():
+        return BRIDGE_BANK_PATH
+    return DEFAULT_BANK_PATH
 
 
 def _gelu(x: np.ndarray) -> np.ndarray:
@@ -29,38 +40,64 @@ def _gelu(x: np.ndarray) -> np.ndarray:
 
 
 class WoolSchemeSearcher:
-    """Fast pure-numpy searcher matching DINOv3-S crop embeddings against 1,183 wool_synth schemes."""
+    """Fast pure-numpy searcher matching crop embeddings against scheme banks (`scheme_bridge_t108.npz` -> `wool_mlp_bank.npz`)."""
 
-    def __init__(self, bank_path: Optional[Path] = None) -> None:
-        self.bank_path = Path(bank_path) if bank_path else DEFAULT_BANK_PATH
+    def __init__(self, bank_path: Optional[Path] = None, fallback_path: Optional[Path] = None) -> None:
+        self.explicit_path = Path(bank_path) if bank_path else None
+        self.bank_path = resolve_scheme_bank_path(bank_path)
+        self.fallback_path = Path(fallback_path) if fallback_path else DEFAULT_BANK_PATH
+        self._fallback_searcher: Optional["WoolSchemeSearcher"] = None
         self._loaded = False
-        self.bank: Optional[np.ndarray] = None  # [N, P, 256] float32
+        self.bank: Optional[np.ndarray] = None  # [N, P, D] float32
         self.ids: List[str] = []
         self.wh: Optional[np.ndarray] = None    # [N, 2]
         self.motifs: List[str] = []
         self.families: List[str] = []
         self.weights: Dict[str, np.ndarray] = {}
+        self.proj_kind: str = "identity"
+        self.engine_name: str = "wool_mlp"
         self.zones: Optional[List[str]] = None
 
     def available(self) -> bool:
-        return self.bank_path.exists()
+        return self.bank_path.exists() or self.fallback_path.exists()
 
     def load(self) -> bool:
         if self._loaded:
             return self.bank is not None
         self._loaded = True
         if not self.bank_path.exists():
-            return False
+            if self.explicit_path is None and self.fallback_path.exists():
+                self.bank_path = self.fallback_path
+            else:
+                return False
         with np.load(self.bank_path, allow_pickle=False) as z:
             self.bank = z["bank"].astype(np.float32)
+            if self.bank.ndim == 2:
+                self.bank = self.bank[:, None, :]
             self.ids = [str(s) for s in z["ids"]]
-            self.wh = z["wh"].astype(np.float32)
-            self.motifs = [str(s) for s in z["motifs"]]
-            self.families = [str(s) for s in z["families"]]
-            self.weights = {
-                k: z[k].astype(np.float32)
-                for k in ("ln_w", "ln_b", "l1_w", "l1_b", "l2_w", "l2_b", "skip_w", "pd_w", "pd_b")
-            }
+            self.wh = z["wh"].astype(np.float32) if "wh" in z else np.full((len(self.ids), 2), 24.0, dtype=np.float32)
+            self.motifs = [str(s) for s in z["motifs"]] if "motifs" in z else [""] * len(self.ids)
+            self.families = [str(s) for s in z["families"]] if "families" in z else list(self.ids)
+            mlp_keys = ("ln_w", "ln_b", "l1_w", "l1_b", "l2_w", "l2_b", "skip_w", "pd_w", "pd_b")
+            if all(k in z for k in mlp_keys):
+                self.weights = {k: z[k].astype(np.float32) for k in mlp_keys}
+                self.proj_kind = "mlp"
+            elif "proj_w" in z:
+                self.weights = {
+                    "proj_w": z["proj_w"].astype(np.float32),
+                    "proj_b": z["proj_b"].astype(np.float32) if "proj_b" in z else np.zeros(z["proj_w"].shape[0], dtype=np.float32),
+                }
+                self.proj_kind = "linear"
+            else:
+                self.weights = {}
+                self.proj_kind = "identity"
+            if "engine" in z:
+                eng = z["engine"]
+                self.engine_name = str(eng.item() if hasattr(eng, "item") else eng)
+            elif "scheme_bridge" in self.bank_path.name:
+                self.engine_name = "scheme_bridge_t108"
+            else:
+                self.engine_name = "wool_mlp"
         try:
             from cps import zone_search as ZS
             self.zones = [ZS.scheme_zone(fid, None, (int(w), int(h))) for fid, (w, h) in zip(self.ids, self.wh)]
@@ -72,23 +109,37 @@ class WoolSchemeSearcher:
                 self.zones = ["field"] * len(self.ids)
         return True
 
-    def encode_photo(self, emb_768: np.ndarray) -> np.ndarray:
-        """Project `(R, 768)` or `(768,)` DINOv3-S embedding into L2-normalized 256-dim Sim-to-Real space."""
-        if not self.load():
-            raise RuntimeError(f"wool_mlp_bank not found at {self.bank_path}")
-        x = np.asarray(emb_768, dtype=np.float32)
+    def encode_photo(self, emb: np.ndarray) -> np.ndarray:
+        """Project `(R, D)` or `(D,)` crop embedding into L2-normalized bank space."""
+        if not self.load() or self.bank is None:
+            raise RuntimeError(f"scheme bank not found at {self.bank_path}")
+        x = np.asarray(emb, dtype=np.float32)
         if x.ndim == 1:
             x = x[None, :]
         w = self.weights
-        mu = x.mean(axis=-1, keepdims=True)
-        var = x.var(axis=-1, keepdims=True)
-        with np.errstate(divide="ignore", over="ignore", invalid="ignore"):
-            xn = ((x - mu) / np.sqrt(var + 1e-5) * w["ln_w"] + w["ln_b"]).astype(np.float64)
-            h1 = _gelu(xn @ w["l1_w"].astype(np.float64).T + w["l1_b"].astype(np.float64))
-            h = (h1 @ w["l2_w"].astype(np.float64).T + w["l2_b"].astype(np.float64)) + (x.astype(np.float64) @ w["skip_w"].astype(np.float64).T)
-            out = h + 0.35 * (_gelu(h) @ w["pd_w"].astype(np.float64).T + w["pd_b"].astype(np.float64))
+        if self.proj_kind == "mlp" and x.shape[-1] == w["ln_w"].shape[0]:
+            mu = x.mean(axis=-1, keepdims=True)
+            var = x.var(axis=-1, keepdims=True)
+            with np.errstate(divide="ignore", over="ignore", invalid="ignore"):
+                xn = ((x - mu) / np.sqrt(var + 1e-5) * w["ln_w"] + w["ln_b"]).astype(np.float64)
+                h1 = _gelu(xn @ w["l1_w"].astype(np.float64).T + w["l1_b"].astype(np.float64))
+                h = (h1 @ w["l2_w"].astype(np.float64).T + w["l2_b"].astype(np.float64)) + (x.astype(np.float64) @ w["skip_w"].astype(np.float64).T)
+                out = h + 0.35 * (_gelu(h) @ w["pd_w"].astype(np.float64).T + w["pd_b"].astype(np.float64))
+        elif self.proj_kind == "linear" and x.shape[-1] == w["proj_w"].shape[1]:
+            out = x.astype(np.float64) @ w["proj_w"].astype(np.float64).T + w["proj_b"].astype(np.float64)
+        elif x.shape[-1] == self.bank.shape[-1]:
+            out = x.astype(np.float64)
+        else:
+            raise ValueError(f"Embedding dim {x.shape[-1]} incompatible with {self.bank_path.name} (expected bank dim {self.bank.shape[-1]})")
         norms = np.maximum(np.linalg.norm(out, axis=-1, keepdims=True), 1e-9)
         return (out / norms).astype(np.float32)
+
+    def _get_fallback(self) -> Optional["WoolSchemeSearcher"]:
+        if self.bank_path == self.fallback_path or not self.fallback_path.exists():
+            return None
+        if self._fallback_searcher is None:
+            self._fallback_searcher = WoolSchemeSearcher(bank_path=self.fallback_path, fallback_path=self.fallback_path)
+        return self._fallback_searcher
 
     def search_from_emb(
         self,
@@ -100,16 +151,25 @@ class WoolSchemeSearcher:
         limit: int = 12,
         dedup_family: bool = True,
     ) -> List[Dict[str, Any]]:
-        """Rank all 1,183 schemes given `(R, 768)` DINOv3-S embeddings of a crop."""
+        """Rank schemes given `(R, D)` embeddings of a crop (falls back to `wool_mlp_bank.npz` if dim mismatches)."""
         if not self.load() or self.bank is None or self.wh is None:
+            fb = self._get_fallback()
+            return fb.search_from_emb(emb_768, aspect=aspect, est=est, zone=zone, limit=limit, dedup_family=dedup_family) if fb else []
+        try:
+            q_proj = self.encode_photo(emb_768)  # [R, D]
+        except ValueError:
+            fb = self._get_fallback()
+            if fb is not None:
+                return fb.search_from_emb(emb_768, aspect=aspect, est=est, zone=zone, limit=limit, dedup_family=dedup_family)
             return []
-        q_proj = self.encode_photo(emb_768)  # [R, 256]
 
-        # Max cosine over query orientations, then 0.6 * top1 + 0.4 * top2 over 6 historical palettes
+        # Max cosine over query orientations, then 0.6 * top1 + 0.4 * top2 over bank palettes/rotations
         sim_wp = np.einsum("npd,rd->npr", self.bank, q_proj).max(axis=2)  # [N, P]
-        if sim_wp.shape[1] >= 2:
+        if sim_wp.shape[1] >= 2 and self.engine_name == "wool_mlp":
             sim_sorted = np.sort(sim_wp, axis=1)
             sim_wool = 0.6 * sim_sorted[:, -1] + 0.4 * sim_sorted[:, -2]
+        elif sim_wp.shape[1] >= 2:
+            sim_wool = sim_wp.max(axis=1)
         else:
             sim_wool = sim_wp[:, 0]
 
@@ -161,20 +221,96 @@ class WoolSchemeSearcher:
                 "kh": int(self.wh[idx, 1]),
                 "size_f": round(float(ks_fac[idx]), 3),
                 "zone": self.zones[idx] if self.zones else "field",
+                "engine": self.engine_name,
             })
             if len(out) >= limit:
                 break
         return out
 
 
+class MotifNamesBank:
+    """Compact CPU k-NN bank (`cps/models/motif_names_t109.npz`) for T-109 motif naming."""
+
+    def __init__(self, bank_path: Optional[Path] = None) -> None:
+        self.bank_path = Path(bank_path) if bank_path else MOTIF_BANK_PATH
+        self._loaded = False
+        self.embs: Optional[np.ndarray] = None  # [M, D]
+        self.motifs: List[str] = []
+        self.names: List[str] = []
+        self.schemes: List[str] = []
+        self.proj_w: Optional[np.ndarray] = None
+        self.proj_b: Optional[np.ndarray] = None
+
+    def available(self) -> bool:
+        return self.bank_path.exists()
+
+    def load(self) -> bool:
+        if self._loaded:
+            return self.embs is not None
+        self._loaded = True
+        if not self.bank_path.exists():
+            return False
+        with np.load(self.bank_path, allow_pickle=False) as z:
+            embs = z["embs"].astype(np.float32)
+            norms = np.maximum(np.linalg.norm(embs, axis=-1, keepdims=True), 1e-9)
+            self.embs = embs / norms
+            self.motifs = [str(s) for s in z["motifs"]]
+            self.names = [str(s) for s in z["names"]] if "names" in z else list(self.motifs)
+            self.schemes = [str(s) for s in z["schemes"]] if "schemes" in z else [""] * len(self.motifs)
+            self.proj_w = z["proj_w"].astype(np.float32) if "proj_w" in z else None
+            self.proj_b = z["proj_b"].astype(np.float32) if "proj_b" in z else None
+        return True
+
+    def predict_from_emb(self, emb: np.ndarray, *, top_k_nn: int = 15, limit: int = 5) -> List[Dict[str, Any]]:
+        if not self.load() or self.embs is None or len(self.embs) == 0:
+            return []
+        x = np.asarray(emb, dtype=np.float32)
+        if x.ndim == 1:
+            x = x[None, :]
+        if self.proj_w is not None and x.shape[-1] == self.proj_w.shape[1]:
+            x = x @ self.proj_w.T + (self.proj_b if self.proj_b is not None else 0.0)
+        elif x.shape[-1] != self.embs.shape[-1]:
+            return []
+        x = x / np.maximum(np.linalg.norm(x, axis=-1, keepdims=True), 1e-9)
+        sims = (self.embs @ x.T).max(axis=1)
+        k = min(int(top_k_nn), len(sims))
+        top_idx = np.argsort(-sims)[:k]
+        votes: Dict[str, Dict[str, Any]] = {}
+        for idx in top_idx:
+            mot = self.motifs[idx]
+            if not mot:
+                continue
+            w = max(0.0, float(sims[idx]))
+            rec = votes.setdefault(mot, {"motif": mot, "name": self.names[idx], "scheme": self.schemes[idx], "score": 0.0, "votes": 0})
+            rec["score"] += w
+            rec["votes"] += 1
+            if not rec["scheme"] and self.schemes[idx]:
+                rec["scheme"] = self.schemes[idx]
+        ranked = sorted(votes.values(), key=lambda r: (-r["score"], -r["votes"]))[:limit]
+        tot = sum(r["score"] for r in ranked) or 1.0
+        for r in ranked:
+            r["score"] = round(r["score"] / tot, 4)
+            r["engine"] = "motif_names_t109"
+        return ranked
+
+
 _DEFAULT_SEARCHER: Optional[WoolSchemeSearcher] = None
+_DEFAULT_MOTIF_BANK: Optional[MotifNamesBank] = None
 
 
 def get_searcher() -> WoolSchemeSearcher:
     global _DEFAULT_SEARCHER
-    if _DEFAULT_SEARCHER is None:
-        _DEFAULT_SEARCHER = WoolSchemeSearcher()
+    resolved = resolve_scheme_bank_path()
+    if _DEFAULT_SEARCHER is None or _DEFAULT_SEARCHER.bank_path != resolved:
+        _DEFAULT_SEARCHER = WoolSchemeSearcher(bank_path=resolved)
     return _DEFAULT_SEARCHER
+
+
+def get_motif_bank() -> MotifNamesBank:
+    global _DEFAULT_MOTIF_BANK
+    if _DEFAULT_MOTIF_BANK is None:
+        _DEFAULT_MOTIF_BANK = MotifNamesBank()
+    return _DEFAULT_MOTIF_BANK
 
 
 def suggest_for_shape_hint(
@@ -188,7 +324,7 @@ def suggest_for_shape_hint(
 ) -> Optional[List[Dict[str, Any]]]:
     """Drop-in Sim-to-Real scheme suggestions for `/api/rugs/{rid}/shape_hint`.
 
-    Uses `element_embed` (`dinov3_elem`, 112x112 oval) + pure-numpy `wool_mlp_bank.npz`.
+    Uses `scheme_bridge_t108.npz` when compatible, falling back cleanly to `wool_mlp_bank.npz`.
     Returns `None` if `dinov3_elem` or bank isn't loaded yet so caller falls back cleanly.
     """
     searcher = get_searcher()
@@ -237,7 +373,7 @@ def suggest_for_shape_hint(
             "kh": it["kh"],
             "size_f": it["size_f"],
             "zone": it["zone"],
-            "engine": "wool_mlp",
+            "engine": it.get("engine") or searcher.engine_name,
         })
         if len(out) >= limit:
             break

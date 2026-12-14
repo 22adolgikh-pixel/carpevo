@@ -2774,6 +2774,24 @@ def install(app, DATA, D_WORK):
             return m["box"][2] * W / kw, m["box"][3] * H / kh, m
         return None
 
+    @app.get("/api/rugs/{rid}/scale")
+    def api_rug_scale(rid: str, scheme: str = "", angle: int = 0):
+        """T-123: физический масштаб px_per_knot по подтверждённым рамкам со схемой и ожидаемый размер целевой схемы."""
+        rid = os.path.basename(rid)
+        r = load(rid)
+        if not r:
+            return JSONResponse({"error": "нет такого ковра"}, status_code=404)
+        dims = img_size(rid, r)
+        W, H = (int(dims[0]), int(dims[1])) if dims else (int(r.get("w") or 1000), int(r.get("h") or 1400))
+        info = KS.compute_rug_px_per_knot(r, W, H, work_dir=D_WORK, out_dir=D_OUT)
+        exp = None
+        if scheme and info.get("has_scale"):
+            wh = KS.scheme_knots_wh(scheme, work_dir=D_WORK, out_dir=D_OUT)
+            if wh:
+                exp = KS.expected_box_px(wh, info, angle=angle)
+        return {"ok": True, "rid": rid, "w": W, "h": H, **info, "status": KS.scale_status(r),
+                **({"scheme": scheme, "expected_box_px": exp} if exp else {})}
+
     @app.post("/api/rugs/{rid}/scheme_find")
     async def api_rug_scheme_find(rid: str, request: Request):
         """Ищем на фото элемент по схеме студии; масштаб — по уже отмеченному элементу со схемой.
@@ -3083,7 +3101,7 @@ def install(app, DATA, D_WORK):
     EDGE_FL = ("wavy", "skew", "damaged")
     # v11.52: ещё четыре вида карточек. Голоса: r.micro[вид][ключ][человек] = {a, w, t}; ключ — рамка / группа рамок / тип / второй ковёр пары.
     MORE = ("marks", "name", "comp", "same", "split")
-    KINDS = ("quad", "frame") + MORE + ("cdup", "xsame", "rsame", "field", "tw", "sch", "rcmp", "edge", "xfind", "ecl", "fra")
+    KINDS = ("quad", "frame") + MORE + ("cdup", "xsame", "rsame", "field", "tw", "sch", "rcmp", "edge", "xfind", "ecl", "fra", "scheme_match", "recolor")
     KINDS_OFF = ("same", "rsame", "rcmp", "ecl")             # v11.86: пары по одной заменены карточкой «двойники ковра» (tw); старые виды — только по выбору
 
     # v11.56: «дубли» — пары понятий Carpet DNA с почти одинаковым названием (cps/concept_dups.json). Это вопрос о словах, не о фото:
@@ -3164,6 +3182,9 @@ def install(app, DATA, D_WORK):
         dead = bool(r.get("dup_of") or r.get("hidden") or r.get("split_into") or r.get("multi") or r.get("frame") == "multi")
         mk = [{"id": x["id"], "g": x.get("group") or x["id"], "st": x.get("status"), "box": x["box"], "sc": x.get("scheme") or "",
                "nm": bool(x.get("motif") or x.get("motif_text")), "mo": x.get("motif") or "", "mach": bool(x.get("machine")), "nw": bool(x.get("near_wait")),
+               "zone": x.get("zone") or "", "angle": x.get("angle") or 0, "flip": x.get("flip") or 0, "rc": bool(x.get("recolor")),
+               "sby": x.get("scheme_by") or x.get("named_by") or ("micro" if x.get("by") == "micro" else ""),
+               "sc_cands": x.get("scheme_cands") or [],
                "et": str(x.get("note") or "")[8:].split(" ·")[0].strip() if x.get("machine") and str(x.get("note") or "").startswith("эталон: ") else ""}
               for x in r.get("marks") or [] if x.get("id") and isinstance(x.get("box"), list) and len(x["box"]) == 4]
         cg = None
@@ -3181,7 +3202,10 @@ def install(app, DATA, D_WORK):
         row.update(fld=bool((r.get("layout") or {}).get("field")) and ((r.get("layout") or {}).get("field") or {}).get("none") != "none",   # v11.84: «нет нужной» возвращается — линию можно поставить самому
                    fv=[u for u, v in ((r.get("micro") or {}).get("field") or {}).items() if v != "none"], sd=[o for o, v in ok_.items() if v is not None], sy=[o for o, v in ok_.items() if v and v.get("ok")], sev=sev,
                    size=r.get("size") or (r.get("cat") or {}).get("size") or "", dead=dead, mp=(r.get("multi") or []) if not (r.get("dup_of") or r.get("hidden") or r.get("split_into")) else [], mk=mk, comp=r.get("composition") if r.get("composition") in BYID else "", cg=cg, sm=sm,
-                   nn=list(r.get("name_none") or []), src=(r.get("cat") or {}).get("src", ""),
+                   nn=list(r.get("name_none") or []), src=(r.get("cat") or {}).get("src", ""), school=r.get("school") or "",
+                   sm_none=list(r.get("scheme_match_none") or []),
+                   mv_sm={key: list((d or {}).keys()) for key, d in (m.get("scheme_match") or {}).items()},
+                   mv_rc={key: list((d or {}).keys()) for key, d in (m.get("recolor") or {}).items()},
                    mv={t: {key: list((d or {}).keys()) for key, d in (m.get(t) or {}).items()} for t in MORE})
         _mc[rid] = (k, row); return row
 
@@ -3914,6 +3938,118 @@ def install(app, DATA, D_WORK):
             d = BYID.get(e.get("motif") or "")
             out.append({"id": e["id"], "img": "/out/" + f, "name": (d["az"] if d else "") or e.get("name") or ""})     # v11.56: без названия — без подписи (раньше показывался служебный номер схемы)
         return out
+
+    _fb_name_cache = {"opts": None, "t": 0.0}
+
+    def _scheme_img_url(fid):
+        f = next((fid + ext for ext in ("_x12.png", ".png") if os.path.exists(os.path.join(D_OUT, fid + ext))), None)
+        return ("/out/" + f) if f else f"/sxem/{urllib.parse.quote(fid)}/wool.png"
+
+    def _name_fallback_opts(x, cf_mark):
+        """Варианты для очереди `name`, когда тип ковра (comp) не задан (T-120)."""
+        out = []
+        seen = set()
+        for c in (cf_mark.get("sc_cands") or [])[:12]:
+            fid = str(c.get("id") or "")
+            if not fid or fid in seen: continue
+            seen.add(fid)
+            mot = c.get("motif") or ""
+            d = BYID.get(mot) if mot else None
+            out.append({"id": ("mo:" + mot) if mot in BYID else fid, "sc": fid, "img": _scheme_img_url(fid),
+                        "name": (d["az"] if d else "") or c.get("name") or fid, "src": "scheme"})
+        if out:
+            return out
+        if _fb_name_cache["opts"] is None or time.time() - _fb_name_cache["t"] > 300:
+            sm = scheme_meta() or {}
+            pool = []
+            for fid, info in sorted(sm.items()):
+                mot = info.get("motif") or ""
+                d = BYID.get(mot) if mot else None
+                nm = (d["az"] if d else "") or info.get("name") or ""
+                if not nm: continue
+                has_png = any(os.path.exists(os.path.join(D_OUT, fid + ext)) for ext in ("_x12.png", ".png"))
+                pool.append((not has_png, fid, mot, nm))
+            pool.sort(key=lambda t: (t[0], t[1]))
+            res = []
+            used_mot = set()
+            for _, fid, mot, nm in pool:
+                key = mot or nm.lower()
+                if key in used_mot: continue
+                used_mot.add(key)
+                res.append({"id": ("mo:" + mot) if mot in BYID else fid, "sc": fid, "img": _scheme_img_url(fid), "name": nm, "src": "scheme"})
+                if len(res) >= 12: break
+            if not res:
+                # Minimal fallback from BYID motifs or D_WORK files
+                for mid, d in sorted(BYID.items()):
+                    if d.get("kind") == "motif" or d.get("az"):
+                        res.append({"id": "mo:" + mid, "sc": "", "img": "", "name": d.get("az") or d.get("ru") or mid, "src": "dict"})
+                        if len(res) >= 12: break
+            _fb_name_cache["opts"] = res
+            _fb_name_cache["t"] = time.time()
+        return list(_fb_name_cache["opts"] or [])
+
+    _bundle_cache = {"by_id": None}
+
+    def _scheme_matrix(fid):
+        """Матрица схемы по fid из D_WORK/<fid>.json или pixel_schemes_bundle_v2.json."""
+        wp = os.path.join(D_WORK, os.path.basename(fid) + ".json")
+        if os.path.exists(wp):
+            try:
+                wdata = json.load(open(wp, encoding="utf-8"))
+                mat = wdata.get("matrix") or {}
+                if mat.get("rows"):
+                    return {**mat, "id": fid, "palette": mat.get("palette") or wdata.get("palette") or ["#f5f0e6", "#1a1a1a"]}
+            except Exception:
+                pass
+        if _bundle_cache["by_id"] is None:
+            m = {}
+            bp = os.path.join(HERE, "pixel_schemes_bundle_v2.json")
+            if os.path.exists(bp):
+                try:
+                    raw = json.load(open(bp, encoding="utf-8"))
+                    items = raw.get("items") if isinstance(raw, dict) and "items" in raw else (raw.get("schemes", raw) if isinstance(raw, dict) else raw)
+                    if isinstance(items, dict):
+                        for k, v in items.items(): m[str(k)] = v
+                    elif isinstance(items, list):
+                        for v in items:
+                            if isinstance(v, dict) and v.get("id"): m[str(v["id"])] = v
+                except Exception:
+                    pass
+            _bundle_cache["by_id"] = m
+        s = (_bundle_cache["by_id"] or {}).get(fid)
+        if s:
+            mat = s.get("matrix") or s
+            if mat.get("rows"):
+                return {**mat, "id": fid, "palette": mat.get("palette") or s.get("palette") or ["#f5f0e6", "#1a1a1a"]}
+        return None
+
+    @app.get("/sxem/{fid}/wool.png")
+    def api_scheme_wool_png(fid: str, palette: str = "guba_indigo", age: float = 0.15):
+        """T-121: превью схемы Керимова в шерсти для переключателя в карточке scheme_match."""
+        sch = _scheme_matrix(fid)
+        if not sch:
+            return JSONResponse({"error": "scheme_not_found"}, status_code=404)
+        try:
+            from PIL import Image as _Image
+            try: from cps import wool_synth as WS
+            except ImportError: import wool_synth as WS
+            rows = sch.get("rows") or []
+            mat = WS.rows_to_matrix(rows, w=sch.get("w"), h=sch.get("h"))
+            pal_key = palette if palette in WS.SCHOOL_PALETTES else "guba_indigo"
+            orig_pal = sch.get("palette") or []
+            if int(mat.max()) <= 2 and len(orig_pal) <= 3:
+                mat_c, pal_c = WS.colorize_bw_scheme(mat, palette_name=pal_key, seed=7)
+            elif palette == "original" and orig_pal:
+                mat_c, pal_c = mat, list(orig_pal)
+            else:
+                mat_c, pal_c = mat, list(WS.SCHOOL_PALETTES[pal_key])
+            px_k = max(4, min(10, int(round(360 / max(1, max(mat_c.shape))))))
+            rgb = WS.render_wool_pile(mat_c, pal_c, px_per_knot=px_k, age=float(age), seed=42)
+            buf = io.BytesIO()
+            _Image.fromarray(rgb).save(buf, format="PNG")
+            return Response(content=buf.getvalue(), media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+        except Exception as e:
+            return JSONResponse({"error": str(e)}, status_code=501)
 
     # v11.79: базовые признаки двойника — пропорции, размер, цвет. Калибровка 15.11 на ответах владельца (406 «тот же», 158 «разные», 1500 случайных пар):
     #   пропорции выпрямленных: у всех «тот же» расхождение ≤7 %, у «разных» чаще больше → порог 15 %; по сырому фото (фон, поворот) — 40 %;
@@ -4658,12 +4794,19 @@ def install(app, DATA, D_WORK):
                         cf.sort(key=lambda m: -(m["box"][2] * m["box"][3])); d = BYID.get(x["comp"]) or {}
                         out["name"].append({"type": "name", "rid": x["id"], "g": g, "sample": cf[0]["box"], "also": [m["box"] for m in cf[1:3]],
                                             "comp": d.get("az") or d.get("ru") or "", "opts": sg, "by": "img"}); continue
-                    if not x["comp"]: out["name_wait"] += 1; continue           # тип ковра не указан — закрытого списка нет
-                    if x["comp"] not in opts: opts[x["comp"]] = _exp_opts(x["comp"])
-                    if not opts[x["comp"]]: out["name_wait"] += 1; continue
-                    cf.sort(key=lambda m: -(m["box"][2] * m["box"][3])); d = BYID[x["comp"]]
-                    out["name"].append({"type": "name", "rid": x["id"], "g": g, "sample": cf[0]["box"], "also": [m["box"] for m in cf[1:3]],
-                                        "comp": d["az"] or d["ru"], "opts": opts[x["comp"]]})
+                    cf.sort(key=lambda m: -(m["box"][2] * m["box"][3]))
+                    if x["comp"]:
+                        if x["comp"] not in opts: opts[x["comp"]] = _exp_opts(x["comp"])
+                        if opts[x["comp"]]:
+                            d = BYID[x["comp"]]
+                            out["name"].append({"type": "name", "rid": x["id"], "g": g, "sample": cf[0]["box"], "also": [m["box"] for m in cf[1:3]],
+                                                "comp": d["az"] or d["ru"], "opts": opts[x["comp"]]}); continue
+                    # T-120: снята блокировка очереди name без проставленного comp — строим список из подсказок/схем словаря
+                    fb_opts = _name_fallback_opts(x, cf[0])
+                    if fb_opts:
+                        d = BYID.get(x["comp"]) or {}
+                        out["name"].append({"type": "name", "rid": x["id"], "g": g, "sample": cf[0]["box"], "also": [m["box"] for m in cf[1:3]],
+                                            "comp": d.get("az") or d.get("ru") or "", "opts": fb_opts, "by": "img"})
             if "comp" in want and x["cg"] and x["use"] != "skip" and me not in x["mv"]["comp"].get(x["cg"]["id"], []):
                 d = BYID[x["cg"]["id"]]
                 out["comp"].append({"type": "comp", "rid": x["id"], "cid": d["id"], "az": d["az"], "ru": d["ru"], "why": x["cg"]["why"], "kind": x["cg"]["kind"]})
@@ -4819,10 +4962,14 @@ def install(app, DATA, D_WORK):
                 if n: applied = "marks:%d" % n
             elif typ == "name":
                 g = str(body.get("g", "")); ids = {e["id"]: e for e in expected_of(r.get("composition"))} if r.get("composition") in BYID else {}
+                sm = scheme_meta()
                 if a.startswith(("mo:", "tx:")):                                 # v12.04: вариант из подсказки по картинке — узор словаря или название; sc — номер схемы
-                    sc = str(body.get("sc") or ""); sm = scheme_meta()
+                    sc = str(body.get("sc") or "")
                     if a.startswith("mo:") and a[3:] not in BYID: return JSONResponse({"error": "нет такого узора"}, status_code=400)
                     ids[a] = {"motif": a[3:] if a.startswith("mo:") else "", "name": a[3:] if a.startswith("tx:") else "", "sc": sc if sc in sm else ""}
+                elif a not in ("none", "skip") and a not in ids and (a in sm or _scheme_matrix(a)):
+                    info = sm.get(a) or {}
+                    ids[a] = {"motif": info.get("motif") or "", "name": info.get("name") or a}
                 if not g or (a not in ("none", "skip") and a not in ids): return JSONResponse({"error": "ответ?"}, status_code=400)
                 d = M.setdefault(g, {}); d[me] = {"a": a, "w": w, "t": now}; rec["g"] = g
                 if a not in ("none", "skip") and sumw(d, a) >= 2:
@@ -4956,6 +5103,8 @@ def install(app, DATA, D_WORK):
         if "ecl" in off: run("ecl", lambda: _cl_queue(me, by))
         if "tw" in off: run("tw", lambda: _tw_queue(me, by))
         if "sch" in off: run("sch", lambda: [t for t in _sch_queue(me) if t["rid"] in by])
+        if "scheme_match" in off: run("scheme_match", lambda: _scheme_match_queue(me, rows))
+        if "recolor" in off: run("recolor", lambda: _recolor_queue(me, rows))
         for t in off:                                                            # дорогие виды: последнее известное значение (если вид хоть раз был включён)
             if t == "xsame" and (me, t) in _last_cnt: d[t] = _last_cnt[(me, t)]
         _idle.update(t=time.time(), me=me, off=off, d=d)
@@ -5041,8 +5190,487 @@ def install(app, DATA, D_WORK):
                 "not_whole_share": round(len(bad) / len(ans), 3) if ans else None,
                 "bad": [{"rid": e["rid"], "a": e["a"], "p": e.get("p")} for e in bad]}
 
+    # ---------- T-120 / T-121 / T-122: «Генеральная линия», scheme_match, recolor ----------
+    def _recolor_etalon_paths():
+        paths = [os.path.join(DATA, "recolor_etalons.jsonl")]
+        rp = os.path.join(os.path.dirname(HERE), "data", "recolor_etalons.jsonl")
+        if os.path.abspath(rp) != os.path.abspath(paths[0]):
+            paths.append(rp)
+        return paths
+
+    def _recolor_etalon_keys():
+        keys = set()
+        for p in _recolor_etalon_paths():
+            try:
+                with open(p, encoding="utf-8") as f:
+                    for ln in f:
+                        ln = ln.strip()
+                        if not ln: continue
+                        try: e = json.loads(ln)
+                        except Exception: continue
+                        rid_, mid_, sid_ = str(e.get("rid") or ""), str(e.get("mark_id") or ""), str(e.get("scheme_id") or "")
+                        if rid_:
+                            keys.add((rid_, mid_ or sid_))
+            except OSError:
+                pass
+        return keys
+
+    def _recolor_etalon_count():
+        seen = set()
+        n = 0
+        for p in _recolor_etalon_paths():
+            try:
+                with open(p, encoding="utf-8") as f:
+                    for ln in f:
+                        ln = ln.strip()
+                        if not ln: continue
+                        try: e = json.loads(ln)
+                        except Exception: continue
+                        k = (str(e.get("rid") or ""), str(e.get("mark_id") or ""), str(e.get("scheme_id") or ""))
+                        if k != ("", "", ""):
+                            if k in seen: continue
+                            seen.add(k)
+                        n += 1
+            except OSError:
+                pass
+        return n
+
+    def _scheme_match_done_count(rows):
+        done = set()
+        for x in rows:
+            for m in x["mk"]:
+                if m["sc"] and m.get("sby") in ("micro", "/m"):
+                    done.add((x["id"], m["id"]))
+        try:
+            with open(D_MICRO, encoding="utf-8") as f:
+                for ln in f:
+                    if '"scheme_match"' not in ln: continue
+                    try: e = json.loads(ln)
+                    except Exception: continue
+                    if e.get("type") == "scheme_match" and e.get("a") not in ("skip", "none", ""):
+                        done.add((str(e.get("rid") or ""), str(e.get("mark_id") or e.get("scheme") or "")))
+        except OSError:
+            pass
+        return len(done)
+
+    def _ecl_done_count():
+        done = set()
+        for k, d in _cl_votes().items():
+            if any((v or {}).get("a") in ("ok", "mixed", "junk") for v in (d or {}).values()):
+                done.add(k)
+        try:
+            with open(D_MICRO, encoding="utf-8") as f:
+                for ln in f:
+                    if '"ecl"' not in ln: continue
+                    try: e = json.loads(ln)
+                    except Exception: continue
+                    if e.get("type") == "ecl" and e.get("a") not in ("skip", "") and e.get("key"):
+                        done.add(str(e["key"]))
+        except OSError:
+            pass
+        return len(done)
+
+    def _scheme_match_queue(me, rows):
+        out = []
+        for x in rows:
+            if x["dead"] or x["qs"] not in RECT_OK or is_bw(x["id"]): continue
+            sm_none = set(x.get("sm_none") or [])
+            mv_sm = x.get("mv_sm") or {}
+            for m in x["mk"]:
+                if m["st"] != "confirmed" or m["sc"]: continue
+                if m["id"] in sm_none or me in mv_sm.get(m["id"], []): continue
+                out.append({
+                    "type": "scheme_match", "rid": x["id"], "mark_id": m["id"],
+                    "box": m["box"], "zone": m.get("zone") or "", "mo": m.get("mo") or "",
+                    "sc_cands": m.get("sc_cands") or [],
+                })
+        return out
+
+    def _scheme_match_populate(t, x_row=None):
+        smeta = scheme_meta() or {}
+        cands = []
+        pre = t.pop("sc_cands", None) or []
+        for c in pre[:3]:
+            fid = str(c.get("id") or "")
+            if not fid: continue
+            m = smeta.get(fid) or {}
+            mot = c.get("motif") or m.get("motif") or ""
+            d = BYID.get(mot) if mot else None
+            cands.append({
+                "id": fid, "name": m.get("name") or c.get("name") or fid,
+                "az": (d["az"] if d else "") or m.get("name") or fid,
+                "ru": (d["ru"] if d else "") or "",
+                "motif": mot, "kw": int(c.get("kw") or 0), "kh": int(c.get("kh") or 0),
+                "score": round(float(c.get("score") or 0.0), 3),
+                "img": _scheme_img_url(fid), "wool_img": f"/sxem/{urllib.parse.quote(fid)}/wool.png",
+                "engine": c.get("engine") or "scheme_bridge_t108",
+            })
+        if not cands:
+            p = img_path(t["rid"])
+            a = cv2.imread(p) if p else None
+            est = None
+            if a is not None:
+                H, W = a.shape[:2]
+                try:
+                    r0 = load(t["rid"]) or {}; sc0 = scale_of(r0, W, H); q0, _ = pal_quad(r0)
+                    est = KS.selection_knots(r0, t["box"], W, H, rug_box=KS.quad_box(q0), px_per_knot=(sc0[0], sc0[1]) if sc0 else None)
+                except Exception:
+                    est = None
+                try:
+                    try: from cps import wool_scheme_search as WSS
+                    except ImportError: import wool_scheme_search as WSS
+                    wss_res = WSS.suggest_for_shape_hint(a, t["box"], smeta, est=est, zone=t.get("zone") or None, limit=3) or []
+                except Exception:
+                    wss_res = []
+                if not wss_res:
+                    try:
+                        shape_index()
+                        if SH._idx["ids"]:
+                            x0, y0, bw, bh = [float(v) for v in t["box"]]
+                            crop = a[max(0, int(y0 * H)):max(4, int((y0 + bh) * H)), max(0, int(x0 * W)):max(4, int((x0 + bw) * W))]
+                            wss_res = SH.match_schemes(crop, limit=3, est=est, zone=t.get("zone") or None) or []
+                    except Exception:
+                        wss_res = []
+                for c in wss_res[:3]:
+                    fid = str(c["id"])
+                    m = smeta.get(fid) or {}
+                    mot = c.get("motif") or m.get("motif") or ""
+                    d = BYID.get(mot) if mot else None
+                    cands.append({
+                        "id": fid, "name": m.get("name") or c.get("name") or fid,
+                        "az": (d["az"] if d else "") or m.get("name") or fid,
+                        "ru": (d["ru"] if d else "") or "",
+                        "motif": mot, "kw": int(c.get("kw") or 0), "kh": int(c.get("kh") or 0),
+                        "score": round(float(c.get("score") or 0.0), 3),
+                        "img": _scheme_img_url(fid), "wool_img": f"/sxem/{urllib.parse.quote(fid)}/wool.png",
+                        "engine": c.get("engine") or "wool_mlp",
+                    })
+        if not cands:
+            # Pure metadata/bundle fallback when image/embedder isn't available (e.g. lightweight server or unit tests)
+            pool = []
+            for fid, m in sorted(smeta.items()):
+                mot = m.get("motif") or ""
+                has_png = any(os.path.exists(os.path.join(D_OUT, fid + ext)) for ext in ("_x12.png", ".png"))
+                pool.append((not (t.get("mo") and mot == t["mo"]), not has_png, fid, m))
+            if not pool:
+                _scheme_matrix("__init__")
+                for fid in sorted((_bundle_cache["by_id"] or {}).keys())[:12]:
+                    pool.append((True, True, fid, {"name": fid, "motif": ""}))
+            pool.sort(key=lambda item: (item[0], item[1], item[2]))
+            for _, _, fid, m in pool[:3]:
+                mot = m.get("motif") or ""
+                d = BYID.get(mot) if mot else None
+                sch_m = _scheme_matrix(fid)
+                cands.append({
+                    "id": fid, "name": m.get("name") or fid,
+                    "az": (d["az"] if d else "") or m.get("name") or fid,
+                    "ru": (d["ru"] if d else "") or "",
+                    "motif": mot,
+                    "kw": int((sch_m or {}).get("w") or 0), "kh": int((sch_m or {}).get("h") or 0),
+                    "score": 0.5,
+                    "img": _scheme_img_url(fid), "wool_img": f"/sxem/{urllib.parse.quote(fid)}/wool.png",
+                    "engine": "fallback",
+                })
+        t["cands"] = cands
+
+    def _scheme_match_answer(me, role, rid, a, body, rec):
+        mid = str(body.get("mark_id") or "")
+        if not mid:
+            return JSONResponse({"error": "mark_id?"}, status_code=400)
+        rec["mark_id"] = mid
+        if a == "skip":
+            _mlog(rec)
+            return {"ok": True}
+        sid = str(body.get("scheme") or "").strip()
+        if not sid and a in ("0", "1", "2"):
+            cands = body.get("cands") or []
+            idx = int(a)
+            if 0 <= idx < len(cands) and isinstance(cands[idx], dict):
+                sid = str(cands[idx].get("id") or "")
+        if not sid and a != "none":
+            sid = a
+        if a != "none" and not sid:
+            return JSONResponse({"error": "scheme?"}, status_code=400)
+        now = rec["t"]; w = _wt(role); applied = None
+        with _lock:
+            r = load(rid)
+            if not r:
+                return JSONResponse({"error": "нет ковра"}, status_code=404)
+            m = next((x for x in r.get("marks") or [] if x.get("id") == mid), None)
+            if not m:
+                return JSONResponse({"error": "нет рамки"}, status_code=404)
+            M = r.setdefault("micro", {}).setdefault("scheme_match", {})
+            M.setdefault(mid, {})[me] = {"a": "none" if a == "none" else sid, "w": w, "t": now}
+            if a == "none":
+                if mid not in (r.get("scheme_match_none") or []):
+                    r.setdefault("scheme_match_none", []).append(mid)
+                applied = "none"
+            else:
+                m["scheme"] = sid
+                m["by"] = "micro"
+                m["scheme_by"] = "micro"
+                m["named_by"] = "micro"
+                sm = scheme_meta() or {}
+                mot = (sm.get(sid) or {}).get("motif") or ""
+                if mot and mot in BYID and not m.get("motif"):
+                    m["motif"] = mot
+                rec["scheme"] = sid
+                applied = "scheme_match:" + sid
+            r["updated"] = now
+            save(r)
+            if applied:
+                rec["applied"] = applied
+            _mlog(rec)
+        return {"ok": True, "applied": applied, **({"scheme": sid} if a != "none" else {}), "mark_id": mid}
+
+    def _recolor_queue(me, rows):
+        done_et = _recolor_etalon_keys()
+        out = []
+        for x in rows:
+            if x["dead"] or x["qs"] not in RECT_OK or is_bw(x["id"]): continue
+            mv_rc = x.get("mv_rc") or {}
+            for m in x["mk"]:
+                if m["st"] != "confirmed" or not m["sc"] or m.get("rc"): continue
+                if (x["id"], m["id"]) in done_et or (x["id"], m["sc"]) in done_et: continue
+                if me in mv_rc.get(m["id"], []): continue
+                out.append({
+                    "type": "recolor", "rid": x["id"], "mark_id": m["id"],
+                    "box": m["box"], "scheme": m["sc"], "angle": m.get("angle") or 0,
+                    "flip": m.get("flip") or 0, "zone": m.get("zone") or "",
+                })
+        return out
+
+    def _recolor_populate(t):
+        sid = t["scheme"]
+        sch = _scheme_matrix(sid)
+        sm = scheme_meta() or {}
+        info = sm.get(sid) or {}
+        d = BYID.get(info.get("motif") or "")
+        t["scheme_name"] = (d["az"] if d else "") or info.get("name") or sid
+        preview = None
+        if sch:
+            try:
+                from PIL import Image as _Image
+                try: from cps import scheme_fit as _SF
+                except ImportError: import scheme_fit as _SF
+                p = img_path(t["rid"])
+                if p and os.path.exists(p):
+                    rgb = np.asarray(_Image.open(p).convert("RGB"))
+                    H, W = rgb.shape[:2]
+                    bx, by_, bw, bh = [float(v) for v in t["box"]]
+                    x0, y0 = max(0, int(round(bx * W))), max(0, int(round(by_ * H)))
+                    x1, y1 = min(W, max(x0 + 4, int(round((bx + bw) * W)))), min(H, max(y0 + 4, int(round((by_ + bh) * H))))
+                    crop = rgb[y0:y1, x0:x1]
+                    cpal = _SF.extract_carpet_palette(rgb, k_max=7)
+                    res = _SF.fit_scheme_to_crop(crop, sch, carpet_palette=cpal, split_regions=True)
+                    fs = res.get("fitted_scheme") or {}
+                    ori = res.get("orientation") or {}
+                    if fs.get("rows") and fs.get("palette"):
+                        preview = {
+                            "palette": fs["palette"], "rows": fs["rows"],
+                            "r2": round(float(res.get("fit_score") or 0.0), 4),
+                            "rot_deg": int(ori.get("rot_deg") or 0), "flip_h": bool(ori.get("flip_h")),
+                        }
+            except Exception:
+                preview = None
+            if preview is None:
+                preview = {
+                    "palette": list(sch.get("palette") or ["#f5f0e6", "#1a1a1a"]),
+                    "rows": list(sch.get("rows") or []),
+                    "r2": 0.0, "rot_deg": int(t.get("angle") or 0), "flip_h": bool(t.get("flip")),
+                }
+        t["preview"] = preview or {"palette": ["#f5f0e6", "#1a1a1a"], "rows": ["01", "10"], "r2": 0.0, "rot_deg": 0, "flip_h": False}
+
+    def _recolor_answer(me, role, rid, a, body, rec):
+        mid = str(body.get("mark_id") or "")
+        sid = str(body.get("scheme_id") or body.get("scheme") or "").strip()
+        if a not in ("etalon", "bad", "studio", "skip"):
+            return JSONResponse({"error": "ответ?"}, status_code=400)
+        rec["mark_id"] = mid
+        rec["scheme_id"] = sid
+        if a in ("skip", "studio"):
+            _mlog(rec)
+            return {"ok": True}
+        now = rec["t"]; w = _wt(role); applied = None
+        with _lock:
+            r = load(rid)
+            if not r:
+                return JSONResponse({"error": "нет ковра"}, status_code=404)
+            M = r.setdefault("micro", {}).setdefault("recolor", {})
+            M.setdefault(mid or sid, {})[me] = {"a": a, "w": w, "t": now}
+            m = next((x for x in r.get("marks") or [] if x.get("id") == mid), None)
+            if a == "etalon":
+                pal = [str(c) for c in (body.get("palette") or [])]
+                rows_m = [str(rw) for rw in (body.get("rows") or [])]
+                if (not pal or not rows_m) and sid:
+                    sch = _scheme_matrix(sid)
+                    if sch:
+                        pal = pal or list(sch.get("palette") or [])
+                        rows_m = rows_m or list(sch.get("rows") or [])
+                if m and pal and rows_m:
+                    m["recolor"] = {"palette": pal, "rows": rows_m, "by": me, "t": now}
+                out_p = os.path.join(DATA, "recolor_etalons.jsonl")
+                os.makedirs(DATA, exist_ok=True)
+                etalon_rec = {
+                    "rid": rid,
+                    "mark_id": mid,
+                    "scheme_id": sid or (m.get("scheme") if m else ""),
+                    "box": body.get("box") or (m.get("box") if m else []),
+                    "angle": int(body.get("angle") or (m.get("angle") if m else 0) or 0),
+                    "flip": int(body.get("flip") or (m.get("flip") if m else 0) or 0),
+                    "palette": pal,
+                    "rows": rows_m,
+                    "who": me,
+                    "ts": now,
+                    "source": "micro_recolor",
+                }
+                with open(out_p, "a", encoding="utf-8") as f:
+                    f.write(json.dumps(etalon_rec, ensure_ascii=False) + "\n")
+                applied = "recolor:etalon"
+            else:
+                applied = "recolor:bad"
+            r["updated"] = now
+            save(r)
+            rec["applied"] = applied
+            _mlog(rec)
+        return {"ok": True, "applied": applied}
+
+    def _mission_cfg():
+        default_cfg = {
+            "title": "Генеральная линия",
+            "subtitle": "Цели текущего этапа разметки",
+            "priority_queues": ["scheme_match", "marks", "xfind", "ecl", "name", "recolor"],
+            "default_rect_only": True,
+            "goals": [
+                {"id": "scheme_match", "queue": "scheme_match", "label": "Вырезка ↔ Схема Керимова", "unit": "связок", "target": 100},
+                {"id": "ecl", "queue": "ecl", "label": "Карточки T-100 в «кучи»", "unit": "карточек", "target": 98},
+                {"id": "recolor", "queue": "recolor", "label": "Эталоны автораскраски", "unit": "эталонов", "target": 15},
+            ],
+            "sections": [
+                {"id": "priority", "icon": "🎯", "title": "Приоритет сейчас", "queues": ["scheme_match", "marks", "xfind", "ecl", "name", "recolor"], "rect_only_default": True},
+                {"id": "mech", "icon": "📐", "title": "Механика и геометрия", "queues": ["frame", "quad", "field", "split", "tw", "fra"], "rect_only_default": False},
+                {"id": "theory", "icon": "📚", "title": "Теория и атрибуция", "queues": ["sch", "comp", "cdup"], "rect_only_default": False},
+            ],
+        }
+        for p in (os.path.join(DATA, "micro_mission.json"), os.path.join(os.path.dirname(HERE), "data", "micro_mission.json")):
+            if os.path.exists(p):
+                try:
+                    d = json.load(open(p, encoding="utf-8"))
+                    if isinstance(d, dict) and d.get("goals"):
+                        return {**default_cfg, **d}
+                except Exception:
+                    pass
+        return default_cfg
+
+    @app.get("/api/micro/mission")
+    def micro_mission(request: Request, rect_only: int = 1):
+        """T-120: конфиг и живой прогресс «Генеральной линии» + счётчики 3 разделов стартового экрана /m."""
+        me = user(request)
+        cfg = _mission_cfg()
+        rows = _mrows(); H = _micro_hide(); fst = fr_auto_state()
+        by = {x["id"]: x for x in rows}
+        all_q = ("scheme_match", "marks", "xfind", "ecl", "name", "recolor", "frame", "quad", "field", "split", "tw", "fra", "sch", "comp", "cdup")
+        more = _more_queues(me, rows, by, [q for q in MORE if q in all_q])
+        fr_q = [x for x in rows if (x["use"] != "skip" or x["fr_old"] or x.get("rc")) and x["seen"] and (x["frame_by"] not in ("micro", "hand") or x["fr_old"] or x.get("rc"))
+                and (me not in x["who"]["frame"] or me in x["old_who"] or x.get("rc")) and x["id"] not in H and not is_bw(x["id"]) and (not fr_auto(x, fst) or fr_ctl(x["id"]))]
+        qd_q = [x for x in rows if x["use"] != "skip" and x["aquad"] and ((x["frame"] == "whole" and x["frame_by"] in ("micro", "hand")) or (fr_auto(x, fst) and not fr_ctl(x["id"]))) and x["qs"] != "confirmed"
+                and me not in x["who"]["quad"] and not is_bw(x["id"])]
+        sm_q = _scheme_match_queue(me, rows)
+        rc_q = _recolor_queue(me, rows)
+        xf_q = _xf_queue(me, by)
+        cl_q = _cl_queue(me, by)
+        if rect_only:
+            marks_rect = [c for c in more["marks"] if (by.get(c["rid"]) or {}).get("qs") in RECT_OK]
+            name_rect = [c for c in more["name"] if (by.get(c["rid"]) or {}).get("qs") in RECT_OK]
+            xf_rect = [c for c in xf_q if (by.get(c["rid"]) or {}).get("qs") in RECT_OK]
+        else:
+            marks_rect, name_rect, xf_rect = more["marks"], more["name"], xf_q
+        left = {
+            "scheme_match": len(sm_q),
+            "recolor": len(rc_q),
+            "marks": len(marks_rect),
+            "name": len(name_rect),
+            "xfind": len(xf_rect),
+            "ecl": len(cl_q),
+            "frame": len(fr_q),
+            "quad": len(qd_q),
+            "field": len(_field_queue(me, rows)),
+            "split": len(more["split"]),
+            "tw": len(_tw_queue(me, by)),
+            "fra": len(_fra_queue(me, rows, fst)),
+            "sch": len([t for t in _sch_queue(me) if t["rid"] in by]),
+            "comp": len(more["comp"]),
+            "cdup": len(_cdup_queue(me)),
+        }
+        done_map = {
+            "scheme_match": _scheme_match_done_count(rows),
+            "ecl": _ecl_done_count(),
+            "recolor": _recolor_etalon_count(),
+        }
+        goals = []
+        tot_done, tot_target = 0, 0
+        for g in cfg.get("goals") or []:
+            gid = str(g.get("id") or "")
+            tgt = max(1, int(g.get("target") or 1))
+            dn = int(done_map.get(gid, 0))
+            tot_done += min(dn, tgt)
+            tot_target += tgt
+            goals.append({
+                "id": gid,
+                "queue": g.get("queue") or gid,
+                "label": g.get("label") or gid,
+                "unit": g.get("unit") or "",
+                "done": dn,
+                "target": tgt,
+                "pct": round(min(100.0, 100.0 * dn / tgt), 1),
+                "left": left.get(g.get("queue") or gid, 0),
+            })
+        labels = {
+            "scheme_match": ("Вырезка ↔ Схема", "Подтвердить схему Керимова для рамки"),
+            "marks": ("Элементы", "Проверить найденные рамки узоров"),
+            "xfind": ("На других коврах", "Похожие элементы по каталогу"),
+            "ecl": ("Кучи ⭐", "Проверить кластеры элементов (T-100)"),
+            "name": ("Имена", "Выбрать название/схему элемента"),
+            "recolor": ("Автораскраска", "Проверить SchemeFit v3 → в эталон"),
+            "frame": ("Кадр", "Целый ковёр или обрезан"),
+            "quad": ("Углы", "Проверить 4 угла ковра"),
+            "field": ("Поле", "Граница поля и каймы"),
+            "split": ("Развороты", "Разрезать несколько ковров на фото"),
+            "tw": ("Двойники", "Тот же самый ковёр"),
+            "fra": ("Проверка «целый»", "Контрольная проверка автоприёма"),
+            "sch": ("Школа", "Уточнить школу ковра"),
+            "comp": ("Тип ковра", "Подтвердить композицию"),
+            "cdup": ("Дубли слов", "Связать варианты названий"),
+        }
+        sections = []
+        for sec in cfg.get("sections") or []:
+            items = []
+            for qk in sec.get("queues") or []:
+                nm, desc = labels.get(qk, (qk, ""))
+                items.append({"k": qk, "name": nm, "desc": desc, "left": left.get(qk, 0)})
+            sections.append({
+                "id": sec.get("id") or "",
+                "icon": sec.get("icon") or "",
+                "title": sec.get("title") or "",
+                "rect_only_default": bool(sec.get("rect_only_default")),
+                "items": items,
+            })
+        return {
+            "title": cfg.get("title") or "Генеральная линия",
+            "subtitle": cfg.get("subtitle") or "",
+            "priority_queues": cfg.get("priority_queues") or ["scheme_match", "marks", "xfind", "ecl", "name", "recolor"],
+            "default_rect_only": bool(cfg.get("default_rect_only", True)),
+            "goals": goals,
+            "total_done": tot_done,
+            "total_target": max(1, tot_target),
+            "pct": round(min(100.0, 100.0 * tot_done / max(1, tot_target)), 1),
+            "sections": sections,
+            "left": left,
+            "me": {"name": me, **_mstats(me)},
+        }
+
     @app.get("/api/micro/next")
-    def micro_next(request: Request, n: int = 6, k: str = "", pool: str = "", require_quad: int = 0, guest: int = 0, order: str = ""):
+    def micro_next(request: Request, n: int = 6, k: str = "", pool: str = "", require_quad: int = 0, guest: int = 0, order: str = "", rect_only: int = 0):
         import random
         try: from cps import pipeline_gates as _PG
         except ImportError: import pipeline_gates as _PG
@@ -5111,6 +5739,12 @@ def install(app, DATA, D_WORK):
         twq = _tw_queue(me, by) if "tw" in want else []; Q["tw"] = twq[:n]
         schq = [t for t in _sch_queue(me) if t["rid"] in by] if "sch" in want else []; Q["sch"] = schq[:n]
         faq = _fra_queue(me, rows, fst) if "fra" in want else []; Q["fra"] = faq[:n]
+        smq = _scheme_match_queue(me, rows) if "scheme_match" in want else []; Q["scheme_match"] = smq[:n]
+        rcq2 = _recolor_queue(me, rows) if "recolor" in want else []; Q["recolor"] = rcq2[:n]
+        if rect_only:
+            for _rk in ("marks", "name", "xfind", "scheme_match", "recolor"):
+                if _rk in Q and Q[_rk]:
+                    Q[_rk] = [c for c in Q[_rk] if (by.get(c.get("rid")) or {}).get("qs") in RECT_OK]
         if is_gold_pool or require_quad:
             for _qk in _PG.ELEMENT_QUEUE_KINDS:
                 if _qk in Q and Q[_qk]:
@@ -5123,6 +5757,8 @@ def install(app, DATA, D_WORK):
                 if not Q[t]: order.remove(t)
         for t in tasks:
             if t["type"] == "marks": _refine_marks(t); _emb_marks(t); _marks_trap(me, t, by[t["rid"]])
+            elif t["type"] == "scheme_match": _scheme_match_populate(t, by.get(t["rid"]))
+            elif t["type"] == "recolor": _recolor_populate(t)
         if "marks" in want: _es_enqueue(rows, len(more["marks"]), n)
         ctl = [x for x in rows if x["ctl"]]
         if ctl and len(tasks) >= 3 and "quad" in want and random.random() < 0.3:   # контрольная карточка; v11.83: в 3 пачках из 10 (была в каждой — владелец: «уже сделанные попадаются слишком часто»)
@@ -5137,7 +5773,7 @@ def install(app, DATA, D_WORK):
             if t["type"] == "tw":
                 for it in t["items"]: it.update(w=by[it["id"]]["w"], h=by[it["id"]]["h"])
             x = by[t["rid"]]; t.update(title=x["title"], w=x["w"], h=x["h"])
-        left = {"frame": len(fr), "quad": len(qd) + n_wait, "hidden": len(H), **{t: len(more[t]) for t in MORE}, "cdup": len(cdq), "xsame": len(xsq), "rsame": len(rsq), "field": len(fdq), "rcmp": len(rcq), "edge": len(edq), "xfind": len(xfq), "ecl": len(clq), "tw": len(twq), "sch": len(schq), "fra": len(faq), "name_wait": more["name_wait"], "frame_auto": sum(1 for x in rows if fr_auto(x, fst) and not fr_ctl(x["id"])), "frame_auto_on": fst["on"]}
+        left = {"frame": len(fr), "quad": len(qd) + n_wait, "hidden": len(H), **{t: len(more[t]) for t in MORE}, "cdup": len(cdq), "xsame": len(xsq), "rsame": len(rsq), "field": len(fdq), "rcmp": len(rcq), "edge": len(edq), "xfind": len(xfq), "ecl": len(clq), "tw": len(twq), "sch": len(schq), "fra": len(faq), "scheme_match": len(smq), "recolor": len(rcq2), "name_wait": more["name_wait"], "frame_auto": sum(1 for x in rows if fr_auto(x, fst) and not fr_ctl(x["id"])), "frame_auto_on": fst["on"]}
         if "xsame" in want: _last_cnt[(me, "xsame")] = left["xsame"]
         off = [t for t in KINDS if t not in want and t not in KINDS_OFF]       # старые виды (same / rsame / rcmp) на кнопках не показываются
         if off: left.update(_idle_counts(me, rows, by, off))                  # v12.44: у выключенных кнопок тоже настоящее число, а не 0
@@ -5158,6 +5794,8 @@ def install(app, DATA, D_WORK):
             if v and v[0] == me:
                 rec["ctl"] = (a == "ok") == (v[1] == "ok"); _mlog(rec)
             return {"ok": True, "ctl": rec.get("ctl")}
+        if typ == "scheme_match": return _scheme_match_answer(me, role, rid, a, body, rec)
+        if typ == "recolor": return _recolor_answer(me, role, rid, a, body, rec)
         if typ == "cdup": return _cdup_answer(me, role, a, body, rec)
         if typ == "xsame": return _xs_answer(me, role, a, body, rec)
         if typ == "field": return _field_answer(me, role, rid, a, body, rec)
@@ -5567,14 +6205,27 @@ def install(app, DATA, D_WORK):
             est, zone = None, b.get("zone") or None
             try:
                 r0 = load(rid) or {}; sc0 = scale_of(r0, W, H); q0, _ = pal_quad(r0)
-                est = KS.selection_knots(r0, [x, y, w, h], W, H, rug_box=KS.quad_box(q0), px_per_knot=(sc0[0], sc0[1]) if sc0 else None)
+                px_k = (sc0[0], sc0[1]) if sc0 else None
+                if px_k is None:
+                    ks0 = KS.compute_rug_px_per_knot(r0, W, H, work_dir=D_WORK, out_dir=D_OUT)
+                    if ks0.get("has_scale"):
+                        px_k = (ks0["kx"], ks0["ky"])
+                est = KS.selection_knots(r0, [x, y, w, h], W, H, rug_box=KS.quad_box(q0), px_per_knot=px_k)
                 if not zone:
                     import zone_search as ZS
                     zone = ZS.detect_box_zone(r0, [x, y, w, h])
             except Exception as e: print("knot_scale:", e)
+            motifs_t109 = []
             try:
                 import wool_scheme_search as WSS
                 sch = WSS.suggest_for_shape_hint(a, [x, y, w, h], scheme_meta(), est=est, zone=zone, limit=8)
+                mb = WSS.get_motif_bank()
+                if mb.available():
+                    import element_embed as _EE
+                    if _EE.available("match"):
+                        _emb = _EE.emb_rot(_EE.small(a, "match"), [x, y, w, h], "match")
+                        if _emb is not None and len(_emb):
+                            motifs_t109 = mb.predict_from_emb(_emb, limit=5)
             except Exception:
                 sch = None
             if not sch:
@@ -5598,7 +6249,7 @@ def install(app, DATA, D_WORK):
                 for c in near:
                     d = BYID.get(c["motif"]) if c["motif"] else None
                     if d: c.update(az=d["az"], ru=d["ru"], tr=d["tr"])
-            return {"schemes": sch, "marks": near, "n_schemes": len(SH._idx["ids"]), "est": KS.short_est(est), "zone": zone}
+            return {"schemes": sch, "marks": near, "motifs_t109": motifs_t109, "n_schemes": len(SH._idx["ids"]), "est": KS.short_est(est), "zone": zone}
         return await run_in_threadpool(work)
 
     @app.get("/api/knot_scale/report")

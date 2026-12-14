@@ -1,0 +1,52 @@
+{
+  "title": "Генеральная линия",
+  "subtitle": "Цели текущего этапа разметки",
+  "priority_queues": ["scheme_match", "marks", "xfind", "ecl", "name", "recolor"],
+  "default_rect_only": true,
+  "goals": [
+    {
+      "id": "scheme_match",
+      "queue": "scheme_match",
+      "label": "Вырезка ↔ Схема Керимова",
+      "unit": "связок",
+      "target": 100
+    },
+    {
+      "id": "ecl",
+      "queue": "ecl",
+      "label": "Карточки T-100 в «кучи»",
+      "unit": "карточек",
+      "target": 98
+    },
+    {
+      "id": "recolor",
+      "queue": "recolor",
+      "label": "Эталоны автораскраски",
+      "unit": "эталонов",
+      "target": 15
+    }
+  ],
+  "sections": [
+    {
+      "id": "priority",
+      "icon": "🎯",
+      "title": "Приоритет сейчас",
+      "queues": ["scheme_match", "marks", "xfind", "ecl", "name", "recolor"],
+      "rect_only_default": true
+    },
+    {
+      "id": "mech",
+      "icon": "📐",
+      "title": "Механика и геометрия",
+      "queues": ["frame", "quad", "field", "split", "tw", "fra"],
+      "rect_only_default": false
+    },
+    {
+      "id": "theory",
+      "icon": "📚",
+      "title": "Теория и атрибуция",
+      "queues": ["sch", "comp", "cdup"],
+      "rect_only_default": false
+    }
+  ]
+}

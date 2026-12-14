@@ -351,6 +351,197 @@ def report_md(rep, title="Золотой пул"):
     return "\n".join(L) + "\n"
 
 
+# ---------------- T-123: физический масштаб px/knot от подтверждённых рамок со схемой ----------------
+_SCHEME_WH_CACHE = None
+
+
+def _bundle_wh_map():
+    global _SCHEME_WH_CACHE
+    if _SCHEME_WH_CACHE is not None:
+        return _SCHEME_WH_CACHE
+    m = {}
+    bp = os.path.join(HERE, "pixel_schemes_bundle_v2.json")
+    if os.path.exists(bp):
+        try:
+            with open(bp, encoding="utf-8") as f:
+                raw = json.load(f)
+            items = raw.get("items") if isinstance(raw, dict) and "items" in raw else (raw.get("schemes", raw) if isinstance(raw, dict) else raw)
+            if isinstance(items, dict):
+                for k, v in items.items():
+                    if isinstance(v, dict):
+                        mat = v.get("matrix") or v
+                        w, h = mat.get("w") or (len((mat.get("rows") or [""])[0])), mat.get("h") or len(mat.get("rows") or [])
+                        if w and h:
+                            m[str(k)] = (int(w), int(h))
+            elif isinstance(items, list):
+                for v in items:
+                    if isinstance(v, dict) and v.get("id"):
+                        mat = v.get("matrix") or v
+                        w, h = mat.get("w") or (len((mat.get("rows") or [""])[0])), mat.get("h") or len(mat.get("rows") or [])
+                        if w and h:
+                            m[str(v["id"])] = (int(w), int(h))
+        except Exception:
+            pass
+    _SCHEME_WH_CACHE = m
+    return m
+
+
+def scheme_knots_wh(fid, schemes_map=None, work_dir=None, out_dir=None):
+    """(w_knots, h_knots) схемы Керимова по id или None."""
+    if not fid:
+        return None
+    fid = os.path.basename(str(fid))
+    if schemes_map and fid in schemes_map:
+        v = schemes_map[fid]
+        if isinstance(v, (tuple, list)) and len(v) >= 2 and v[0] and v[1]:
+            return int(v[0]), int(v[1])
+        if isinstance(v, dict):
+            mat = v.get("matrix") or v
+            w = mat.get("w") or mat.get("kw")
+            h = mat.get("h") or mat.get("kh")
+            if not (w and h) and mat.get("rows"):
+                h = len(mat["rows"])
+                w = len(mat["rows"][0]) if h else 0
+            if w and h:
+                return int(w), int(h)
+    for wd in [work_dir, os.path.join(HERE, "data", "work")]:
+        if not wd:
+            continue
+        wp = os.path.join(wd, fid + ".json")
+        if os.path.exists(wp):
+            try:
+                with open(wp, encoding="utf-8") as f:
+                    d = json.load(f)
+                mat = d.get("matrix") or d
+                rows = mat.get("rows") or []
+                w = mat.get("w") or (len(rows[0]) if rows else 0)
+                h = mat.get("h") or len(rows)
+                if w and h:
+                    return int(w), int(h)
+            except Exception:
+                pass
+    bmap = _bundle_wh_map()
+    if fid in bmap:
+        return bmap[fid]
+    for od in [out_dir, os.path.join(HERE, "data", "out")]:
+        if not od:
+            continue
+        wh = png_wh(os.path.join(od, fid + ".png"))
+        if wh and wh[0] and wh[1]:
+            return int(wh[0]), int(wh[1])
+    return None
+
+
+def compute_rug_px_per_knot(rug, img_w, img_h, schemes_map=None, work_dir=None, out_dir=None):
+    """Медиана px_per_knot ковра по подтверждённым рамкам со схемой Керимова (T-123)."""
+    import statistics
+
+    W = float(img_w or (rug or {}).get("w") or 0)
+    H = float(img_h or (rug or {}).get("h") or 0)
+    if W <= 0 or H <= 0:
+        return {"has_scale": False, "n_anchors": 0, "px_per_knot": None, "kx": None, "ky": None, "anchors": []}
+
+    samples = []
+    for m in (rug or {}).get("marks") or []:
+        if m.get("status") != "confirmed":
+            continue
+        sid = m.get("scheme")
+        box = m.get("box")
+        if not sid or not isinstance(box, (list, tuple)) or len(box) != 4:
+            continue
+        wh = scheme_knots_wh(sid, schemes_map=schemes_map, work_dir=work_dir, out_dir=out_dir)
+        if not wh or wh[0] <= 0 or wh[1] <= 0:
+            continue
+        kw, kh = float(wh[0]), float(wh[1])
+        if int(m.get("angle") or 0) in (90, 270):
+            kw, kh = kh, kw
+        bw_px = float(box[2]) * W
+        bh_px = float(box[3]) * H
+        if bw_px <= 1.0 or bh_px <= 1.0:
+            continue
+        kx = bw_px / kw
+        ky = bh_px / kh
+        k_avg = 0.5 * (kx + ky)
+        samples.append({
+            "mark_id": m.get("id") or "",
+            "scheme": str(sid),
+            "w_knots": int(kw),
+            "h_knots": int(kh),
+            "kx": round(kx, 3),
+            "ky": round(ky, 3),
+            "px_per_knot": round(k_avg, 3),
+        })
+
+    if not samples:
+        return {"has_scale": False, "n_anchors": 0, "px_per_knot": None, "kx": None, "ky": None, "anchors": []}
+
+    px_per_knot = float(statistics.median([s["px_per_knot"] for s in samples]))
+    kx_med = float(statistics.median([s["kx"] for s in samples]))
+    ky_med = float(statistics.median([s["ky"] for s in samples]))
+    return {
+        "has_scale": True,
+        "n_anchors": len(samples),
+        "px_per_knot": round(px_per_knot, 3),
+        "kx": round(kx_med, 3),
+        "ky": round(ky_med, 3),
+        "est_rug_knots_w": round(W / max(kx_med, 1e-6), 1),
+        "est_rug_knots_h": round(H / max(ky_med, 1e-6), 1),
+        "anchors": samples,
+    }
+
+
+def expected_box_px(scheme_wh, scale_info, angle=0, tol=0.25):
+    """Ожидаемый размер схемы (w_knots × h_knots) в пикселях на данном ковре при известном масштабе (T-123)."""
+    if not scale_info or not scale_info.get("has_scale") or not scheme_wh:
+        return None
+    kw, kh = float(scheme_wh[0]), float(scheme_wh[1])
+    if kw <= 0 or kh <= 0:
+        return None
+    if int(angle or 0) in (90, 270):
+        kw, kh = kh, kw
+    kx = float(scale_info.get("kx") or scale_info["px_per_knot"])
+    ky = float(scale_info.get("ky") or scale_info["px_per_knot"])
+    w_px = kw * kx
+    h_px = kh * ky
+    lo = max(0.0, 1.0 - float(tol))
+    hi = 1.0 + float(tol)
+    return {
+        "w_px": round(w_px, 1),
+        "h_px": round(h_px, 1),
+        "area_px": round(w_px * h_px, 1),
+        "min_w_px": round(w_px * lo, 1),
+        "max_w_px": round(w_px * hi, 1),
+        "min_h_px": round(h_px * lo, 1),
+        "max_h_px": round(h_px * hi, 1),
+    }
+
+
+def box_matches_scale(box_norm, img_w, img_h, scale_info, expected_knots_wh=None, tol=0.25):
+    """Фильтр масштаба (±25%): проверяет, укладывается ли рамка в физический масштаб ковра (T-123)."""
+    if not scale_info or not scale_info.get("has_scale"):
+        return True
+    if not isinstance(box_norm, (list, tuple)) or len(box_norm) != 4:
+        return False
+    bw_px = float(box_norm[2]) * float(img_w)
+    bh_px = float(box_norm[3]) * float(img_h)
+    if bw_px <= 1.0 or bh_px <= 1.0:
+        return False
+    if expected_knots_wh:
+        exp = expected_box_px(expected_knots_wh, scale_info, tol=tol)
+        if not exp:
+            return True
+        ew, eh = exp["w_px"], exp["h_px"]
+        lo, hi = 1.0 - float(tol), 1.0 + float(tol)
+        ok_direct = (ew * lo <= bw_px <= ew * hi) and (eh * lo <= bh_px <= eh * hi)
+        ok_rot = (eh * lo <= bw_px <= eh * hi) and (ew * lo <= bh_px <= ew * hi)
+        return bool(ok_direct or ok_rot)
+    kx = float(scale_info.get("kx") or scale_info["px_per_knot"])
+    ky = float(scale_info.get("ky") or scale_info["px_per_knot"])
+    w_kn = bw_px / max(kx, 1e-6)
+    h_kn = bh_px / max(ky, 1e-6)
+    return bool(min(w_kn, h_kn) >= 4.0 and max(w_kn, h_kn) <= 240.0)
+
+
 if __name__ == "__main__":     # отчёт по папке с паспортами: python3 cps/knot_scale.py cps/data/rugs [ids.txt]
     import sys
     d = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "data", "rugs")

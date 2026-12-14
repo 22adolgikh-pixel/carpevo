@@ -438,6 +438,21 @@ def install_extensions(
 
     # ---- Wave 5 Track A1: T-115 school_suggest & T-114 quad_uncertainty ----
     _school_clf_cache: Dict[str, Any] = {"mtime": None, "clf": None}
+    _batch_sug_cache: Dict[str, Any] = {"mtime": None, "rugs": {}}
+
+    def _load_batch_suggestions() -> Dict[str, Any]:
+        bp = Path(DATA) / "wave5_batch_suggestions.json"
+        if not bp.exists():
+            return {}
+        try:
+            mt = bp.stat().st_mtime
+            if _batch_sug_cache["mtime"] != mt:
+                raw = json.loads(bp.read_text(encoding="utf-8"))
+                _batch_sug_cache["rugs"] = raw.get("rugs") if isinstance(raw, dict) else {}
+                _batch_sug_cache["mtime"] = mt
+            return _batch_sug_cache["rugs"] or {}
+        except Exception:
+            return {}
 
     @router.get("/api/rugs/{rid}/school_suggest")
     def api_rug_school_suggest(rid: str):
@@ -445,20 +460,36 @@ def install_extensions(
         rug = _load_rug_safe(rid)
         if not rug:
             return JSONResponse({"error": "not_found"}, status_code=404)
+
+        batch_entry = (_load_batch_suggestions().get(rid) or {}).get("school_suggest") or rug.get("batch_school_suggest")
+        if isinstance(batch_entry, dict) and batch_entry.get("school"):
+            return {
+                "rid": rid,
+                "model_present": True,
+                "batch": True,
+                "source": batch_entry.get("source") or "t115_batch_dinov3",
+                "school": batch_entry.get("school"),
+                "confidence": float(batch_entry.get("confidence") or 0.0),
+                "top3": batch_entry.get("top3") or [{"school": batch_entry["school"], "p": float(batch_entry.get("confidence") or 0.0)}],
+                "probs": batch_entry.get("probs") or {},
+                "why": batch_entry.get("why") or "T-115 DINOv3 + структура",
+            }
+
         model_path = repo_root / "cps" / "models" / "school_struct_v1.json"
         if not model_path.exists():
             model_path = Path(__file__).resolve().parent / "models" / "school_struct_v1.json"
         ip = (rect_path_fn(rid) if rect_path_fn else None) or (img_path_fn(rid) if img_path_fn else None)
         img = cv2.imread(ip) if (ip and os.path.exists(ip)) else None
+        emb = rug.get("dinov3_emb")
         if not model_path.exists():
-            feats = SS.extract_structural_features(rug, image_bgr=img)
-            return {"rid": rid, "model_present": False, "school": None, "top3": [], "feature_dim": int(len(feats))}
+            feats = SS.extract_structural_features(rug, image_bgr=img, emb=emb)
+            return {"rid": rid, "model_present": False, "batch": False, "school": None, "top3": [], "feature_dim": int(len(feats))}
         mt = model_path.stat().st_mtime
         if _school_clf_cache["mtime"] != mt or _school_clf_cache["clf"] is None:
             _school_clf_cache["clf"] = SS.SchoolStructClassifier.from_dict(json.loads(model_path.read_text(encoding="utf-8")))
             _school_clf_cache["mtime"] = mt
         clf = _school_clf_cache["clf"]
-        x = SS.extract_structural_features(rug, image_bgr=img, motif_vocab=clf.motif_vocab)
+        x = SS.extract_structural_features(rug, image_bgr=img, motif_vocab=clf.motif_vocab, emb=emb)
         need_dim = len(clf.scaler_mean_) if clf.scaler_mean_ is not None else len(x)
         if len(x) < need_dim:
             import numpy as _np
@@ -466,7 +497,7 @@ def install_extensions(
         elif len(x) > need_dim:
             x = x[:need_dim]
         pred = clf.predict(x)
-        return {"rid": rid, "model_present": True, **pred}
+        return {"rid": rid, "model_present": True, "batch": False, "source": "t115_struct", **pred}
 
     @router.post("/api/rugs/{rid}/quad_uncertainty")
     def api_rug_quad_uncertainty(rid: str, body: Dict[str, Any] = Body(default_factory=dict)):
@@ -970,34 +1001,38 @@ def install_extensions(
 
         card = body.get("card")
         if card is None:
-            cjson = os.path.join(DATA, "rugs", f"{rid}.json")
-            if os.path.exists(cjson):
-                try:
-                    card = json.loads(Path(cjson).read_text(encoding="utf-8"))
-                except Exception:
-                    card = {}
+            card = _load_rug_safe(rid) or {}
         rgb = np.asarray(Image.open(img_p).convert("RGB"))
-        res = AD.auto_decompose_carpet(rgb, card=card)
+        res = AD.auto_decompose_carpet(rgb, card=card, work_dir=D_WORK)
 
-        # Enrich with Wool MLP top-1 scheme guess when available (without torch)
+        # Enrich with T-108+T-113 / T-109 banks (fallback: wool_mlp_bank.npz) + ±25% scale filter
         try:
-            try:
-                from . import wool_scheme_search as WSS
-            except ImportError:
-                import wool_scheme_search as WSS
-            if res["items"] and WSS.get_searcher().available():
-                smeta = {}
-                for it in res["items"]:
-                    cands = WSS.suggest_for_shape_hint(rgb, it["box"], smeta, zone=it.get("zone"), limit=1)
-                    if cands:
-                        it["scheme"] = cands[0].get("id") or ""
-                        it["motif"] = cands[0].get("motif") or ""
-                        it["motif_text"] = cands[0].get("az") or cands[0].get("name") or ""
-                        it["angle"] = int(cands[0].get("angle") or 0)
-                        it["flip"] = int(bool(cands[0].get("flip")))
+            res["items"] = AD.enrich_decomposed_items(
+                rgb,
+                res["items"],
+                card=card,
+                scale_info=res.get("scale"),
+                smeta={},
+            )
         except Exception:
             pass
         return {"ok": True, "rid": rid, **res}
+
+    # ---- T-125: Wave 5 Colab Batch Suggestions Import ----
+    @router.post("/api/open/wave5_batch_import")
+    def api_open_wave5_batch_import(body: Dict[str, Any] = Body(default_factory=dict)):
+        try:
+            try:
+                from . import wave5_batch_import as W5I
+            except ImportError:
+                import wave5_batch_import as W5I
+            res = W5I.import_batch_suggestions(body, DATA, apply_to_rugs=bool(body.get("apply_to_rugs", True)))
+            _batch_sug_cache["mtime"] = None
+            return res
+        except ValueError as e:
+            return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
+        except Exception as e:
+            return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
 
     # ---- T-023 / Static JS & i18n serving ----
     @router.get("/api/preloader_{n}.gif")

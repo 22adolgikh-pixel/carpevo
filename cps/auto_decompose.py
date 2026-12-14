@@ -15,7 +15,15 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
-from cps.scheme_fit import _rgb_to_lab, extract_carpet_palette
+try:
+    from cps.scheme_fit import _rgb_to_lab, extract_carpet_palette
+except ImportError:
+    from scheme_fit import _rgb_to_lab, extract_carpet_palette
+
+try:
+    from cps import knot_scale as KS
+except ImportError:
+    import knot_scale as KS
 
 
 def _field_box_from_card(card: Optional[Dict[str, Any]], w: int, h: int) -> Tuple[float, float, float, float]:
@@ -114,15 +122,109 @@ def _connected_motif_boxes(
     return out
 
 
+def _scheme_fits_box_scale(
+    kw: float,
+    kh: float,
+    box_w_px: float,
+    box_h_px: float,
+    scale_info: Optional[Dict[str, Any]],
+    tol: float = 0.25,
+) -> bool:
+    """Return True if scheme dimensions (kw, kh) match box pixel size within ±tol at known px_per_knot."""
+    if not scale_info or not scale_info.get("has_scale") or kw <= 0 or kh <= 0:
+        return True
+    exp = KS.expected_box_px((kw, kh), scale_info, tol=tol)
+    if not exp:
+        return True
+    ew, eh = exp["w_px"], exp["h_px"]
+    lo, hi = 1.0 - float(tol), 1.0 + float(tol)
+    ok_direct = (ew * lo <= box_w_px <= ew * hi) and (eh * lo <= box_h_px <= eh * hi)
+    ok_rot = (eh * lo <= box_w_px <= eh * hi) and (ew * lo <= box_h_px <= ew * hi)
+    return bool(ok_direct or ok_rot)
+
+
+def enrich_decomposed_items(
+    rgb: np.ndarray,
+    items: List[Dict[str, Any]],
+    *,
+    card: Optional[Dict[str, Any]] = None,
+    scale_info: Optional[Dict[str, Any]] = None,
+    smeta: Optional[Dict[str, Dict[str, Any]]] = None,
+    scale_tol: float = 0.25,
+) -> List[Dict[str, Any]]:
+    """Enrich decomposed boxes with T-108+T-113 / T-109 banks (fallback: wool_mlp_bank.npz) and ±25% scale filter."""
+    if not items:
+        return items
+    try:
+        from cps import wool_scheme_search as WSS
+    except ImportError:
+        import wool_scheme_search as WSS
+
+    searcher = WSS.get_searcher()
+    motif_bank = WSS.get_motif_bank()
+    if not searcher.available() and not motif_bank.available():
+        return items
+
+    H, W = rgb.shape[:2]
+    bgr = rgb[:, :, ::-1]
+    smeta_dict = smeta or {}
+
+    # Also check precomputed batch mark suggestions if present on card
+    batch_marks = ((card or {}).get("batch_marks") or {}) if isinstance(card, dict) else {}
+
+    for it in items:
+        box = it["box"]
+        bw_px = float(box[2]) * W
+        bh_px = float(box[3]) * H
+        est = None
+        if scale_info and scale_info.get("has_scale"):
+            kx = float(scale_info.get("kx") or scale_info["px_per_knot"])
+            ky = float(scale_info.get("ky") or scale_info["px_per_knot"])
+            est = {"w": bw_px / max(kx, 1e-6), "h": bh_px / max(ky, 1e-6), "level": 0}
+
+        cands = WSS.suggest_for_shape_hint(bgr, box, smeta_dict, est=est, zone=it.get("zone"), limit=6) if searcher.available() else None
+        if cands and scale_info and scale_info.get("has_scale"):
+            filtered = [c for c in cands if _scheme_fits_box_scale(c.get("kw") or 0, c.get("kh") or 0, bw_px, bh_px, scale_info, tol=scale_tol)]
+            if filtered:
+                cands = filtered
+        if cands:
+            top = cands[0]
+            it["scheme"] = top.get("id") or ""
+            it["motif"] = top.get("motif") or ""
+            it["motif_text"] = top.get("az") or top.get("name") or ""
+            it["angle"] = int(top.get("angle") or 0)
+            it["flip"] = int(bool(top.get("flip")))
+            it["engine"] = top.get("engine") or searcher.engine_name
+        elif batch_marks and it.get("id") in batch_marks:
+            bm = batch_marks[it["id"]]
+            if bm.get("scheme_cands"):
+                it["scheme"] = bm["scheme_cands"][0].get("id") or ""
+                it["engine"] = "scheme_bridge_t108"
+            if bm.get("motif_cands"):
+                it["motif"] = bm["motif_cands"][0].get("motif") or ""
+                it["motif_text"] = bm["motif_cands"][0].get("name") or ""
+    return items
+
+
 def auto_decompose_carpet(
     rgb: np.ndarray,
     card: Optional[Dict[str, Any]] = None,
     max_field_motifs: int = 6,
+    target_scheme_wh: Optional[Tuple[int, int]] = None,
+    scale_tol: float = 0.25,
+    schemes_map: Optional[Dict[str, Any]] = None,
+    work_dir: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Build a fast 1-click decomposition draft (field medallions/motifs + main border seed)."""
+    """Build a fast 1-click decomposition draft (field medallions/motifs + main border seed) with T-123 scale filter."""
     t0 = time.time()
     H, W = rgb.shape[:2]
     fx, fy, fw, fh = _field_box_from_card(card, W, H)
+    scale_info = (
+        KS.compute_rug_px_per_knot(card, W, H, schemes_map=schemes_map, work_dir=work_dir)
+        if card
+        else {"has_scale": False, "n_anchors": 0, "px_per_knot": None, "kx": None, "ky": None, "anchors": []}
+    )
+    has_scale = bool(scale_info.get("has_scale"))
 
     # Downsample central field to ~160px on long side for fast Lab foreground segmentation
     x0 = max(0, int(round(fx * W)))
@@ -149,9 +251,13 @@ def auto_decompose_carpet(
         if cands:
             break
     picked: List[Dict[str, Any]] = []
+    filtered_out = 0
     ts_tag = int(time.time())
     for idx, (area, box) in enumerate(cands):
         if any(_iou(box, p["box"]) > 0.45 for p in picked):
+            continue
+        if has_scale and not KS.box_matches_scale(box, W, H, scale_info, expected_knots_wh=target_scheme_wh, tol=scale_tol):
+            filtered_out += 1
             continue
         cx = box[0] + box[2] / 2.0
         cy = box[1] + box[3] / 2.0
@@ -178,14 +284,16 @@ def auto_decompose_carpet(
     if fy >= 0.05:
         bw_seed = round(min(0.24, max(0.08, fy * 1.15)), 4)
         bh_seed = round(max(0.04, fy * 0.78), 4)
-        picked.append({
-            "id": f"m_latif_{ts_tag}_b0",
-            "box": [round(fx + fw * 0.25, 4), round(max(0.01, fy * 0.11), 4), bw_seed, bh_seed],
-            "zone": "border",
-            "score": 0.72,
-            "certainty": "maybe",
-            "source": "latif_auto_decompose",
-        })
+        b_box = [round(fx + fw * 0.25, 4), round(max(0.01, fy * 0.11), 4), bw_seed, bh_seed]
+        if not has_scale or KS.box_matches_scale(b_box, W, H, scale_info, expected_knots_wh=target_scheme_wh, tol=scale_tol):
+            picked.append({
+                "id": f"m_latif_{ts_tag}_b0",
+                "box": b_box,
+                "zone": "border",
+                "score": 0.72,
+                "certainty": "maybe",
+                "source": "latif_auto_decompose",
+            })
 
     pal_rgb, _ = extract_carpet_palette(rgb, k_max=6)
     palette_hex = [f"#{int(c[0]):02x}{int(c[1]):02x}{int(c[2]):02x}" for c in pal_rgb]
@@ -193,5 +301,8 @@ def auto_decompose_carpet(
         "field_box": [round(fx, 4), round(fy, 4), round(fw, 4), round(fh, 4)],
         "palette": palette_hex,
         "items": picked,
+        "scale": scale_info,
+        "scale_filter_applied": has_scale,
+        "scale_filtered_out": filtered_out,
         "elapsed_ms": round((time.time() - t0) * 1000.0, 1),
     }

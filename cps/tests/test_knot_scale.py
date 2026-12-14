@@ -129,5 +129,107 @@ class TestScaleStatusAndReport(unittest.TestCase):
         self.assertEqual(ks.quad_box([[0.1, 0.2], [0.9, 0.2], [0.9, 0.8], [0.1, 0.8]]), [0.1, 0.2, 0.8, 0.6000000000000001])
 
 
+class TestPhysicalScaleT123(unittest.TestCase):
+    def test_px_per_knot_and_expected_box_px(self) -> None:
+        schemes_map = {
+            "sch_med": (40, 40),
+            "sch_fill": (20, 20),
+        }
+        # Image 1000x1400, two confirmed marks: 200x200 (5.0 px/knot) and 220x220 (5.5 px/knot)
+        # Plus one rejected mark that must be ignored
+        rug = {
+            "id": "rug_scale_1",
+            "w": 1000,
+            "h": 1400,
+            "marks": [
+                {"id": "m1", "status": "confirmed", "scheme": "sch_med", "box": [0.3, 0.3, 0.20, 200.0 / 1400.0]},
+                {"id": "m2", "status": "confirmed", "scheme": "sch_med", "box": [0.3, 0.5, 0.22, 220.0 / 1400.0]},
+                {"id": "m3", "status": "rejected", "scheme": "sch_med", "box": [0.1, 0.1, 0.80, 0.80]},
+            ],
+        }
+        info = ks.compute_rug_px_per_knot(rug, 1000, 1400, schemes_map=schemes_map)
+        self.assertTrue(info["has_scale"])
+        self.assertEqual(info["n_anchors"], 2)
+        self.assertAlmostEqual(info["px_per_knot"], 5.25, delta=0.05)
+
+        exp = ks.expected_box_px((20, 20), info)
+        self.assertIsNotNone(exp)
+        self.assertAlmostEqual(exp["w_px"], 105.0, delta=1.0)
+        self.assertAlmostEqual(exp["min_w_px"], 105.0 * 0.75, delta=1.0)
+        self.assertAlmostEqual(exp["max_w_px"], 105.0 * 1.25, delta=1.0)
+
+        # ±25% filter checks
+        self.assertTrue(ks.box_matches_scale([0.1, 0.1, 0.105, 105.0 / 1400.0], 1000, 1400, info, expected_knots_wh=(20, 20)))
+        self.assertFalse(ks.box_matches_scale([0.1, 0.1, 0.30, 300.0 / 1400.0], 1000, 1400, info, expected_knots_wh=(20, 20)))
+
+    def test_auto_decompose_uses_scale_filter(self) -> None:
+        import numpy as np
+        from cps import auto_decompose as AD
+
+        # Synthetic carpet 400x600 with distinct central motif (80x120 px)
+        rgb = np.full((600, 400, 3), 170, dtype=np.uint8)
+        rgb[240:360, 160:240] = np.array([30, 40, 110], dtype=np.uint8)
+        card = {
+            "id": "r_ad",
+            "w": 400,
+            "h": 600,
+            "layout": {"field": {"w": 400, "h": 600, "curves": {"left": [40], "right": [40], "top": [40], "bot": [40]}}},
+            "marks": [
+                {"id": "anc1", "status": "confirmed", "scheme": "s_anc", "box": [0.4, 0.4, 80.0 / 400.0, 120.0 / 600.0]},
+            ],
+        }
+        schemes_map = {"s_anc": (20, 30)}  # exact 4.0 px/knot
+        res_ok = AD.auto_decompose_carpet(rgb, card=card, target_scheme_wh=(20, 30), schemes_map=schemes_map)
+        self.assertTrue(res_ok["scale"]["has_scale"])
+        self.assertTrue(res_ok["scale_filter_applied"])
+        self.assertGreaterEqual(len(res_ok["items"]), 1)
+
+        # Searching for a completely mismatched scheme (60x60 -> 240x240 px) filters out the 80x120 blob (>25% diff)
+        res_mismatch = AD.auto_decompose_carpet(rgb, card=card, target_scheme_wh=(60, 60), schemes_map=schemes_map)
+        self.assertTrue(res_mismatch["scale_filter_applied"])
+        self.assertGreaterEqual(res_mismatch["scale_filtered_out"], 1)
+        self.assertEqual(len(res_mismatch["items"]), 0)
+
+    def test_scale_endpoint_and_passport_ui(self) -> None:
+        import json, os, sys, tempfile
+        from pathlib import Path
+        from fastapi import FastAPI
+        from fastapi.testclient import TestClient
+
+        cps_dir = Path(__file__).resolve().parents[1]
+        if str(cps_dir) not in sys.path:
+            sys.path.insert(0, str(cps_dir))
+        os.environ["CPS_NO_SCHED"] = "1"
+        with tempfile.TemporaryDirectory() as td:
+            data_dir = Path(td) / "data"
+            work_dir = Path(td) / "work"
+            (data_dir / "rugs").mkdir(parents=True)
+            work_dir.mkdir(parents=True)
+            (work_dir / "s_test.json").write_text(json.dumps({
+                "id": "s_test",
+                "matrix": {"w": 25, "h": 25, "rows": ["0" * 25] * 25},
+            }), encoding="utf-8")
+            (data_dir / "rugs" / "r_sc.json").write_text(json.dumps({
+                "id": "r_sc",
+                "w": 500,
+                "h": 500,
+                "marks": [{"id": "m1", "status": "confirmed", "scheme": "s_test", "box": [0.2, 0.2, 0.25, 0.25]}],
+            }), encoding="utf-8")
+            import rugs
+            app = FastAPI()
+            rugs.install(app, str(data_dir), str(work_dir))
+            client = TestClient(app)
+            resp = client.get("/api/rugs/r_sc/scale?scheme=s_test")
+            self.assertEqual(resp.status_code, 200)
+            body = resp.json()
+            self.assertTrue(body["has_scale"])
+            self.assertAlmostEqual(body["px_per_knot"], 5.0, delta=0.05)
+            self.assertAlmostEqual(body["expected_box_px"]["w_px"], 125.0, delta=0.5)
+
+        idx_html = (cps_dir / "index.html").read_text(encoding="utf-8")
+        self.assertIn("rgScaleBox", idx_html)
+        self.assertIn("/scale", idx_html)
+
+
 if __name__ == "__main__":
     unittest.main()
