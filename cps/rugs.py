@@ -1312,12 +1312,22 @@ def install(app, DATA, D_WORK):
                     keep["angle"] = int(keep["angle"] or 0) % 360 if str(keep["angle"] or 0).lstrip("-").isdigit() else 0
                     keep["flip"] = 1 if keep["flip"] else 0
                     keep["partial"] = 1 if m.get("partial") else 0      # v13.01: узор виден не полностью (обрезан краем кадра, часто в каймах)
-                    if keep["variant"] not in ("", "color", "detail"): keep["variant"] = ""
+                    _v_raw = keep["variant"]
+                    _v_toks = {str(x).strip() for x in _v_raw} if isinstance(_v_raw, (list, tuple, set)) else {t.strip() for t in re.split(r"[,+\s;]+", str(_v_raw or "")) if t.strip()}
+                    keep["variant"] = ",".join(k for k in ("color", "detail") if k in _v_toks)
                     if keep["motif"] and keep["motif"] not in BYID: keep["motif_text"] = keep["motif_text"] or keep["motif"]; keep["motif"] = ""
                     o = old.get(mid, {})
                     try: poly = [[round(max(0.0, min(1.0, float(p[0]))), 5), round(max(0.0, min(1.0, float(p[1]))), 5)] for p in (m.get("poly") or [])[:600]]
                     except Exception: poly = []
                     if len(poly) >= 3: keep["poly"] = poly          # v11.28: контур SAM
+                    rc_in = m.get("recolor")
+                    if isinstance(rc_in, dict) and isinstance(rc_in.get("rows"), list) and isinstance(rc_in.get("palette"), list):
+                        keep["recolor"] = {"palette": [str(c) for c in rc_in["palette"]], "rows": [str(rw) for rw in rc_in["rows"]]}
+                    elif isinstance(o.get("recolor"), dict):
+                        keep["recolor"] = o["recolor"]
+                    sv_in = str(m.get("scheme_variant") or o.get("scheme_variant") or "").strip()
+                    if sv_in:
+                        keep["scheme_variant"] = sv_in
                     nm = {"id": mid, "box": [round(v, 5) for v in box], **keep,
                           "by": o.get("by") or (("машина → " + who) if keep.get("machine") else who), "at": o.get("at") or now,
                           "confirmed_by": o.get("confirmed_by", ""), "confirmed_at": o.get("confirmed_at", 0)}

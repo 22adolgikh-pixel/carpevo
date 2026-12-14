@@ -17,10 +17,12 @@ from __future__ import annotations
 import json
 import os
 import secrets
+import threading
+import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from fastapi import APIRouter, Body
+from fastapi import APIRouter, Body, Request
 from fastapi.responses import JSONResponse, Response
 
 try:
@@ -87,6 +89,30 @@ def install_extensions(
                 return json.load(f)
         except Exception:
             return None
+
+    scheme_likes_path = os.path.join(DATA, "scheme_likes.json")
+    scheme_variants_path = os.path.join(DATA, "scheme_variants.json")
+    _like_lock = threading.Lock()
+    _var_lock = threading.Lock()
+    _fam_cache: Dict[str, Any] = {"sig": None, "data": None}
+
+    def _load_scheme_likes() -> Dict[str, Dict[str, int]]:
+        if os.path.exists(scheme_likes_path):
+            try:
+                d = json.loads(Path(scheme_likes_path).read_text(encoding="utf-8"))
+                return d if isinstance(d, dict) else {}
+            except Exception:
+                pass
+        return {}
+
+    def _load_scheme_variants() -> Dict[str, Dict[str, Any]]:
+        if os.path.exists(scheme_variants_path):
+            try:
+                d = json.loads(Path(scheme_variants_path).read_text(encoding="utf-8"))
+                return d if isinstance(d, dict) else {}
+            except Exception:
+                pass
+        return {}
 
     def _load_kinship() -> Dict[str, Any]:
         if os.path.exists(kinship_path):
@@ -165,6 +191,86 @@ def install_extensions(
             "tags": tags,
             "bw_color_pairs": pairs[:10],
         }
+
+    # ---- T-126: Scheme likes & Family grouping ("Семейство → Детали") ----
+    @router.get("/api/schemes/likes")
+    def api_scheme_likes(request: Request):
+        u = getattr(request.state, "user", None) or "local"
+        all_likes = _load_scheme_likes()
+        mine = all_likes.get(u) or {}
+        counts: Dict[str, int] = {}
+        for user_map in all_likes.values():
+            if isinstance(user_map, dict):
+                for fid in user_map:
+                    counts[fid] = counts.get(fid, 0) + 1
+        return {
+            "ids": sorted(mine, key=lambda k: -int(mine.get(k) or 0)),
+            "counts": counts,
+            "user": u,
+        }
+
+    @router.post("/api/schemes/{fid}/like")
+    def api_scheme_like(fid: str, request: Request, body: dict = Body(default={})):
+        fid = str(fid or "").strip()
+        if not fid:
+            return JSONResponse({"ok": False, "error": "scheme_id_required"}, status_code=400)
+        u = getattr(request.state, "user", None) or "local"
+        with _like_lock:
+            all_likes = _load_scheme_likes()
+            mine = all_likes.setdefault(u, {})
+            if "on" in body:
+                on = bool(body.get("on"))
+            else:
+                on = fid not in mine
+            if on:
+                mine[fid] = int(time.time())
+            else:
+                mine.pop(fid, None)
+            Path(scheme_likes_path).parent.mkdir(parents=True, exist_ok=True)
+            tmp = scheme_likes_path + ".part"
+            Path(tmp).write_text(json.dumps(all_likes, ensure_ascii=False), encoding="utf-8")
+            os.replace(tmp, scheme_likes_path)
+            counts: Dict[str, int] = {}
+            for user_map in all_likes.values():
+                if isinstance(user_map, dict):
+                    for k in user_map:
+                        counts[k] = counts.get(k, 0) + 1
+            ids_sorted = sorted(mine, key=lambda k: -int(mine.get(k) or 0))
+        return {
+            "ok": True,
+            "id": fid,
+            "liked": on,
+            "on": on,
+            "ids": ids_sorted,
+            "count": len(ids_sorted),
+            "total_likes": counts.get(fid, 0),
+        }
+
+    @router.get("/api/scheme_families")
+    def api_scheme_families():
+        sig = None
+        if os.path.exists(kinship_path):
+            try:
+                st = os.stat(kinship_path)
+                sig = (st.st_mtime_ns, st.st_size)
+            except OSError:
+                sig = None
+        if _fam_cache["data"] is not None and _fam_cache["sig"] == sig:
+            return _fam_cache["data"]
+        data = _load_kinship()
+        built = SP.build_scheme_families(data)
+        families = built.get("families") or {}
+        res = {
+            "families": families,
+            "family_of": built.get("family_of") or {},
+            "bw_color_pairs": built.get("bw_color_pairs") or [],
+            "tags_by_id": data.get("tags_by_id") or {},
+            "family_count": len(families),
+            "multi_family_count": sum(1 for v in families.values() if len(v.get("members") or []) > 1),
+        }
+        _fam_cache["sig"] = sig
+        _fam_cache["data"] = res
+        return res
 
     # ---- T-057: Kinship verification card in /m ----
     @router.get("/api/micro/kinship_next")
@@ -615,6 +721,12 @@ def install_extensions(
                                 return mat
             except Exception:
                 pass
+        variants = _load_scheme_variants()
+        if fid in variants:
+            v = variants[fid]
+            if v.get("rows"):
+                return {"id": fid, "w": v.get("w") or len(v["rows"][0]), "h": v.get("h") or len(v["rows"]),
+                        "palette": v.get("palette") or ["#ffffff", "#1a1a1a"], "rows": v["rows"]}
         return None
 
     @router.get("/api/patterns/{fid}/td_bundle.zip")
@@ -956,6 +1068,47 @@ def install_extensions(
             "flip_h": bool(ori.get("flip_h")),
         }
 
+    def _recolor_etalon_stats() -> Dict[str, Any]:
+        paths = [Path(DATA) / "recolor_etalons.jsonl"]
+        repo_et = repo_root / "data" / "recolor_etalons.jsonl"
+        if repo_et.resolve() != paths[0].resolve():
+            paths.append(repo_et)
+        seen = set()
+        n = 0
+        for p in paths:
+            if not p.exists():
+                continue
+            try:
+                for ln in p.read_text(encoding="utf-8").splitlines():
+                    ln = ln.strip()
+                    if not ln:
+                        continue
+                    try:
+                        e = json.loads(ln)
+                    except Exception:
+                        continue
+                    k = (str(e.get("rid") or ""), str(e.get("mark_id") or ""), str(e.get("scheme_id") or ""))
+                    if k != ("", "", ""):
+                        if k in seen:
+                            continue
+                        seen.add(k)
+                    n += 1
+            except OSError:
+                pass
+        target = 15
+        for mp in (Path(DATA) / "micro_mission.json", repo_root / "data" / "micro_mission.json"):
+            if mp.exists():
+                try:
+                    mcfg = json.loads(mp.read_text(encoding="utf-8"))
+                    for g in (mcfg.get("goals") or []):
+                        if g.get("id") == "recolor" and g.get("target"):
+                            target = max(1, int(g["target"]))
+                            break
+                    break
+                except Exception:
+                    pass
+        return {"etalon_count": n, "target": target}
+
     @router.post("/api/rugs/{rid}/recolor_save")
     def api_rug_recolor_save(rid: str, body: dict = Body(default={})):
         import time as _t
@@ -980,7 +1133,136 @@ def install_extensions(
         }
         with out_path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-        return {"ok": True, "saved": True, "path": str(out_path)}
+        stats = _recolor_etalon_stats()
+        return {"ok": True, "saved": True, "path": str(out_path), **stats}
+
+    @router.get("/api/schemes/{sid}/last_recolor")
+    def api_scheme_last_recolor(sid: str, exclude_rid: str = "", exclude_mark: str = ""):
+        """T-127: Return most recent saved recolor for scheme `sid` (from recolor_etalons.jsonl or rugs)."""
+        sid = str(sid or "").strip()
+        if not sid:
+            return {"found": False}
+        paths = [Path(DATA) / "recolor_etalons.jsonl"]
+        repo_et = repo_root / "data" / "recolor_etalons.jsonl"
+        if repo_et.resolve() != paths[0].resolve():
+            paths.append(repo_et)
+        best: Optional[Dict[str, Any]] = None
+        for p in paths:
+            if not p.exists():
+                continue
+            try:
+                lines = p.read_text(encoding="utf-8").splitlines()
+            except OSError:
+                continue
+            for ln in reversed(lines):
+                ln = ln.strip()
+                if not ln:
+                    continue
+                try:
+                    e = json.loads(ln)
+                except Exception:
+                    continue
+                if str(e.get("scheme_id") or "") != sid:
+                    continue
+                if exclude_rid and str(e.get("rid") or "") == exclude_rid and (
+                    not exclude_mark or str(e.get("mark_id") or "") == exclude_mark
+                ):
+                    continue
+                if isinstance(e.get("rows"), list) and isinstance(e.get("palette"), list) and e["rows"]:
+                    if best is None or int(e.get("ts") or 0) > int(best.get("ts") or 0):
+                        best = {
+                            "found": True,
+                            "scheme_id": sid,
+                            "rid": str(e.get("rid") or ""),
+                            "mark_id": str(e.get("mark_id") or ""),
+                            "angle": int(e.get("angle") or 0),
+                            "flip": int(e.get("flip") or 0),
+                            "palette": e["palette"],
+                            "rows": e["rows"],
+                            "who": str(e.get("who") or ""),
+                            "ts": int(e.get("ts") or 0),
+                        }
+                    break
+        if best:
+            return best
+        # Fallback: scan rug marks if recolor was stored directly on another rug card
+        if os.path.isdir(rugs_dir):
+            for fn in sorted(os.listdir(rugs_dir)):
+                if not fn.endswith(".json"):
+                    continue
+                rid = fn[:-5]
+                r = _load_rug_safe(rid)
+                if not r:
+                    continue
+                for mk in r.get("marks") or []:
+                    if str(mk.get("scheme") or "") != sid:
+                        continue
+                    if exclude_rid and rid == exclude_rid and (not exclude_mark or str(mk.get("id") or "") == exclude_mark):
+                        continue
+                    rc = mk.get("recolor")
+                    if isinstance(rc, dict) and isinstance(rc.get("rows"), list) and rc["rows"] and isinstance(rc.get("palette"), list):
+                        return {
+                            "found": True,
+                            "scheme_id": sid,
+                            "rid": rid,
+                            "mark_id": str(mk.get("id") or ""),
+                            "angle": int(mk.get("angle") or 0),
+                            "flip": int(mk.get("flip") or 0),
+                            "palette": rc["palette"],
+                            "rows": rc["rows"],
+                            "who": str(rc.get("by") or mk.get("by") or ""),
+                            "ts": int(rc.get("t") or r.get("updated") or 0),
+                        }
+        return {"found": False}
+
+    @router.get("/api/scheme_variants")
+    def api_scheme_variants_list(parent_id: str = ""):
+        """T-127: List local scheme variants linked to parent schemes."""
+        variants = _load_scheme_variants()
+        items = list(variants.values())
+        if parent_id:
+            items = [v for v in items if str(v.get("parent_id") or "") == parent_id]
+        items.sort(key=lambda v: -int(v.get("ts") or 0))
+        return {"variants": items, "count": len(items)}
+
+    @router.post("/api/scheme_variants")
+    def api_scheme_variants_create(request: Request, body: dict = Body(default={})):
+        """T-127: Save edited recolor matrix as a local scheme variant linked to parent scheme."""
+        parent_id = str(body.get("parent_id") or body.get("scheme_id") or body.get("scheme") or "").strip()
+        rows = body.get("rows")
+        pal = body.get("palette")
+        if not parent_id or not isinstance(rows, list) or not rows or not isinstance(pal, list):
+            return JSONResponse({"ok": False, "error": "parent_id_rows_palette_required"}, status_code=400)
+        who = str(body.get("who") or getattr(request.state, "user", None) or "studio").strip()
+        name = str(body.get("name") or "").strip()
+        h = len(rows)
+        w = len(str(rows[0])) if rows else 0
+        with _var_lock:
+            variants = _load_scheme_variants()
+            idx = 1 + sum(1 for v in variants.values() if str(v.get("parent_id") or "") == parent_id)
+            vid = f"{parent_id}_v{idx}"
+            while vid in variants:
+                idx += 1
+                vid = f"{parent_id}_v{idx}"
+            rec = {
+                "id": vid,
+                "parent_id": parent_id,
+                "name": name or f"{parent_id} · вариант {idx}",
+                "w": w,
+                "h": h,
+                "palette": [str(c) for c in pal],
+                "rows": [str(r) for r in rows],
+                "rid": str(body.get("rid") or ""),
+                "mark_id": str(body.get("mark_id") or ""),
+                "who": who,
+                "ts": int(time.time()),
+            }
+            variants[vid] = rec
+            Path(scheme_variants_path).parent.mkdir(parents=True, exist_ok=True)
+            tmp = scheme_variants_path + ".part"
+            Path(tmp).write_text(json.dumps(variants, ensure_ascii=False, indent=2), encoding="utf-8")
+            os.replace(tmp, scheme_variants_path)
+        return {"ok": True, "variant": rec}
 
     # ---- T-101: One-Click Latif Auto-Decompose ----
     @router.post("/api/rugs/{rid}/auto_decompose")

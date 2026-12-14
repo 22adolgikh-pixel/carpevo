@@ -7,6 +7,114 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 
+def build_scheme_families(kinship: Dict[str, Any]) -> Dict[str, Any]:
+    """Group schemes into deterministic base-silhouette families from scheme_kinship.json.
+
+    Uses greedy star clustering (no mega-chain components): prefers b/w drawings with
+    higher neighbor degree as family leaders, linking tight silhouette variants (sim >= 0.90)
+    and cross b/w <-> color pairs (sim >= 0.87), capped at 12 members per family.
+    """
+    kin_map = kinship.get("kinship") or kinship.get("schemes") or {}
+    tags_by_id = kinship.get("tags_by_id") or {}
+    bw_pairs = kinship.get("bw_color_pairs") or []
+
+    # Build quick lookup of b/w <-> color pairs per scheme
+    pairs_by_id: Dict[str, List[Dict[str, Any]]] = {}
+    for p in bw_pairs:
+        a = str(p.get("bw_id") or p.get("a") or "")
+        b = str(p.get("color_id") or p.get("b") or "")
+        if not a or not b:
+            continue
+        item = {"a": a, "b": b, "sim": float(p.get("sim") or p.get("similarity") or 0.0)}
+        pairs_by_id.setdefault(a, []).append(item)
+        pairs_by_id.setdefault(b, []).append(item)
+
+    if not isinstance(kin_map, dict):
+        return {"families": {}, "family_of": {}, "bw_color_pairs": bw_pairs}
+
+    all_ids = sorted(set(kin_map.keys()) | set(tags_by_id.keys()))
+
+    def _is_color(fid: str) -> bool:
+        tgs = tags_by_id.get(fid) or []
+        return "color" in tgs and "bw" not in tgs
+
+    def _deg(fid: str) -> int:
+        nbrs = kin_map.get(fid)
+        if not isinstance(nbrs, list):
+            return 0
+        return sum(1 for v in nbrs if isinstance(v, dict) and float(v.get("sim") or 0.0) >= 0.90)
+
+    order = sorted(all_ids, key=lambda fid: (-_deg(fid), _is_color(fid), fid))
+
+    assigned: Dict[str, str] = {}
+    families: Dict[str, Dict[str, Any]] = {}
+
+    for leader in order:
+        if leader in assigned:
+            continue
+        members: List[str] = [leader]
+        assigned[leader] = leader
+        nbrs = kin_map.get(leader)
+        if isinstance(nbrs, list):
+            for v in nbrs:
+                if not isinstance(v, dict):
+                    continue
+                nb = str(v.get("id") or "")
+                if not nb or nb in assigned:
+                    continue
+                sc = float(v.get("sim") or 0.0)
+                cross = bool(v.get("cross_bw_color"))
+                if sc >= 0.90 or (cross and sc >= 0.87):
+                    members.append(nb)
+                    assigned[nb] = leader
+                    if len(members) >= 12:
+                        break
+        # Also pull direct high-confidence bw<->color twins into the family if unassigned
+        for p in pairs_by_id.get(leader, []):
+            other = p["b"] if p["a"] == leader else p["a"]
+            if other and other not in assigned and p["sim"] >= 0.87 and len(members) < 12:
+                members.append(other)
+                assigned[other] = leader
+
+        fam_pairs: List[Dict[str, Any]] = []
+        seen_pairs = set()
+        mset = set(members)
+        for mid in members:
+            for p in pairs_by_id.get(mid, []):
+                pk = (min(p["a"], p["b"]), max(p["a"], p["b"]))
+                if pk not in seen_pairs and (p["a"] in mset or p["b"] in mset):
+                    seen_pairs.add(pk)
+                    fam_pairs.append(p)
+        # Synthesize cross_bw_color pairs from kinship list if not in top-200 bw_color_pairs
+        for mid in members:
+            mnbrs = kin_map.get(mid)
+            if not isinstance(mnbrs, list):
+                continue
+            for v in mnbrs:
+                if not isinstance(v, dict) or not v.get("cross_bw_color"):
+                    continue
+                nb = str(v.get("id") or "")
+                if not nb:
+                    continue
+                pk = (min(mid, nb), max(mid, nb))
+                if pk not in seen_pairs and float(v.get("sim") or 0.0) >= 0.87:
+                    seen_pairs.add(pk)
+                    fam_pairs.append({"a": mid, "b": nb, "sim": round(float(v.get("sim") or 0.0), 4)})
+
+        fam_pairs.sort(key=lambda x: -float(x.get("sim") or 0.0))
+        families[leader] = {
+            "base_id": leader,
+            "members": members,
+            "bw_color_pairs": fam_pairs[:12],
+        }
+
+    return {
+        "families": families,
+        "family_of": assigned,
+        "bw_color_pairs": bw_pairs,
+    }
+
+
 class SchemePassportIndex:
     """In-memory unified index merging bundle/work metadata, semantic classes, and kinship/tags."""
 
@@ -38,6 +146,9 @@ class SchemePassportIndex:
         kin_schemes = kinship.get("kinship") or kinship.get("schemes") or {}
         tags_by_id = kinship.get("tags_by_id") or {}
         bw_pairs = kinship.get("bw_color_pairs") or []
+        fam_info = build_scheme_families(kinship)
+        family_of = fam_info.get("family_of") or {}
+        families_map = fam_info.get("families") or {}
         pair_map: Dict[str, List[str]] = {}
         for p in bw_pairs:
             a = p.get("bw_id") or p.get("a")
@@ -66,18 +177,28 @@ class SchemePassportIndex:
             bs = bundle_schemes.get(fid) or {}
             mat = bs.get("matrix") if isinstance(bs.get("matrix"), dict) else bs
             rows = mat.get("rows") or []
-            w = int(mat.get("w") or (len(rows[0]) if rows else 0) or ks.get("w") or 0)
-            h = int(mat.get("h") or len(rows) or ks.get("h") or 0)
+            w = int(mat.get("w") or (len(rows[0]) if rows else 0) or (ks.get("w") if isinstance(ks, dict) else 0) or 0)
+            h = int(mat.get("h") or len(rows) or (ks.get("h") if isinstance(ks, dict) else 0) or 0)
             role = str(bs.get("role") or bs.get("zone") or ("border" if w > 0 and h > 0 and (w / max(1, h) >= 2.2 or h / max(1, w) >= 2.2) else "motif"))
             concept_id = str(bs.get("concept") or bs.get("concept_id") or "")
             sem_cls = classes_raw.get(concept_id) if isinstance(classes_raw, dict) and concept_id else None
-            tags = list(tags_by_id.get(fid) or ks.get("tags") or [])
+            tags = list(tags_by_id.get(fid) or (ks.get("tags") if isinstance(ks, dict) else []) or [])
             bw_twins = list(pair_map.get(fid, []))
             if isinstance(ks, dict) and isinstance(ks.get("bw_color_twins"), list):
                 for tw in ks["bw_color_twins"]:
                     tid = tw.get("id") if isinstance(tw, dict) else tw
                     if tid and str(tid) not in bw_twins:
                         bw_twins.append(str(tid))
+            elif isinstance(ks, list):
+                for tw in ks:
+                    if isinstance(tw, dict) and tw.get("cross_bw_color") and tw.get("id"):
+                        tid = str(tw["id"])
+                        if tid not in bw_twins:
+                            bw_twins.append(tid)
+
+            fam_id = (ks.get("family_id") if isinstance(ks, dict) else None) or family_of.get(fid)
+            is_bw = bool(ks.get("is_bw")) if isinstance(ks, dict) and "is_bw" in ks else ("bw" in tags and "color" not in tags)
+            fam_members = (families_map.get(fam_id) or {}).get("members") if fam_id else None
 
             passports[fid] = {
                 "id": fid,
@@ -85,8 +206,9 @@ class SchemePassportIndex:
                 "h": h,
                 "aspect": round(w / float(h), 3) if w and h else 0.0,
                 "role": role,
-                "is_bw": bool(ks.get("is_bw", False) if isinstance(ks, dict) else False),
-                "family_id": ks.get("family_id") if isinstance(ks, dict) else None,
+                "is_bw": is_bw,
+                "family_id": fam_id,
+                "family_members": fam_members or [fid],
                 "tags": tags,
                 "bw_color_twins": bw_twins[:6],
                 "semantic_class": sem_cls,
