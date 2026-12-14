@@ -223,5 +223,34 @@
    "dolgikh"
   ]
  },
- "frame_by": "micro"
+ "frame_by": "micro",
+ "batch_school_suggest": {
+  "school": "gazakh",
+  "confidence": 0.76442,
+  "top3": [
+   {
+    "school": "gazakh",
+    "p": 0.76442
+   },
+   {
+    "school": "baku",
+    "p": 0.12018
+   },
+   {
+    "school": "karabakh",
+    "p": 0.04439
+   }
+  ],
+  "probs": {
+   "baku": 0.12018,
+   "ganja": 0.01709,
+   "gazakh": 0.76442,
+   "guba": 0.00329,
+   "karabakh": 0.04439,
+   "shirvan": 0.04143,
+   "tabriz": 0.00919
+  },
+  "why": "T-115 DINOv3 + структура (76%)",
+  "source": "t115_batch_dinov3"
+ }
 }

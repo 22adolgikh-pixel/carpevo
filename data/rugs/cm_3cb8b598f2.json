@@ -1183,7 +1183,33 @@
      0.77344
     ]
    ],
-   "sam": 0.895
+   "sam": 0.895,
+   "motif_cands": [
+    {
+     "motif": "alaqapi",
+     "name": "alaqapi",
+     "scheme": "t107_f03",
+     "score": 0.3863,
+     "votes": 4,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "qeychi",
+     "name": "qeychi",
+     "scheme": "t104_f04",
+     "score": 0.3516,
+     "votes": 4,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.2621,
+     "votes": 3,
+     "engine": "motif_names_t109"
+    }
+   ]
   },
   {
    "id": "m6b1498f1e445651_1",
@@ -1259,7 +1285,25 @@
      0.45801
     ]
    ],
-   "sam": 0.945
+   "sam": 0.945,
+   "motif_cands": [
+    {
+     "motif": "heyvan",
+     "name": "heyvan",
+     "scheme": "t158_f01",
+     "score": 0.5973,
+     "votes": 9,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "cincilim",
+     "name": "cincilim",
+     "scheme": "t53_f04",
+     "score": 0.4027,
+     "votes": 6,
+     "engine": "motif_names_t109"
+    }
+   ]
   },
   {
    "id": "m6b1498f1e445651_2",
@@ -1403,7 +1447,25 @@
      0.47852
     ]
    ],
-   "sam": 0.924
+   "sam": 0.924,
+   "motif_cands": [
+    {
+     "motif": "heyvan",
+     "name": "heyvan",
+     "scheme": "t158_f01",
+     "score": 0.8059,
+     "votes": 12,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "gul",
+     "name": "gul",
+     "scheme": "t106_f01",
+     "score": 0.1941,
+     "votes": 3,
+     "engine": "motif_names_t109"
+    }
+   ]
   }
  ],
  "created": 1791870022,
@@ -1822,5 +1884,104 @@
   ],
   "t": 1795207825
  },
- "fragment": true
+ "fragment": true,
+ "batch_school_suggest": {
+  "school": "karabakh",
+  "confidence": 0.78325,
+  "top3": [
+   {
+    "school": "karabakh",
+    "p": 0.78325
+   },
+   {
+    "school": "guba",
+    "p": 0.11393
+   },
+   {
+    "school": "tabriz",
+    "p": 0.05727
+   }
+  ],
+  "probs": {
+   "baku": 0.01112,
+   "ganja": 0.00637,
+   "gazakh": 0.01762,
+   "guba": 0.11393,
+   "karabakh": 0.78325,
+   "shirvan": 0.01044,
+   "tabriz": 0.05727
+  },
+  "why": "T-115 DINOv3 + структура (78%)",
+  "source": "t115_batch_dinov3"
+ },
+ "batch_marks": {
+  "m6b1498f1e445651_0": {
+   "motif_cands": [
+    {
+     "motif": "alaqapi",
+     "name": "alaqapi",
+     "scheme": "t107_f03",
+     "score": 0.3863,
+     "votes": 4,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "qeychi",
+     "name": "qeychi",
+     "scheme": "t104_f04",
+     "score": 0.3516,
+     "votes": 4,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.2621,
+     "votes": 3,
+     "engine": "motif_names_t109"
+    }
+   ]
+  },
+  "m6b1498f1e445651_1": {
+   "motif_cands": [
+    {
+     "motif": "heyvan",
+     "name": "heyvan",
+     "scheme": "t158_f01",
+     "score": 0.5973,
+     "votes": 9,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "cincilim",
+     "name": "cincilim",
+     "scheme": "t53_f04",
+     "score": 0.4027,
+     "votes": 6,
+     "engine": "motif_names_t109"
+    }
+   ]
+  },
+  "m6b1498f1e445651_2": {
+   "motif_cands": [
+    {
+     "motif": "heyvan",
+     "name": "heyvan",
+     "scheme": "t158_f01",
+     "score": 0.8059,
+     "votes": 12,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "gul",
+     "name": "gul",
+     "scheme": "t106_f01",
+     "score": 0.1941,
+     "votes": 3,
+     "engine": "motif_names_t109"
+    }
+   ]
+  }
+ }
 }

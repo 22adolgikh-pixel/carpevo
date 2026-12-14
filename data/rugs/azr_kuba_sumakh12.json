@@ -42,7 +42,63 @@
    "at": 1795699933,
    "confirmed_by": "dolgikh",
    "confirmed_at": 1795699933,
-   "found_from": "azr_kuba_sumakh7"
+   "found_from": "azr_kuba_sumakh7",
+   "scheme_cands": [
+    {
+     "id": "t193_f02",
+     "motif": "",
+     "family_id": "t193_f02",
+     "score": 0.8755,
+     "raw_sim": 0.888,
+     "kw": 27,
+     "kh": 81,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t144_f04",
+     "motif": "",
+     "family_id": "t144_f04",
+     "score": 0.8511,
+     "raw_sim": 0.8515,
+     "kw": 25,
+     "kh": 89,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t228_f01",
+     "motif": "",
+     "family_id": "t228_f01",
+     "score": 0.8394,
+     "raw_sim": 0.8474,
+     "kw": 166,
+     "kh": 42,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    }
+   ],
+   "motif_cands": [
+    {
+     "motif": "qeychi",
+     "name": "qeychi",
+     "scheme": "t104_f04",
+     "score": 0.9331,
+     "votes": 14,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.0669,
+     "votes": 1,
+     "engine": "motif_names_t109"
+    }
+   ]
   }
  ],
  "created": 1791736130,
@@ -217,5 +273,94 @@
  "updated_by": "dolgikh",
  "name_none": [
   "gm1795699933191x4"
- ]
+ ],
+ "batch_school_suggest": {
+  "school": "guba",
+  "confidence": 0.51676,
+  "top3": [
+   {
+    "school": "guba",
+    "p": 0.51676
+   },
+   {
+    "school": "baku",
+    "p": 0.19265
+   },
+   {
+    "school": "karabakh",
+    "p": 0.14299
+   }
+  ],
+  "probs": {
+   "baku": 0.19265,
+   "ganja": 0.00344,
+   "gazakh": 0.00176,
+   "guba": 0.51676,
+   "karabakh": 0.14299,
+   "shirvan": 0.01005,
+   "tabriz": 0.13235
+  },
+  "why": "T-115 DINOv3 + структура (52%)",
+  "source": "t115_batch_dinov3"
+ },
+ "batch_marks": {
+  "m1795699933191x4": {
+   "scheme_cands": [
+    {
+     "id": "t193_f02",
+     "motif": "",
+     "family_id": "t193_f02",
+     "score": 0.8755,
+     "raw_sim": 0.888,
+     "kw": 27,
+     "kh": 81,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t144_f04",
+     "motif": "",
+     "family_id": "t144_f04",
+     "score": 0.8511,
+     "raw_sim": 0.8515,
+     "kw": 25,
+     "kh": 89,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t228_f01",
+     "motif": "",
+     "family_id": "t228_f01",
+     "score": 0.8394,
+     "raw_sim": 0.8474,
+     "kw": 166,
+     "kh": 42,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    }
+   ],
+   "motif_cands": [
+    {
+     "motif": "qeychi",
+     "name": "qeychi",
+     "scheme": "t104_f04",
+     "score": 0.9331,
+     "votes": 14,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.0669,
+     "votes": 1,
+     "engine": "motif_names_t109"
+    }
+   ]
+  }
+ }
 }

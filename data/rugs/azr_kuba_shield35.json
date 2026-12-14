@@ -115,7 +115,17 @@
      0.22852
     ]
    ],
-   "sam": 0.787
+   "sam": 0.787,
+   "motif_cands": [
+    {
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t65_f06",
+     "score": 1.0,
+     "votes": 15,
+     "engine": "motif_names_t109"
+    }
+   ]
   },
   {
    "id": "m6b15f80be504477_1",
@@ -223,7 +233,17 @@
      0.12891
     ]
    ],
-   "sam": 0.847
+   "sam": 0.847,
+   "motif_cands": [
+    {
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t166_f04",
+     "score": 1.0,
+     "votes": 15,
+     "engine": "motif_names_t109"
+    }
+   ]
   },
   {
    "id": "m6b15f80be504477_2",
@@ -319,7 +339,17 @@
      0.89746
     ]
    ],
-   "sam": 0.807
+   "sam": 0.807,
+   "motif_cands": [
+    {
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t65_f06",
+     "score": 1.0,
+     "votes": 15,
+     "engine": "motif_names_t109"
+    }
+   ]
   },
   {
    "id": "m6b15f80be504477_3",
@@ -439,7 +469,33 @@
      0.10059
     ]
    ],
-   "sam": 0.83
+   "sam": 0.83,
+   "motif_cands": [
+    {
+     "motif": "kilim-gulu",
+     "name": "kilim-gulu",
+     "scheme": "t60_f04",
+     "score": 0.7341,
+     "votes": 11,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.1339,
+     "votes": 2,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "taya",
+     "name": "taya",
+     "scheme": "t61_f01",
+     "score": 0.132,
+     "votes": 2,
+     "engine": "motif_names_t109"
+    }
+   ]
   },
   {
    "id": "m6b15f80be504477_4",
@@ -535,7 +591,17 @@
      0.04883
     ]
    ],
-   "sam": 0.732
+   "sam": 0.732,
+   "motif_cands": [
+    {
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t65_f06",
+     "score": 1.0,
+     "votes": 15,
+     "engine": "motif_names_t109"
+    }
+   ]
   },
   {
    "id": "m6b15f80be504477_5",
@@ -619,7 +685,33 @@
      0.19043
     ]
    ],
-   "sam": 0.81
+   "sam": 0.81,
+   "motif_cands": [
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.4803,
+     "votes": 7,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "qaynagi",
+     "name": "qaynagi",
+     "scheme": "t50_f04",
+     "score": 0.3107,
+     "votes": 4,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "qapi-naxishi",
+     "name": "qapi-naxishi",
+     "scheme": "t40_f03",
+     "score": 0.209,
+     "votes": 3,
+     "engine": "motif_names_t109"
+    }
+   ]
   },
   {
    "id": "m6b15f80be504477_6",
@@ -711,7 +803,17 @@
      0.16504
     ]
    ],
-   "sam": 0.762
+   "sam": 0.762,
+   "motif_cands": [
+    {
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t65_f06",
+     "score": 1.0,
+     "votes": 15,
+     "engine": "motif_names_t109"
+    }
+   ]
   },
   {
    "id": "m6b15f80be504477_7",
@@ -835,7 +937,17 @@
      0.23926
     ]
    ],
-   "sam": 0.783
+   "sam": 0.783,
+   "motif_cands": [
+    {
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t65_f06",
+     "score": 1.0,
+     "votes": 15,
+     "engine": "motif_names_t109"
+    }
+   ]
   },
   {
    "id": "m6b160b86e339945_0",
@@ -1869,5 +1981,164 @@
    46.9422
   ],
   "t": 1795207790
+ },
+ "batch_school_suggest": {
+  "school": "guba",
+  "confidence": 0.76385,
+  "top3": [
+   {
+    "school": "guba",
+    "p": 0.76385
+   },
+   {
+    "school": "baku",
+    "p": 0.08367
+   },
+   {
+    "school": "ganja",
+    "p": 0.05728
+   }
+  ],
+  "probs": {
+   "baku": 0.08367,
+   "ganja": 0.05728,
+   "gazakh": 0.04969,
+   "guba": 0.76385,
+   "karabakh": 0.00607,
+   "shirvan": 0.03605,
+   "tabriz": 0.0034
+  },
+  "why": "T-115 DINOv3 + структура (76%)",
+  "source": "t115_batch_dinov3"
+ },
+ "batch_marks": {
+  "m6b15f80be504477_0": {
+   "motif_cands": [
+    {
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t65_f06",
+     "score": 1.0,
+     "votes": 15,
+     "engine": "motif_names_t109"
+    }
+   ]
+  },
+  "m6b15f80be504477_1": {
+   "motif_cands": [
+    {
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t166_f04",
+     "score": 1.0,
+     "votes": 15,
+     "engine": "motif_names_t109"
+    }
+   ]
+  },
+  "m6b15f80be504477_2": {
+   "motif_cands": [
+    {
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t65_f06",
+     "score": 1.0,
+     "votes": 15,
+     "engine": "motif_names_t109"
+    }
+   ]
+  },
+  "m6b15f80be504477_3": {
+   "motif_cands": [
+    {
+     "motif": "kilim-gulu",
+     "name": "kilim-gulu",
+     "scheme": "t60_f04",
+     "score": 0.7341,
+     "votes": 11,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.1339,
+     "votes": 2,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "taya",
+     "name": "taya",
+     "scheme": "t61_f01",
+     "score": 0.132,
+     "votes": 2,
+     "engine": "motif_names_t109"
+    }
+   ]
+  },
+  "m6b15f80be504477_4": {
+   "motif_cands": [
+    {
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t65_f06",
+     "score": 1.0,
+     "votes": 15,
+     "engine": "motif_names_t109"
+    }
+   ]
+  },
+  "m6b15f80be504477_5": {
+   "motif_cands": [
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.4803,
+     "votes": 7,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "qaynagi",
+     "name": "qaynagi",
+     "scheme": "t50_f04",
+     "score": 0.3107,
+     "votes": 4,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "qapi-naxishi",
+     "name": "qapi-naxishi",
+     "scheme": "t40_f03",
+     "score": 0.209,
+     "votes": 3,
+     "engine": "motif_names_t109"
+    }
+   ]
+  },
+  "m6b15f80be504477_6": {
+   "motif_cands": [
+    {
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t65_f06",
+     "score": 1.0,
+     "votes": 15,
+     "engine": "motif_names_t109"
+    }
+   ]
+  },
+  "m6b15f80be504477_7": {
+   "motif_cands": [
+    {
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t65_f06",
+     "score": 1.0,
+     "votes": 15,
+     "engine": "motif_names_t109"
+    }
+   ]
+  }
  }
 }

@@ -200,5 +200,34 @@
    "at": 1795568488,
    "ver": 2
   }
+ },
+ "batch_school_suggest": {
+  "school": "karabakh",
+  "confidence": 0.79919,
+  "top3": [
+   {
+    "school": "karabakh",
+    "p": 0.79919
+   },
+   {
+    "school": "gazakh",
+    "p": 0.06909
+   },
+   {
+    "school": "baku",
+    "p": 0.04792
+   }
+  ],
+  "probs": {
+   "baku": 0.04792,
+   "ganja": 0.0041,
+   "gazakh": 0.06909,
+   "guba": 0.02105,
+   "karabakh": 0.79919,
+   "shirvan": 0.01622,
+   "tabriz": 0.04243
+  },
+  "why": "T-115 DINOv3 + структура (80%)",
+  "source": "t115_batch_dinov3"
  }
 }

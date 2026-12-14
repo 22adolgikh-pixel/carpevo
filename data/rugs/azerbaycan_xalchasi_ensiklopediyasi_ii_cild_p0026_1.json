@@ -200,5 +200,38 @@
   ],
   "t": 1795207692
  },
- "fragment": true
+ "fragment": true,
+ "batch_school_suggest": {
+  "school": "tabriz",
+  "confidence": 0.76192,
+  "top3": [
+   {
+    "school": "tabriz",
+    "p": 0.76192
+   },
+   {
+    "school": "karabakh",
+    "p": 0.14752
+   },
+   {
+    "school": "baku",
+    "p": 0.04404
+   }
+  ],
+  "probs": {
+   "baku": 0.04404,
+   "ganja": 0.00722,
+   "gazakh": 0.01045,
+   "guba": 0.00156,
+   "karabakh": 0.14752,
+   "shirvan": 0.02728,
+   "tabriz": 0.76192
+  },
+  "why": "T-115 DINOv3 + структура (76%)",
+  "source": "t115_batch_dinov3"
+ },
+ "school_suggest": {
+  "school": "tabriz",
+  "why": "T-115 DINOv3 + структура (76%)"
+ }
 }

@@ -1312,7 +1312,17 @@
      0.77441
     ]
    ],
-   "sam": 0.941
+   "sam": 0.941,
+   "motif_cands": [
+    {
+     "motif": "kupe",
+     "name": "kupe",
+     "scheme": "t54_f01",
+     "score": 1.0,
+     "votes": 15,
+     "engine": "motif_names_t109"
+    }
+   ]
   },
   {
    "id": "m6b149451e169863_1",
@@ -2187,5 +2197,48 @@
    23.7248
   ],
   "t": 1795207837
+ },
+ "batch_school_suggest": {
+  "school": "gazakh",
+  "confidence": 0.82835,
+  "top3": [
+   {
+    "school": "gazakh",
+    "p": 0.82835
+   },
+   {
+    "school": "ganja",
+    "p": 0.06089
+   },
+   {
+    "school": "tabriz",
+    "p": 0.04059
+   }
+  ],
+  "probs": {
+   "baku": 0.02294,
+   "ganja": 0.06089,
+   "gazakh": 0.82835,
+   "guba": 0.02209,
+   "karabakh": 0.00834,
+   "shirvan": 0.01681,
+   "tabriz": 0.04059
+  },
+  "why": "T-115 DINOv3 + структура (83%)",
+  "source": "t115_batch_dinov3"
+ },
+ "batch_marks": {
+  "m6b11f4f0e265053_0": {
+   "motif_cands": [
+    {
+     "motif": "kupe",
+     "name": "kupe",
+     "scheme": "t54_f01",
+     "score": 1.0,
+     "votes": 15,
+     "engine": "motif_names_t109"
+    }
+   ]
+  }
  }
 }

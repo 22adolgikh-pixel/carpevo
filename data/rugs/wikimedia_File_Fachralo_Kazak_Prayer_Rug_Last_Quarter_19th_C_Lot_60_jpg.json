@@ -42,7 +42,71 @@
    "by": "dolgikh",
    "at": 1792094437,
    "confirmed_by": "/m: dolgikh",
-   "confirmed_at": 1795290460
+   "confirmed_at": 1795290460,
+   "scheme_cands": [
+    {
+     "id": "t174_f03",
+     "motif": "",
+     "family_id": "t174_f03",
+     "score": 0.8213,
+     "raw_sim": 0.8305,
+     "kw": 57,
+     "kh": 92,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t170_f02",
+     "motif": "",
+     "family_id": "t170_f02",
+     "score": 0.8212,
+     "raw_sim": 0.8273,
+     "kw": 70,
+     "kh": 91,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t198_f01",
+     "motif": "",
+     "family_id": "t198_f01",
+     "score": 0.8111,
+     "raw_sim": 0.8128,
+     "kw": 162,
+     "kh": 224,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    }
+   ],
+   "motif_cands": [
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.7716,
+     "votes": 10,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t66_f08",
+     "score": 0.1506,
+     "votes": 2,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "taya",
+     "name": "taya",
+     "scheme": "t61_f01",
+     "score": 0.0778,
+     "votes": 1,
+     "engine": "motif_names_t109"
+    }
+   ]
   },
   {
    "id": "mmv9yrabl0",
@@ -69,7 +133,71 @@
    "by": "машина → dolgikh",
    "at": 1792094438,
    "confirmed_by": "/m: dolgikh",
-   "confirmed_at": 1795290460
+   "confirmed_at": 1795290460,
+   "scheme_cands": [
+    {
+     "id": "t174_f03",
+     "motif": "",
+     "family_id": "t174_f03",
+     "score": 0.8326,
+     "raw_sim": 0.8426,
+     "kw": 57,
+     "kh": 92,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t170_f02",
+     "motif": "",
+     "family_id": "t170_f02",
+     "score": 0.815,
+     "raw_sim": 0.8206,
+     "kw": 70,
+     "kh": 91,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t174_f05",
+     "motif": "",
+     "family_id": "t174_f05",
+     "score": 0.7963,
+     "raw_sim": 0.7998,
+     "kw": 44,
+     "kh": 65,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    }
+   ],
+   "motif_cands": [
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.5895,
+     "votes": 7,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t166_f04",
+     "score": 0.2453,
+     "votes": 3,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "qeychi",
+     "name": "qeychi",
+     "scheme": "t104_f04",
+     "score": 0.1652,
+     "votes": 2,
+     "engine": "motif_names_t109"
+    }
+   ]
   },
   {
    "id": "m6b00c5c9e72677_0",
@@ -3019,5 +3147,168 @@
  "name_none": [
   "mmv9yr9lo"
  ],
- "fragment": true
+ "fragment": true,
+ "batch_school_suggest": {
+  "school": "gazakh",
+  "confidence": 0.87267,
+  "top3": [
+   {
+    "school": "gazakh",
+    "p": 0.87267
+   },
+   {
+    "school": "shirvan",
+    "p": 0.05018
+   },
+   {
+    "school": "ganja",
+    "p": 0.0307
+   }
+  ],
+  "probs": {
+   "baku": 0.00973,
+   "ganja": 0.0307,
+   "gazakh": 0.87267,
+   "guba": 0.02505,
+   "karabakh": 0.00616,
+   "shirvan": 0.05018,
+   "tabriz": 0.00551
+  },
+  "why": "T-115 DINOv3 + структура (87%)",
+  "source": "t115_batch_dinov3"
+ },
+ "batch_marks": {
+  "mmv9yr9lo": {
+   "scheme_cands": [
+    {
+     "id": "t174_f03",
+     "motif": "",
+     "family_id": "t174_f03",
+     "score": 0.8213,
+     "raw_sim": 0.8305,
+     "kw": 57,
+     "kh": 92,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t170_f02",
+     "motif": "",
+     "family_id": "t170_f02",
+     "score": 0.8212,
+     "raw_sim": 0.8273,
+     "kw": 70,
+     "kh": 91,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t198_f01",
+     "motif": "",
+     "family_id": "t198_f01",
+     "score": 0.8111,
+     "raw_sim": 0.8128,
+     "kw": 162,
+     "kh": 224,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    }
+   ],
+   "motif_cands": [
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.7716,
+     "votes": 10,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t66_f08",
+     "score": 0.1506,
+     "votes": 2,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "taya",
+     "name": "taya",
+     "scheme": "t61_f01",
+     "score": 0.0778,
+     "votes": 1,
+     "engine": "motif_names_t109"
+    }
+   ]
+  },
+  "mmv9yrabl0": {
+   "scheme_cands": [
+    {
+     "id": "t174_f03",
+     "motif": "",
+     "family_id": "t174_f03",
+     "score": 0.8326,
+     "raw_sim": 0.8426,
+     "kw": 57,
+     "kh": 92,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t170_f02",
+     "motif": "",
+     "family_id": "t170_f02",
+     "score": 0.815,
+     "raw_sim": 0.8206,
+     "kw": 70,
+     "kh": 91,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t174_f05",
+     "motif": "",
+     "family_id": "t174_f05",
+     "score": 0.7963,
+     "raw_sim": 0.7998,
+     "kw": 44,
+     "kh": 65,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    }
+   ],
+   "motif_cands": [
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.5895,
+     "votes": 7,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t166_f04",
+     "score": 0.2453,
+     "votes": 3,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "qeychi",
+     "name": "qeychi",
+     "scheme": "t104_f04",
+     "score": 0.1652,
+     "votes": 2,
+     "engine": "motif_names_t109"
+    }
+   ]
+  }
+ }
 }

@@ -91,7 +91,33 @@
      0.92676
     ]
    ],
-   "sam": 0.966
+   "sam": 0.966,
+   "motif_cands": [
+    {
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t66_f08",
+     "score": 0.6878,
+     "votes": 9,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "develeperi",
+     "name": "develeperi",
+     "scheme": "t120_f02",
+     "score": 0.2322,
+     "votes": 3,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "qashi-kerpic",
+     "name": "qashi-kerpic",
+     "scheme": "t46_f02",
+     "score": 0.0801,
+     "votes": 1,
+     "engine": "motif_names_t109"
+    }
+   ]
   },
   {
    "id": "m6b15ed79e401682_1",
@@ -167,7 +193,25 @@
      0.86621
     ]
    ],
-   "sam": 0.768
+   "sam": 0.768,
+   "motif_cands": [
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.7985,
+     "votes": 12,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t65_f06",
+     "score": 0.2015,
+     "votes": 3,
+     "engine": "motif_names_t109"
+    }
+   ]
   },
   {
    "id": "m6b15fa74e380325_0",
@@ -1376,5 +1420,84 @@
    }
   }
  },
- "frame_by": "micro"
+ "frame_by": "micro",
+ "batch_school_suggest": {
+  "school": "guba",
+  "confidence": 0.81297,
+  "top3": [
+   {
+    "school": "guba",
+    "p": 0.81297
+   },
+   {
+    "school": "ganja",
+    "p": 0.11046
+   },
+   {
+    "school": "baku",
+    "p": 0.02342
+   }
+  ],
+  "probs": {
+   "baku": 0.02342,
+   "ganja": 0.11046,
+   "gazakh": 0.01443,
+   "guba": 0.81297,
+   "karabakh": 0.0032,
+   "shirvan": 0.01776,
+   "tabriz": 0.01776
+  },
+  "why": "T-115 DINOv3 + структура (81%)",
+  "source": "t115_batch_dinov3"
+ },
+ "batch_marks": {
+  "m6b15ed79e401682_0": {
+   "motif_cands": [
+    {
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t66_f08",
+     "score": 0.6878,
+     "votes": 9,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "develeperi",
+     "name": "develeperi",
+     "scheme": "t120_f02",
+     "score": 0.2322,
+     "votes": 3,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "qashi-kerpic",
+     "name": "qashi-kerpic",
+     "scheme": "t46_f02",
+     "score": 0.0801,
+     "votes": 1,
+     "engine": "motif_names_t109"
+    }
+   ]
+  },
+  "m6b15ed79e401682_1": {
+   "motif_cands": [
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.7985,
+     "votes": 12,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t65_f06",
+     "score": 0.2015,
+     "votes": 3,
+     "engine": "motif_names_t109"
+    }
+   ]
+  }
+ }
 }

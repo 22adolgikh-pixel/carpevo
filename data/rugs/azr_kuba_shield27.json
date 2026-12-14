@@ -143,7 +143,33 @@
      0.11719
     ]
    ],
-   "sam": 0.793
+   "sam": 0.793,
+   "motif_cands": [
+    {
+     "motif": "alaqapi",
+     "name": "alaqapi",
+     "scheme": "t107_f03",
+     "score": 0.3679,
+     "votes": 4,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "cincilim",
+     "name": "cincilim",
+     "scheme": "t53_f04",
+     "score": 0.3654,
+     "votes": 4,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.2667,
+     "votes": 3,
+     "engine": "motif_names_t109"
+    }
+   ]
   },
   {
    "id": "m6b160c35e1121_0",
@@ -1069,5 +1095,64 @@
    48.657
   ],
   "t": 1795207790
+ },
+ "batch_school_suggest": {
+  "school": "guba",
+  "confidence": 0.78842,
+  "top3": [
+   {
+    "school": "guba",
+    "p": 0.78842
+   },
+   {
+    "school": "ganja",
+    "p": 0.08252
+   },
+   {
+    "school": "shirvan",
+    "p": 0.03267
+   }
+  ],
+  "probs": {
+   "baku": 0.03156,
+   "ganja": 0.08252,
+   "gazakh": 0.0278,
+   "guba": 0.78842,
+   "karabakh": 0.02699,
+   "shirvan": 0.03267,
+   "tabriz": 0.01004
+  },
+  "why": "T-115 DINOv3 + структура (79%)",
+  "source": "t115_batch_dinov3"
+ },
+ "batch_marks": {
+  "m6b15f862e529138_0": {
+   "motif_cands": [
+    {
+     "motif": "alaqapi",
+     "name": "alaqapi",
+     "scheme": "t107_f03",
+     "score": 0.3679,
+     "votes": 4,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "cincilim",
+     "name": "cincilim",
+     "scheme": "t53_f04",
+     "score": 0.3654,
+     "votes": 4,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.2667,
+     "votes": 3,
+     "engine": "motif_names_t109"
+    }
+   ]
+  }
  }
 }

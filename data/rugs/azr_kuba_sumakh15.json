@@ -42,7 +42,63 @@
    "at": 1795806293,
    "confirmed_by": "dolgikh",
    "confirmed_at": 1795806293,
-   "found_from": "azr_kuba_sumakh7"
+   "found_from": "azr_kuba_sumakh7",
+   "scheme_cands": [
+    {
+     "id": "t198_f01",
+     "motif": "",
+     "family_id": "t198_f01",
+     "score": 0.8233,
+     "raw_sim": 0.8489,
+     "kw": 162,
+     "kh": 224,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t195_f01",
+     "motif": "",
+     "family_id": "t195_f01",
+     "score": 0.8088,
+     "raw_sim": 0.8289,
+     "kw": 147,
+     "kh": 219,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t174_f03",
+     "motif": "",
+     "family_id": "t174_f03",
+     "score": 0.7847,
+     "raw_sim": 0.799,
+     "kw": 57,
+     "kh": 92,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    }
+   ],
+   "motif_cands": [
+    {
+     "motif": "qeychi",
+     "name": "qeychi",
+     "scheme": "t104_f04",
+     "score": 0.73,
+     "votes": 11,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "gol",
+     "name": "gol",
+     "scheme": "t126_f03",
+     "score": 0.27,
+     "votes": 4,
+     "engine": "motif_names_t109"
+    }
+   ]
   }
  ],
  "created": 1791736130,
@@ -225,5 +281,94 @@
  "updated_by": "dolgikh",
  "name_none": [
   "gm1795806293814x1"
- ]
+ ],
+ "batch_school_suggest": {
+  "school": "guba",
+  "confidence": 0.62212,
+  "top3": [
+   {
+    "school": "guba",
+    "p": 0.62212
+   },
+   {
+    "school": "tabriz",
+    "p": 0.23269
+   },
+   {
+    "school": "baku",
+    "p": 0.06831
+   }
+  ],
+  "probs": {
+   "baku": 0.06831,
+   "ganja": 0.00385,
+   "gazakh": 0.00393,
+   "guba": 0.62212,
+   "karabakh": 0.06355,
+   "shirvan": 0.00554,
+   "tabriz": 0.23269
+  },
+  "why": "T-115 DINOv3 + структура (62%)",
+  "source": "t115_batch_dinov3"
+ },
+ "batch_marks": {
+  "m1795806293814x1": {
+   "scheme_cands": [
+    {
+     "id": "t198_f01",
+     "motif": "",
+     "family_id": "t198_f01",
+     "score": 0.8233,
+     "raw_sim": 0.8489,
+     "kw": 162,
+     "kh": 224,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t195_f01",
+     "motif": "",
+     "family_id": "t195_f01",
+     "score": 0.8088,
+     "raw_sim": 0.8289,
+     "kw": 147,
+     "kh": 219,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t174_f03",
+     "motif": "",
+     "family_id": "t174_f03",
+     "score": 0.7847,
+     "raw_sim": 0.799,
+     "kw": 57,
+     "kh": 92,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    }
+   ],
+   "motif_cands": [
+    {
+     "motif": "qeychi",
+     "name": "qeychi",
+     "scheme": "t104_f04",
+     "score": 0.73,
+     "votes": 11,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "gol",
+     "name": "gol",
+     "scheme": "t126_f03",
+     "score": 0.27,
+     "votes": 4,
+     "engine": "motif_names_t109"
+    }
+   ]
+  }
+ }
 }

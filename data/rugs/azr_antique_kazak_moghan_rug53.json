@@ -42,7 +42,55 @@
    "at": 1795697681,
    "confirmed_by": "dolgikh",
    "confirmed_at": 1795697681,
-   "found_from": "wikimedia_File_Caucasian_Fachralo_Kazak_Triple_Medallion_5ft_7in_x_7ft_5in_Circa"
+   "found_from": "wikimedia_File_Caucasian_Fachralo_Kazak_Triple_Medallion_5ft_7in_x_7ft_5in_Circa",
+   "scheme_cands": [
+    {
+     "id": "t179_f01",
+     "motif": "",
+     "family_id": "t179_f01",
+     "score": 0.8288,
+     "raw_sim": 0.8308,
+     "kw": 184,
+     "kh": 203,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t177_f01",
+     "motif": "",
+     "family_id": "t177_f01",
+     "score": 0.8286,
+     "raw_sim": 0.8372,
+     "kw": 159,
+     "kh": 158,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t198_f01",
+     "motif": "",
+     "family_id": "t198_f01",
+     "score": 0.8188,
+     "raw_sim": 0.8328,
+     "kw": 162,
+     "kh": 224,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    }
+   ],
+   "motif_cands": [
+    {
+     "motif": "kohne-naxish",
+     "name": "kohne-naxish",
+     "scheme": "t50_f09",
+     "score": 1.0,
+     "votes": 15,
+     "engine": "motif_names_t109"
+    }
+   ]
   }
  ],
  "created": 1791736129,
@@ -303,5 +351,86 @@
  "updated_by": "dolgikh",
  "name_none": [
   "gm1795697681401x4"
- ]
+ ],
+ "batch_school_suggest": {
+  "school": "gazakh",
+  "confidence": 0.90313,
+  "top3": [
+   {
+    "school": "gazakh",
+    "p": 0.90313
+   },
+   {
+    "school": "ganja",
+    "p": 0.0456
+   },
+   {
+    "school": "guba",
+    "p": 0.01919
+   }
+  ],
+  "probs": {
+   "baku": 0.0076,
+   "ganja": 0.0456,
+   "gazakh": 0.90313,
+   "guba": 0.01919,
+   "karabakh": 0.00539,
+   "shirvan": 0.01625,
+   "tabriz": 0.00283
+  },
+  "why": "T-115 DINOv3 + структура (90%)",
+  "source": "t115_batch_dinov3"
+ },
+ "batch_marks": {
+  "m1795697681401x4": {
+   "scheme_cands": [
+    {
+     "id": "t179_f01",
+     "motif": "",
+     "family_id": "t179_f01",
+     "score": 0.8288,
+     "raw_sim": 0.8308,
+     "kw": 184,
+     "kh": 203,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t177_f01",
+     "motif": "",
+     "family_id": "t177_f01",
+     "score": 0.8286,
+     "raw_sim": 0.8372,
+     "kw": 159,
+     "kh": 158,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t198_f01",
+     "motif": "",
+     "family_id": "t198_f01",
+     "score": 0.8188,
+     "raw_sim": 0.8328,
+     "kw": 162,
+     "kh": 224,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    }
+   ],
+   "motif_cands": [
+    {
+     "motif": "kohne-naxish",
+     "name": "kohne-naxish",
+     "scheme": "t50_f09",
+     "score": 1.0,
+     "votes": 15,
+     "engine": "motif_names_t109"
+    }
+   ]
+  }
+ }
 }

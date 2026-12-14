@@ -993,5 +993,34 @@
   "gm1796211725227x5": "1:1",
   "gm1796211725229x6": "1:1",
   "gm1796211725231x7": "1:1"
+ },
+ "batch_school_suggest": {
+  "school": "gazakh",
+  "confidence": 0.71386,
+  "top3": [
+   {
+    "school": "gazakh",
+    "p": 0.71386
+   },
+   {
+    "school": "karabakh",
+    "p": 0.14286
+   },
+   {
+    "school": "ganja",
+    "p": 0.05821
+   }
+  ],
+  "probs": {
+   "baku": 0.01064,
+   "ganja": 0.05821,
+   "gazakh": 0.71386,
+   "guba": 0.02816,
+   "karabakh": 0.14286,
+   "shirvan": 0.03302,
+   "tabriz": 0.01325
+  },
+  "why": "T-115 DINOv3 + структура (71%)",
+  "source": "t115_batch_dinov3"
  }
 }

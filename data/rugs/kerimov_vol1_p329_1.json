@@ -210,5 +210,34 @@
  ],
  "merged_from": [
   "k_t210_f01"
- ]
+ ],
+ "batch_school_suggest": {
+  "school": "baku",
+  "confidence": 0.73369,
+  "top3": [
+   {
+    "school": "baku",
+    "p": 0.73369
+   },
+   {
+    "school": "tabriz",
+    "p": 0.17458
+   },
+   {
+    "school": "guba",
+    "p": 0.03432
+   }
+  ],
+  "probs": {
+   "baku": 0.73369,
+   "ganja": 0.00625,
+   "gazakh": 0.00379,
+   "guba": 0.03432,
+   "karabakh": 0.02232,
+   "shirvan": 0.02506,
+   "tabriz": 0.17458
+  },
+  "why": "T-115 DINOv3 + структура (73%)",
+  "source": "t115_batch_dinov3"
+ }
 }

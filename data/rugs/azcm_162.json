@@ -446,5 +446,34 @@
  "fragment": true,
  "from_twin": {
   "composition": "azerbaycan_xalchasi_ensiklopediyasi_ii_cild_p0057_1"
+ },
+ "batch_school_suggest": {
+  "school": "shirvan",
+  "confidence": 0.81024,
+  "top3": [
+   {
+    "school": "shirvan",
+    "p": 0.81024
+   },
+   {
+    "school": "karabakh",
+    "p": 0.06795
+   },
+   {
+    "school": "baku",
+    "p": 0.05789
+   }
+  ],
+  "probs": {
+   "baku": 0.05789,
+   "ganja": 0.03653,
+   "gazakh": 0.01726,
+   "guba": 0.00777,
+   "karabakh": 0.06795,
+   "shirvan": 0.81024,
+   "tabriz": 0.00236
+  },
+  "why": "T-115 DINOv3 + структура (81%)",
+  "source": "t115_batch_dinov3"
  }
 }

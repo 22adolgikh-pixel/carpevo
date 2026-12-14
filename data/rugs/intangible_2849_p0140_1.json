@@ -4594,5 +4594,34 @@
     }
    }
   }
+ },
+ "batch_school_suggest": {
+  "school": "shirvan",
+  "confidence": 0.78573,
+  "top3": [
+   {
+    "school": "shirvan",
+    "p": 0.78573
+   },
+   {
+    "school": "guba",
+    "p": 0.05439
+   },
+   {
+    "school": "tabriz",
+    "p": 0.05135
+   }
+  ],
+  "probs": {
+   "baku": 0.02614,
+   "ganja": 0.02602,
+   "gazakh": 0.03389,
+   "guba": 0.05439,
+   "karabakh": 0.02249,
+   "shirvan": 0.78573,
+   "tabriz": 0.05135
+  },
+  "why": "T-115 DINOv3 + структура (79%)",
+  "source": "t115_batch_dinov3"
  }
 }

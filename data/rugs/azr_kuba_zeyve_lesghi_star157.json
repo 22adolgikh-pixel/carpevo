@@ -187,5 +187,34 @@
   "quad_status": "confirmed"
  },
  "tri": "micro",
- "frame": "whole"
+ "frame": "whole",
+ "batch_school_suggest": {
+  "school": "guba",
+  "confidence": 0.89774,
+  "top3": [
+   {
+    "school": "guba",
+    "p": 0.89774
+   },
+   {
+    "school": "gazakh",
+    "p": 0.04853
+   },
+   {
+    "school": "ganja",
+    "p": 0.02663
+   }
+  ],
+  "probs": {
+   "baku": 0.0066,
+   "ganja": 0.02663,
+   "gazakh": 0.04853,
+   "guba": 0.89774,
+   "karabakh": 0.00126,
+   "shirvan": 0.01189,
+   "tabriz": 0.00735
+  },
+  "why": "T-115 DINOv3 + структура (90%)",
+  "source": "t115_batch_dinov3"
+ }
 }

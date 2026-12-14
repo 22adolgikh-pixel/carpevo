@@ -48,7 +48,33 @@
    "fixed_by": "dolgikh",
    "fixed_at": 1796583288,
    "confirmed_by": "/m: dolgikh",
-   "confirmed_at": 1796583288
+   "confirmed_at": 1796583288,
+   "motif_cands": [
+    {
+     "motif": "qeychi",
+     "name": "qeychi",
+     "scheme": "t104_f04",
+     "score": 0.5311,
+     "votes": 8,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "gol",
+     "name": "gol",
+     "scheme": "t126_f03",
+     "score": 0.3374,
+     "votes": 5,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "alaqapi",
+     "name": "alaqapi",
+     "scheme": "t107_f03",
+     "score": 0.1315,
+     "votes": 2,
+     "engine": "motif_names_t109"
+    }
+   ]
   },
   {
    "id": "m6b1491d0e925355_4",
@@ -200,7 +226,33 @@
    "fixed_by": "dolgikh",
    "fixed_at": 1796583288,
    "confirmed_by": "/m: dolgikh",
-   "confirmed_at": 1796583288
+   "confirmed_at": 1796583288,
+   "motif_cands": [
+    {
+     "motif": "qeychi",
+     "name": "qeychi",
+     "scheme": "t104_f01",
+     "score": 0.5964,
+     "votes": 9,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "gol",
+     "name": "gol",
+     "scheme": "t126_f03",
+     "score": 0.3376,
+     "votes": 5,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "alaqapi",
+     "name": "alaqapi",
+     "scheme": "t107_f03",
+     "score": 0.066,
+     "votes": 1,
+     "engine": "motif_names_t109"
+    }
+   ]
   }
  ],
  "created": 1794547278,
@@ -579,5 +631,92 @@
  "from_twin": {
   "composition": "wikimedia_File_Azerbaijanian_carpet_from_Karabakh_jpg"
  },
- "frame_by": "micro"
+ "frame_by": "micro",
+ "batch_school_suggest": {
+  "school": "karabakh",
+  "confidence": 0.8658,
+  "top3": [
+   {
+    "school": "karabakh",
+    "p": 0.8658
+   },
+   {
+    "school": "baku",
+    "p": 0.04762
+   },
+   {
+    "school": "gazakh",
+    "p": 0.02645
+   }
+  ],
+  "probs": {
+   "baku": 0.04762,
+   "ganja": 0.01263,
+   "gazakh": 0.02645,
+   "guba": 0.00211,
+   "karabakh": 0.8658,
+   "shirvan": 0.02512,
+   "tabriz": 0.02027
+  },
+  "why": "T-115 DINOv3 + структура (87%)",
+  "source": "t115_batch_dinov3"
+ },
+ "batch_marks": {
+  "m6b1491d0e925355_0": {
+   "motif_cands": [
+    {
+     "motif": "qeychi",
+     "name": "qeychi",
+     "scheme": "t104_f04",
+     "score": 0.5311,
+     "votes": 8,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "gol",
+     "name": "gol",
+     "scheme": "t126_f03",
+     "score": 0.3374,
+     "votes": 5,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "alaqapi",
+     "name": "alaqapi",
+     "scheme": "t107_f03",
+     "score": 0.1315,
+     "votes": 2,
+     "engine": "motif_names_t109"
+    }
+   ]
+  },
+  "m6b1491d0e925355_4": {
+   "motif_cands": [
+    {
+     "motif": "qeychi",
+     "name": "qeychi",
+     "scheme": "t104_f01",
+     "score": 0.5964,
+     "votes": 9,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "gol",
+     "name": "gol",
+     "scheme": "t126_f03",
+     "score": 0.3376,
+     "votes": 5,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "alaqapi",
+     "name": "alaqapi",
+     "scheme": "t107_f03",
+     "score": 0.066,
+     "votes": 1,
+     "engine": "motif_names_t109"
+    }
+   ]
+  }
+ }
 }

@@ -99,7 +99,25 @@
      0.07617
     ]
    ],
-   "sam": 0.94
+   "sam": 0.94,
+   "motif_cands": [
+    {
+     "motif": "bulud-carpet",
+     "name": "bulud-carpet",
+     "scheme": "t32_f04",
+     "score": 0.8005,
+     "votes": 12,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.1995,
+     "votes": 3,
+     "engine": "motif_names_t109"
+    }
+   ]
   },
   {
    "id": "m6b1609ade265281_0",
@@ -1412,5 +1430,56 @@
   ],
   "quad_status": "confirmed"
  },
- "tri": "micro"
+ "tri": "micro",
+ "batch_school_suggest": {
+  "school": "shirvan",
+  "confidence": 0.7166,
+  "top3": [
+   {
+    "school": "shirvan",
+    "p": 0.7166
+   },
+   {
+    "school": "guba",
+    "p": 0.10109
+   },
+   {
+    "school": "ganja",
+    "p": 0.0575
+   }
+  ],
+  "probs": {
+   "baku": 0.05244,
+   "ganja": 0.0575,
+   "gazakh": 0.02386,
+   "guba": 0.10109,
+   "karabakh": 0.01255,
+   "shirvan": 0.7166,
+   "tabriz": 0.03596
+  },
+  "why": "T-115 DINOv3 + структура (72%)",
+  "source": "t115_batch_dinov3"
+ },
+ "batch_marks": {
+  "m6b15f6ebe100749_0": {
+   "motif_cands": [
+    {
+     "motif": "bulud-carpet",
+     "name": "bulud-carpet",
+     "scheme": "t32_f04",
+     "score": 0.8005,
+     "votes": 12,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.1995,
+     "votes": 3,
+     "engine": "motif_names_t109"
+    }
+   ]
+  }
+ }
 }

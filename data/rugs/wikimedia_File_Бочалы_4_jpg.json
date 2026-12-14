@@ -287,7 +287,25 @@
      0.62793
     ]
    ],
-   "sam": 0.807
+   "sam": 0.807,
+   "motif_cands": [
+    {
+     "motif": "gul",
+     "name": "gul",
+     "scheme": "t106_f01",
+     "score": 0.9354,
+     "votes": 14,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.0646,
+     "votes": 1,
+     "engine": "motif_names_t109"
+    }
+   ]
   },
   {
    "id": "m6b1f287be347387_1",
@@ -387,7 +405,33 @@
      0.52734
     ]
    ],
-   "sam": 0.84
+   "sam": 0.84,
+   "motif_cands": [
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.5993,
+     "votes": 9,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "taya",
+     "name": "taya",
+     "scheme": "t61_f01",
+     "score": 0.2686,
+     "votes": 4,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "gul",
+     "name": "gul",
+     "scheme": "t106_f01",
+     "score": 0.132,
+     "votes": 2,
+     "engine": "motif_names_t109"
+    }
+   ]
   }
  ],
  "created": 1791736124,
@@ -627,5 +671,84 @@
    15.6903
   ],
   "t": 1795207914
+ },
+ "batch_school_suggest": {
+  "school": "gazakh",
+  "confidence": 0.85311,
+  "top3": [
+   {
+    "school": "gazakh",
+    "p": 0.85311
+   },
+   {
+    "school": "guba",
+    "p": 0.04531
+   },
+   {
+    "school": "ganja",
+    "p": 0.03328
+   }
+  ],
+  "probs": {
+   "baku": 0.01842,
+   "ganja": 0.03328,
+   "gazakh": 0.85311,
+   "guba": 0.04531,
+   "karabakh": 0.00787,
+   "shirvan": 0.01792,
+   "tabriz": 0.02409
+  },
+  "why": "T-115 DINOv3 + структура (85%)",
+  "source": "t115_batch_dinov3"
+ },
+ "batch_marks": {
+  "m6b1f287be347387_0": {
+   "motif_cands": [
+    {
+     "motif": "gul",
+     "name": "gul",
+     "scheme": "t106_f01",
+     "score": 0.9354,
+     "votes": 14,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.0646,
+     "votes": 1,
+     "engine": "motif_names_t109"
+    }
+   ]
+  },
+  "m6b1f287be347387_1": {
+   "motif_cands": [
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.5993,
+     "votes": 9,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "taya",
+     "name": "taya",
+     "scheme": "t61_f01",
+     "score": 0.2686,
+     "votes": 4,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "gul",
+     "name": "gul",
+     "scheme": "t106_f01",
+     "score": 0.132,
+     "votes": 2,
+     "engine": "motif_names_t109"
+    }
+   ]
+  }
  }
 }

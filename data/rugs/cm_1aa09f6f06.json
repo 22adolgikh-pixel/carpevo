@@ -2071,7 +2071,17 @@
      0.70996
     ]
    ],
-   "sam": 0.933
+   "sam": 0.933,
+   "motif_cands": [
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 1.0,
+     "votes": 15,
+     "engine": "motif_names_t109"
+    }
+   ]
   },
   {
    "id": "m6b15dd72e913269_2",
@@ -3006,5 +3016,48 @@
   "composition": "intangible_2849_p0085_1",
   "place": "intangible_2849_p0085_1",
   "size": "intangible_2849_p0085_1"
+ },
+ "batch_school_suggest": {
+  "school": "guba",
+  "confidence": 0.78267,
+  "top3": [
+   {
+    "school": "guba",
+    "p": 0.78267
+   },
+   {
+    "school": "baku",
+    "p": 0.07796
+   },
+   {
+    "school": "tabriz",
+    "p": 0.05843
+   }
+  ],
+  "probs": {
+   "baku": 0.07796,
+   "ganja": 0.02274,
+   "gazakh": 0.01135,
+   "guba": 0.78267,
+   "karabakh": 0.02455,
+   "shirvan": 0.0223,
+   "tabriz": 0.05843
+  },
+  "why": "T-115 DINOv3 + структура (78%)",
+  "source": "t115_batch_dinov3"
+ },
+ "batch_marks": {
+  "m6b11eda9e184241_0": {
+   "motif_cands": [
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 1.0,
+     "votes": 15,
+     "engine": "motif_names_t109"
+    }
+   ]
+  }
  }
 }

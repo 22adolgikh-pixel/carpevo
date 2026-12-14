@@ -42,7 +42,71 @@
    "at": 1795800836,
    "confirmed_by": "dolgikh",
    "confirmed_at": 1795800836,
-   "found_from": "kerimov_vol1_p332_1"
+   "found_from": "kerimov_vol1_p332_1",
+   "scheme_cands": [
+    {
+     "id": "t228_f02",
+     "motif": "",
+     "family_id": "t228_f02",
+     "score": 0.734,
+     "raw_sim": 0.7504,
+     "kw": 185,
+     "kh": 142,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t223_f01",
+     "motif": "",
+     "family_id": "t223_f01",
+     "score": 0.7146,
+     "raw_sim": 0.7164,
+     "kw": 120,
+     "kh": 124,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t198_f01",
+     "motif": "",
+     "family_id": "t198_f01",
+     "score": 0.7128,
+     "raw_sim": 0.7322,
+     "kw": 162,
+     "kh": 224,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    }
+   ],
+   "motif_cands": [
+    {
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t65_f06",
+     "score": 0.788,
+     "votes": 11,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "qapi-naxishi",
+     "name": "qapi-naxishi",
+     "scheme": "t40_f03",
+     "score": 0.1393,
+     "votes": 2,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "gul",
+     "name": "gul",
+     "scheme": "t65_f12",
+     "score": 0.0726,
+     "votes": 1,
+     "engine": "motif_names_t109"
+    }
+   ]
   }
  ],
  "created": 1791736129,
@@ -244,6 +308,103 @@
    "v": "maybe",
    "at": 1796518826,
    "ver": 2
+  }
+ },
+ "batch_school_suggest": {
+  "school": "gazakh",
+  "confidence": 0.90041,
+  "top3": [
+   {
+    "school": "gazakh",
+    "p": 0.90041
+   },
+   {
+    "school": "ganja",
+    "p": 0.03167
+   },
+   {
+    "school": "shirvan",
+    "p": 0.02648
+   }
+  ],
+  "probs": {
+   "baku": 0.00812,
+   "ganja": 0.03167,
+   "gazakh": 0.90041,
+   "guba": 0.02153,
+   "karabakh": 0.01058,
+   "shirvan": 0.02648,
+   "tabriz": 0.00122
+  },
+  "why": "T-115 DINOv3 + структура (90%)",
+  "source": "t115_batch_dinov3"
+ },
+ "batch_marks": {
+  "m1795800836211x5": {
+   "scheme_cands": [
+    {
+     "id": "t228_f02",
+     "motif": "",
+     "family_id": "t228_f02",
+     "score": 0.734,
+     "raw_sim": 0.7504,
+     "kw": 185,
+     "kh": 142,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t223_f01",
+     "motif": "",
+     "family_id": "t223_f01",
+     "score": 0.7146,
+     "raw_sim": 0.7164,
+     "kw": 120,
+     "kh": 124,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t198_f01",
+     "motif": "",
+     "family_id": "t198_f01",
+     "score": 0.7128,
+     "raw_sim": 0.7322,
+     "kw": 162,
+     "kh": 224,
+     "size_f": 1.0,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    }
+   ],
+   "motif_cands": [
+    {
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t65_f06",
+     "score": 0.788,
+     "votes": 11,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "qapi-naxishi",
+     "name": "qapi-naxishi",
+     "scheme": "t40_f03",
+     "score": 0.1393,
+     "votes": 2,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "gul",
+     "name": "gul",
+     "scheme": "t65_f12",
+     "score": 0.0726,
+     "votes": 1,
+     "engine": "motif_names_t109"
+    }
+   ]
   }
  }
 }

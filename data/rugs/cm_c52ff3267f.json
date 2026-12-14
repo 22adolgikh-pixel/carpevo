@@ -171,7 +171,33 @@
      0.86645
     ]
    ],
-   "sam": 0.876
+   "sam": 0.876,
+   "motif_cands": [
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.3887,
+     "votes": 5,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "cincilim",
+     "name": "cincilim",
+     "scheme": "t53_f04",
+     "score": 0.3821,
+     "votes": 5,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "zulfelem",
+     "name": "zulfelem",
+     "scheme": "t156_f03",
+     "score": 0.2292,
+     "votes": 3,
+     "engine": "motif_names_t109"
+    }
+   ]
   },
   {
    "id": "m6b15ff3de870899_0",
@@ -1498,5 +1524,64 @@
   ],
   "quad_status": "confirmed"
  },
- "tri": "micro"
+ "tri": "micro",
+ "batch_school_suggest": {
+  "school": "shirvan",
+  "confidence": 0.76113,
+  "top3": [
+   {
+    "school": "shirvan",
+    "p": 0.76113
+   },
+   {
+    "school": "guba",
+    "p": 0.06512
+   },
+   {
+    "school": "karabakh",
+    "p": 0.05866
+   }
+  ],
+  "probs": {
+   "baku": 0.02973,
+   "ganja": 0.01692,
+   "gazakh": 0.04177,
+   "guba": 0.06512,
+   "karabakh": 0.05866,
+   "shirvan": 0.76113,
+   "tabriz": 0.02667
+  },
+  "why": "T-115 DINOv3 + структура (76%)",
+  "source": "t115_batch_dinov3"
+ },
+ "batch_marks": {
+  "m6b15f045e849542_0": {
+   "motif_cands": [
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.3887,
+     "votes": 5,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "cincilim",
+     "name": "cincilim",
+     "scheme": "t53_f04",
+     "score": 0.3821,
+     "votes": 5,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "zulfelem",
+     "name": "zulfelem",
+     "scheme": "t156_f03",
+     "score": 0.2292,
+     "votes": 3,
+     "engine": "motif_names_t109"
+    }
+   ]
+  }
+ }
 }

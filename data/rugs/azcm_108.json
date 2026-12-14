@@ -423,5 +423,34 @@
   "by": "dolgikh",
   "t": 1795699915,
   "rot": 0
+ },
+ "batch_school_suggest": {
+  "school": "tabriz",
+  "confidence": 0.75391,
+  "top3": [
+   {
+    "school": "tabriz",
+    "p": 0.75391
+   },
+   {
+    "school": "gazakh",
+    "p": 0.0804
+   },
+   {
+    "school": "guba",
+    "p": 0.0692
+   }
+  ],
+  "probs": {
+   "baku": 0.01169,
+   "ganja": 0.06749,
+   "gazakh": 0.0804,
+   "guba": 0.0692,
+   "karabakh": 0.00391,
+   "shirvan": 0.01341,
+   "tabriz": 0.75391
+  },
+  "why": "T-115 DINOv3 + структура (75%)",
+  "source": "t115_batch_dinov3"
  }
 }

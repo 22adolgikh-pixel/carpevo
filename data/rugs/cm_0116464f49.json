@@ -196,5 +196,34 @@
   "composition": "intangible_2849_p0179_1",
   "place": "intangible_2849_p0179_1",
   "size": "intangible_2849_p0179_1"
+ },
+ "batch_school_suggest": {
+  "school": "baku",
+  "confidence": 0.76188,
+  "top3": [
+   {
+    "school": "baku",
+    "p": 0.76188
+   },
+   {
+    "school": "karabakh",
+    "p": 0.07441
+   },
+   {
+    "school": "tabriz",
+    "p": 0.06254
+   }
+  ],
+  "probs": {
+   "baku": 0.76188,
+   "ganja": 0.00816,
+   "gazakh": 0.01897,
+   "guba": 0.02479,
+   "karabakh": 0.07441,
+   "shirvan": 0.04925,
+   "tabriz": 0.06254
+  },
+  "why": "T-115 DINOv3 + структура (76%)",
+  "source": "t115_batch_dinov3"
  }
 }
