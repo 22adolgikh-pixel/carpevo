@@ -724,7 +724,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: слева↔справа",
    "angle": 0,
    "flip": 0,
@@ -759,7 +759,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: сверху↔снизу",
    "angle": 180,
    "flip": 0,
@@ -794,7 +794,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: напротив (180°)",
    "angle": 180,
    "flip": 1,
@@ -829,7 +829,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: слева↔справа",
    "angle": 0,
    "flip": 1,
@@ -864,7 +864,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: сверху↔снизу",
    "angle": 180,
    "flip": 1,
@@ -899,7 +899,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: напротив (180°)",
    "angle": 180,
    "flip": 0,
@@ -934,7 +934,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: напротив (180°)",
    "angle": 180,
    "flip": 1,
@@ -969,7 +969,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: слева↔справа",
    "angle": 0,
    "flip": 1,
@@ -996,7 +996,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: сверху↔снизу",
    "angle": 180,
    "flip": 1,
@@ -1023,7 +1023,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: напротив (180°)",
    "angle": 180,
    "flip": 0,
@@ -1033,7 +1033,8 @@
    "by": "машина (симметрия ковра)",
    "at": 1796587334,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1
   },
   {
    "id": "m179658733419s",
@@ -1049,7 +1050,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: слева↔справа",
    "angle": 0,
    "flip": 1,
@@ -1059,7 +1060,8 @@
    "by": "машина (симметрия ковра)",
    "at": 1796587334,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1
   },
   {
    "id": "m179658733420s",
@@ -1075,7 +1077,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: сверху↔снизу",
    "angle": 180,
    "flip": 1,
@@ -1085,7 +1087,8 @@
    "by": "машина (симметрия ковра)",
    "at": 1796587334,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1
   },
   {
    "id": "m179658733421s",
@@ -1101,7 +1104,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: напротив (180°)",
    "angle": 180,
    "flip": 0,
@@ -1111,15 +1114,16 @@
    "by": "машина (симметрия ковра)",
    "at": 1796587334,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1
   },
   {
    "id": "m179658733422s",
    "box": [
-    0.59892,
-    0.11962,
-    0.0209,
-    0.00678
+    0.60115,
+    0.11979,
+    0.01934,
+    0.00736
    ],
    "zone": "field",
    "motif": "",
@@ -1127,7 +1131,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: слева↔справа",
    "angle": 180,
    "flip": 1,
@@ -1137,15 +1141,24 @@
    "by": "машина (симметрия ковра)",
    "at": 1796587334,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.64,
+   "box0": [
+    0.59892,
+    0.11962,
+    0.0209,
+    0.00678
+   ],
+   "rf_moved": 0.073
   },
   {
    "id": "m179658733423s",
    "box": [
-    0.38133,
-    0.86831,
-    0.02121,
-    0.00708
+    0.40053,
+    0.86562,
+    0.00637,
+    0.01493
    ],
    "zone": "field",
    "motif": "",
@@ -1153,7 +1166,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: сверху↔снизу",
    "angle": 0,
    "flip": 1,
@@ -1163,15 +1176,24 @@
    "by": "машина (симметрия ковра)",
    "at": 1796587334,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.536,
+   "box0": [
+    0.38133,
+    0.86831,
+    0.02121,
+    0.00708
+   ],
+   "rf_moved": 0.558
   },
   {
    "id": "m179658733424s",
    "box": [
-    0.60782,
-    0.86686,
-    0.02107,
-    0.00682
+    0.62118,
+    0.87227,
+    0.01581,
+    0.00577
    ],
    "zone": "field",
    "motif": "",
@@ -1179,7 +1201,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: напротив (180°)",
    "angle": 0,
    "flip": 0,
@@ -1189,7 +1211,16 @@
    "by": "машина (симметрия ковра)",
    "at": 1796587334,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.523,
+   "box0": [
+    0.60782,
+    0.86686,
+    0.02107,
+    0.00682
+   ],
+   "rf_moved": 0.559
   },
   {
    "id": "m179658733425s",
@@ -1205,7 +1236,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: слева↔справа",
    "angle": 180,
    "flip": 1,
@@ -1215,7 +1246,8 @@
    "by": "машина (симметрия ковра)",
    "at": 1796587334,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1
   },
   {
    "id": "m179658733426s",
@@ -1231,7 +1263,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: сверху↔снизу",
    "angle": 0,
    "flip": 1,
@@ -1241,15 +1273,16 @@
    "by": "машина (симметрия ковра)",
    "at": 1796587334,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1
   },
   {
    "id": "m179658733427s",
    "box": [
-    0.21305,
-    0.60954,
-    0.02349,
-    0.00594
+    0.23561,
+    0.60542,
+    0.01821,
+    0.00505
    ],
    "zone": "field",
    "motif": "",
@@ -1257,7 +1290,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: напротив (180°)",
    "angle": 0,
    "flip": 0,
@@ -1267,7 +1300,16 @@
    "by": "машина (симметрия ковра)",
    "at": 1796587334,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.596,
+   "box0": [
+    0.21305,
+    0.60954,
+    0.02349,
+    0.00594
+   ],
+   "rf_moved": 0.87
   },
   {
    "id": "m179658733428s",
@@ -1283,7 +1325,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: слева↔справа",
    "angle": 0,
    "flip": 1,
@@ -1293,15 +1335,16 @@
    "by": "машина (симметрия ковра)",
    "at": 1796587334,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1
   },
   {
    "id": "m179658733429s",
    "box": [
-    0.58784,
-    0.84938,
-    0.02351,
-    0.00593
+    0.57319,
+    0.85379,
+    0.01529,
+    0.00598
    ],
    "zone": "field",
    "motif": "",
@@ -1309,7 +1352,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: сверху↔снизу",
    "angle": 180,
    "flip": 1,
@@ -1319,7 +1362,16 @@
    "by": "машина (симметрия ковра)",
    "at": 1796587334,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.581,
+   "box0": [
+    0.58784,
+    0.84938,
+    0.02351,
+    0.00593
+   ],
+   "rf_moved": 0.82
   },
   {
    "id": "m179658733430s",
@@ -1335,7 +1387,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: напротив (180°)",
    "angle": 180,
    "flip": 0,
@@ -1345,7 +1397,8 @@
    "by": "машина (симметрия ковра)",
    "at": 1796587334,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1
   },
   {
    "id": "m179658733431s",
@@ -1361,7 +1414,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: слева↔справа",
    "angle": 180,
    "flip": 1,
@@ -1371,7 +1424,8 @@
    "by": "машина (симметрия ковра)",
    "at": 1796587334,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1
   },
   {
    "id": "m179658733432s",
@@ -1387,7 +1441,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: сверху↔снизу",
    "angle": 0,
    "flip": 1,
@@ -1397,7 +1451,8 @@
    "by": "машина (симметрия ковра)",
    "at": 1796587334,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1
   },
   {
    "id": "m179658733433s",
@@ -1413,7 +1468,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: напротив (180°)",
    "angle": 0,
    "flip": 0,
@@ -1423,15 +1478,16 @@
    "by": "машина (симметрия ковра)",
    "at": 1796587334,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1
   },
   {
    "id": "m179658733434s",
    "box": [
-    0.21952,
-    0.46133,
-    0.02074,
-    0.00611
+    0.22614,
+    0.46004,
+    0.01712,
+    0.00487
    ],
    "zone": "field",
    "motif": "",
@@ -1439,7 +1495,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: слева↔справа",
    "angle": 180,
    "flip": 1,
@@ -1449,7 +1505,16 @@
    "by": "машина (симметрия ковра)",
    "at": 1796587334,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1,
+   "rf_s": 0.563,
+   "box0": [
+    0.21952,
+    0.46133,
+    0.02074,
+    0.00611
+   ],
+   "rf_moved": 0.25
   },
   {
    "id": "m179658733435s",
@@ -1465,7 +1530,7 @@
    "scheme": "",
    "group": "mmxa9irsv",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "парное место: сверху↔снизу",
    "angle": 0,
    "flip": 1,
@@ -1475,7 +1540,8 @@
    "by": "машина (симметрия ковра)",
    "at": 1796587334,
    "confirmed_by": "",
-   "confirmed_at": 0
+   "confirmed_at": 0,
+   "rf": 1
   },
   {
    "id": "m179658733436s",
@@ -3517,7 +3583,7 @@
   }
  ],
  "created": 1791736126,
- "updated": 1797239140,
+ "updated": 1797239298,
  "cat": {
   "title": "Antique Shirvan Prayer Rug.png",
   "museum": "Wikimedia Commons",
@@ -3726,6 +3792,195 @@
      "a": "bad",
      "w": 2,
      "t": 1797239140
+    }
+   },
+   "m17965873349s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239159
+    }
+   },
+   "m179658733417s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239159
+    }
+   },
+   "m179658733416s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239159
+    }
+   },
+   "m179658733414s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239159
+    }
+   },
+   "m179658733412s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239159
+    }
+   },
+   "m179658733411s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239159
+    }
+   },
+   "m179658733413s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239159
+    }
+   },
+   "m179658733415s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239159
+    }
+   },
+   "m179658733410s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239159
+    }
+   },
+   "m179658733422s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239241
+    }
+   },
+   "m179658733419s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239241
+    }
+   },
+   "m179658733421s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239241
+    }
+   },
+   "m179658733418s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239241
+    }
+   },
+   "m179658733425s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239241
+    }
+   },
+   "m179658733420s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239241
+    }
+   },
+   "m179658733426s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239241
+    }
+   },
+   "m179658733424s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239241
+    }
+   },
+   "m179658733423s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239241
+    }
+   },
+   "m179658733434s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239298
+    }
+   },
+   "m179658733430s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239298
+    }
+   },
+   "m179658733428s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239298
+    }
+   },
+   "m179658733431s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239298
+    }
+   },
+   "m179658733427s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239298
+    }
+   },
+   "m179658733432s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239298
+    }
+   },
+   "m179658733433s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239298
+    }
+   },
+   "m179658733435s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239298
+    }
+   },
+   "m179658733429s": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239298
     }
    }
   }

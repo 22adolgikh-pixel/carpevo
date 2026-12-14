@@ -2175,7 +2175,7 @@
    "scheme": "t120_f02",
    "group": "m6b15dc7fe800795_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "эталон: dəvələpiri",
    "machine": 1,
    "score": 0.753,
@@ -3247,7 +3247,7 @@
    "scheme": "t120_f02",
    "group": "m6b173f85e573491_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "rejected",
    "note": "эталон: dəvələpiri",
    "machine": 1,
    "score": 0.714,
@@ -3327,7 +3327,7 @@
    "scheme": "t120_f02",
    "group": "m6b173f85e573491_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "эталон: dəvələpiri",
    "machine": 1,
    "score": 0.712,
@@ -3399,7 +3399,11 @@
      0.66016
     ]
    ],
-   "sam": 0.977
+   "sam": 0.977,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1797239279,
+   "variant": "detail",
+   "variant_by": "/m"
   },
   {
    "id": "m6b173f85e573491_4",
@@ -3415,7 +3419,7 @@
    "scheme": "t120_f02",
    "group": "m6b173f85e573491_0",
    "certainty": "maybe",
-   "status": "proposed",
+   "status": "confirmed",
    "note": "эталон: dəvələpiri",
    "machine": 1,
    "score": 0.702,
@@ -3479,7 +3483,11 @@
      0.18164
     ]
    ],
-   "sam": 0.954
+   "sam": 0.954,
+   "confirmed_by": "/m: dolgikh",
+   "confirmed_at": 1797239279,
+   "variant": "detail",
+   "variant_by": "/m"
   },
   {
    "id": "m6b1f24eae574450_10",
@@ -3571,7 +3579,7 @@
   }
  ],
  "created": 1791870041,
- "updated": 1797203190,
+ "updated": 1797239279,
  "cat": {
   "title": "“Xilə-əfşan” («Хиля-афшан»), Баку, Азербайджан",
   "museum": "Национальный музей азербайджанского ковра",
@@ -4149,6 +4157,34 @@
      "a": "ok",
      "w": 2,
      "t": 1795345078
+    }
+   },
+   "m6b15dc7fe800795_0": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239222
+    }
+   },
+   "m6b173f85e573491_2": {
+    "dolgikh": {
+     "a": "bad",
+     "w": 2,
+     "t": 1797239279
+    }
+   },
+   "m6b173f85e573491_3": {
+    "dolgikh": {
+     "a": "var",
+     "w": 2,
+     "t": 1797239279
+    }
+   },
+   "m6b173f85e573491_4": {
+    "dolgikh": {
+     "a": "var",
+     "w": 2,
+     "t": 1797239279
     }
    }
   },
