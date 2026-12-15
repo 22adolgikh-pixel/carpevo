@@ -730,7 +730,12 @@ select{--chv:var(--mut)}
 #rcnScr .rcnit img{width:46px;height:46px;object-fit:contain;border-radius:4px;background:#111}
 #rcnScr .rcnit b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tx)}
 #rcnScr .rcnit small{display:block;font-size:11px;color:var(--mut)}
-#rcnScr .rcnmain{overflow:auto;padding:18px 22px 28px;min-width:0}
+#rcnScr .rcnmain{overflow-y:scroll;overflow-x:hidden;padding:18px 22px 28px;min-width:0;scrollbar-width:thin;scrollbar-color:#5a6275 #111318}
+#rcnScr .rcnlist{scrollbar-width:thin;scrollbar-color:#5a6275 #111318}
+#rcnScr .rcnmain::-webkit-scrollbar,#rcnScr .rcnlist::-webkit-scrollbar{width:9px}
+#rcnScr .rcnmain::-webkit-scrollbar-track,#rcnScr .rcnlist::-webkit-scrollbar-track{background:#111318}
+#rcnScr .rcnmain::-webkit-scrollbar-thumb,#rcnScr .rcnlist::-webkit-scrollbar-thumb{background:#4f576a;border-radius:5px;border:2px solid #111318}
+#rcnScr .rcnmain::-webkit-scrollbar-thumb:hover,#rcnScr .rcnlist::-webkit-scrollbar-thumb:hover{background:#6f7a94}
 #rcnScr .rcnhero{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;background:var(--pan);border:1px solid var(--ln);border-radius:var(--r-lg);padding:14px 16px;margin-bottom:14px}
 #rcnScr .rcnimgs{display:flex;gap:10px;align-items:center}
 #rcnScr .rcnimgbox{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border:1px solid var(--ln);border-radius:var(--r-md);background:#121212}
@@ -741,7 +746,10 @@ select{--chv:var(--mut)}
 #rcnScr .rcncrop.dispute{border-color:rgba(245,158,11,.55)}
 #rcnScr .rcncrop.chk{border-color:var(--on);box-shadow:0 0 0 1px var(--on)}
 #rcnScr .rcn-chk{position:absolute;top:14px;left:14px;width:18px;height:18px;z-index:2;accent-color:var(--on);cursor:pointer}
-#rcnBulkBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;margin-bottom:12px;background:var(--pan);border:1px solid var(--ln);border-radius:var(--r-md)}
+#rcnBulkBar{position:sticky;top:-18px;z-index:12;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;margin:0 0 12px;background:var(--bg);border-bottom:1px solid var(--ln);box-shadow:0 4px 12px rgba(0,0,0,.35)}
+#rcnBulkBar .rcn-subflt{display:inline-flex;gap:0;border-bottom:1px solid var(--ln);margin-right:6px}
+#rcnBulkBar .rcn-subflt button{min-height:28px;height:28px;padding:0 10px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--mut);font-size:12px}
+#rcnBulkBar .rcn-subflt button.cur{background:var(--sel);color:var(--tx);font-weight:600;border-bottom-color:var(--acc)}
 #rcnScr .rcncrop .rcnthumb{width:100%;height:140px;object-fit:contain;background:#111;border-radius:var(--r-sm)}
 #rcnScr .rcncrop .rcnacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
 #srScr .srnav{background:var(--pan);border-right:1px solid var(--ln);padding:14px 12px 0;overflow:auto;min-height:0}
@@ -5951,7 +5959,7 @@ const RAIL_IC={src:'<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/
 const RAIL_LB={src:'Источники',pipe:'Обзор',sheet:'Листы',queue:'Узоры',reconcile:'Сверка',rugs:'Ковры',dyes:'Красители',latif:'Latif AI',bell:'События',kb:'Клавиши',help:'Справка'};
 function railIcon(k){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RAIL_IC[k]}</svg>`;}
 /* ============ T-136: раздел «Сверка узоров» (кросс-каталожный обзор склеек) ============ */
-const RCN={on:false,zone:'all',q:'',sel:null,groups:[],counts:{all:0,field:0,border:0,dispute:0},loading:false,age:0.15};
+const RCN={on:false,zone:'all',q:'',sel:null,groups:[],counts:{all:0,field:0,border:0,dispute:0},loading:false,age:0.15,cflt:'pending',strictLayout:true};
 function rcnPlace(){const E=$('rcnScr');if(!E)return;E.style.top=document.querySelector('header').getBoundingClientRect().bottom+'px';E.style.bottom='0';}
 async function rcnOpen(){
   if(typeof SR!=='undefined'&&SR&&SR.on)srClose();if(LT&&LT.on)ltClose();if(R.on)rugsClose();if(DY.on)dyesClose();if(EV.on)evClose();
@@ -6003,6 +6011,16 @@ function rcnRender(){
   const famHtml=(g.family_members&&g.family_members.length)?`<small class="mut">Семейство ${esc(g.family_id||'')}: ${g.family_members.map(esc).join(', ')}</small>`:'';
   const pbrSep=g.pbr_img&&g.pbr_img.includes('?')?'&':'?';
   const pbrUrl=g.pbr_img?`${g.pbr_img}${pbrSep}age=${RCN.age}&t=1`:'';
+  const allCrops=g.crops||[];
+  const baseCrops=RCN.strictLayout?allCrops.filter(c=>c.has_layout):allCrops;
+  const nPend=baseCrops.filter(c=>c.status!=='confirmed'||c.scheme_proposed).length;
+  const nConf=baseCrops.length-nPend;
+  const visCrops=baseCrops.filter(c=>{
+    const isConf=(c.status==='confirmed'&&!c.scheme_proposed);
+    if(RCN.cflt==='pending')return !isConf;
+    if(RCN.cflt==='confirmed')return isConf;
+    return true;
+  });
   M.innerHTML=`<div class="rcnhero">
       <div class="rcnimgs">
         ${g.scheme_img?`<div class="rcnimgbox"><img src="${esc(g.scheme_img)}" alt=""><small>схема ${esc(g.scheme_id||'')}</small></div>`:''}
@@ -6021,15 +6039,23 @@ function rcnRender(){
         </div>
       </div>
     </div>
-    ${ro?'':`<div id="rcnBulkBar">
-      <button class="sm" id="rcnSelAll">Выбрать все (${(g.crops||[]).length})</button>
+    <div id="rcnBulkBar">
+      <div class="rcn-subflt" role="tablist" aria-label="Статус вырезок">
+        <button data-cflt="pending" class="${RCN.cflt==='pending'?'cur':''}">Не принятые (${nPend})</button>
+        <button data-cflt="confirmed" class="${RCN.cflt==='confirmed'?'cur':''}">Принятые (${nConf})</button>
+        <button data-cflt="all" class="${RCN.cflt==='all'?'cur':''}">Все (${baseCrops.length})</button>
+      </div>
+      <label style="font-size:11.5px;color:var(--mut);cursor:pointer" title="Скрыть невыпрямленные ковры без разметки поля и каймы (убирает чёрный фон и шум)">
+        <input type="checkbox" id="rcnStrictChk" ${RCN.strictLayout?'checked':''}> выпрямленные + поле/кайма (${allCrops.filter(c=>c.has_layout).length}/${allCrops.length})
+      </label>
+      <span class="sp"></span>
+      ${ro?'':`<button class="sm" id="rcnSelAll">Выбрать все (${visCrops.length})</button>
       <button class="sm" id="rcnSelNone">Снять</button>
       <span class="mut" id="rcnSelCnt" style="font-size:12px">выбрано: 0</span>
-      <span class="sp"></span>
-      <button class="sm pri2" id="rcnBulkConfirm" disabled>✓ Подтвердить выбранные</button>
-      <button class="sm" id="rcnBulkDetach" disabled>✗ Не принимать / отцепить</button>
-    </div>`}
-    <div class="rcncrops">${(g.crops||[]).map(c=>{
+      <button class="sm pri2" id="rcnBulkConfirm" disabled>✓ Подтвердить</button>
+      <button class="sm" id="rcnBulkDetach" disabled>✗ Не принимать</button>`}
+    </div>
+    <div class="rcncrops">${visCrops.map(c=>{
       const cand=c.candidate_scheme||(c.scheme_cands&&c.scheme_cands[0]&&c.scheme_cands[0].scheme)||g.scheme_id||'';
       const disp=c.status==='proposed'||!!c.candidate_scheme||(g.has_dispute&&!c.scheme);
       const schTag=c.scheme?`схема ${esc(c.scheme)}`:(cand?`кандидат ${esc(cand)}`:'без схемы');
@@ -6074,6 +6100,8 @@ function rcnRender(){
     if(m){R.sel=m;R.step='marks';R.side='mark';if(!m.scheme&&sch)m.scheme=sch;rugSide();rugDraw();rugRecolorOpen(m);}
     else{stat('рамка узора не найдена в ковре','err');}
   });
+  M.querySelectorAll('[data-cflt]').forEach(b=>b.onclick=()=>{RCN.cflt=b.dataset.cflt;rcnRender();});
+  $('rcnStrictChk')&&($('rcnStrictChk').onchange=e=>{RCN.strictLayout=!!e.target.checked;rcnRender();});
   const updRcnSel=()=>{
     const chks=[...M.querySelectorAll('.rcn-chk')];
     const sel=chks.filter(c=>c.checked);

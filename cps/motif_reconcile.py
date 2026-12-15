@@ -161,6 +161,13 @@ def build_reconcile_groups(
                 continue
             rug_title = str(r.get("title") or rid)
             rug_school = str(r.get("school") or "")
+            L = r.get("layout") or {}
+            has_rect = bool(L.get("quad") and len(L.get("quad")) == 4 and L.get("quad_status") in ("confirmed", "accepted"))
+            F = L.get("field") or {}
+            B = L.get("bands") or {}
+            has_layout = has_rect and bool(F.get("curves") or F.get("none") or F.get("no_border") or F.get("status") == "confirmed") and bool(
+                B.get("status") == "confirmed" or (B.get("cuts") and len(B.get("cuts")) > 0) or F.get("none") or F.get("no_border")
+            )
             for m in r.get("marks") or []:
                 if not isinstance(m, dict):
                     continue
@@ -221,6 +228,8 @@ def build_reconcile_groups(
                     "candidate_scheme": eff_sid if scheme_proposed else "",
                     "scheme_proposed": scheme_proposed,
                     "recolor": bool(m.get("recolor")),
+                    "has_rect": has_rect,
+                    "has_layout": has_layout,
                     "angle": int(m.get("angle") or 0),
                     "flip": int(m.get("flip") or 0),
                     "crop_url": f"/api/rugs/{rid}/crop?b={bstr}&s=160&pad=0.15",
