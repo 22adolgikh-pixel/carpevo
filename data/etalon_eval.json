@@ -1551,12 +1551,43 @@
   "at": 1797203758
  },
  "m:mismar": {
-  "name": "Mismar",
-  "eval": {},
+  "name": "mismar",
+  "eval": {
+   "A": {
+    "recall": 0.0,
+    "iou": 0.012,
+    "hits": 6.0,
+    "n": 27
+   },
+   "B": {
+    "recall": 0.0,
+    "iou": 0.012,
+    "hits": 6.0,
+    "n": 27
+   },
+   "C": {
+    "recall": 0.111,
+    "iou": 0.082,
+    "hits": 5.5,
+    "n": 27
+   },
+   "D": {
+    "recall": 0.0,
+    "iou": 0.0,
+    "hits": 0.0,
+    "n": 27
+   },
+   "E": {
+    "recall": 0.111,
+    "iou": 0.075,
+    "hits": 5.2,
+    "n": 27
+   }
+  },
   "cfg": "C",
-  "npos": 4,
-  "rugs": 1,
-  "at": 1796512496
+  "npos": 27,
+  "rugs": 4,
+  "at": 1797377203
  },
  "m:almagulu": {
   "name": "almagülü",
