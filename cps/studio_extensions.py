@@ -36,6 +36,8 @@ try:
     from . import gold_gaps as GG
     from . import latif_growth as LG
     from . import latif_registry as LR
+    from . import latif_search_compare as LSC
+    from . import motif_reconcile as MR
     from . import scheme_passport as SP
     from . import school_struct as SS
     from . import touchdesigner_export as TDE
@@ -51,6 +53,8 @@ except ImportError:
     import gold_gaps as GG
     import latif_growth as LG
     import latif_registry as LR
+    import latif_search_compare as LSC
+    import motif_reconcile as MR
     import scheme_passport as SP
     import school_struct as SS
     import touchdesigner_export as TDE
@@ -766,30 +770,95 @@ def install_extensions(
             headers={"Content-Disposition": f'attachment; filename="carpevo_td_{rid}.zip"'},
         )
 
-    # ---- T-030: 8K PBR Wool Pile Preview & Spec ----
+    # ---- T-030 + T-135: 8K PBR Wool Pile Preview & Live Matrix Render ----
+    def _render_pbr_png(
+        rows: List[str],
+        palette: List[str],
+        *,
+        w: Optional[int] = None,
+        h: Optional[int] = None,
+        long_side: int = 512,
+        age: float = 0.12,
+        relief: float = 2.6,
+        add_selvedge: bool = False,
+        add_fringe: bool = False,
+    ) -> bytes:
+        import io
+        from PIL import Image
+        try:
+            from . import pbr_pile_render as PBR
+            from .wool_synth import rows_to_matrix
+        except ImportError:
+            import pbr_pile_render as PBR
+            from wool_synth import rows_to_matrix
+
+        norm_pal: List[str] = []
+        for hx in (palette or []):
+            s = str(hx or "").strip()
+            if not s.startswith("#"):
+                s = "#" + s
+            if len(s) not in (4, 7) or any(ch not in "0123456789abcdefABCDEF" for ch in s[1:]):
+                s = "#888888"
+            norm_pal.append(s)
+        if not norm_pal:
+            norm_pal = ["#1f3152", "#a62c28", "#efe6d2"]
+
+        mat = rows_to_matrix(rows, w=w, h=h)
+        side = max(128, min(2048, int(long_side)))
+        age_v = max(0.0, min(1.0, float(age)))
+        relief_v = max(0.2, min(8.0, float(relief)))
+        cfg = PBR.PBRRenderConfig(
+            target_long_side=side,
+            age=age_v,
+            normal_strength=relief_v,
+            add_selvedge=bool(add_selvedge),
+            add_fringe=bool(add_fringe),
+        )
+        maps = PBR.render_pbr_maps(mat, norm_pal, cfg)
+        buf = io.BytesIO()
+        Image.fromarray(maps["albedo"]).save(buf, format="PNG")
+        return buf.getvalue()
+
     @router.get("/api/patterns/{fid}/pbr_preview.png")
-    def api_pattern_pbr_preview(fid: str, long_side: int = 512, age: float = 0.12):
+    def api_pattern_pbr_preview(fid: str, long_side: int = 512, age: float = 0.12, relief: float = 2.6):
         sch = _load_scheme_matrix(fid)
         if not sch:
             return JSONResponse({"error": "scheme_not_found"}, status_code=404)
         try:
-            import io
-            from PIL import Image
-            try:
-                from . import pbr_pile_render as PBR
-                from .wool_synth import rows_to_matrix
-            except ImportError:
-                import pbr_pile_render as PBR
-                from wool_synth import rows_to_matrix
-            mat = rows_to_matrix(sch["rows"], w=sch.get("w"), h=sch.get("h"))
-            pal = sch.get("palette") or ["#1f3152", "#a62c28", "#efe6d2"]
-            side = max(128, min(2048, int(long_side)))
-            maps = PBR.render_pbr_maps(mat, pal, PBR.PBRRenderConfig(target_long_side=side, age=float(age)))
-            buf = io.BytesIO()
-            Image.fromarray(maps["albedo"]).save(buf, format="PNG")
-            return Response(content=buf.getvalue(), media_type="image/png")
+            png = _render_pbr_png(
+                sch["rows"],
+                sch.get("palette") or ["#1f3152", "#a62c28", "#efe6d2"],
+                w=sch.get("w"),
+                h=sch.get("h"),
+                long_side=long_side,
+                age=age,
+                relief=relief,
+            )
+            return Response(content=png, media_type="image/png", headers={"Cache-Control": "public, max-age=60"})
         except Exception as e:
             return JSONResponse({"error": str(e)}, status_code=501)
+
+    @router.post("/api/pbr/render_matrix")
+    def api_pbr_render_matrix(body: Dict[str, Any] = Body(default_factory=dict)):
+        rows = body.get("rows")
+        pal = body.get("palette")
+        if not isinstance(rows, list) or not rows or not all(isinstance(r, str) and r for r in rows) or not isinstance(pal, list) or not pal:
+            return JSONResponse({"ok": False, "error": "rows_and_palette_required"}, status_code=400)
+        try:
+            png = _render_pbr_png(
+                rows,
+                pal,
+                w=body.get("w"),
+                h=body.get("h"),
+                long_side=int(body.get("long_side") or 512),
+                age=float(body.get("age") if body.get("age") is not None else 0.12),
+                relief=float(body.get("relief") if body.get("relief") is not None else 2.6),
+                add_selvedge=bool(body.get("add_selvedge", False)),
+                add_fringe=bool(body.get("add_fringe", False)),
+            )
+            return Response(content=png, media_type="image/png", headers={"Cache-Control": "no-store"})
+        except Exception as e:
+            return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
 
     # ---- T-082: Border bands (/m) queue ----
     @router.get("/api/micro/bands_next")
@@ -1345,6 +1414,85 @@ def install_extensions(
             return JSONResponse({"error": "unsupported_lang"}, status_code=400)
         p = Path(__file__).resolve().parent / "i18n" / f"studio_{lang}.json"
         return JSONResponse(json.loads(p.read_text(encoding="utf-8")))
+
+    # ---- T-136: Cross-catalog Motif & Scheme Reconciliation ----
+    @router.get("/api/motifs/reconcile")
+    def api_motifs_reconcile(zone: str = "", q: str = "", limit: int = 200):
+        bundle_p = Path(__file__).resolve().parent / "pixel_schemes_bundle_v2.json"
+        if not bundle_p.exists():
+            bundle_p = repo_root / "cps" / "pixel_schemes_bundle_v2.json"
+        return MR.build_reconcile_groups(
+            rugs_dir=Path(rugs_dir),
+            work_dir=Path(D_WORK),
+            load_rug_fn=_load_rug_safe,
+            kinship_data=_load_kinship(),
+            dict_path=Path(dict_path),
+            bundle_path=bundle_p if bundle_p.exists() else None,
+            zone=zone,
+            q=q,
+            limit=limit,
+        )
+
+    @router.post("/api/motifs/reconcile/action")
+    def api_motifs_reconcile_action(request: Request, body: Dict[str, Any] = Body(default_factory=dict)):
+        internals = getattr(app.state, "_rugs_internals", None) or {}
+        save_fn = internals.get("save")
+        who = str(body.get("who") or getattr(request.state, "user", None) or "studio")
+        code, res = MR.apply_reconcile_action(
+            rugs_dir=Path(rugs_dir),
+            rid=str(body.get("rid") or ""),
+            mark_id=str(body.get("mark_id") or body.get("mid") or ""),
+            action=str(body.get("action") or ""),
+            scheme=str(body.get("scheme") or ""),
+            who=who,
+            load_rug_fn=_load_rug_safe,
+            save_rug_fn=save_fn,
+        )
+        if code != 200:
+            return JSONResponse(res, status_code=code)
+        return res
+
+    # ---- T-137: Search tools comparison & T-105 Wave 5 conformal recheck ----
+    @router.get("/api/latif/search_compare")
+    def api_latif_search_compare():
+        return LSC.build_search_comparison(repo_root)
+
+    def _run_t105_recheck_req(body: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        try:
+            from .tools import run_t105_wave5_recheck as _T105
+        except ImportError:
+            from tools import run_t105_wave5_recheck as _T105
+        try:
+            from . import conformal_accept as _CA
+        except ImportError:
+            import conformal_accept as _CA
+        b = body or {}
+        sugg_p = str(b.get("suggestions_path") or "").strip() or None
+        leak_p = str(b.get("leak_path") or "").strip() or None
+        alpha = float(b["alpha"]) if isinstance(b.get("alpha"), (int, float)) else _CA.ALPHA
+        delta = float(b["delta"]) if isinstance(b.get("delta"), (int, float)) else _CA.DELTA
+        min_n = int(b["min_n"]) if isinstance(b.get("min_n"), (int, float)) else _CA.MIN_N
+        out_rep = str(b.get("out_report") or "").strip() or None
+        if not out_rep and b.get("write_report"):
+            out_rep = str(repo_root / "eval_out" / "t105_wave5_recheck.md")
+        return _T105.run_t105_wave5_recheck(
+            DATA,
+            suggestions_path=sugg_p,
+            leak_path=leak_p,
+            load_rug_fn=_load_rug_safe,
+            alpha=alpha,
+            delta=delta,
+            min_n=min_n,
+            out_report=out_rep,
+        )
+
+    @router.get("/api/latif/t105_recheck")
+    def api_latif_t105_recheck_get():
+        return _run_t105_recheck_req(None)
+
+    @router.post("/api/latif/t105_recheck")
+    def api_latif_t105_recheck_post(body: Dict[str, Any] = Body(default_factory=dict)):
+        return _run_t105_recheck_req(body)
 
     # ---- T-092..T-101: Visual Roadmap page inside Studio ----
     @router.get("/roadmap")

@@ -149,6 +149,7 @@ body.hub #chips,body.hub #rt,body.hub #dots,body.hub #modes,body.from-hub #rt{di
 .lna-row button{flex:none;min-height:34px;padding:5px 11px;font-size:12px;font-weight:600;border-radius:8px;cursor:pointer}
 .lna-row button.pri{background:var(--acc);color:var(--acc-tx);border-color:var(--acc)}
 .sec-item.focus-bs{border-color:var(--blue);background:#1b262a}
+.ai-b{display:inline-flex;align-items:center;justify-content:center;font-size:11px;line-height:1;padding:1px 5px;margin-left:5px;border-radius:6px;background:rgba(125,174,163,.16);border:1px solid rgba(125,174,163,.4);color:var(--blue);vertical-align:middle;cursor:help}
 </style></head><body>
 <header><span class="cpsb" aria-hidden="true">CPS</span><button id="menuBtn" type="button" class="sm" style="min-height:24px;padding:1px 8px;font-size:12px;border-radius:6px;display:none">← Меню</button><b class="mttl" data-i18n="nav.carpets">Xalçalar</b><span class="modes" id="modes"><button data-m="mech" class="on">Механика</button><button data-m="exp">Экспертиза</button></span><button id="goldBtn" type="button" class="sm" style="min-height:24px;padding:1px 6px;font-size:12px;margin-left:4px;border-radius:6px;border:1px solid var(--ln);background:var(--pan);color:var(--tx)" title="Золотой пул: только целые высокого разрешения без брака">🥇</button><span class="sp"></span><select id="langSel" aria-label="Language" style="min-height:24px;padding:1px 6px;font-size:11px;border-radius:6px;background:var(--pan);color:var(--tx);border:1px solid var(--ln);margin-right:6px"><option value="az">AZ</option><option value="en">EN</option><option value="ru">RU</option></select><button id="undo" class="sm" style="min-height:30px;padding:2px 10px;margin-right:8px;display:none" title="вернуться к прошлой карточке и ответить заново">↶ назад</button><small id="me"></small><a href="/" target="_blank" rel="noopener" data-i18n="nav.studio">Studiya</a></header>
 <script src="/i18n.js"></script>
@@ -267,6 +268,7 @@ function show(){head();const t=S.tasks[S.i];const u=$('undo');if(u&&!u.onclick)u
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${S.k.some(k=>L[k])?'<button class="yes" style="min-width:200px" onclick="load()">ещё 6 карточек</button>':'<div>Всё проверено — спасибо!</div>'}<button class="sm" onclick="showHub()">← Меню</button></div></div>`;return;}
   ({frame:showFrame,quad:showQuad,marks:showMarks,name:showName,comp:showComp,same:showSame,tw:showTw,sch:showSch,split:showSplit,cdup:showCdup,xsame:showXsame,field:showField,rcmp:showRcmp,edge:showEdge,xfind:showXfind,ecl:showEcl,scheme_match:showSchemeMatch,recolor:showRecolor})[t.type](t);
   setTimeout(prefetchNextCards,60);}
+function aiMark(m){return `<span class="ai-b" title="Latif AI · ${esc(m)}">🧠</span>`;}
 function qhead(q,tip){return `<div class="qrow"><span class="q">${q}</span><button class="ib" id="ib" aria-label="подсказка">i</button></div><div class="tip hint" id="tip">${tip}</div>`;}
 function qtip(){const b=$('ib'),t=$('tip');if(b&&t)b.onclick=()=>{t.classList.toggle('on');b.classList.toggle('on');};}
 function stage(t,extra=''){return `<div class="stage" id="stage"><div class="ph" id="ph"><img id="im" src="${img(t)}" alt="">${extra}</div></div>`;}
@@ -298,7 +300,7 @@ async function answer(t,a,q,x){rdFlags(t);const k=S.i;S.i++;S.done++;(S.hist=S.h
 // Рваные края и перспектива — отдельные галочки: такой ковёр остаётся целым и в работе.
 function showFrame(t){document.documentElement.style.setProperty('--imh','40dvh');
   const FA=(S.left||{}).frame_auto;
-  $('main').innerHTML=`${qhead('Это целый ковёр?',t.aud?'Разовая проверка: эти фото машина приняла как «целый» сама. Ответьте честно, как видите — так узнаем, сколько она ошибается. Целиком в кадре; срезано меньше ~3 % одного края — тоже целый.':(FA?`Очевидно целые (${FA}) машина решила сама (вероятностная модель и модель по картинке) — здесь только сомнительные и изредка контрольные. `:'')+'Целиком в кадре; срезано меньше ~3 % одного края — тоже целый. «Деталь» — снят кусок ковра, целого не видно. «Несколько ковров» — разворот книги или коллаж: потом такое фото разделим на ковры. Два пальца — увеличить, двойной тап — сбросить.')}${stage(t)}
+  $('main').innerHTML=`${qhead('Это целый ковёр? '+aiMark('FrameNet v2 · автоотбор и подсказка кадра'),t.aud?'Разовая проверка: эти фото машина приняла как «целый» сама. Ответьте честно, как видите — так узнаем, сколько она ошибается. Целиком в кадре; срезано меньше ~3 % одного края — тоже целый.':(FA?`Очевидно целые (${FA}) машина решила сама (вероятностная модель и модель по картинке) — здесь только сомнительные и изредка контрольные. `:'')+'Целиком в кадре; срезано меньше ~3 % одного края — тоже целый. «Деталь» — снят кусок ковра, целого не видно. «Несколько ковров» — разворот книги или коллаж: потом такое фото разделим на ковры. Два пальца — увеличить, двойной тап — сбросить.')}${stage(t)}
    ${t.rc?`<div class="rcnote" style="margin:4px 0;padding:6px 8px;border-radius:8px;background:#3a3420;color:#ffe9a8;font-size:13px">Перепроверка: раньше ответили «${({whole:'целый',cropped:'обрезан',detail:'деталь',not_rug:'не ковёр',multi:'несколько ковров',fragment:'фрагмент'})[t.was]||t.was}», модель по картинке считает «${({whole:'целый',cropped:'обрезан',detail:'деталь',not_rug:'не ковёр',multi:'несколько ковров'})[t.vf]||t.vf}». Впритык к краю, но все каймы видны — это целый.</div>`:''}
    ${t.guess&&!t.rc&&t.gconf<0.7?`<div class="mut" style="text-align:center;margin:2px 0">модель по картинке не уверена</div>`:''}${t.guess&&!t.rc&&t.gconf>=0.7?`<div class="mut" style="text-align:center;margin:2px 0">модель по картинке: <b>${({whole:'целый',cropped:'обрезан',detail:'деталь',not_rug:'не ковёр',multi:'несколько ковров'})[t.guess]||t.guess}</b> (${Math.round(t.gconf*100)} %)${t.gmulti>=0.98?' · <b>похоже на несколько ковров</b>':''}</div>`:''}
    <div class="flags"><label><input type="checkbox" id="fs">снят в перспективе</label><label><input type="checkbox" id="fd">край повреждён</label></div>
@@ -310,7 +312,7 @@ function showFrame(t){document.documentElement.style.setProperty('--imh','40dvh'
   zoomable();}
 function poly(q){return q.map(p=>p.join(',')).join(' ');}
 function showQuad(t){t.q=t.q||t.quad.map(p=>[...p]);document.documentElement.style.setProperty('--imh','36dvh');
-  $('main').innerHTML=`${qhead('Рамка точно по краю ковра?','Внизу углы крупно: крест должен стоять на углу ковра (бахрома не в счёт). Чтобы поправить угол — тап по нему. Два пальца — увеличить фото.')}
+  $('main').innerHTML=`${qhead('Рамка точно по краю ковра? '+aiMark('CornerRefine v4 + T-114 BiRefNet край с бахромой'),'Внизу углы крупно: крест должен стоять на углу ковра (бахрома не в счёт). Чтобы поправить угол — тап по нему. Два пальца — увеличить фото.')}
    ${stage(t,`<svg viewBox="0 0 1 1" preserveAspectRatio="none"><polygon id="pg" points="${poly(t.q)}" fill="#ffe0661a" stroke="#ffe066" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`)}
    <div class="corners" id="cz">${[0,1,3,2].map(k=>`<div class="cz" data-k="${k}"><span>${C_SH[k]}</span></div>`).join('')}</div>
    <div class="flags"><label><input type="checkbox" id="fw">края кривые</label><label><input type="checkbox" id="fd">край повреждён</label></div>
@@ -336,7 +338,7 @@ function fixQuad(t,k){t.fixed=true;rdFlags(t);
 const crop=(rid,b,s,pad,mark)=>`/api/rugs/${encodeURIComponent(rid)}/crop?b=${b.join(',')}&s=${s}&pad=${pad}&mark=${mark}`;
 // «элементы»: рамки, которые предложила машина. Тап по плитке — «это не то»; ✓ принимает остальные.
 function showMarks(t){t.x=t.x||Object.fromEntries((t.pre||[]).map(i=>[i,true]));const hasS=!!t.sample,pre=new Set(t.pre||[]);
-  $('main').innerHTML=`${qhead(hasS?'Тот же элемент? Тап: ✗ → ≈ → ⌖ рядом; держать — поправить':'Отдельные элементы узора? Тап: ✗ → ≈ → ⌖ рядом; держать — поправить',
+  $('main').innerHTML=`${qhead((hasS?'Тот же элемент? Тап: ✗ → ≈ → ⌖ рядом; держать — поправить':'Отдельные элементы узора? Тап: ✗ → ≈ → ⌖ рядом; держать — поправить')+' '+aiMark('RepeatFinder + T-131 GeCo2/DINOv3'),
      'Машина нашла на ковре похожие места. Жёлтая рамка — что именно предложено, вокруг — соседний узор. Тап — ✗ (не то, криво обведено, захвачено лишнее); второй тап — ≈ (тот же элемент, но иначе: другие детали или краски); третий — ⌖ «рядом, но промах» (элемент сбоку, в рамку влез кусок: машина сама найдёт его рядом и вернёт рамку на проверку); четвёртый — снова верно. Долгое нажатие на плитку — поправить рамку пальцем (двигать, тянуть за углы). Правило: верно, если элемент узнаётся и в рамке не меньше половины его; иначе ⌖ или поправить. ✓ — сохранить.'+(t.pre?' Самые похожие на образец идут первыми; где сеть сомневается, ✗ уже стоит (с пометкой «?») — снимите, если это тот же элемент.':''))}
    ${hasS||t.scheme?`<div class="smp">${hasS?`<img src="${crop(t.rid,t.sample,200,0.15,0)}" alt="образец">`:''}${t.scheme?`<img class="sch" src="${t.scheme}" alt="схема">`:''}<span>${hasS?'образец':'схема Керимова'}${t.more?` · в группе ещё ${t.more}`:''}<br>${esc(t.title||'')}</span></div>`:''}
    <div class="grid" id="gr">${t.items.map(m=>`<button class="tl${t.x[m.id]===true?' x':t.x[m.id]==='v'?' v':t.x[m.id]==='n'?' n':t.x[m.id]==='f'?' f':''}${pre.has(m.id)?' pre':''}${m.nw?' nw':''}" data-id="${esc(m.id)}"><img src="${crop(t.rid,(t.fix&&t.fix[m.id])||m.box,240,0.35,1)}" alt=""></button>`).join('')}</div>
@@ -380,7 +382,7 @@ function markEdit(t,m,done){const P=1.0,b=m&&((t.fix&&t.fix[m.id])||m.box);if(!b
   $('eo').onclick=()=>{const nb=[R[0]+B[0]*R[2],R[1]+B[1]*R[3],B[2]*R[2],B[3]*R[3]].map(v=>Math.round(v*1e5)/1e5);ed.remove();done(nb);};}
 // «имена»: подтверждённый элемент без названия; выбор из схем Керимова для типа этого ковра (закрытый список)
 function showName(t){const img=t.by==='img';
-  $('main').innerHTML=`${qhead('Какой это элемент?',img?'Сверху элемент с ковра (жёлтая рамка). Ниже — самые похожие по картинке уже названные элементы с других ковров и схемы (без учёта типа и школы). Выберите и нажмите ✓; нет похожего — «нет в списке».':'Сверху элемент с ковра (жёлтая рамка). Ниже — все схемы Керимова для ковров типа «'+esc(t.comp)+'». Выберите схему и нажмите ✓. Поворот и цвет не важны, важна форма.')}
+  $('main').innerHTML=`${qhead('Какой это элемент? '+aiMark(img?'T-109 DINOv3-S LoRA + Wool MLP':'Схемы Керимова + T-109 DINOv3-S'),img?'Сверху элемент с ковра (жёлтая рамка). Ниже — самые похожие по картинке уже названные элементы с других ковров и схемы (без учёта типа и школы). Выберите и нажмите ✓; нет похожего — «нет в списке».':'Сверху элемент с ковра (жёлтая рамка). Ниже — все схемы Керимова для ковров типа «'+esc(t.comp)+'». Выберите схему и нажмите ✓. Поворот и цвет не важны, важна форма.')}
    <div class="smp"><img class="big" src="${crop(t.rid,t.sample,260,0.3,1)}" alt="элемент">${(t.also||[]).map(b=>`<img src="${crop(t.rid,b,160,0.15,0)}" alt="">`).join('')}<span>${t.comp?'тип: '+esc(t.comp):''}</span></div>
    <div class="grid" id="gr">${t.opts.map(o=>`<button class="tl sch${t.sel===o.id?' sel':''}" data-id="${esc(o.id)}"><img src="${o.rid?crop(o.rid,o.box,140,0.15,0):o.img}" alt="">${o.name?`<b>${esc(o.name)}</b>`:''}${img?`<small class="mut">${o.src==='same'?'тот же (ответ людей)':o.src==='rug'?'с ковра':'схема'}</small>`:''}</button>`).join('')}</div>
    <div class="row3"><button class="yes" id="a1" aria-label="это выбранная схема" ${t.sel?'':'disabled'}>✓</button><button class="no" id="a3" style="font-size:13px">нет в списке</button><button class="unk" id="a4" aria-label="не знаю">?</button></div>`;qtip();
@@ -406,8 +408,8 @@ function showSch(t){document.documentElement.style.setProperty('--imh','42dvh');
   const RK={0:'человек',1:'азерб.',2:'музей',3:'дилер'},Q={dispute:'Источники спорят — какая школа?',coarse:'Уточнить школу',none:'Какая школа?'};
   const H={dispute:'Источники одного веса называют разные школы. Выберите, если видите по ковру; иначе — «не знаю».',coarse:`Сейчас стоит «${t.keep||''}» — тип Керимова, школа внутри не уточнена. Выберите школу, если узнаёте; «оставить» — если по ковру не понять.`,none:'Школа не указана ни в одном источнике. Выберите, если узнаёте ковёр; иначе — «не знаю».'};
   const sug=new Set((t.vers||[]).map(v=>v.name));
-  $('main').innerHTML=`${qhead(Q[t.kind]||'Школа',H[t.kind]+' Ответ становится главным значением ковра (выше книг и дилеров), прежние значения сохраняются в версиях.')}
-   ${t.sch_focus==='baku_shirvan'?`<div class="rcnote" style="margin:2px 0;padding:5px 8px;border-radius:8px;background:#1b262a;color:#a9d2d8;font-size:12px;text-align:center">⚖️ Фокус «Баку vs Ширван»${t.t115_probs?` · T-115: Баку ${Math.round((t.t115_probs.baku||0)*100)}% vs Ширван ${Math.round((t.t115_probs.shirvan||0)*100)}%`:''}</div>`:''}
+  $('main').innerHTML=`${qhead((Q[t.kind]||'Школа')+' '+aiMark('T-115 SchoolStruct v1 + DINOv3'),H[t.kind]+' Ответ становится главным значением ковра (выше книг и дилеров), прежние значения сохраняются в версиях.')}
+   ${t.sch_focus==='baku_shirvan'?`<div class="rcnote" style="margin:2px 0;padding:5px 8px;border-radius:8px;background:#1b262a;color:#a9d2d8;font-size:12px;text-align:center">${aiMark('T-115 SchoolStruct + DINOv3')} ⚖️ Фокус «Баку vs Ширван»${t.t115_probs?` · T-115: Баку ${Math.round((t.t115_probs.baku||0)*100)}% vs Ширван ${Math.round((t.t115_probs.shirvan||0)*100)}%`:''}</div>`:''}
    ${stage(t)}<div class="mut" style="font-size:11px;text-align:center">${esc((t.title||t.rid).slice(0,90))}${t.n>1?` · ковёр, ${t.n} снимк${t.n<5?'а':'ов'}`:''}</div>
    <div class="typ">${(t.vers||[]).length?`<div class="lb">что говорят источники</div>${t.vers.map(v=>`<div style="font-size:12.5px"><span class="lb" style="display:inline-block;min-width:54px">${RK[v.rank]||''}</span> <b>${esc(v.name)}</b> <span class="lb">· ${esc(v.src||'')}${v.how==='machine'?' · машина: '+esc(v.by):v.how==='human'?' · '+esc(v.by):''}</span></div>`).join('')}`:'<div class="lb">ни один источник школу не называет</div>'}
     ${t.comp?`<div class="lb" style="margin-top:4px">тип ковра: <b>${esc(t.comp.az||t.comp.ru)}</b>${t.comp.schools.length?' — по словарю: '+esc(t.comp.schools.join(', ')):''}</div>`:''}</div>
@@ -452,7 +454,7 @@ function showField(t){document.documentElement.style.setProperty('--imh','58dvh'
     const P=k=>Array.from({length:m},(_,j)=>j).filter(j=>{const u=j/(m-1);return u>=lim[k][0]-.01&&u<=lim[k][1]+.01;}).map(j=>pt(k,j).map(v=>v.toFixed(1)).join(',')).join(' ');const sw=Math.max(W,H)/220;   // рамка, а не крест
     return ['top','bot','left','right'].map(k=>`<polyline points="${P(k)}" fill="none" stroke="${FC[i]}" stroke-width="${sw}" opacity=".95"/>`).join('')+
       `<text x="${c.d+sw*2}" y="${c.d+sw*9}" font-size="${sw*9}" fill="${FC[i]}" stroke="#000" stroke-width="${sw*.6}" paint-order="stroke" font-weight="700">${i+1}</text>`;};
-  $('main').innerHTML=`${qhead(n?'Какая линия — граница поля?':'Граница поля не найдена','Поле — середина ковра, кайма — полосы вокруг. Выберите линию, где кончается кайма и начинается поле (самая внутренняя линия каймы). Если ни одна не подходит или одна сторона мимо — «поставить самому»: четыре стороны двигаются пальцем по отдельности. Края ковра уже прижаты к рамке картинки: если края ковра на картинке испорчены (волна, обрезан кусок узора) — «края испорчены». По выбранной линии поле выровняется параллельно краям; ответы учат машину.')}
+  $('main').innerHTML=`${qhead((n?'Какая линия — граница поля?':'Граница поля не найдена')+' '+aiMark('FieldNet v2 граница поля'),'Поле — середина ковра, кайма — полосы вокруг. Выберите линию, где кончается кайма и начинается поле (самая внутренняя линия каймы). Если ни одна не подходит или одна сторона мимо — «поставить самому»: четыре стороны двигаются пальцем по отдельности. Края ковра уже прижаты к рамке картинки: если края ковра на картинке испорчены (волна, обрезан кусок узора) — «края испорчены». По выбранной линии поле выровняется параллельно краям; ответы учат машину.')}
    <div class="stage" id="stage"><div class="ph" id="ph"><img id="im" src="/rugmesh/${encodeURIComponent(t.rid)}.jpg" alt=""><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">${t.cands.map(line).join('')}</svg></div></div>
    <div class="btns">${t.cands.map((c,i)=>`<button class="yes" id="f${i}" style="background:${FC[i]};color:#111">${i+1}</button>`).join('')}
      <button id="fn">поставить самому</button><button id="fz">нет каймы</button><button class="no" id="fe">края испорчены</button><button class="sm unk" id="fs">пропустить</button></div>`;
@@ -666,7 +668,7 @@ function showXfind(t){document.documentElement.style.setProperty('--imh','26dvh'
     qCap=isSc?`схема Керимова · табл. ${esc(String(t.q.table))}, рис. ${esc(String(t.q.fig))}${t.q.name?' · '+esc(t.q.name):''}`:`образец · ${esc(t.title||t.rid)}${t.q.n>1?' · повторов '+t.q.n:''}`;
   t.items.forEach(x=>{if(!x.box0)x.box0=x.box.slice();});
   const tile=(x,i)=>`<div class="tl${sel.has(i)?' sel':''}" data-i="${i}"><img loading="lazy" src="${crop(x.rid,x.box,240,0.35,1)}" alt="" style="width:100%;height:auto;max-height:24dvh;aspect-ratio:1;object-fit:contain;background:#000"><b>${esc((x.title||x.rid).slice(0,34))}${x.box!==x.box0&&x.ed?' · ✎':''}</b><button class="zz" data-z="${i}" aria-label="крупно">⤢</button></div>`;
-  $('main').innerHTML=`${qhead('Где тот же элемент?',isSc?'Сверху — схема узора из книги Л. Керимова (т. I). Ниже — места на коврах, которые машина сочла этим узором; жёлтая рамка — где именно. Тап — ✓ это тот же узор (цвета, поворот, зеркало и размер не важны — важна форма). Рамка мимо — ⤢ и «✎ поправить рамку». Неотмеченные запишутся как «не он». На отмеченный ковёр ставится подтверждённая рамка с названием из словаря и ссылкой на схему.':'Сверху — образец: элемент, обведённый на другом ковре (жёлтая рамка). Ниже — места на других коврах, которые машина ночью сочла похожими; жёлтая рамка — где именно, размер как у образца. Тап — ✓ это тот же элемент (поворот, зеркало, цвет и размер не важны — важна форма). Рамка великовата или мимо — ⤢ и «✎ поправить рамку». Неотмеченные запишутся как «не он». На отмеченный ковёр сразу ставится подтверждённая рамка с тем же названием.')}
+  $('main').innerHTML=`${qhead('Где тот же элемент? '+aiMark('DINOv2/v3 ночной поиск по каталогу (xfind)'),isSc?'Сверху — схема узора из книги Л. Керимова (т. I). Ниже — места на коврах, которые машина сочла этим узором; жёлтая рамка — где именно. Тап — ✓ это тот же узор (цвета, поворот, зеркало и размер не важны — важна форма). Рамка мимо — ⤢ и «✎ поправить рамку». Неотмеченные запишутся как «не он». На отмеченный ковёр ставится подтверждённая рамка с названием из словаря и ссылкой на схему.':'Сверху — образец: элемент, обведённый на другом ковре (жёлтая рамка). Ниже — места на других коврах, которые машина ночью сочла похожими; жёлтая рамка — где именно, размер как у образца. Тап — ✓ это тот же элемент (поворот, зеркало, цвет и размер не важны — важна форма). Рамка великовата или мимо — ⤢ и «✎ поправить рамку». Неотмеченные запишутся как «не он». На отмеченный ковёр сразу ставится подтверждённая рамка с тем же названием.')}
    <div class="pair" style="justify-content:center"><figure><img src="${qImg(300)}" alt="" style="max-height:24dvh;${isSc?'image-rendering:pixelated;background:#fff':''}"><figcaption>${qCap}</figcaption>${isSc?'':'<button class="sm" id="xf_sim">🔍 похожие на образец</button>'}</figure></div>
    <div class="grid tw xf" id="xfg" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))"></div>
    <div class="btns"><button class="yes" id="a1">ни один не тот</button><button class="sm unk" id="a4">пропустить</button></div>`;qtip();
@@ -690,7 +692,7 @@ function showXfind(t){document.documentElement.style.setProperty('--imh','26dvh'
 function showSchemeMatch(t){
   let woolMode=false;
   const cands=(t.cands||[]).slice(0,3);
-  $('main').innerHTML=`${qhead('Какая схема Керимова подходит к этому элементу?','Слева вырезка подтверждённой рамки с выпрямленного ковра. Справа топ-3 кандидата схем Керимова. Переключите «В шерсти / Ч/Б схема», чтобы сравнить форму и фактуру.')}
+  $('main').innerHTML=`${qhead('Какая схема Керимова подходит к этому элементу? '+aiMark('T-108+T-113 DINOv3-S мост схема↔фото + Wool MLP v1'),'Слева вырезка подтверждённой рамки с выпрямленного ковра. Справа топ-3 кандидата схем Керимова. Переключите «В шерсти / Ч/Б схема», чтобы сравнить форму и фактуру.')}
     <div class="sm-layout">
       <div class="sm-crop">
         <img src="${crop(t.rid,t.box,340,0.25,1)}" alt="элемент">
@@ -698,7 +700,7 @@ function showSchemeMatch(t){
       </div>
       <div style="display:flex;flex-direction:column;gap:10px">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-          <span class="mut" style="font-size:12px">Топ-${cands.length} кандидатов</span>
+          <span class="mut" style="font-size:12px">Топ-${cands.length} кандидатов ${aiMark('T-108+T-113 + Wool MLP v1')}</span>
           <button type="button" class="sm" id="smWoolTog" style="min-height:30px;padding:3px 10px">🐑 В шерсти</button>
         </div>
         <div class="sm-cands" id="smCands">${cands.map((c,i)=>`
@@ -735,7 +737,7 @@ function showSchemeMatch(t){
 function showRecolor(t){
   const pv=t.preview||{palette:['#f5f0e6','#1a1a1a'],rows:['01','10'],r2:0};
   const pal=pv.palette||['#f5f0e6','#1a1a1a'],rows=pv.rows||['01','10'];
-  $('main').innerHTML=`${qhead('Верна ли автораскраска SchemeFit v3?','Слева реальный кроп элемента с ковра, справа схема, раскрашенная SchemeFit v3. Если цвета точны — «👍 В эталон» (пополнит data/recolor_etalons.jsonl). Если нужно доправить — «🎨 Поправить в Студии».')}
+  $('main').innerHTML=`${qhead('Верна ли автораскраска SchemeFit v3? '+aiMark('SchemeFit v3 + T-130 LOO-калибровка'),'Слева реальный кроп элемента с ковра, справа схема, раскрашенная SchemeFit v3. Если цвета точны — «👍 В эталон» (пополнит data/recolor_etalons.jsonl). Если нужно доправить — «🎨 Поправить в Студии».')}
     <div class="sm-layout">
       <div class="sm-crop">
         <img src="${crop(t.rid,t.box,340,0.2,1)}" alt="кроп">
@@ -844,7 +846,7 @@ async function showHub(){
             <span class="si-t"><b>${esc(it.name)}</b><small>${esc(it.desc||'')}</small></span>
             <span class="si-c ${it.left?'':'z0'}">${it.left||0}</span>
           </button>`).join('')}${sec.id==='theory'?`<button type="button" class="sec-item focus-bs" id="hubFocusBakuShirvan">
-            <span class="si-t"><b>⚖️ Баку vs Ширван (T-115)</b><small>Спорные ковры между Baku и Shirvan</small></span>
+            <span class="si-t"><b>⚖️ Баку vs Ширван (T-115) ${aiMark('T-115 SchoolStruct v1 + DINOv3')}</b><small>Спорные ковры между Baku и Shirvan</small></span>
             <span class="si-c ${bsCnt?'':'z0'}">${bsCnt}</span>
           </button>`:''}</div>
         </div>`).join('')}
