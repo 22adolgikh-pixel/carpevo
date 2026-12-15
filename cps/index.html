@@ -3385,7 +3385,7 @@ function rugPatLibRender(){
   const TABS=[['rug','На ковре',ng||''],['lib','Узоры','']],inLib=R.lib!=='rug';   // T-038: Керимов / Похожие / Все — фильтр внутри одной вкладки «Узоры»
   const SCOPES=[['all','⭐ Все'],['ker','Керимов'],['shape','Похожие по форме '+aiMark('T-108+T-113 мост схем · T-109 DINOv3 LoRA · Wool MLP v1 · ShapeIndex')]];   // T-039: ⭐ — новое (классы, форма, ≈ похожие)
   let body='';
-  if(R.lib==='rug')body=`<div class="rgall">${Object.values(groups).map(gs=>{const[x]=gs[0];return `<div class="rgallit ${sg===(x.group||x.id)?'cur':''}" data-m="${x.id}" style="box-shadow:inset 3px 0 ${rugMarkColor(x)}"><img loading="lazy" src="/api/rugs/${encodeURIComponent(r.id)}/crop?b=${x.box.map(v=>v.toFixed(4)).join(',')}&s=80"><div><b>${x._motif?esc(x._motif.az):(x.motif_text?esc(x.motif_text):'<i class="mut">без названия</i>')}</b><small>${(RZ[x.zone]||RZ.other)[0]} · ${gs.length} · ✓ ${gs.filter(y=>y[0].status==='confirmed').length}</small></div></div>`;}).join('')||'<p class="mut emp">Элементов пока нет — обведите первый рамкой на фото.</p>'}</div>`;
+  if(R.lib==='rug')body=`${(!rro()&&r.marks&&r.marks.length>1)?`<div class="rgrow" style="gap:4px;margin-bottom:6px;flex-wrap:wrap"><button class="sm" id="rgDedupeBtn" title="Удалить перекрывающиеся дубли рамок (IoU ≥ 0.45), оставив лучшие подтверждённые">🧹 Убрать дубли</button>${ng>1?`<button class="sm" id="rgMergeGrpBtn" title="Объединить разрозненные группы с одинаковым узором и схемой в одну группу">🔗 Склеить группы</button>`:''}</div>`:''}<div class="rgall">${Object.values(groups).map(gs=>{const[x]=gs[0];return `<div class="rgallit ${sg===(x.group||x.id)?'cur':''}" data-m="${x.id}" style="box-shadow:inset 3px 0 ${rugMarkColor(x)}"><img loading="lazy" src="/api/rugs/${encodeURIComponent(r.id)}/crop?b=${x.box.map(v=>v.toFixed(4)).join(',')}&s=80"><div><b>${x._motif?esc(x._motif.az):(x.motif_text?esc(x.motif_text):'<i class="mut">без названия</i>')}</b><small>${(RZ[x.zone]||RZ.other)[0]} · ${gs.length} · ✓ ${gs.filter(y=>y[0].status==='confirmed').length}</small></div></div>`;}).join('')||'<p class="mut emp">Элементов пока нет — обведите первый рамкой на фото.</p>'}</div>`;
   else if(R.lib==='ker')body=`<div class="rgkt"><label class="mut">тип ковра<select id="rgKerType"></select></label>${r.composition&&R.kerType&&R.kerType!==r.composition&&!rro()?'<button class="sm" id="rgKerSet">сделать типом этого ковра</button>':''}</div>
       <div id="rgExp" class="rgschs"></div><span class="hint">Элементы, которые Керимов называет для этого типа ковра. Клик — обведите элемент на фото, или перетащите картинку прямо на ковёр. ✓ — уже отмечен. Тип можно сменить: сначала — типы школы этого ковра.</span>
       ${rro()||!r.composition?'':`<div class="rgrow"><button class="sm" id="rgSchAll" data-latif-ai="SchemeFind + knot_scale" data-tip="Машина ищет на фото все элементы этого типа; масштаб подбирает сама. Найденное — предложения: Tab, C / X">Найти все элементы Керимова на фото ${aiMark('SchemeFind + px/knot')}</button></div>`}`;
@@ -3405,6 +3405,37 @@ function rugPatLibRender(){
   B.dataset.lib=R.lib;B.dataset.sig=sig;B.innerHTML=body;B.scrollTop=st;
   B.querySelectorAll('[data-lib]').forEach(wireLib);
   B.querySelectorAll('.rgallit').forEach(e=>e.onclick=()=>{const x=r.marks.find(y=>y.id===e.dataset.m);rugSelect(x);rugFocus(x);});
+  $('rgDedupeBtn')&&($('rgDedupeBtn').onclick=()=>{
+    const ms=(r.marks||[]).slice();
+    const rank=m=>(m.status==='confirmed'?10000:0)+(m.recolor?1000:0)+(m.scheme?500:0)+((m.motif||m.motif_text)?200:0)+((m.score||0)*100)+(m.box?m.box[2]*m.box[3]*10:0);
+    const iou=(a,b)=>{const ix=Math.max(0,Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0])),iy=Math.max(0,Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1]));
+      const inter=ix*iy,ua=a[2]*a[3]+b[2]*b[3]-inter;return ua>0?inter/ua:0;};
+    const ioMin=(a,b)=>{const ix=Math.max(0,Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0])),iy=Math.max(0,Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1]));
+      const ma=Math.min(a[2]*a[3],b[2]*b[3]);return ma>0?(ix*iy)/ma:0;};
+    ms.sort((a,b)=>rank(b)-rank(a));
+    const kept=[];
+    for(const m of ms){
+      if(m.status==='rejected'){kept.push(m);continue;}
+      const dup=kept.find(k=>k.status!=='rejected'&&k.box&&m.box&&(iou(k.box,m.box)>=0.45||(ioMin(k.box,m.box)>=0.75&&(m.status==='proposed'||(k.scheme&&k.scheme===m.scheme)||(k.motif&&k.motif===m.motif)))));
+      if(!dup)kept.push(m);
+    }
+    const rm=r.marks.length-kept.length;
+    if(!rm){stat('Перекрывающихся дублей не найдено','ok');return;}
+    r.marks=kept;if(R.sel&&!kept.includes(R.sel))R.sel=kept[0]||null;
+    rugSaveSoon();rugDraw();rugLeft();rugSide();stat('Убрано дублей рамок: '+rm,'ok');
+  });
+  $('rgMergeGrpBtn')&&($('rgMergeGrpBtn').onclick=()=>{
+    const byKey={};let merged=0;
+    (r.marks||[]).forEach(m=>{
+      if(m.status==='rejected')return;
+      const k=(m.motif||m.motif_text||'')+'|'+(m.scheme||'');
+      if(k==='|')return;
+      if(!byKey[k]){byKey[k]=m.group||m.id;}
+      else if((m.group||m.id)!==byKey[k]){m.group=byKey[k];merged++;}
+    });
+    if(!merged){stat('Группы уже объединены','ok');return;}
+    rugSaveSoon();rugDraw();rugLeft();rugSide();stat('Объединено рамок в общие группы: '+merged,'ok');
+  });
   if(R.lib==='ker')rugKerTypes(r);
   if(R.lib==='shape'&&m){if(m.motif)rugSchemes(m);if(!rro())rugShapeHint(m,!SHC[r.id+'|'+m.box.map(v=>v.toFixed(4)).join(',')]);}
   if(R.lib==='all')rugLibAll();
