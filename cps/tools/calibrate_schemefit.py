@@ -516,24 +516,24 @@ def run_calibration(
     loo_med = float(np.median(loo_meds))
 
     improved = (loo_mean + 1e-4 < base_mean) or (abs(loo_mean - base_mean) <= 1e-4 and loo_med + 1e-4 < base_med)
-    saved = False
-    if improved or force_save:
-        model_p.parent.mkdir(parents=True, exist_ok=True)
-        payload = {
-            "v": 1,
-            "trained_ts": now,
-            "n_etalons": len(samples),
-            "improved": bool(improved),
-            "baseline_mean_de00": round(base_mean, 4),
-            "baseline_median_de00": round(base_med, 4),
-            "loo_mean_de00": round(loo_mean, 4),
-            "loo_median_de00": round(loo_med, 4),
-            "full_mean_de00": round(full_mean, 4),
-            "params": {k: round(float(final_cfg[k]), 4) for k in SF.DEFAULT_CALIB},
-        }
-        model_p.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-        SF.load_calibration(model_p, force_reload=True)
-        saved = True
+    chosen_params = final_cfg if (improved or force_save) else dict(SF.DEFAULT_CALIB)
+    model_p.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "v": 1,
+        "trained_ts": now,
+        "n_etalons": len(samples),
+        "improved": bool(improved),
+        "status": "calibrated" if (improved or force_save) else "checked_default_optimal",
+        "baseline_mean_de00": round(base_mean, 4),
+        "baseline_median_de00": round(base_med, 4),
+        "loo_mean_de00": round(loo_mean, 4),
+        "loo_median_de00": round(loo_med, 4),
+        "full_mean_de00": round(full_mean, 4),
+        "params": {k: round(float(chosen_params[k]), 4) for k in SF.DEFAULT_CALIB},
+    }
+    model_p.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    SF.load_calibration(model_p, force_reload=True)
+    saved = True
 
     report_p.parent.mkdir(parents=True, exist_ok=True)
     lines = [
