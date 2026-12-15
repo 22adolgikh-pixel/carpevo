@@ -864,7 +864,21 @@ async function showHub(){
     $('startHub').querySelectorAll('[data-lna-idx]').forEach(btn=>btn.onclick=async()=>{
       const a=lnaActions[Number(btn.dataset.lnaIdx)];if(!a)return;
       if(a.method==='POST'&&a.url){
-        btn.disabled=true;try{const res=await api(a.url,{});const sk=res.skipped_reasons?Object.entries(res.skipped_reasons).map(([k,v])=>`${k}:${v}`).join(','):'';const msg=res.status==='insufficient_etalons'?`Эталонов: ${res.n_etalons||0}/${res.raw_etalons||0} (нужно ≥ 2${sk?'; '+sk:''})`:(res.improved?`Калибровка сохранена ✓ (ΔE00: ${res.baseline_mean_de00} → ${res.loo_mean_de00})`:'Калибровка выполнена ✓');toast(msg);await showHub();}catch(err){toast('Ошибка: '+err.message);btn.disabled=false;}
+        const ot=btn.textContent;btn.disabled=true;btn.textContent='Калибрую…';
+        try{
+          let res=await api(a.url,{});
+          if(res.running&&a.url==='/api/latif/calibrate_schemefit'){
+            while(true){
+              await new Promise(r=>setTimeout(r,800));
+              const st=await api('/api/latif/calibrate_schemefit/status');
+              if(st.total>0)btn.textContent=`${st.done}/${st.total}`;
+              if(!st.running){if(st.error)throw new Error(st.error);res=st.result||{ok:true};break;}
+            }
+          }
+          const sk=res.skipped_reasons?Object.entries(res.skipped_reasons).map(([k,v])=>`${k}:${v}`).join(','):'';
+          const msg=res.status==='insufficient_etalons'?`Эталонов: ${res.n_etalons||0}/${res.raw_etalons||0} (нужно ≥ 2${sk?'; '+sk:''})`:(res.improved?`Калибровка сохранена ✓ (ΔE00: ${res.baseline_mean_de00} → ${res.loo_mean_de00})`:'Калибровка выполнена ✓');
+          toast(msg);await showHub();
+        }catch(err){toast('Ошибка: '+err.message);btn.disabled=false;btn.textContent=ot;}
       }else if(a.sch_focus){
         enterSession([a.queue||'sch'],0,{sch_focus:a.sch_focus});
       }else if(a.url&&a.url.startsWith('/m')&&a.queue){

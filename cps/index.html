@@ -5341,9 +5341,17 @@ function lnaRenderWidget(box,d,reloadFn){
     const a=acts[Number(btn.dataset.lna)];if(!a)return;
     if(a.method==='POST'&&a.url){
       const origTxt=btn.textContent;btn.disabled=true;btn.textContent='Калибрую…';
-      stTask('calib','Идёт LOO-калибровка SchemeFit по эталонам… (~2–5 сек)','Калибровка SchemeFit');
+      stTask('calib','Идёт LOO-калибровка SchemeFit по эталонам…','Калибровка SchemeFit');
       try{
-        const res=await api(a.url,{});
+        let res=await api(a.url,{});
+        if(res.running&&a.url==='/api/latif/calibrate_schemefit'){
+          while(true){
+            await new Promise(r=>setTimeout(r,800));
+            const st=await api('/api/latif/calibrate_schemefit/status');
+            if(st.total>0){btn.textContent=`Калибрую ${st.done}/${st.total}`;stTask('calib',`Калибровка SchemeFit: ${st.done}/${st.total} (${Math.round(st.pct||0)}%)`,'Калибровка SchemeFit');}
+            if(!st.running){if(st.error)throw new Error(st.error);res=st.result||{ok:true};break;}
+          }
+        }
         const sk=res.skipped_reasons?Object.entries(res.skipped_reasons).map(([k,v])=>`${k}: ${v}`).join(', '):'';
         const msg=res.status==='insufficient_etalons'?`Эталонов: ${res.n_etalons||0} из ${res.raw_etalons||0} (нужно ≥ 2${sk?'; пропущено: '+sk:''})`:(res.improved?`Калибровка сохранена ✓ (ΔE00: ${res.baseline_mean_de00} → ${res.loo_mean_de00}, эталонов ${res.n_etalons})`:`Калибровка выполнена (улучшения нет: ΔE00 ${res.baseline_mean_de00} → ${res.loo_mean_de00}, эталонов ${res.n_etalons})`);
         stTaskDone('calib',msg,'ok');if(reloadFn)await reloadFn();

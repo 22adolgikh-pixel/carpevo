@@ -323,6 +323,11 @@ def _prepare_sample(
     for mde in (10.0, 14.0, 18.0):
         pal_cache[mde] = SF.extract_carpet_palette(carpet_rgb, k_max=7, min_de=mde)
 
+    # Pre-split connected regions once per etalon (invariant to all calibration params)
+    pre_split = None
+    if len(np.unique(best["mat"])) <= 4:
+        pre_split = SF._split_connected_regions(best["mat"], outline_idx=1, min_region_px=6)
+
     return {
         "rid": str(rec.get("rid") or ""),
         "mark_id": str(rec.get("mark_id") or ""),
@@ -336,6 +341,7 @@ def _prepare_sample(
         "orig_palette": list(scheme.get("palette") or ["#ffffff", "#1a1a1a"]),
         "palette_names": list(scheme.get("palette_names") or []),
         "pal_cache": pal_cache,
+        "pre_split": pre_split,
     }
 
 
@@ -355,6 +361,7 @@ def _eval_sample(sample: Dict[str, Any], calib: Dict[str, float], dyes: List[Dic
         split_regions=True,
         calib=calib,
         skip_dyes=True,
+        pre_split=sample.get("pre_split"),
     )
     return scheme_de00(SF.matrix_to_rows(out_mat), pred_pal, sample["gt_rows"], sample["gt_palette"])
 
@@ -407,6 +414,7 @@ def run_calibration(
     out_report: Optional[Path] = None,
     samples_override: Optional[List[Dict[str, Any]]] = None,
     force_save: bool = False,
+    progress_cb: Optional[Any] = None,
 ) -> Dict[str, Any]:
     """Run LOO calibration of SchemeFit on etalons, write report, and save model if improved."""
     et_p = etalons_path or (REPO_ROOT / "data" / "recolor_etalons.jsonl")
@@ -474,6 +482,11 @@ def run_calibration(
             m_val, md_val = _eval_sample(s, cfg, dyes)
             mean_mat[ci, si] = m_val
             med_mat[ci, si] = md_val
+        if progress_cb is not None:
+            try:
+                progress_cb(ci + 1, n_cfg)
+            except Exception:
+                pass
 
     base_means = mean_mat[0].tolist()
     base_meds = med_mat[0].tolist()

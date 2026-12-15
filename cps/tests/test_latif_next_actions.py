@@ -198,10 +198,16 @@ class TestLatifNextActionsAndBakuShirvan(unittest.TestCase):
             self.assertEqual(tasks[0]["sch_focus"], "baku_shirvan")
             self.assertEqual([o["v"] for o in tasks[0]["opts"][:2]], ["baku", "shirvan"])
 
-            # 4b. T-130: POST /api/latif/calibrate_schemefit works cleanly (returns 200 even with 0 etalons)
-            r_cal = client.post("/api/latif/calibrate_schemefit", json={})
+            # 4b. T-130: POST /api/latif/calibrate_schemefit starts background job & /status returns completion
+            r_cal = client.post("/api/latif/calibrate_schemefit", json={"sync": 1})
             self.assertEqual(r_cal.status_code, 200)
             self.assertTrue(r_cal.json()["ok"])
+            r_bg = client.post("/api/latif/calibrate_schemefit", json={})
+            self.assertEqual(r_bg.status_code, 200)
+            self.assertTrue(r_bg.json()["ok"])
+            r_st = client.get("/api/latif/calibrate_schemefit/status")
+            self.assertEqual(r_st.status_code, 200)
+            self.assertTrue(r_st.json()["ok"])
 
             # 5. UI HTML widgets present in /m and Studio
             m_html = (CPS_DIR / "m.html").read_text(encoding="utf-8")

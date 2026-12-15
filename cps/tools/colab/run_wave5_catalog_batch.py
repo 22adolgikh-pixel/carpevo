@@ -132,13 +132,41 @@ def _resolve_t108_net(ckpt_path: Optional[Path], model_name: str, dev: str):
     return net
 
 
+def _inject_lora(net, last_n_blocks: int = 6, r: int = 8) -> int:
+    import math
+    import torch
+    import torch.nn as nn
+
+    class _LoRALinear(nn.Module):
+        def __init__(self, base: nn.Linear, rank: int = 8, alpha: float = 16.0):
+            super().__init__()
+            self.base = base
+            self.scale = alpha / max(1, rank)
+            self.A = nn.Parameter(torch.empty(rank, base.in_features))
+            self.B = nn.Parameter(torch.zeros(base.out_features, rank))
+            nn.init.kaiming_uniform_(self.A, a=math.sqrt(5))
+
+        def forward(self, x):
+            return self.base(x) + (x @ self.A.T @ self.B.T) * self.scale
+
+    for p in net.parameters():
+        p.requires_grad = False
+    n_inj = 0
+    for blk in list(getattr(net, "blocks", []))[-last_n_blocks:]:
+        for attr in ("qkv", "proj"):
+            base = getattr(blk.attn, attr, None)
+            if isinstance(base, nn.Linear):
+                setattr(blk.attn, attr, _LoRALinear(base, rank=r, alpha=float(2 * r)))
+                n_inj += 1
+    return n_inj
+
+
 def _resolve_t109_net(ckpt_path: Optional[Path], model_name: str, dev: str, lora_blocks: int = 6, lora_r: int = 8):
     import timm
     import torch
-    from cps.tools.colab.t109_metric_learning_colab import inject_lora
 
     net = timm.create_model(model_name, pretrained=True, num_classes=0).to(dev)
-    inject_lora(net, last_n_blocks=lora_blocks, r=lora_r)
+    _inject_lora(net, last_n_blocks=lora_blocks, r=lora_r)
     if ckpt_path and ckpt_path.exists():
         sd = torch.load(str(ckpt_path), map_location=dev)
         net.load_state_dict(sd, strict=False)

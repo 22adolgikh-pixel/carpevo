@@ -6228,16 +6228,35 @@ def install(app, DATA, D_WORK):
         res["ver"] = _app_ver()
         return res
 
+    _calib_job = {"running": False, "done": 0, "total": 0, "result": None, "error": None, "started": 0}
+
+    @app.get("/api/latif/calibrate_schemefit/status")
+    def api_latif_calibrate_schemefit_status():
+        """T-130: статус фоновой калибровки SchemeFit."""
+        tot = int(_calib_job.get("total") or 0)
+        dn = int(_calib_job.get("done") or 0)
+        return {
+            "ok": True,
+            "running": bool(_calib_job["running"]),
+            "done": dn,
+            "total": tot,
+            "pct": round(100.0 * dn / tot, 1) if tot > 0 else 0.0,
+            "result": _calib_job.get("result"),
+            "error": _calib_job.get("error"),
+        }
+
     @app.post("/api/latif/calibrate_schemefit")
     def api_latif_calibrate_schemefit(body: dict = Body(default={})):
-        """T-130: запустить калибровку SchemeFit по data/recolor_etalons.jsonl."""
+        """T-130: запустить калибровку SchemeFit в фоне (или sync=1 для тестов)."""
         try:
-            try:
-                from cps.tools import calibrate_schemefit as _CS
-            except ImportError:
-                from tools import calibrate_schemefit as _CS
-            et_paths = [Path(body["etalons_path"])] if body.get("etalons_path") else [Path(p) for p in _recolor_etalon_paths()]
-            eval_base = (Path(os.path.dirname(HERE)) / "eval_out") if os.path.basename(HERE) == "cps" else (Path(DATA) / "eval_out")
+            from cps.tools import calibrate_schemefit as _CS
+        except ImportError:
+            from tools import calibrate_schemefit as _CS
+        et_paths = [Path(body["etalons_path"])] if body.get("etalons_path") else [Path(p) for p in _recolor_etalon_paths()]
+        eval_base = (Path(os.path.dirname(HERE)) / "eval_out") if os.path.basename(HERE) == "cps" else (Path(DATA) / "eval_out")
+        force_save = bool(body.get("force"))
+
+        def _do_run():
             return _CS.run_calibration(
                 etalons_paths=et_paths,
                 work_dir=Path(D_WORK),
@@ -6247,10 +6266,30 @@ def install(app, DATA, D_WORK):
                 img_resolver=lambda rid: rect_path(rid, build=False) or img_path(rid),
                 out_model=Path(HERE) / "models" / "schemefit_calib_v1.json",
                 out_report=eval_base / "t130_schemefit_calib.md",
-                force_save=bool(body.get("force")),
+                force_save=force_save,
+                progress_cb=lambda dn, tot: _calib_job.update(done=dn, total=tot),
             )
-        except Exception as e:
-            return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
+
+        if body.get("sync"):
+            try:
+                return _do_run()
+            except Exception as e:
+                return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
+
+        if _calib_job["running"]:
+            return {"ok": True, "started": False, "running": True, "done": _calib_job["done"], "total": _calib_job["total"]}
+
+        _calib_job.update(running=True, done=0, total=0, result=None, error=None, started=int(time.time()))
+
+        def _bg():
+            try:
+                res = _do_run()
+                _calib_job.update(running=False, result=res, error=None)
+            except Exception as e:
+                _calib_job.update(running=False, result=None, error=str(e))
+
+        threading.Thread(target=_bg, daemon=True).start()
+        return {"ok": True, "started": True, "running": True}
 
     def _quad_days():
         """v11.57: карточки углов по дням и по тому, чьи углы показаны (auto — find_quad, vlm — модель по картинке, ref — сеть уточнения):

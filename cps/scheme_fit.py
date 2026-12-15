@@ -660,6 +660,7 @@ def _apply_recolor_passes(
     calib: Dict[str, float],
     base_r2: Optional[float] = None,
     skip_dyes: bool = False,
+    pre_split: Optional[Tuple[np.ndarray, Dict[int, int]]] = None,
 ) -> Tuple[np.ndarray, List[str], List[Dict[str, Any]], float]:
     """Run symmetric sub-region merge, thin-outline extraction, and carpet-palette snapping."""
     merge_de = float(calib.get("merge_de", DEFAULT_CALIB["merge_de"]))
@@ -669,7 +670,11 @@ def _apply_recolor_passes(
     palette_snap_max_de = float(calib.get("palette_snap_max_de", DEFAULT_CALIB["palette_snap_max_de"]))
 
     if split_regions and len(np.unique(mat_orig)) <= 4:
-        mat, parent_map = _split_connected_regions(mat_orig, outline_idx=1, min_region_px=6)
+        if pre_split is not None:
+            reg0, p0 = pre_split
+            mat, parent_map = reg0.copy(), dict(p0)
+        else:
+            mat, parent_map = _split_connected_regions(mat_orig, outline_idx=1, min_region_px=6)
         mat, parent_map = _merge_symmetric_regions(mat, parent_map, aligned_lab=aligned_lab, max_lab_de=merge_de)
     else:
         mat = mat_orig
