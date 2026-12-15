@@ -392,6 +392,18 @@ def apply_mission_auto_transition(
     return updated_goals, transitions
 
 
+def _colab_cell_snippet(script_path: str) -> str:
+    """Build a ready-to-paste Google Colab cell for a `cps/tools/colab/*.py` script."""
+    return (
+        '!pip -q install -U "timm>=1.0.20" "transformers>=4.57" accelerate\n'
+        '!rm -rf /content/carpevo && git clone --depth 1 -b cps-v5 https://github.com/22adolgikh-pixel/carpevo.git /content/carpevo\n'
+        '!rm -rf /content/cd && git clone --depth 1 --filter=blob:none --sparse -b cps-data https://github.com/22adolgikh-pixel/carpevo.git /content/cd && cd /content/cd && git sparse-checkout set --no-cone \'/data/rugs/*\'\n'
+        '%env CPS_KEY=<вставьте_ключ_из_Люди_ключ>\n'
+        '%cd /content/carpevo\n'
+        f'%run {script_path}'
+    )
+
+
 def build_next_actions(
     *,
     data_dir: Optional[Path] = None,
@@ -483,6 +495,7 @@ def build_next_actions(
             continue
         sp = spec_by_k[k]
         is_calib = (k == "recolor")
+        is_colab = not sp.get("server") and str(sp.get("cmd") or "").startswith("cps/tools/colab/")
         actions.append({
             "id": f"retrain_{k}",
             "kind": "retrain",
@@ -494,6 +507,7 @@ def build_next_actions(
             "url": sp.get("api") if is_calib else None,
             "method": sp.get("method") if is_calib else None,
             "cmd": sp["cmd"],
+            "colab_cell": _colab_cell_snippet(sp["cmd"]) if is_colab else None,
             "remain": 0,
             "new": m["new"],
             "need": m["need"],
@@ -516,6 +530,7 @@ def build_next_actions(
             "url": "/api/open/wave5_batch_import",
             "method": None,
             "cmd": "python3 cps/tools/colab/run_wave5_catalog_batch.py",
+            "colab_cell": _colab_cell_snippet("cps/tools/colab/run_wave5_catalog_batch.py"),
             "remain": int(catalog_rugs_count),
         })
 

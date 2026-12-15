@@ -6236,17 +6236,15 @@ def install(app, DATA, D_WORK):
                 from cps.tools import calibrate_schemefit as _CS
             except ImportError:
                 from tools import calibrate_schemefit as _CS
-            et_path = body.get("etalons_path") or os.path.join(DATA, "recolor_etalons.jsonl")
-            if not os.path.exists(et_path):
-                rp = os.path.join(os.path.dirname(HERE), "data", "recolor_etalons.jsonl")
-                if os.path.exists(rp):
-                    et_path = rp
+            et_paths = [Path(body["etalons_path"])] if body.get("etalons_path") else [Path(p) for p in _recolor_etalon_paths()]
             eval_base = (Path(os.path.dirname(HERE)) / "eval_out") if os.path.basename(HERE) == "cps" else (Path(DATA) / "eval_out")
             return _CS.run_calibration(
-                etalons_path=Path(et_path),
+                etalons_paths=et_paths,
                 work_dir=Path(D_WORK),
-                img_dir=Path(DATA) / "rug_img",
-                rect_dir=Path(DATA) / "rect",
+                img_dir=Path(D_IMG),
+                rect_dir=Path(D_RECT),
+                rugs_dir=Path(D_RUGS),
+                img_resolver=lambda rid: rect_path(rid, build=False) or img_path(rid),
                 out_model=Path(HERE) / "models" / "schemefit_calib_v1.json",
                 out_report=eval_base / "t130_schemefit_calib.md",
                 force_save=bool(body.get("force")),

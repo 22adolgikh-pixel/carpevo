@@ -862,13 +862,13 @@ async function showHub(){
     $('startHub').querySelectorAll('[data-lna-idx]').forEach(btn=>btn.onclick=async()=>{
       const a=lnaActions[Number(btn.dataset.lnaIdx)];if(!a)return;
       if(a.method==='POST'&&a.url){
-        btn.disabled=true;try{const res=await api(a.url,{});const msg=res.status==='insufficient_etalons'?`Эталонов пока ${res.n_etalons||0} (нужно ≥ 2)`:(res.improved?`Калибровка сохранена ✓ (ΔE00: ${res.baseline_mean_de00} → ${res.loo_mean_de00})`:'Калибровка выполнена ✓');toast(msg);await showHub();}catch(err){toast('Ошибка: '+err.message);btn.disabled=false;}
+        btn.disabled=true;try{const res=await api(a.url,{});const sk=res.skipped_reasons?Object.entries(res.skipped_reasons).map(([k,v])=>`${k}:${v}`).join(','):'';const msg=res.status==='insufficient_etalons'?`Эталонов: ${res.n_etalons||0}/${res.raw_etalons||0} (нужно ≥ 2${sk?'; '+sk:''})`:(res.improved?`Калибровка сохранена ✓ (ΔE00: ${res.baseline_mean_de00} → ${res.loo_mean_de00})`:'Калибровка выполнена ✓');toast(msg);await showHub();}catch(err){toast('Ошибка: '+err.message);btn.disabled=false;}
       }else if(a.sch_focus){
         enterSession([a.queue||'sch'],0,{sch_focus:a.sch_focus});
       }else if(a.url&&a.url.startsWith('/m')&&a.queue){
         const ro=$('rectOnlyChk')&&$('rectOnlyChk').checked?1:0;enterSession([a.queue],ro);
-      }else if(a.cmd){
-        try{await navigator.clipboard.writeText(a.cmd);toast('Скопировано: '+a.cmd);}catch(_){toast(a.cmd);}
+      }else if(a.colab_cell||a.cmd){
+        const txt=a.colab_cell||a.cmd;try{await navigator.clipboard.writeText(txt);toast('Ячейка Colab скопирована ✓');}catch(_){toast(txt);}
       }
     });
   }catch(e){

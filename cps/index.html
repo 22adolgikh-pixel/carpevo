@@ -5137,13 +5137,24 @@ function lnaRenderWidget(box,d,reloadFn){
       btn.disabled=true;
       try{
         const res=await api(a.url,{});
-        const msg=res.status==='insufficient_etalons'?`Эталонов пока ${res.n_etalons||0} (нужно ≥ 2)`:(res.improved?`Калибровка сохранена ✓ (ΔE00: ${res.baseline_mean_de00} → ${res.loo_mean_de00})`:'Калибровка выполнена (улучшения нет)');
+        const sk=res.skipped_reasons?Object.entries(res.skipped_reasons).map(([k,v])=>`${k}: ${v}`).join(', '):'';
+        const msg=res.status==='insufficient_etalons'?`Эталонов: ${res.n_etalons||0} из ${res.raw_etalons||0} (нужно ≥ 2${sk?'; пропущено: '+sk:''})`:(res.improved?`Калибровка сохранена ✓ (ΔE00: ${res.baseline_mean_de00} → ${res.loo_mean_de00}, эталонов ${res.n_etalons})`:`Калибровка выполнена (улучшения нет: ΔE00 ${res.baseline_mean_de00} → ${res.loo_mean_de00}, эталонов ${res.n_etalons})`);
         stat(msg,'ok');if(reloadFn)await reloadFn();
       }catch(e){fail(e);btn.disabled=false;}
     }else if(a.url&&a.url.startsWith('/m')){
       window.open(a.url,'_blank','noopener');
-    }else if(a.cmd){
-      try{await navigator.clipboard.writeText(a.cmd);stat('Команда Colab/CLI скопирована: '+a.cmd,'ok');}catch(_){stat('Запустите в Colab/CLI: '+a.cmd,'ok');}
+    }else if(a.colab_cell||a.cmd){
+      const txt=a.colab_cell||a.cmd;
+      const W=$('modal');
+      if(W){
+        W.innerHTML=`<div class="mbox" style="width:min(680px,94vw)" role="dialog" aria-modal="true"><div class="flex" style="margin-bottom:8px"><b>${esc(a.title)}</b><span class="sp"></span><button class="sm" id="lnaMClose">Закрыть</button></div><p class="mut" style="font-size:12.5px;margin:0 0 8px">${esc(a.colab_cell?'Вставьте этот код целиком в ячейку Google Colab (подставьте свой ключ из «Люди → ключ») и нажмите Play:':'Запустите эту команду на сервере / в терминале:')}</p><pre id="lnaPre" style="background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:10px;font-size:12px;overflow:auto;white-space:pre-wrap;user-select:all">${esc(txt)}</pre><div class="flex" style="margin-top:10px;gap:8px"><button class="pri2" id="lnaCopyBtn">Скопировать код</button><span class="mut" id="lnaCopySt" style="font-size:12px"></span></div></div>`;
+        W.hidden=false;
+        const close=()=>{W.hidden=true;W.innerHTML='';W.onclick=null;};
+        $('lnaMClose').onclick=close;W.onclick=e=>{if(e.target===W)close();};
+        $('lnaCopyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(txt);$('lnaCopySt').textContent='Скопировано ✓';}catch(_){$('lnaCopySt').textContent='Выделите текст выше и Ctrl/Cmd+C';}};
+      }else{
+        try{await navigator.clipboard.writeText(txt);stat('Скопировано ✓','ok');}catch(_){stat(txt,'ok');}
+      }
     }
   });
 }

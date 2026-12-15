@@ -165,6 +165,41 @@ class TestSchemeFitCalibrationT130(unittest.TestCase):
             self.assertFalse((root / "m.json").exists())
             self.assertTrue((root / "rep.md").exists())
 
+    def test_rug_rect_and_manual_mark_recolor_fallback(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            recs = [_make_synthetic_etalon(root, i) for i in range(3)]
+            # Move images to rug_rect/ and store recolor directly on rugs/*.json marks
+            rug_rect = root / "rug_rect"
+            rugs_dir = root / "rugs"
+            rug_rect.mkdir(parents=True)
+            rugs_dir.mkdir(parents=True)
+            for r in recs:
+                src_img = root / "rug_img" / f"{r['rid']}.png"
+                src_img.rename(rug_rect / f"{r['rid']}.png")
+                (rugs_dir / f"{r['rid']}.json").write_text(json.dumps({
+                    "id": r["rid"],
+                    "marks": [{
+                        "id": r["mark_id"],
+                        "scheme": r["scheme_id"],
+                        "box": r["box"],
+                        "recolor": {"palette": r["palette"], "rows": r["rows"], "t": r["ts"]},
+                    }],
+                }), encoding="utf-8")
+
+            res = CS.run_calibration(
+                etalons_path=root / "nonexistent.jsonl",
+                work_dir=root / "work",
+                img_dir=root / "rug_img",
+                rect_dir=rug_rect,
+                rugs_dir=rugs_dir,
+                out_model=root / "m.json",
+                out_report=root / "r.md",
+            )
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["n_etalons"], 3)
+            self.assertTrue(res["improved"])
+
 
 if __name__ == "__main__":
     unittest.main()

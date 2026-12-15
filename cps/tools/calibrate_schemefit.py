@@ -83,28 +83,66 @@ def scheme_de00(
     return best_mean, best_med
 
 
-def load_etalons(etalons_path: Path) -> List[Dict[str, Any]]:
-    if not etalons_path.exists():
-        return []
+def load_etalons_multi(paths: Sequence[Path]) -> List[Dict[str, Any]]:
     by_key: Dict[Tuple[str, str, str], Dict[str, Any]] = {}
     anon: List[Dict[str, Any]] = []
-    with etalons_path.open("r", encoding="utf-8") as f:
-        for ln in f:
-            s = ln.strip()
-            if not s:
-                continue
-            try:
-                rec = json.loads(s)
-            except Exception:
-                continue
-            if not isinstance(rec, dict) or not rec.get("rows") or not rec.get("palette"):
-                continue
-            k = (str(rec.get("rid") or ""), str(rec.get("mark_id") or ""), str(rec.get("scheme_id") or ""))
-            if k == ("", "", ""):
-                anon.append(rec)
-            else:
-                by_key[k] = rec
+    seen_paths: set[Path] = set()
+    for etalons_path in paths:
+        rp = etalons_path.resolve()
+        if rp in seen_paths or not etalons_path.exists():
+            continue
+        seen_paths.add(rp)
+        with etalons_path.open("r", encoding="utf-8") as f:
+            for ln in f:
+                s = ln.strip()
+                if not s:
+                    continue
+                try:
+                    rec = json.loads(s)
+                except Exception:
+                    continue
+                if not isinstance(rec, dict) or not rec.get("rows") or not rec.get("palette"):
+                    continue
+                k = (str(rec.get("rid") or ""), str(rec.get("mark_id") or ""), str(rec.get("scheme_id") or ""))
+                if k == ("", "", ""):
+                    anon.append(rec)
+                else:
+                    by_key[k] = rec
     return list(by_key.values()) + anon
+
+
+def load_etalons(etalons_path: Path) -> List[Dict[str, Any]]:
+    return load_etalons_multi([etalons_path])
+
+
+def _scan_rugs_manual_recolors(rugs_dir: Optional[Path]) -> List[Dict[str, Any]]:
+    """Fallback: collect manual mark recolors stored in `data/rugs/*.json`."""
+    if not rugs_dir or not rugs_dir.exists():
+        return []
+    out: List[Dict[str, Any]] = []
+    for p in sorted(rugs_dir.glob("*.json")):
+        try:
+            r = json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        rid = str(r.get("id") or p.stem)
+        for m in (r.get("marks") or []):
+            rc = m.get("recolor")
+            if not isinstance(rc, dict) or not rc.get("rows") or not rc.get("palette"):
+                continue
+            out.append({
+                "rid": rid,
+                "mark_id": str(m.get("id") or ""),
+                "scheme_id": str(m.get("scheme") or ""),
+                "box": m.get("box") or [],
+                "angle": int(m.get("angle") or 0),
+                "flip": int(m.get("flip") or 0),
+                "palette": list(rc["palette"]),
+                "rows": list(rc["rows"]),
+                "ts": int(rc.get("t") or r.get("updated") or 0),
+                "source": "rug_mark_recolor",
+            })
+    return out
 
 
 def _load_bundle_schemes(bundle_path: Path) -> Dict[str, Dict[str, Any]]:
@@ -170,6 +208,9 @@ def _resolve_crop_and_carpet(
     rec: Dict[str, Any],
     img_dir: Path,
     rect_dir: Path,
+    *,
+    rugs_dir: Optional[Path] = None,
+    img_resolver: Optional[Any] = None,
 ) -> Tuple[Optional[np.ndarray], Optional[np.ndarray]]:
     if rec.get("crop_rgb") is not None:
         crop = np.asarray(rec["crop_rgb"], dtype=np.uint8)
@@ -182,21 +223,45 @@ def _resolve_crop_and_carpet(
     if not rid:
         return None, None
     img_p = None
-    for d in (rect_dir, img_dir):
-        if not d or not d.exists():
-            continue
-        for ext in (".jpg", ".jpeg", ".png", ".webp"):
-            p = d / f"{rid}{ext}"
-            if p.exists():
-                img_p = p
+    if img_resolver is not None:
+        try:
+            rp = img_resolver(rid)
+            if rp and Path(rp).exists():
+                img_p = Path(rp)
+        except Exception:
+            img_p = None
+    if img_p is None:
+        search_dirs = [rect_dir, img_dir]
+        if rect_dir and rect_dir.parent.exists():
+            alt_rect = rect_dir.parent / "rug_rect"
+            if alt_rect != rect_dir:
+                search_dirs.insert(0, alt_rect)
+        for d in search_dirs:
+            if not d or not d.exists():
+                continue
+            for ext in (".jpg", ".jpeg", ".png", ".webp"):
+                p = d / f"{rid}{ext}"
+                if p.exists():
+                    img_p = p
+                    break
+            if img_p is not None:
                 break
-        if img_p is not None:
-            break
     if img_p is None:
         return None, None
     rgb = np.asarray(Image.open(img_p).convert("RGB"))
     H, W = rgb.shape[:2]
     box = rec.get("box") or []
+    if (not isinstance(box, (list, tuple)) or len(box) != 4) and rugs_dir and rugs_dir.exists():
+        rp_json = rugs_dir / f"{rid}.json"
+        mid = str(rec.get("mark_id") or "")
+        if rp_json.exists() and mid:
+            try:
+                rj = json.loads(rp_json.read_text(encoding="utf-8"))
+                mk = next((m for m in (rj.get("marks") or []) if m.get("id") == mid), None)
+                if mk and isinstance(mk.get("box"), (list, tuple)) and len(mk["box"]) == 4:
+                    box = mk["box"]
+            except Exception:
+                pass
     if isinstance(box, (list, tuple)) and len(box) == 4:
         bx, by, bw, bh = [float(v) for v in box]
         x0 = max(0, int(round(bx * W)))
@@ -213,12 +278,26 @@ def _prepare_sample(
     img_dir: Path,
     rect_dir: Path,
     bundle: Dict[str, Dict[str, Any]],
+    *,
+    rugs_dir: Optional[Path] = None,
+    img_resolver: Optional[Any] = None,
+    skip_reasons: Optional[Dict[str, int]] = None,
 ) -> Optional[Dict[str, Any]]:
     scheme = _resolve_scheme(rec, work_dir, bundle)
-    crop_rgb, carpet_rgb = _resolve_crop_and_carpet(rec, img_dir, rect_dir)
-    if scheme is None or crop_rgb is None or carpet_rgb is None:
+    if scheme is None:
+        if skip_reasons is not None:
+            skip_reasons["no_scheme"] = skip_reasons.get("no_scheme", 0) + 1
+        return None
+    crop_rgb, carpet_rgb = _resolve_crop_and_carpet(
+        rec, img_dir, rect_dir, rugs_dir=rugs_dir, img_resolver=img_resolver
+    )
+    if crop_rgb is None or carpet_rgb is None:
+        if skip_reasons is not None:
+            skip_reasons["no_image"] = skip_reasons.get("no_image", 0) + 1
         return None
     if crop_rgb.shape[0] < 4 or crop_rgb.shape[1] < 4:
+        if skip_reasons is not None:
+            skip_reasons["bad_crop"] = skip_reasons.get("bad_crop", 0) + 1
         return None
 
     # Precompute orientation/alignment once per etalon since it is invariant to recolor calibration
@@ -327,9 +406,12 @@ def _tune_params_on_subset(
 def run_calibration(
     *,
     etalons_path: Optional[Path] = None,
+    etalons_paths: Optional[Sequence[Path]] = None,
     work_dir: Optional[Path] = None,
     img_dir: Optional[Path] = None,
     rect_dir: Optional[Path] = None,
+    rugs_dir: Optional[Path] = None,
+    img_resolver: Optional[Any] = None,
     out_model: Optional[Path] = None,
     out_report: Optional[Path] = None,
     samples_override: Optional[List[Dict[str, Any]]] = None,
@@ -337,19 +419,36 @@ def run_calibration(
 ) -> Dict[str, Any]:
     """Run LOO calibration of SchemeFit on etalons, write report, and save model if improved."""
     et_p = etalons_path or (REPO_ROOT / "data" / "recolor_etalons.jsonl")
+    et_list = list(etalons_paths) if etalons_paths else [et_p]
     w_dir = work_dir or (REPO_ROOT / "data" / "work")
     i_dir = img_dir or (REPO_ROOT / "data" / "rug_img")
-    r_dir = rect_dir or (REPO_ROOT / "data" / "rect")
+    r_dir = rect_dir or (REPO_ROOT / "data" / "rug_rect")
+    rg_dir = rugs_dir or (i_dir.parent / "rugs")
     model_p = out_model or (CPS_DIR / "models" / "schemefit_calib_v1.json")
     report_p = out_report or (REPO_ROOT / "eval_out" / "t130_schemefit_calib.md")
 
     dyes = SF.load_dyes()
     bundle = _load_bundle_schemes(CPS_DIR / "pixel_schemes_bundle_v2.json")
 
-    raw_records = samples_override if samples_override is not None else load_etalons(et_p)
+    if samples_override is not None:
+        raw_records = list(samples_override)
+    else:
+        raw_records = load_etalons_multi(et_list)
+        # Also include any manual mark recolors in data/rugs/*.json not already in recolor_etalons.jsonl
+        seen_keys = {(str(r.get("rid") or ""), str(r.get("mark_id") or ""), str(r.get("scheme_id") or "")) for r in raw_records}
+        for mr in _scan_rugs_manual_recolors(rg_dir):
+            mk = (mr["rid"], mr["mark_id"], mr["scheme_id"])
+            if mk not in seen_keys:
+                raw_records.append(mr)
+                seen_keys.add(mk)
+
+    skip_reasons: Dict[str, int] = {}
     samples: List[Dict[str, Any]] = []
     for rec in raw_records:
-        sp = _prepare_sample(rec, w_dir, i_dir, r_dir, bundle)
+        sp = _prepare_sample(
+            rec, w_dir, i_dir, r_dir, bundle,
+            rugs_dir=rg_dir, img_resolver=img_resolver, skip_reasons=skip_reasons,
+        )
         if sp is not None:
             samples.append(sp)
 
@@ -358,15 +457,18 @@ def run_calibration(
         report_p.parent.mkdir(parents=True, exist_ok=True)
         report_p.write_text(
             f"# T-130 SchemeFit Calibration Report\n\n"
-            f"- Etalons file: `{et_p}`\n"
+            f"- Etalons sources: `{[str(p) for p in et_list]}` (`raw={len(raw_records)}`)\n"
             f"- Usable etalons: `{len(samples)}` (need ≥ 2 for Leave-One-Out calibration)\n"
+            f"- Skipped reasons: `{json.dumps(skip_reasons)}`\n"
             f"- Status: `skipped` (keeping defaults)\n",
             encoding="utf-8",
         )
         return {
             "ok": True,
             "status": "insufficient_etalons",
+            "raw_etalons": len(raw_records),
             "n_etalons": len(samples),
+            "skipped_reasons": skip_reasons,
             "improved": False,
             "report": str(report_p),
         }
