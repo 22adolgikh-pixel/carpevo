@@ -7650,9 +7650,9 @@
     0.1057
    ],
    "zone": "other",
-   "motif": "",
+   "motif": "qeychi",
    "motif_text": "",
-   "scheme": "",
+   "scheme": "t104_f01",
    "group": "gclker_t104_f01_azerbaycan_x",
    "certainty": "sure",
    "status": "confirmed",
@@ -7713,7 +7713,8 @@
      "votes": 15,
      "engine": "motif_names_t109"
     }
-   ]
+   ],
+   "named_by": "/m"
   },
   {
    "id": "m1796222262939c5",
@@ -7724,9 +7725,9 @@
     0.10553
    ],
    "zone": "other",
-   "motif": "",
+   "motif": "qeychi",
    "motif_text": "",
-   "scheme": "",
+   "scheme": "t104_f01",
    "group": "gclker_t104_f01_azerbaycan_x",
    "certainty": "sure",
    "status": "confirmed",
@@ -7787,7 +7788,8 @@
      "votes": 15,
      "engine": "motif_names_t109"
     }
-   ]
+   ],
+   "named_by": "/m"
   },
   {
    "id": "m1796222313173c3",
@@ -7798,9 +7800,9 @@
     0.09625
    ],
    "zone": "other",
-   "motif": "",
+   "motif": "qeychi",
    "motif_text": "",
-   "scheme": "",
+   "scheme": "t104_f01",
    "group": "gclker_t104_f03_azerbaycan_x",
    "certainty": "sure",
    "status": "confirmed",
@@ -7861,7 +7863,8 @@
      "votes": 15,
      "engine": "motif_names_t109"
     }
-   ]
+   ],
+   "named_by": "/m"
   },
   {
    "id": "m1796223585461c1",
@@ -7872,9 +7875,9 @@
     0.0383
    ],
    "zone": "other",
-   "motif": "",
+   "motif": "deve",
    "motif_text": "",
-   "scheme": "",
+   "scheme": "t22_f03",
    "group": "gclker_t165_f10_azerbaycan_x",
    "certainty": "sure",
    "status": "confirmed",
@@ -7943,7 +7946,8 @@
      "votes": 1,
      "engine": "motif_names_t109"
     }
-   ]
+   ],
+   "named_by": "/m"
   },
   {
    "id": "m1796227092740c0",
@@ -7954,9 +7958,9 @@
     0.10237
    ],
    "zone": "other",
-   "motif": "",
+   "motif": "qeychi",
    "motif_text": "",
-   "scheme": "",
+   "scheme": "t104_f01",
    "group": "gclker_t170_f01_azerbaycan_x",
    "certainty": "sure",
    "status": "confirmed",
@@ -8017,7 +8021,8 @@
      "votes": 15,
      "engine": "motif_names_t109"
     }
-   ]
+   ],
+   "named_by": "/m"
   },
   {
    "id": "m6b109a14e385374_0",
@@ -11196,9 +11201,9 @@
     0.03891
    ],
    "zone": "other",
-   "motif": "",
+   "motif": "gul",
    "motif_text": "",
-   "scheme": "",
+   "scheme": "t106_f01",
    "group": "gclker_t022_f01_azerbaycan_x",
    "certainty": "sure",
    "status": "confirmed",
@@ -11211,7 +11216,8 @@
    "by": "куча → dolgikh",
    "at": 1797287431,
    "confirmed_by": "dolgikh",
-   "confirmed_at": 1797287431
+   "confirmed_at": 1797287431,
+   "named_by": "/m"
   },
   {
    "id": "m1797287495884c2",
@@ -11267,7 +11273,7 @@
   }
  ],
  "created": 1794547278,
- "updated": 1797287495,
+ "updated": 1797309868,
  "cat": {
   "title": "Ковёр «Pirəbədil» Губа",
   "museum": "The R. Mustafayev State Museum of Arts",
@@ -11944,6 +11950,50 @@
   },
   "field": {
    "dolgikh": "2"
+  },
+  "name": {
+   "gclker_t104_f01_azerbaycan_x": {
+    "dolgikh": {
+     "a": "mo:qeychi",
+     "w": 2,
+     "t": 1797309841
+    }
+   },
+   "gclker_t104_f03_azerbaycan_x": {
+    "dolgikh": {
+     "a": "mo:qeychi",
+     "w": 2,
+     "t": 1797309844
+    }
+   },
+   "gclker_t165_f10_azerbaycan_x": {
+    "dolgikh": {
+     "a": "mo:deve",
+     "w": 2,
+     "t": 1797309851
+    }
+   },
+   "gclker_t170_f01_azerbaycan_x": {
+    "dolgikh": {
+     "a": "mo:qeychi",
+     "w": 2,
+     "t": 1797309855
+    }
+   },
+   "gclker_t022_f01_azerbaycan_x": {
+    "dolgikh": {
+     "a": "mo:gul",
+     "w": 2,
+     "t": 1797309865
+    }
+   },
+   "gclker_t163_f01_azerbaycan_x": {
+    "dolgikh": {
+     "a": "none",
+     "w": 2,
+     "t": 1797309868
+    }
+   }
   }
  },
  "frame": "whole",
@@ -12603,5 +12653,8 @@
     }
    ]
   }
- }
+ },
+ "name_none": [
+  "gclker_t163_f01_azerbaycan_x"
+ ]
 }

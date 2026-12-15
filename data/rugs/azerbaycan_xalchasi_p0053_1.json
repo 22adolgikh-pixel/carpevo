@@ -4045,9 +4045,9 @@
     0.06452
    ],
    "zone": "other",
-   "motif": "",
+   "motif": "manqal",
    "motif_text": "",
-   "scheme": "",
+   "scheme": "t57_f01",
    "group": "gclker_t057_f01_azerbaycan_x",
    "certainty": "sure",
    "status": "confirmed",
@@ -4060,7 +4060,8 @@
    "by": "куча → dolgikh",
    "at": 1797287503,
    "confirmed_by": "dolgikh",
-   "confirmed_at": 1797287503
+   "confirmed_at": 1797287503,
+   "named_by": "/m"
   },
   {
    "id": "m1797287503277c5",
@@ -4071,9 +4072,9 @@
     0.06419
    ],
    "zone": "other",
-   "motif": "",
+   "motif": "manqal",
    "motif_text": "",
-   "scheme": "",
+   "scheme": "t57_f01",
    "group": "gclker_t057_f01_azerbaycan_x",
    "certainty": "sure",
    "status": "confirmed",
@@ -4086,11 +4087,12 @@
    "by": "куча → dolgikh",
    "at": 1797287503,
    "confirmed_by": "dolgikh",
-   "confirmed_at": 1797287503
+   "confirmed_at": 1797287503,
+   "named_by": "/m"
   }
  ],
  "created": 1794547278,
- "updated": 1797287503,
+ "updated": 1797309879,
  "cat": {
   "title": "молитвенный ковёр «Faxralı» Гянджа",
   "museum": "Azerbaijan Carpet & Applied Art State Museum",
@@ -4288,6 +4290,22 @@
   },
   "field": {
    "dolgikh": "draw"
+  },
+  "name": {
+   "gclker_t082_f03_azerbaycan_x": {
+    "dolgikh": {
+     "a": "none",
+     "w": 2,
+     "t": 1797309875
+    }
+   },
+   "gclker_t057_f01_azerbaycan_x": {
+    "dolgikh": {
+     "a": "mo:manqal",
+     "w": 2,
+     "t": 1797309879
+    }
+   }
   }
  },
  "school_prev": "ganja-gazakh",
@@ -4694,5 +4712,8 @@
   "why": "T-115 DINOv3 + структура (78%)",
   "source": "t115_batch_dinov3"
  },
- "updated_by": "dolgikh"
+ "updated_by": "dolgikh",
+ "name_none": [
+  "gclker_t082_f03_azerbaycan_x"
+ ]
 }
