@@ -217,6 +217,14 @@ class TestWave5StudioUI(unittest.TestCase):
             self.assertEqual(rv_list.json()["count"], 1)
             self.assertEqual(rv_list.json()["variants"][0]["id"], vid)
 
+            # Verify /api/schemes/{sid}/recolors returns both etalon and variant
+            rc_list = client.get("/api/schemes/t01_f01/recolors")
+            self.assertEqual(rc_list.status_code, 200)
+            rc_items = rc_list.json()["items"]
+            self.assertGreaterEqual(len(rc_items), 2)
+            self.assertTrue(any(it["kind"] == "variant" for it in rc_items))
+            self.assertTrue(any(it["kind"] == "etalon" for it in rc_items))
+
             # Variant matrix is resolvable via /api/schemes/{vid}/matrix
             rm = client.get(f"/api/schemes/{vid}/matrix")
             self.assertEqual(rm.status_code, 200)
@@ -298,8 +306,18 @@ class TestWave5StudioUI(unittest.TestCase):
             'id="rcPrevRecolorBtn"',
             'id="rcSaveVariantBtn"',
             'id="rcMissionBar"',
+            'id="rcColorMap"',
+            'id="rcSchemeList"',
+            'id="rcPrevMark"',
+            'id="rcNextMark"',
+            'id="rcRot90"',
+            'id="rcFlipH"',
+            'id="rcBoxRefine"',
+            'id="rcSameMarks"',
+            "syncDims",
             "/api/scheme_variants",
             "/last_recolor",
+            "/recolors",
         ):
             self.assertIn(token, html)
 

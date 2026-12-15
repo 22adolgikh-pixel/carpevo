@@ -1287,6 +1287,92 @@ def install_extensions(
                         }
         return {"found": False}
 
+    @router.get("/api/schemes/{sid}/recolors")
+    def api_scheme_recolors_list(sid: str, limit: int = 20):
+        """Return list of saved color schemes (etalons & variants) for scheme `sid`."""
+        sid = str(sid or "").strip()
+        if not sid:
+            return {"items": []}
+        limit = max(1, min(50, int(limit)))
+        items: List[Dict[str, Any]] = []
+        seen = set()
+
+        # 1. Local scheme variants
+        for v in _load_scheme_variants().values():
+            if str(v.get("parent_id") or "") != sid:
+                continue
+            rows = v.get("rows") or []
+            pal = v.get("palette") or []
+            if not rows or not pal:
+                continue
+            sig = (tuple(pal), tuple(rows[:4]))
+            if sig in seen:
+                continue
+            seen.add(sig)
+            items.append({
+                "id": "var:" + str(v.get("id") or ""),
+                "label": f"Вариант: {v.get('name') or v.get('id')}",
+                "kind": "variant",
+                "rid": str(v.get("rid") or ""),
+                "angle": 0,
+                "flip": 0,
+                "palette": pal,
+                "rows": rows,
+                "ts": int(v.get("created_ts") or 0),
+            })
+
+        # 2. Saved etalons from recolor_etalons.jsonl (newest first)
+        paths = [Path(DATA) / "recolor_etalons.jsonl"]
+        repo_et = repo_root / "data" / "recolor_etalons.jsonl"
+        if repo_et.resolve() != paths[0].resolve():
+            paths.append(repo_et)
+        for p in paths:
+            if not p.exists():
+                continue
+            try:
+                lines = p.read_text(encoding="utf-8").splitlines()
+            except OSError:
+                continue
+            for ln in reversed(lines):
+                ln = ln.strip()
+                if not ln:
+                    continue
+                try:
+                    e = json.loads(ln)
+                except Exception:
+                    continue
+                if str(e.get("scheme_id") or "") != sid:
+                    continue
+                rows = e.get("rows") or []
+                pal = e.get("palette") or []
+                if not isinstance(rows, list) or not rows or not isinstance(pal, list) or not pal:
+                    continue
+                sig = (tuple(pal), int(e.get("angle") or 0), int(e.get("flip") or 0), str(e.get("rid") or ""))
+                if sig in seen:
+                    continue
+                seen.add(sig)
+                rid_lbl = str(e.get("rid") or "")
+                who_lbl = str(e.get("who") or "")
+                items.append({
+                    "id": f"et:{rid_lbl}:{e.get('mark_id') or ''}:{e.get('ts') or 0}",
+                    "label": f"{rid_lbl or 'эталон'} ({len(pal)} цв.){' · ' + who_lbl if who_lbl else ''}",
+                    "kind": "etalon",
+                    "rid": rid_lbl,
+                    "mark_id": str(e.get("mark_id") or ""),
+                    "angle": int(e.get("angle") or 0),
+                    "flip": int(e.get("flip") or 0),
+                    "palette": pal,
+                    "rows": rows,
+                    "ts": int(e.get("ts") or 0),
+                })
+                if len(items) >= limit:
+                    break
+            if len(items) >= limit:
+                break
+
+        items.sort(key=lambda x: x.get("ts") or 0, reverse=True)
+        return {"items": items[:limit]}
+
     @router.get("/api/scheme_variants")
     def api_scheme_variants_list(parent_id: str = ""):
         """T-127: List local scheme variants linked to parent schemes."""
@@ -1416,12 +1502,24 @@ def install_extensions(
         return JSONResponse(json.loads(p.read_text(encoding="utf-8")))
 
     # ---- T-136: Cross-catalog Motif & Scheme Reconciliation ----
+    _rcn_cache: Dict[Any, Any] = {}
+    _rcn_cache_ttl = 15.0
+
+    def _invalidate_rcn_cache() -> None:
+        _rcn_cache.clear()
+
     @router.get("/api/motifs/reconcile")
     def api_motifs_reconcile(zone: str = "", q: str = "", limit: int = 200):
+        import time as _t
+        ck = (str(zone or ""), str(q or ""), int(limit))
+        now = _t.time()
+        ent = _rcn_cache.get(ck)
+        if ent and (now - ent[0]) < _rcn_cache_ttl:
+            return ent[1]
         bundle_p = Path(__file__).resolve().parent / "pixel_schemes_bundle_v2.json"
         if not bundle_p.exists():
             bundle_p = repo_root / "cps" / "pixel_schemes_bundle_v2.json"
-        return MR.build_reconcile_groups(
+        res = MR.build_reconcile_groups(
             rugs_dir=Path(rugs_dir),
             work_dir=Path(D_WORK),
             load_rug_fn=_load_rug_safe,
@@ -1432,6 +1530,8 @@ def install_extensions(
             q=q,
             limit=limit,
         )
+        _rcn_cache[ck] = (now, res)
+        return res
 
     @router.post("/api/motifs/reconcile/action")
     def api_motifs_reconcile_action(request: Request, body: Dict[str, Any] = Body(default_factory=dict)):
@@ -1450,7 +1550,38 @@ def install_extensions(
         )
         if code != 200:
             return JSONResponse(res, status_code=code)
+        _invalidate_rcn_cache()
         return res
+
+    @router.post("/api/motifs/reconcile/bulk")
+    def api_motifs_reconcile_bulk(request: Request, body: Dict[str, Any] = Body(default_factory=dict)):
+        internals = getattr(app.state, "_rugs_internals", None) or {}
+        save_fn = internals.get("save")
+        who = str(body.get("who") or getattr(request.state, "user", None) or "studio")
+        action = str(body.get("action") or "")
+        items = body.get("items") or []
+        if action not in ("confirm", "detach") or not isinstance(items, list):
+            return JSONResponse({"ok": False, "error": "invalid_bulk_request"}, status_code=400)
+        ok_n, err_n = 0, 0
+        for it in items:
+            if not isinstance(it, dict):
+                continue
+            code, _ = MR.apply_reconcile_action(
+                rugs_dir=Path(rugs_dir),
+                rid=str(it.get("rid") or ""),
+                mark_id=str(it.get("mark_id") or it.get("mid") or ""),
+                action=action,
+                scheme=str(it.get("scheme") or ""),
+                who=who,
+                load_rug_fn=_load_rug_safe,
+                save_rug_fn=save_fn,
+            )
+            if code == 200:
+                ok_n += 1
+            else:
+                err_n += 1
+        _invalidate_rcn_cache()
+        return {"ok": True, "action": action, "updated": ok_n, "errors": err_n}
 
     # ---- T-137: Search tools comparison & T-105 Wave 5 conformal recheck ----
     @router.get("/api/latif/search_compare")

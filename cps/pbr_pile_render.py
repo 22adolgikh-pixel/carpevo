@@ -54,17 +54,17 @@ def _build_knot_tuft_template(pk: int) -> Tuple[np.ndarray, np.ndarray]:
     v = np.linspace(-1.0, 1.0, pk, dtype=np.float32)
     uu, vv = np.meshgrid(u, v)
 
-    # Two oval wool lobes separated by a vertical cleft (Ghiordes knot signature)
-    lobe_l = np.exp(-(((uu + 0.42) / 0.44) ** 2 + ((vv - 0.04) / 0.72) ** 2) * 1.9)
-    lobe_r = np.exp(-(((uu - 0.42) / 0.44) ** 2 + ((vv + 0.04) / 0.72) ** 2) * 1.9)
-    height = np.maximum(lobe_l, lobe_r)
+    # Overlapping wool lobes combed slightly downward along pile nap (avoid hard Lego grid)
+    lobe_l = np.exp(-(((uu + 0.36) / 0.56) ** 2 + ((vv - 0.10) / 0.92) ** 2) * 1.15)
+    lobe_r = np.exp(-(((uu - 0.36) / 0.56) ** 2 + ((vv - 0.06) / 0.92) ** 2) * 1.15)
+    height = 0.42 + 0.58 * np.maximum(lobe_l, lobe_r)
 
-    # Subtle central groove and horizontal weft valley at top/bottom edges
-    weft_mask = 1.0 - 0.32 * (vv ** 4)
+    # Soft horizontal weft transition without dark per-knot trenches
+    weft_mask = 1.0 - 0.14 * (vv ** 4)
     height = np.clip(height * weft_mask, 0.0, 1.0)
 
-    # Directional spun fiber striations slanted slightly along the pile nap
-    fiber_phase = (uu * 5.2 + vv * 1.7) * math.pi
+    # Subtle diagonal fiber orientation
+    fiber_phase = (uu * 3.8 + vv * 1.3) * math.pi
     fiber_wave = 0.5 + 0.5 * np.sin(fiber_phase)
     return height.astype(np.float32), fiber_wave.astype(np.float32)
 
@@ -146,33 +146,45 @@ def render_pbr_maps(
         knot_jitter = rng.uniform(1.0 - 0.03, 1.0 + 0.03, size=(sh, w_k, 1)).astype(np.float32)
         base_k = pal_rgb[sub_mat] * row_abrash[y0:y1, :, None] * knot_jitter
 
-        # Upsample base colors by exact integer factor pk (zero geometric blur!)
+        # Upsample base colors by exact integer factor pk, then add subtle wool-fiber overlap across edges
         base_px = np.repeat(np.repeat(base_k, pk, axis=0), pk, axis=1)
+        if pk >= 5:
+            # Blend 15% of upper/neighbor knot along the combed nap direction so edges look woven, not Lego
+            nap_shift = np.roll(base_px, shift=max(1, pk // 5), axis=0)
+            nap_shift[: max(1, pk // 5), :, :] = base_px[: max(1, pk // 5), :, :]
+            side_l = np.roll(base_px, shift=1, axis=1)
+            side_r = np.roll(base_px, shift=-1, axis=1)
+            edge_mix = rng.uniform(0.0, 0.22, size=(sh * pk, w_k * pk, 1)).astype(np.float32)
+            base_px = base_px * (1.0 - edge_mix) + (0.6 * nap_shift + 0.2 * side_l + 0.2 * side_r) * edge_mix
 
         # Tile tuft height and fiber maps across the strip
         h_tile = np.tile(tuft_h, (sh, w_k))
         f_tile = np.tile(tuft_fib, (sh, w_k))
 
-        # Per-knot micro-height variation + antique wear flattening
-        knot_h_var = rng.uniform(0.88, 1.04, size=(sh, w_k)).astype(np.float32)
+        # Stochastic spun-wool fiber grain (elongated along pile nap) + per-knot variation
+        wool_noise = rng.normal(0.0, 1.0, size=(sh * pk, w_k * pk)).astype(np.float32)
+        if sh * pk >= 3:
+            wool_noise = 0.25 * np.roll(wool_noise, -1, axis=0) + 0.5 * wool_noise + 0.25 * np.roll(wool_noise, 1, axis=0)
+        knot_h_var = rng.uniform(0.90, 1.04, size=(sh, w_k)).astype(np.float32)
         knot_h_px = np.repeat(np.repeat(knot_h_var, pk, axis=0), pk, axis=1)
-        h_strip = h_tile * knot_h_px
+        h_strip = np.clip(h_tile * knot_h_px + wool_noise * 0.055, 0.05, 1.0)
         if c.age > 0:
             h_strip = h_strip * (1.0 - 0.25 * c.age) + 0.12 * c.age
 
-        # Compute gradients & directional nap shading
+        # Compute gradients & directional nap shading (softer normal & AO for natural wool look)
         dy, dx = np.gradient(h_strip)
-        nx = -dx * c.normal_strength
-        ny = -dy * c.normal_strength
+        eff_strength = c.normal_strength * 0.65
+        nx = -dx * eff_strength
+        ny = -dy * eff_strength
         nz = np.ones_like(h_strip, dtype=np.float32)
         inv_l = 1.0 / np.sqrt(nx * nx + ny * ny + nz * nz + 1e-8)
         nx *= inv_l
         ny *= inv_l
         nz *= inv_l
 
-        ndotl = np.clip(nx * lx + ny * ly + nz * lz, 0.25, 1.18)
-        ao = 0.62 + 0.38 * h_strip
-        fiber_mod = 1.0 + (f_tile - 0.5) * (2.0 * c.fiber_strength)
+        ndotl = np.clip(nx * lx + ny * ly + nz * lz, 0.42, 1.12)
+        ao = 0.84 + 0.16 * h_strip
+        fiber_mod = 1.0 + (f_tile - 0.5) * (1.2 * c.fiber_strength) + wool_noise * (0.9 * c.fiber_strength)
 
         lit_rgb = base_px * (ndotl * ao * fiber_mod)[:, :, None]
         if c.age > 0:

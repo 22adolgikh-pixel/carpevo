@@ -200,6 +200,14 @@ class TestMotifReconcile(unittest.TestCase):
             m1_saved = next(m for m in saved_a["marks"] if m["id"] == "m1")
             self.assertEqual(m1_saved["scheme"], "")
 
+            # Bulk action (detach & confirm)
+            r_bulk = client.post("/api/motifs/reconcile/bulk", json={
+                "action": "confirm",
+                "items": [{"rid": "rug_a", "mark_id": "m1", "scheme": "t01_f01"}],
+            })
+            self.assertEqual(r_bulk.status_code, 200)
+            self.assertEqual(r_bulk.json()["updated"], 1)
+
             # Invalid action -> 400; missing rug -> 404
             self.assertEqual(
                 client.post("/api/motifs/reconcile/action", json={"rid": "rug_a", "mark_id": "m1", "action": "bogus"}).status_code,
@@ -218,6 +226,9 @@ class TestMotifReconcile(unittest.TestCase):
             "async function rcnOpen()",
             "/api/motifs/reconcile",
             "/api/motifs/reconcile/action",
+            "/api/motifs/reconcile/bulk",
+            'id="rcnBulkBar"',
+            'class="rcn-chk"',
             "['all','Все',",
             "['field','Поле',",
             "['border','Кайма',",
