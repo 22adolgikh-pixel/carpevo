@@ -482,6 +482,7 @@ def build_next_actions(
         if not m.get("ready"):
             continue
         sp = spec_by_k[k]
+        is_calib = (k == "recolor")
         actions.append({
             "id": f"retrain_{k}",
             "kind": "retrain",
@@ -489,9 +490,9 @@ def build_next_actions(
             "model": k,
             "title": f"Порог набран — переобучить {sp['name']}",
             "detail": f"Накоплено {m['new']}/{m['need']} новых ответов (после {m['since']}).",
-            "cta": "Переобучить" if sp.get("server") else "Colab скрипт",
-            "url": sp.get("api") or f"/m?k={sp['queue']}",
-            "method": sp.get("method") or "GET",
+            "cta": "Откалибровать" if is_calib else ("Команда обучения" if sp.get("server") else "Colab скрипт"),
+            "url": sp.get("api") if is_calib else None,
+            "method": sp.get("method") if is_calib else None,
             "cmd": sp["cmd"],
             "remain": 0,
             "new": m["new"],

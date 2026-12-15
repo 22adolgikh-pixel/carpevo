@@ -4047,13 +4047,27 @@ def install(app, DATA, D_WORK):
     _ver = {}
 
     def _app_ver():
-        """номер версии студии из index.html (единственное место, где он записан); читаем один раз"""
+        """номер версии студии из index.html + короткий хеш коммита (если есть git); читаем один раз"""
         if "v" not in _ver:
+            v_str = ""
             try:
                 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "index.html"), encoding="utf-8") as f:
                     m = re.search(r'id="appVer"[^>]*>([^<]+)<', f.read())
-                _ver["v"] = m.group(1).strip() if m else ""
-            except OSError: _ver["v"] = ""
+                v_str = m.group(1).strip() if m else ""
+            except OSError:
+                v_str = ""
+            sha = os.environ.get("CPS_BUILD_SHA", "").strip()
+            if not sha:
+                try:
+                    import subprocess
+                    repo_d = os.path.dirname(HERE) if os.path.basename(HERE) == "cps" else HERE
+                    p_git = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=repo_d, capture_output=True, text=True, timeout=2)
+                    if p_git.returncode == 0:
+                        sha = p_git.stdout.strip()
+                except Exception:
+                    sha = ""
+            _ver["v"] = f"{v_str} · {sha}" if (v_str and sha) else (v_str or sha)
+            _ver["sha"] = sha
         return _ver["v"]
 
     # v11.49: ковры, убранные из очереди «что на фото» без участия человека (ч/б и тонированные фото; «не ковёр»,
@@ -5887,6 +5901,7 @@ def install(app, DATA, D_WORK):
             "retrain": meters,
             "stage_transitions": stage_transitions,
             "next_actions": na["actions"],
+            "ver": _app_ver(),
             "me": {"name": me, **_mstats(me)},
         }
         with _mission_cache_lock:
@@ -6201,7 +6216,7 @@ def install(app, DATA, D_WORK):
         mc = _mcounts()
         meters = _retrain_meters(mc)
         bs_cnt = len(_sch_baku_shirvan_queue(me, by))
-        return _LNA.build_next_actions(
+        res = _LNA.build_next_actions(
             data_dir=Path(DATA),
             models_dir=Path(HERE) / "models",
             meters=meters,
@@ -6210,29 +6225,34 @@ def install(app, DATA, D_WORK):
             baku_shirvan_count=bs_cnt,
             catalog_rugs_count=len(rows),
         )
+        res["ver"] = _app_ver()
+        return res
 
     @app.post("/api/latif/calibrate_schemefit")
     def api_latif_calibrate_schemefit(body: dict = Body(default={})):
         """T-130: запустить калибровку SchemeFit по data/recolor_etalons.jsonl."""
         try:
-            from cps.tools import calibrate_schemefit as _CS
-        except ImportError:
-            from tools import calibrate_schemefit as _CS
-        et_path = body.get("etalons_path") or os.path.join(DATA, "recolor_etalons.jsonl")
-        if not os.path.exists(et_path):
-            rp = os.path.join(os.path.dirname(HERE), "data", "recolor_etalons.jsonl")
-            if os.path.exists(rp):
-                et_path = rp
-        res = _CS.run_calibration(
-            etalons_path=Path(et_path),
-            work_dir=Path(D_WORK),
-            img_dir=Path(DATA) / "rug_img",
-            rect_dir=Path(DATA) / "rect",
-            out_model=Path(HERE) / "models" / "schemefit_calib_v1.json",
-            out_report=Path(os.path.dirname(HERE)) / "eval_out" / "t130_schemefit_calib.md",
-            force_save=bool(body.get("force")),
-        )
-        return res
+            try:
+                from cps.tools import calibrate_schemefit as _CS
+            except ImportError:
+                from tools import calibrate_schemefit as _CS
+            et_path = body.get("etalons_path") or os.path.join(DATA, "recolor_etalons.jsonl")
+            if not os.path.exists(et_path):
+                rp = os.path.join(os.path.dirname(HERE), "data", "recolor_etalons.jsonl")
+                if os.path.exists(rp):
+                    et_path = rp
+            eval_base = (Path(os.path.dirname(HERE)) / "eval_out") if os.path.basename(HERE) == "cps" else (Path(DATA) / "eval_out")
+            return _CS.run_calibration(
+                etalons_path=Path(et_path),
+                work_dir=Path(D_WORK),
+                img_dir=Path(DATA) / "rug_img",
+                rect_dir=Path(DATA) / "rect",
+                out_model=Path(HERE) / "models" / "schemefit_calib_v1.json",
+                out_report=eval_base / "t130_schemefit_calib.md",
+                force_save=bool(body.get("force")),
+            )
+        except Exception as e:
+            return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
 
     def _quad_days():
         """v11.57: карточки углов по дням и по тому, чьи углы показаны (auto — find_quad, vlm — модель по картинке, ref — сеть уточнения):

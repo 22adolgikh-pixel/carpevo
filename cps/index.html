@@ -801,7 +801,7 @@ body:not(.nosbar) #vpbar{margin-left:auto}
 <script>(function(){const el=document.getElementById("cpsPre"),t0=Date.now();const done=()=>{clearInterval(w);el.classList.add("off");setTimeout(()=>el.remove(),300);};const w=setInterval(()=>{if((typeof S!=='undefined'&&S.figures&&S.figures.length&&Date.now()-t0>500)||Date.now()-t0>8000)done();},200);})();</script>
 
 <header>
-  <div class="hl"><span class="cps-badge" aria-label="Carpet Pattern Studio" data-tip="Carpet Pattern Studio"><svg class="cps-glyph" viewBox="0 0 11 10" width="12" height="11" aria-hidden="true"><path d="M9 0h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1z" fill="currentColor"/></svg>CPS</span><small id="appVer" data-tip="версия студии (кода на сервере)">v13.04</small><span id="hdCtx"></span><span id="srvBusy" class="srv-busy" hidden aria-live="polite"></span></div>
+  <div class="hl"><span class="cps-badge" aria-label="Carpet Pattern Studio" data-tip="Carpet Pattern Studio"><svg class="cps-glyph" viewBox="0 0 11 10" width="12" height="11" aria-hidden="true"><path d="M9 0h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1z" fill="currentColor"/></svg>CPS</span><small id="appVer" data-tip="версия студии (кода на сервере)">v13.05</small><small id="appBuild" class="mut" style="font-size:11px"></small><span id="hdCtx"></span><span id="srvBusy" class="srv-busy" hidden aria-live="polite"></span></div>
   <div id="hdMid"><nav id="crumbs" aria-label="Где вы сейчас"></nav><span class="seg hseg" id="edSeg" role="tablist" aria-label="Режим редактора"></span></div>
   <span id="ovbar"><button id="rgPassBtn" class="hdpass" hidden data-tip="Паспорт ковра: название, школа, тип, источник, двойники (I)">Паспорт ковра</button><button id="tab-edit" data-tip="Вернуться к рисунку, который вы правили последним">К рисунку</button><button id="tab-grid" data-i18n="studio.nav.grid" data-tip="Геометрия и сетка (Tab — переключить с пикселями)">▦ Şəbəkə</button><button id="tab-pix" data-i18n="studio.nav.pix" data-tip="Пиксели (Tab — переключить с геометрией)">▪ Piksel</button><button id="tab-close" data-tip="Закрыть редактор и вернуться к списку (Esc)">✕ К списку</button></span>
 </header>
@@ -5126,18 +5126,24 @@ const LT_TABS=[['tasks','Задачи'],['models','Модели'],['log','Жур
 const LT_AUTO_TOOLS=['pwGo','pwRedo','pwGray','mdTrain','rkBack'];
 function ltIsLearn(d){return d.group==='learn'||d.group==='auto'||/^auto:|^train/.test(d.key||'');}
 function lnaRenderWidget(box,d,reloadFn){
+  if(d&&d.ver&&$('appBuild')){const m=String(d.ver).match(/·\s*([0-9a-f]+)/i);if(m)$('appBuild').textContent='('+m[1]+')';}
   if(!box)return;
   const acts=(d&&d.actions)||[];
   if(!acts.length){box.innerHTML='<div class="mut">Все 7 моделей Latif в актуальном состоянии.</div>';return;}
-  box.innerHTML=acts.slice(0,5).map((a,i)=>`<div class="dneed ${a.priority===1?'need':''}" style="align-items:center"><span class="lv"></span><span class="tt" title="${esc((a.detail||'')+(a.cmd?'\nКоманда: '+a.cmd:''))}"><b>${esc(a.title)}</b><br><small class="mut">${esc(a.detail||'')}</small></span><button class="wlink" data-lna="${i}">${esc(a.cta||'Открыть')}</button></div>`).join('');
+  box.innerHTML=acts.slice(0,5).map((a,i)=>`<div class="dneed ${a.priority===1?'need':''}" style="align-items:center"><span class="lv"></span><span class="tt" title="${esc((a.detail||'')+(a.cmd?'\nКоманда: '+a.cmd:''))}"><b>${esc(a.title)}</b><br><small class="mut">${esc(a.detail||'')}${a.cmd?` · <code>${esc(a.cmd)}</code>`:''}</small></span><button class="wlink" data-lna="${i}">${esc(a.cta||'Открыть')}</button></div>`).join('');
   box.querySelectorAll('[data-lna]').forEach(btn=>btn.onclick=async()=>{
     const a=acts[Number(btn.dataset.lna)];if(!a)return;
     if(a.method==='POST'&&a.url){
-      btn.disabled=true;try{const res=await api(a.url,{});stat(res.improved?'Калибровка сохранена ✓':'Калибровка выполнена ✓','ok');if(reloadFn)await reloadFn();}catch(e){fail(e);btn.disabled=false;}
+      btn.disabled=true;
+      try{
+        const res=await api(a.url,{});
+        const msg=res.status==='insufficient_etalons'?`Эталонов пока ${res.n_etalons||0} (нужно ≥ 2)`:(res.improved?`Калибровка сохранена ✓ (ΔE00: ${res.baseline_mean_de00} → ${res.loo_mean_de00})`:'Калибровка выполнена (улучшения нет)');
+        stat(msg,'ok');if(reloadFn)await reloadFn();
+      }catch(e){fail(e);btn.disabled=false;}
     }else if(a.url&&a.url.startsWith('/m')){
       window.open(a.url,'_blank','noopener');
     }else if(a.cmd){
-      try{await navigator.clipboard.writeText(a.cmd);stat('Команда скопирована: '+a.cmd,'ok');}catch(_){stat(a.cmd,'ok');}
+      try{await navigator.clipboard.writeText(a.cmd);stat('Команда Colab/CLI скопирована: '+a.cmd,'ok');}catch(_){stat('Запустите в Colab/CLI: '+a.cmd,'ok');}
     }
   });
 }

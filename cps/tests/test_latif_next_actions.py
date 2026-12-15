@@ -136,6 +136,11 @@ class TestLatifNextActionsAndBakuShirvan(unittest.TestCase):
             self.assertIn("focus_baku_shirvan", act_ids)
             self.assertIn("collect_frame", act_ids)
 
+            # Colab/CLI retrain actions must NOT link to /m; they expose cmd instead
+            retrain_sch = next(a for a in res["actions"] if a["id"] == "retrain_sch")
+            self.assertIsNone(retrain_sch.get("url"))
+            self.assertIn("train_t115_school.py", retrain_sch.get("cmd") or "")
+
             # Mission auto-transition before vs after calibration
             base_goals = [
                 {"id": "scheme_match", "queue": "scheme_match", "label": "S", "done": 10, "target": 100, "left": 5},
@@ -192,6 +197,11 @@ class TestLatifNextActionsAndBakuShirvan(unittest.TestCase):
             self.assertEqual([t["rid"] for t in tasks], ["rug_bs_1", "rug_bs_2"])
             self.assertEqual(tasks[0]["sch_focus"], "baku_shirvan")
             self.assertEqual([o["v"] for o in tasks[0]["opts"][:2]], ["baku", "shirvan"])
+
+            # 4b. T-130: POST /api/latif/calibrate_schemefit works cleanly (returns 200 even with 0 etalons)
+            r_cal = client.post("/api/latif/calibrate_schemefit", json={})
+            self.assertEqual(r_cal.status_code, 200)
+            self.assertTrue(r_cal.json()["ok"])
 
             # 5. UI HTML widgets present in /m and Studio
             m_html = (CPS_DIR / "m.html").read_text(encoding="utf-8")

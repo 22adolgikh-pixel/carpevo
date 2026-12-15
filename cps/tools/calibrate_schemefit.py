@@ -27,7 +27,10 @@ if str(REPO_ROOT) not in sys.path:
 if str(CPS_DIR) not in sys.path:
     sys.path.insert(0, str(CPS_DIR))
 
-from cps import scheme_fit as SF
+try:
+    from cps import scheme_fit as SF
+except ImportError:
+    import scheme_fit as SF
 
 
 def _render_scheme_rgb(rows: Sequence[str], palette: Sequence[str]) -> np.ndarray:

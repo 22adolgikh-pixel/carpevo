@@ -807,7 +807,7 @@ async function showHub(){
   $('startHub').innerHTML='<div class="mission-card"><span class="mut">загружаю миссию…</span></div>';
   try{
     const m=await api('/api/micro/mission?rect_only='+(S.rectOnly!==false?1:0));
-    S.mission=m;S.me=m.me||S.me;head();
+    S.mission=m;S.me=m.me||S.me;S.ver=m.ver||S.ver;head();
     const pq=(m.priority_queues||['scheme_match','marks','xfind','ecl','name','recolor']);
     const rectOn=(S.rectOnly!=null?!!S.rectOnly:!!m.default_rect_only);
     const rtHtml=renderRtDonuts(m.retrain);
@@ -862,13 +862,13 @@ async function showHub(){
     $('startHub').querySelectorAll('[data-lna-idx]').forEach(btn=>btn.onclick=async()=>{
       const a=lnaActions[Number(btn.dataset.lnaIdx)];if(!a)return;
       if(a.method==='POST'&&a.url){
-        btn.disabled=true;try{const res=await api(a.url,{});toast(res.improved?'Калибровка сохранена ✓':'Готово ✓');await showHub();}catch(err){toast('Ошибка: '+err.message);btn.disabled=false;}
+        btn.disabled=true;try{const res=await api(a.url,{});const msg=res.status==='insufficient_etalons'?`Эталонов пока ${res.n_etalons||0} (нужно ≥ 2)`:(res.improved?`Калибровка сохранена ✓ (ΔE00: ${res.baseline_mean_de00} → ${res.loo_mean_de00})`:'Калибровка выполнена ✓');toast(msg);await showHub();}catch(err){toast('Ошибка: '+err.message);btn.disabled=false;}
       }else if(a.sch_focus){
         enterSession([a.queue||'sch'],0,{sch_focus:a.sch_focus});
-      }else if(a.queue){
+      }else if(a.url&&a.url.startsWith('/m')&&a.queue){
         const ro=$('rectOnlyChk')&&$('rectOnlyChk').checked?1:0;enterSession([a.queue],ro);
       }else if(a.cmd){
-        try{await navigator.clipboard.writeText(a.cmd);toast('Команда скопирована');}catch(_){toast(a.cmd);}
+        try{await navigator.clipboard.writeText(a.cmd);toast('Скопировано: '+a.cmd);}catch(_){toast(a.cmd);}
       }
     });
   }catch(e){
