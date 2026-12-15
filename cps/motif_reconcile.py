@@ -408,3 +408,93 @@ def apply_reconcile_action(
         "action": act,
         "mark": target,
     }
+
+
+def _rug_has_layout(r: Dict[str, Any]) -> bool:
+    L = r.get("layout") or {}
+    has_rect = bool(L.get("quad") and len(L.get("quad")) == 4 and L.get("quad_status") in ("confirmed", "accepted"))
+    if not has_rect:
+        return False
+    F = L.get("field") or {}
+    B = L.get("bands") or {}
+    has_field = bool(F.get("curves") or F.get("none") or F.get("no_border") or F.get("status") == "confirmed")
+    has_bands = bool(B.get("status") == "confirmed" or (B.get("cuts") and len(B.get("cuts")) > 0) or F.get("none") or F.get("no_border"))
+    return has_field and has_bands
+
+
+def purge_proposed_marks(
+    *,
+    rugs_dir: Path,
+    mode: str = "all_proposed",
+    dry_run: bool = True,
+    load_rug_fn: Optional[Callable[[str], Optional[Dict[str, Any]]]] = None,
+    save_rug_fn: Optional[Callable[[Dict[str, Any]], None]] = None,
+) -> Tuple[int, Dict[str, Any]]:
+    """Remove unconfirmed `proposed` marks across catalog rugs while preserving `confirmed` marks."""
+    if mode not in ("all_proposed", "unrect_or_other"):
+        return 400, {"ok": False, "error": "invalid_purge_mode"}
+    removed = 0
+    kept_confirmed = 0
+    rugs_touched = 0
+    now = int(time.time())
+
+    if rugs_dir.exists():
+        for fn in sorted(os.listdir(rugs_dir)):
+            if not fn.endswith(".json"):
+                continue
+            rid = fn[:-5]
+            r = load_rug_fn(rid) if load_rug_fn else None
+            rpath = rugs_dir / fn
+            if r is None:
+                try:
+                    r = json.loads(rpath.read_text(encoding="utf-8"))
+                except Exception:
+                    continue
+            if not r:
+                continue
+            marks = r.get("marks") or []
+            if not marks:
+                continue
+            has_lay = _rug_has_layout(r)
+            new_marks = []
+            rug_rm = 0
+            for m in marks:
+                if not isinstance(m, dict):
+                    continue
+                st = m.get("status")
+                if st == "confirmed":
+                    kept_confirmed += 1
+                    new_marks.append(m)
+                    continue
+                is_prop = (st == "proposed")
+                drop = False
+                if is_prop:
+                    if mode == "all_proposed":
+                        drop = True
+                    elif mode == "unrect_or_other":
+                        drop = (not has_lay) or ((m.get("zone") or "other") == "other")
+                if drop:
+                    removed += 1
+                    rug_rm += 1
+                else:
+                    new_marks.append(m)
+            if rug_rm > 0:
+                rugs_touched += 1
+                if not dry_run:
+                    r["marks"] = new_marks
+                    r["updated"] = now
+                    if save_rug_fn is not None:
+                        save_rug_fn(r)
+                    else:
+                        tmp = rugs_dir / f"{os.path.basename(rid)}.{os.getpid()}.tmp"
+                        tmp.write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
+                        os.replace(tmp, rpath)
+
+    return 200, {
+        "ok": True,
+        "dry_run": bool(dry_run),
+        "mode": mode,
+        "removed_proposed": removed,
+        "kept_confirmed": kept_confirmed,
+        "rugs_touched": rugs_touched,
+    }

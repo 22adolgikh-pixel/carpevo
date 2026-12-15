@@ -200,13 +200,37 @@ class TestMotifReconcile(unittest.TestCase):
             m1_saved = next(m for m in saved_a["marks"] if m["id"] == "m1")
             self.assertEqual(m1_saved["scheme"], "")
 
-            # Bulk action (detach & confirm)
+            # Bulk action (confirm), then detach one back to proposed to test purge_proposed
             r_bulk = client.post("/api/motifs/reconcile/bulk", json={
                 "action": "confirm",
                 "items": [{"rid": "rug_a", "mark_id": "m1", "scheme": "t01_f01"}],
             })
             self.assertEqual(r_bulk.status_code, 200)
             self.assertEqual(r_bulk.json()["updated"], 1)
+            client.post("/api/motifs/reconcile/action", json={"rid": "rug_a", "mark_id": "m1", "action": "detach"})
+
+            # Add a proposed mark on rug_a to verify purge_proposed removes only proposed marks
+            ra = json.loads((rugs_dir / "rug_a.json").read_text(encoding="utf-8"))
+            ra["marks"].append({"id": "m_prop", "box": [0.1, 0.1, 0.2, 0.2], "zone": "other", "status": "proposed"})
+            (rugs_dir / "rug_a.json").write_text(json.dumps(ra), encoding="utf-8")
+
+            # Purge proposed: dry_run first, then real purge (keeps confirmed marks)
+            p_dry = client.post("/api/motifs/reconcile/purge_proposed", json={"mode": "all_proposed", "dry_run": True})
+            self.assertEqual(p_dry.status_code, 200)
+            self.assertTrue(p_dry.json()["dry_run"])
+            self.assertGreaterEqual(p_dry.json()["removed_proposed"], 1)
+            kept_before = p_dry.json()["kept_confirmed"]
+            self.assertGreaterEqual(kept_before, 1)
+
+            p_real = client.post("/api/motifs/reconcile/purge_proposed", json={"mode": "all_proposed", "dry_run": False})
+            self.assertEqual(p_real.status_code, 200)
+            self.assertFalse(p_real.json()["dry_run"])
+            self.assertEqual(p_real.json()["removed_proposed"], p_dry.json()["removed_proposed"])
+            self.assertEqual(p_real.json()["kept_confirmed"], kept_before)
+
+            p_after = client.post("/api/motifs/reconcile/purge_proposed", json={"mode": "all_proposed", "dry_run": True})
+            self.assertEqual(p_after.json()["removed_proposed"], 0)
+            self.assertEqual(p_after.json()["kept_confirmed"], kept_before)
 
             # Invalid action -> 400; missing rug -> 404
             self.assertEqual(

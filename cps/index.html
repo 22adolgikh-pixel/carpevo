@@ -5989,7 +5989,7 @@ function rcnRender(){
   const ro=document.body.classList.contains('viewer');
   const flts=[['all','Все',RCN.counts.all],['field','Поле',RCN.counts.field],['border','Кайма',RCN.counts.border],['dispute','Спорные',RCN.counts.dispute]];
   L.innerHTML=`<div class="rcnhd">
-      <h3>Сверка узоров</h3>
+      <div style="display:flex;align-items:center;gap:6px"><h3 style="margin-right:auto">Сверка узоров</h3>${ro?'':'<button class="sm" id="rcnPurgeBtn" title="Удалить весь непринятый машинный мусор (proposed), сохранив все подтверждённые (confirmed) рамки">🗑 Очистить шум</button>'}</div>
       <input id="rcnQ" value="${esc(RCN.q)}" placeholder="поиск схемы, имени, ковра…" aria-label="Поиск узоров">
       <div class="rcnflts">${flts.map(([k,lb,c])=>`<button data-rz="${k}" class="${RCN.zone===k?'cur':''}">${lb} (${c||0})</button>`).join('')}</div>
     </div>
@@ -6004,6 +6004,16 @@ function rcnRender(){
       }).join('')||'<div class="mut" style="padding:12px">По этому фильтру ничего не нашлось.</div>'}</div>`;
   L.querySelectorAll('[data-rz]').forEach(b=>b.onclick=()=>{RCN.zone=b.dataset.rz;rcnLoad();});
   L.querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>{RCN.sel=b.dataset.rk;rcnRender();});
+  $('rcnPurgeBtn')&&($('rcnPurgeBtn').onclick=async()=>{
+    try{
+      const prev=await api('/api/motifs/reconcile/purge_proposed',{mode:'all_proposed',dry_run:true});
+      if(!prev.removed_proposed){stat('Непринятых рамок (proposed) не найдено','ok');return;}
+      if(!confirm(`Удалить ${prev.removed_proposed} непринятых (proposed) рамок на ${prev.rugs_touched} коврах?\n\nВсе ${prev.kept_confirmed} подтверждённых (confirmed) рамок останутся нетронутыми.`))return;
+      const res=await api('/api/motifs/reconcile/purge_proposed',{mode:'all_proposed',dry_run:false});
+      stat(`Удалено непринятых рамок: ${res.removed_proposed} (сохранено confirmed: ${res.kept_confirmed})`,'ok');
+      await rcnLoad();
+    }catch(e){fail(e);}
+  });
   const qi=$('rcnQ');if(qi){let t=null;qi.oninput=()=>{RCN.q=qi.value;clearTimeout(t);t=setTimeout(rcnLoad,220);};}
   const g=RCN.groups.find(x=>x.key===RCN.sel);
   if(!g){M.innerHTML='<p class="mut">Выберите схему или семейство узоров слева, чтобы увидеть все вырезки с ковров и 2.5D-ворс.</p>';return;}

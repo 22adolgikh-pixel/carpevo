@@ -1583,6 +1583,28 @@ def install_extensions(
         _invalidate_rcn_cache()
         return {"ok": True, "action": action, "updated": ok_n, "errors": err_n}
 
+    @router.post("/api/motifs/reconcile/purge_proposed")
+    def api_motifs_reconcile_purge_proposed(request: Request, body: Dict[str, Any] = Body(default_factory=dict)):
+        role = getattr(request.state, "role", None) or "admin"
+        if role == "viewer":
+            return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
+        internals = getattr(app.state, "_rugs_internals", None) or {}
+        save_fn = internals.get("save")
+        mode = str(body.get("mode") or "all_proposed")
+        dry_run = bool(body.get("dry_run", False))
+        code, res = MR.purge_proposed_marks(
+            rugs_dir=Path(rugs_dir),
+            mode=mode,
+            dry_run=dry_run,
+            load_rug_fn=_load_rug_safe,
+            save_rug_fn=save_fn,
+        )
+        if code != 200:
+            return JSONResponse(res, status_code=code)
+        if not dry_run:
+            _invalidate_rcn_cache()
+        return res
+
     # ---- T-137: Search tools comparison & T-105 Wave 5 conformal recheck ----
     @router.get("/api/latif/search_compare")
     def api_latif_search_compare():
