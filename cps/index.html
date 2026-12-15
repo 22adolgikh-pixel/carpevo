@@ -742,7 +742,8 @@ select{--chv:var(--mut)}
 #rcnScr .rcnimgbox img{width:112px;height:112px;object-fit:contain;display:block;border-radius:4px}
 #rcnScr .rcnimgbox small{font-size:10.5px;color:var(--mut)}
 #rcnScr .rcncrops{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
-#rcnScr .rcncrop{position:relative;background:var(--pan);border:1px solid var(--ln);border-radius:var(--r-lg);padding:10px;display:flex;flex-direction:column;gap:8px}
+#rcnScr .rcncrop{position:relative;background:var(--pan);border:1px solid var(--ln);border-radius:var(--r-lg);padding:10px;display:flex;flex-direction:column;gap:8px;cursor:pointer;user-select:none}
+#rcnScr .rcncrop:hover{border-color:var(--ln2)}
 #rcnScr .rcncrop.dispute{border-color:rgba(245,158,11,.55)}
 #rcnScr .rcncrop.chk{border-color:var(--on);box-shadow:0 0 0 1px var(--on)}
 #rcnScr .rcn-chk{position:absolute;top:14px;left:14px;width:18px;height:18px;z-index:2;accent-color:var(--on);cursor:pointer}
@@ -5987,6 +5988,7 @@ async function rcnLoad(){
 function rcnRender(){
   const L=$('rcnNav'),M=$('rcnMain');if(!L||!M)return;
   const ro=document.body.classList.contains('viewer');
+  const prevNavScroll=(L.querySelector('.rcnlist')||{}).scrollTop||0;
   const flts=[['all','Все',RCN.counts.all],['field','Поле',RCN.counts.field],['border','Кайма',RCN.counts.border],['dispute','Спорные',RCN.counts.dispute]];
   L.innerHTML=`<div class="rcnhd">
       <div style="display:flex;align-items:center;gap:6px"><h3 style="margin-right:auto">Сверка узоров</h3>${ro?'':'<button class="sm" id="rcnPurgeBtn" title="Удалить весь непринятый машинный мусор (proposed), сохранив все подтверждённые (confirmed) рамки">🗑 Очистить шум</button>'}</div>
@@ -6000,8 +6002,9 @@ function rcnRender(){
           ${img?`<img loading="lazy" src="${esc(img)}${g.pbr_img?`${sep}age=${RCN.age}`:''}" alt="">`:'<div style="width:46px;height:46px;border-radius:4px;background:#111"></div>'}
           <span><b>${esc(g.name||g.scheme_id||g.motif||'Без названия')}${g.has_dispute?' ⚠':''}</b>
           <small>${esc(g.name_ru||g.family_id||g.kind||'')}</small>
-          <small>${g.total_crops||0} вырез. · ${g.rug_count||0} ковр. · ✓ ${g.confirmed_count||0}</small></span></button>`;
+          <small>✓ ${g.confirmed_count||0} · ? ${g.proposed_count||0} · ${g.rug_count||0} ковр.</small></span></button>`;
       }).join('')||'<div class="mut" style="padding:12px">По этому фильтру ничего не нашлось.</div>'}</div>`;
+  const newNavList=L.querySelector('.rcnlist');if(newNavList)newNavList.scrollTop=prevNavScroll;
   L.querySelectorAll('[data-rz]').forEach(b=>b.onclick=()=>{RCN.zone=b.dataset.rz;rcnLoad();});
   L.querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>{RCN.sel=b.dataset.rk;rcnRender();});
   $('rcnPurgeBtn')&&($('rcnPurgeBtn').onclick=async()=>{
@@ -6063,13 +6066,14 @@ function rcnRender(){
       <button class="sm" id="rcnSelNone">Снять</button>
       <span class="mut" id="rcnSelCnt" style="font-size:12px">выбрано: 0</span>
       <button class="sm pri2" id="rcnBulkConfirm" disabled>✓ Подтвердить</button>
-      <button class="sm" id="rcnBulkDetach" disabled>✗ Не принимать</button>`}
+      <button class="sm" id="rcnBulkDetach" disabled>✗ Не принимать</button>
+      <button class="sm" id="rcnPurgeBtn2" title="Удалить весь непринятый машинный мусор (proposed) по каталогу">🗑 Очистить шум</button>`}
     </div>
-    <div class="rcncrops">${visCrops.map(c=>{
+    <div class="rcncrops">${visCrops.map((c,cidx)=>{
       const cand=c.candidate_scheme||(c.scheme_cands&&c.scheme_cands[0]&&c.scheme_cands[0].scheme)||g.scheme_id||'';
       const disp=c.status==='proposed'||!!c.candidate_scheme||(g.has_dispute&&!c.scheme);
       const schTag=c.scheme?`схема ${esc(c.scheme)}`:(cand?`кандидат ${esc(cand)}`:'без схемы');
-      return `<div class="rcncrop ${disp?'dispute':''}">
+      return `<div class="rcncrop ${disp?'dispute':''}" data-idx="${cidx}">
         ${ro?'':`<input type="checkbox" class="rcn-chk" data-key="${esc(c.rid)}|${esc(c.mark_id)}" data-sch="${esc(cand)}" title="Выбрать для массового действия">`}
         <img class="rcnthumb" loading="lazy" src="${esc(c.crop_url)}" alt="">
         <div>
@@ -6121,6 +6125,26 @@ function rcnRender(){
     if($('rcnBulkDetach'))$('rcnBulkDetach').disabled=!sel.length;
   };
   M.querySelectorAll('.rcn-chk').forEach(c=>c.onchange=updRcnSel);
+  RCN.lastIdx=null;
+  M.querySelectorAll('.rcncrop').forEach(card=>{
+    card.onclick=ev=>{
+      if(ro||ev.target.closest('button,a,input'))return;
+      const idx=+card.dataset.idx;
+      const cards=[...M.querySelectorAll('.rcncrop')];
+      const chk=card.querySelector('.rcn-chk');
+      if(!chk)return;
+      if(ev.shiftKey&&RCN.lastIdx!=null){
+        const lo=Math.min(RCN.lastIdx,idx),hi=Math.max(RCN.lastIdx,idx);
+        const val=true;
+        for(let k=lo;k<=hi;k++){const c2=cards[k]&&cards[k].querySelector('.rcn-chk');if(c2)c2.checked=val;}
+      }else{
+        chk.checked=!chk.checked;
+      }
+      RCN.lastIdx=idx;
+      updRcnSel();
+    };
+  });
+  $('rcnPurgeBtn2')&&($('rcnPurgeBtn2').onclick=()=>$('rcnPurgeBtn')&&$('rcnPurgeBtn').click());
   $('rcnSelAll')&&($('rcnSelAll').onclick=()=>{M.querySelectorAll('.rcn-chk').forEach(c=>c.checked=true);updRcnSel();});
   $('rcnSelNone')&&($('rcnSelNone').onclick=()=>{M.querySelectorAll('.rcn-chk').forEach(c=>c.checked=false);updRcnSel();});
   const runBulk=async(action)=>{
