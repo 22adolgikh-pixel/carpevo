@@ -356,51 +356,44 @@ def _eval_sample(sample: Dict[str, Any], calib: Dict[str, float], dyes: List[Dic
         carpet_palette=cp,
         split_regions=True,
         calib=calib,
+        skip_dyes=True,
     )
     return scheme_de00(SF.matrix_to_rows(out_mat), pred_pal, sample["gt_rows"], sample["gt_palette"])
 
 
-def _tune_params_on_subset(
-    subset: List[Dict[str, Any]],
-    dyes: List[Dict[str, Any]],
-) -> Tuple[Dict[str, float], float]:
-    """Joint `(merge_de, palette_min_de)` search followed by coordinate refinement minimizing mean ΔE00."""
-    best_cfg = dict(SF.DEFAULT_CALIB)
-    best_score = float(np.mean([_eval_sample(s, best_cfg, dyes)[0] for s in subset]))
+def _candidate_configs() -> List[Dict[str, float]]:
+    """Build compact, diverse calibration grid (joint merge_de x palette_min_de + single-axis sweeps)."""
+    cfgs: List[Dict[str, float]] = []
+    seen: set[Tuple[Tuple[str, float], ...]] = set()
 
-    # Joint search over merge_de x palette_min_de (coupled in region splitting + palette snapping)
+    def add(c: Dict[str, float]) -> None:
+        key = tuple((k, round(float(c[k]), 4)) for k in sorted(SF.DEFAULT_CALIB))
+        if key not in seen:
+            seen.add(key)
+            cfgs.append({k: float(c[k]) for k in SF.DEFAULT_CALIB})
+
+    add(SF.DEFAULT_CALIB)
     for mde in (10.0, 14.0, 18.0, 22.0, 28.0):
         for pmd in (10.0, 14.0, 18.0):
-            cand = dict(best_cfg)
-            cand["merge_de"] = float(mde)
-            cand["palette_min_de"] = float(pmd)
-            sc = float(np.mean([_eval_sample(s, cand, dyes)[0] for s in subset]))
-            if sc + 1e-6 < best_score:
-                best_score = sc
-                best_cfg = cand
-
-    grids: List[Tuple[str, List[float]]] = [
-        ("thin_pct", [50.0, 65.0, 75.0, 85.0]),
-        ("outline_dark_bias", [0.0, 0.35, 0.70]),
-        ("palette_adj_penalty", [10.0, 18.0, 26.0]),
-        ("palette_snap_max_de", [20.0, 28.0, 36.0]),
-        ("merge_de", [10.0, 14.0, 18.0, 22.0, 28.0]),
-        ("palette_min_de", [10.0, 14.0, 18.0]),
-    ]
-    for _pass in range(2):
-        changed = False
-        for key, vals in grids:
-            for v in vals:
-                cand = dict(best_cfg)
-                cand[key] = float(v)
-                sc = float(np.mean([_eval_sample(s, cand, dyes)[0] for s in subset]))
-                if sc + 1e-6 < best_score:
-                    best_score = sc
-                    best_cfg = cand
-                    changed = True
-        if not changed:
-            break
-    return best_cfg, best_score
+            c = dict(SF.DEFAULT_CALIB)
+            c["merge_de"] = mde
+            c["palette_min_de"] = pmd
+            add(c)
+    for mde in (10.0, 14.0, 18.0, 22.0):
+        for tp in (50.0, 65.0, 75.0, 85.0):
+            for odb in (0.0, 0.35, 0.70):
+                c = dict(SF.DEFAULT_CALIB)
+                c["merge_de"] = mde
+                c["thin_pct"] = tp
+                c["outline_dark_bias"] = odb
+                add(c)
+    for pen in (10.0, 18.0, 26.0):
+        for smax in (20.0, 28.0, 36.0):
+            c = dict(SF.DEFAULT_CALIB)
+            c["palette_adj_penalty"] = pen
+            c["palette_snap_max_de"] = smax
+            add(c)
+    return cfgs
 
 
 def run_calibration(
@@ -473,27 +466,39 @@ def run_calibration(
             "report": str(report_p),
         }
 
-    base_means: List[float] = []
-    base_meds: List[float] = []
-    for s in samples:
-        bm, bmed = _eval_sample(s, SF.DEFAULT_CALIB, dyes)
-        base_means.append(bm)
-        base_meds.append(bmed)
+    cfgs = _candidate_configs()
+    n_cfg = len(cfgs)
+    n_smp = len(samples)
+    mean_mat = np.zeros((n_cfg, n_smp), dtype=np.float64)
+    med_mat = np.zeros((n_cfg, n_smp), dtype=np.float64)
+    for ci, cfg in enumerate(cfgs):
+        for si, s in enumerate(samples):
+            m_val, md_val = _eval_sample(s, cfg, dyes)
+            mean_mat[ci, si] = m_val
+            med_mat[ci, si] = md_val
+
+    base_means = mean_mat[0].tolist()
+    base_meds = med_mat[0].tolist()
 
     loo_means: List[float] = []
     loo_meds: List[float] = []
     per_item_rows: List[str] = []
+    total_mean_per_cfg = mean_mat.sum(axis=1)
     for i, held in enumerate(samples):
-        train_sub = [s for j, s in enumerate(samples) if j != i]
-        fold_cfg, _ = _tune_params_on_subset(train_sub, dyes)
-        lm, lmed = _eval_sample(held, fold_cfg, dyes)
+        # Exact LOO selection: minimize mean ΔE00 over all j != i
+        loo_train_means = (total_mean_per_cfg - mean_mat[:, i]) / max(1, n_smp - 1)
+        best_ci = int(np.argmin(loo_train_means))
+        lm = float(mean_mat[best_ci, i])
+        lmed = float(med_mat[best_ci, i])
         loo_means.append(lm)
         loo_meds.append(lmed)
         per_item_rows.append(
             f"| {held['rid'] or i} | {held['scheme_id']} | {base_means[i]:.2f} | {lm:.2f} | {base_meds[i]:.2f} | {lmed:.2f} |"
         )
 
-    final_cfg, full_mean = _tune_params_on_subset(samples, dyes)
+    best_full_ci = int(np.argmin(mean_mat.mean(axis=1)))
+    final_cfg = dict(cfgs[best_full_ci])
+    full_mean = float(mean_mat[best_full_ci].mean())
     base_mean = float(np.mean(base_means))
     base_med = float(np.median(base_meds))
     loo_mean = float(np.mean(loo_means))

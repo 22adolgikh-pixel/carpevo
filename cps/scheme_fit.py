@@ -659,6 +659,7 @@ def _apply_recolor_passes(
     split_regions: bool,
     calib: Dict[str, float],
     base_r2: Optional[float] = None,
+    skip_dyes: bool = False,
 ) -> Tuple[np.ndarray, List[str], List[Dict[str, Any]], float]:
     """Run symmetric sub-region merge, thin-outline extraction, and carpet-palette snapping."""
     merge_de = float(calib.get("merge_de", DEFAULT_CALIB["merge_de"]))
@@ -782,7 +783,7 @@ def _apply_recolor_passes(
                 recolored_palette.append(hx)
                 p_c = parent_map.get(c, c)
                 layer_name = palette_names[p_c] if p_c < len(palette_names) else ("фон" if p_c == 0 else f"область {nid}")
-                dye = nearest_dye(final_rgb[c], dyes=dyes)
+                dye = {"id": "custom", "az": "", "ru": ""} if skip_dyes else nearest_dye(final_rgb[c], dyes=dyes)
                 palette_map.append({
                     "index": nid,
                     "layer": layer_name,
@@ -805,7 +806,7 @@ def _apply_recolor_passes(
             layer_name = palette_names[c] if c < len(palette_names) else ("фон" if c == 0 else f"слой {c}")
             rgb_c = final_rgb[c]
             new_hex = _rgb_to_hex(rgb_c) if n_px >= 2 else orig_hex
-            dye = nearest_dye(rgb_c if n_px >= 2 else _hex_to_rgb(orig_hex), dyes=dyes)
+            dye = {"id": "custom", "az": "", "ru": ""} if skip_dyes else nearest_dye(rgb_c if n_px >= 2 else _hex_to_rgb(orig_hex), dyes=dyes)
             recolored_palette.append(new_hex)
             palette_map.append({
                 "index": c,

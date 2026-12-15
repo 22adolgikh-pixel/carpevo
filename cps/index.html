@@ -515,7 +515,7 @@ label.btn{display:inline-block;border:1px solid var(--ln);border-radius:6px;padd
 /* v11.92: общий обзор, меню, экран «Ковры» (фильтры · инструменты · вид) */
 .dash h2.dh{font-size:22px;margin:0;font-weight:700}.dsh{display:flex;align-items:center;gap:10px;margin:28px 0 10px;padding-top:16px;border-top:1px solid var(--ln)}.dsh h2{font-size:16px;font-weight:700;margin:0}
 .dsh .dn{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:10px;background:var(--zog);color:#fff;font-size:12px;padding:0 6px;margin-left:6px;vertical-align:1px}
-#dbNeed .dsh{margin-top:18px;border-top:0;padding-top:0}.dneed{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--pan);border:1px solid var(--ln);border-radius:8px;margin-bottom:6px}.dneed b{flex:none}.dneed .mut{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px}
+#dbNeed .dsh{margin-top:18px;border-top:0;padding-top:0}.dneed{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--pan);border:1px solid var(--ln);border-radius:8px;margin-bottom:6px}.dneed b{flex:none}.dneed .tt{flex:1;min-width:0;overflow:hidden}.dneed .tt small{display:block;white-space:normal;word-break:break-word}.dneed .mut{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px}
 .dneed .lv{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none}.dneed.need .lv{background:var(--zog)}
 .popmenu{position:fixed;z-index:200;width:340px;background:var(--pan);border:1px solid var(--ln2);border-radius:10px;box-shadow:0 10px 30px #0009;padding:6px;display:flex;flex-direction:column;gap:2px}
 .popmenu>button{white-space:normal;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:0;background:none;color:var(--tx);padding:8px 10px;border-radius:6px;height:auto;width:100%}.popmenu>button:hover:not(:disabled){background:var(--sel)}.popmenu>button:disabled{opacity:.45}
@@ -5130,17 +5130,18 @@ function lnaRenderWidget(box,d,reloadFn){
   if(!box)return;
   const acts=(d&&d.actions)||[];
   if(!acts.length){box.innerHTML='<div class="mut">Все 7 моделей Latif в актуальном состоянии.</div>';return;}
-  box.innerHTML=acts.slice(0,5).map((a,i)=>`<div class="dneed ${a.priority===1?'need':''}" style="align-items:center"><span class="lv"></span><span class="tt" title="${esc((a.detail||'')+(a.cmd?'\nКоманда: '+a.cmd:''))}"><b>${esc(a.title)}</b><br><small class="mut">${esc(a.detail||'')}${a.cmd?` · <code>${esc(a.cmd)}</code>`:''}</small></span><button class="wlink" data-lna="${i}">${esc(a.cta||'Открыть')}</button></div>`).join('');
+  box.innerHTML=acts.slice(0,5).map((a,i)=>`<div class="dneed ${a.priority===1?'need':''}"><span class="lv"></span><span class="tt" title="${esc((a.detail||'')+(a.cmd?'\nКоманда: '+a.cmd:''))}"><b>${esc(a.title)}</b><small class="mut">${esc(a.detail||'')}</small></span><button class="wlink" data-lna="${i}">${esc(a.cta||'Открыть')}</button></div>`).join('');
   box.querySelectorAll('[data-lna]').forEach(btn=>btn.onclick=async()=>{
     const a=acts[Number(btn.dataset.lna)];if(!a)return;
     if(a.method==='POST'&&a.url){
-      btn.disabled=true;
+      const origTxt=btn.textContent;btn.disabled=true;btn.textContent='Калибрую…';
+      stat('Идёт LOO-калибровка SchemeFit по эталонам… (~2–5 сек)','busy');
       try{
         const res=await api(a.url,{});
         const sk=res.skipped_reasons?Object.entries(res.skipped_reasons).map(([k,v])=>`${k}: ${v}`).join(', '):'';
         const msg=res.status==='insufficient_etalons'?`Эталонов: ${res.n_etalons||0} из ${res.raw_etalons||0} (нужно ≥ 2${sk?'; пропущено: '+sk:''})`:(res.improved?`Калибровка сохранена ✓ (ΔE00: ${res.baseline_mean_de00} → ${res.loo_mean_de00}, эталонов ${res.n_etalons})`:`Калибровка выполнена (улучшения нет: ΔE00 ${res.baseline_mean_de00} → ${res.loo_mean_de00}, эталонов ${res.n_etalons})`);
         stat(msg,'ok');if(reloadFn)await reloadFn();
-      }catch(e){fail(e);btn.disabled=false;}
+      }catch(e){fail(e);btn.disabled=false;btn.textContent=origTxt;}
     }else if(a.url&&a.url.startsWith('/m')){
       window.open(a.url,'_blank','noopener');
     }else if(a.colab_cell||a.cmd){
