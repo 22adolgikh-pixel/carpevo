@@ -327,8 +327,6 @@ def _prepare_sample(
         "rid": str(rec.get("rid") or ""),
         "mark_id": str(rec.get("mark_id") or ""),
         "scheme_id": str(rec.get("scheme_id") or scheme.get("id") or ""),
-        "crop_rgb": crop_rgb,
-        "carpet_rgb": carpet_rgb,
         "scheme": scheme,
         "gt_rows": list(rec["rows"]),
         "gt_palette": list(rec["palette"]),
