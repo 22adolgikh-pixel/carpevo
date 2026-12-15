@@ -374,7 +374,8 @@ aside{min-height:0}
 .rgksb{margin:6px 8px;padding:7px 9px;border:1px solid var(--warn);border-radius:6px;font-size:12px;line-height:1.4}.rgksb b{color:var(--warn)}
 .rgest{display:block;margin:4px 0 6px;font-size:12px}.hi.szbad{opacity:.55}.hi .kwh{display:block;font-size:11px;color:var(--mut)}
 .rgtl-badge{position:absolute;bottom:6px;right:6px;z-index:2;height:22px;padding:0 5px;display:inline-grid;place-items:center;border-radius:5px;font-size:12px;background:rgba(16,18,22,.82);border:1px solid var(--ln)}
-#rgGoldBtn.on,#rgTblBtn.on{background:var(--sel);border-color:var(--on);color:var(--tx);font-weight:600}
+#rgGoldBtn.on,#rgShowcaseBtn.on,#rgTblBtn.on{background:var(--sel);border-color:var(--on);color:var(--tx);font-weight:600}
+.rgshw-badge{position:absolute;top:6px;right:34px;z-index:2;height:22px;padding:0 6px;display:inline-flex;align-items:center;gap:3px;border-radius:5px;font-size:11px;font-weight:600;background:rgba(245,158,11,.18);color:#fbbf24;border:1px solid rgba(245,158,11,.45)}
 .rgtbl{width:100%;border-collapse:collapse;font-size:12.5px;background:var(--pan);border-radius:8px;overflow:hidden}
 .rgtbl th,.rgtbl td{padding:7px 9px;border-bottom:1px solid var(--ln);text-align:left;white-space:nowrap}
 .rgtbl th{background:var(--pan2);color:var(--mut);font-weight:600;position:sticky;top:0;z-index:1}
@@ -715,8 +716,35 @@ select{--chv:var(--mut)}
 
 /* v12.96: раздел «Источники» */
 #srScr{position:fixed;left:64px;right:0;top:48px;bottom:0;display:none;grid-template-columns:248px 1fr 300px;background:var(--bg);z-index:21}
-/* T-136: раздел «Сверка узоров» (кросс-каталожный обзор склеек) */
-#rcnScr{position:fixed;left:64px;right:0;top:48px;bottom:0;display:none;grid-template-columns:320px 1fr;background:var(--bg);z-index:21}
+/* T-136 + T-138 + T-139: Центр ревизии (#rcnScr) */
+#rcnScr{position:fixed;left:64px;right:0;top:48px;bottom:0;display:none;grid-template-rows:auto minmax(0,1fr);background:var(--bg);z-index:21}
+#rcnTop{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 16px;background:var(--pan);border-bottom:1px solid var(--ln)}
+#rcnTop h2{margin:0 8px 0 0;font-size:14px;font-weight:700;white-space:nowrap}
+#rcnTop .rcntabs{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+#rcnTop .rcntabs button{padding:5px 11px;font-size:12.5px;border-radius:var(--r-sm);border:1px solid var(--ln);background:transparent;color:var(--mut);cursor:pointer;font-weight:500}
+#rcnTop .rcntabs button:hover{color:var(--tx);border-color:var(--ln2)}
+#rcnTop .rcntabs button.cur{background:var(--sel);color:var(--tx);border-color:var(--acc);font-weight:600}
+#rcnScr .rcnbody{display:grid;grid-template-columns:320px 1fr;min-height:0}
+#rcnScr .rcnbody.notnav{grid-template-columns:1fr}
+#rcnScr .rcnbody.notnav #rcnNav{display:none}
+#rcnScr .rcngrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+#rcnScr .rcnpair{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}
+#rcnScr .rcnpair-side{display:flex;flex-direction:column;gap:4px;min-width:0;background:#111318;border:1px solid var(--ln);border-radius:var(--r-sm);padding:6px}
+#rcnScr .rcnpair-side img{width:100%;height:125px;object-fit:contain;border-radius:4px;background:#0a0b0e}
+#rcnScr .rcnpair-side small{font-size:10.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rcnScr .rcn-rc-cv{width:100%;height:125px;object-fit:contain;image-rendering:pixelated;border-radius:4px;background:#0a0b0e;display:block}
+#rcnScr .rcn-sim{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;background:rgba(56,189,248,.14);color:#7dd3fc;border:1px solid rgba(56,189,248,.35)}
+#rcnScr .rcn-bs{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:10px;font-size:10.5px;font-weight:600;background:rgba(245,158,11,.16);color:#fbbf24;border:1px solid rgba(245,158,11,.4)}
+#rcnScr .rcn-chklist{display:flex;flex-direction:column;gap:4px;margin:4px 0}
+#rcnScr .rcn-chkrow{display:flex;align-items:center;gap:6px;font-size:11.5px;padding:3px 6px;border-radius:5px;background:#13161c;border:1px solid var(--ln)}
+#rcnScr .rcn-chkrow.ok{border-color:rgba(34,197,94,.35);background:rgba(34,197,94,.08)}
+#rcnScr .rcn-chkrow b{font-weight:600;color:var(--tx)}
+#rcnScr .rcn-chkrow small{color:var(--mut);margin-left:auto;font-size:10.5px;text-align:right}
+#rcnScr .rcn-prog{height:6px;border-radius:999px;background:#1b1f27;overflow:hidden;border:1px solid var(--ln)}
+#rcnScr .rcn-prog>i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#22c55e)}
+#rcnScr .rcn-schpills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+#rcnScr .rcn-schpills button{padding:4px 10px;font-size:11.5px;border-radius:999px;border:1px solid var(--ln);background:var(--pan);color:var(--mut);cursor:pointer}
+#rcnScr .rcn-schpills button.cur{background:var(--sel);color:var(--tx);border-color:var(--acc);font-weight:600}
 #rcnScr .rcnnav{background:var(--pan);border-right:1px solid var(--ln);display:flex;flex-direction:column;min-height:0}
 #rcnScr .rcnhd{padding:12px 12px 8px;border-bottom:1px solid var(--ln);display:flex;flex-direction:column;gap:8px}
 #rcnScr .rcnhd h3{margin:0;font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:8px}
@@ -868,7 +896,7 @@ body.red .rgstep-grp .rgstep.on{background:var(--sel);color:var(--tx);font-weigh
 </header>
 
 <nav id="rail" aria-label="Разделы">
-  <button id="tab-pipe" data-tip="Обзор: цифры по всем разделам и что ждёт вашего решения">Обзор</button><button id="tab-src" data-tip="Источники: PDF, журналы, музеи, загрузки — приём материала и первичная сортировка">Источники</button><button id="tab-sheet" data-i18n="studio.nav.sheets" data-tip="Листы: сканы страниц и рамки рисунков (1)">Vərəqlər</button><button id="tab-queue" data-i18n="nav.patterns" data-tip="Узоры: листы (1), очередь проверки (2), все рисунки">Naxışlar</button><button id="tab-reconcile" data-tip="Сверка узоров: кросс-каталожный обзор склеек «схема ↔ вырезки с разных ковров» и ревизия дублей">Сверка</button><button id="tab-latif" data-tip="Latif AI: задачи и модели — что пора дообучить, журнал запусков, архив"></button>
+  <button id="tab-pipe" data-tip="Обзор: цифры по всем разделам и что ждёт вашего решения">Обзор</button><button id="tab-src" data-tip="Источники: PDF, журналы, музеи, загрузки — приём материала и первичная сортировка">Источники</button><button id="tab-sheet" data-i18n="studio.nav.sheets" data-tip="Листы: сканы страниц и рамки рисунков (1)">Vərəqlər</button><button id="tab-queue" data-i18n="nav.patterns" data-tip="Узоры: листы (1), очередь проверки (2), все рисунки">Naxışlar</button><button id="tab-reconcile" data-tip="Центр ревизии: узоры и схемы, двойники, школы T-115, раскраски SchemeFit и ⭐ Витрина">Ревизия</button><button id="tab-latif" data-tip="Latif AI: задачи и модели — что пора дообучить, журнал запусков, архив"></button>
   <div class="rbot" id="railBot"><button id="bellBtn" class="bell" aria-label="События" data-tip="Центр событий: что ждёт вашего решения, что сделала система, кто что правил"><span id="bellN" hidden></span></button><button id="railHelp" data-tip="Справка: как устроена студия"></button><span id="userchip"></span><select id="langSel" aria-label="Language" ><option value="az">AZ</option><option value="en">EN</option><option value="ru">RU</option></select></div>
 </nav>
 <script src="/i18n.js"></script>
@@ -2988,7 +3016,10 @@ function syncShow(y){const B=$('rgSyncBox'),P=$('rgSyncPr'),E=$('rgSyncSt');if(!
   E.textContent=`шаг ${i+1} из 5: ${y.stage}${y.total?` ${y.done} / ${y.total}${i===0?' МБ':''}`:''} · ${Math.round(pct)}% · идёт ${mmss(y.now-(y.t0||y.now))}${eta}${warn}`;}
 function syncPoll(){clearTimeout(R.syT);R.syT=setTimeout(async()=>{try{const y=await api('/api/rugs_sync');R.sync=y;syncShow(y);
     if(y.running){R.syWas=true;stTask('batch-sync',`${y.stage||'загрузка'}${y.total?` ${y.done}/${y.total}`:''}`,'Пакет с Диска');syncPoll();}else if(R.syWas){R.syWas=false;stTaskDone('batch-sync',y.error?'загрузка не удалась: '+y.error:'загрузка с Диска закончена',y.error?'err':'ok');await rugsLoadList();}}catch(e){syncPoll();}},1500);}
-async function rugsLoadList(){R._pf={};const j=await api('/api/rugs');R.list=j.rugs;await favLoad();R.imp=j.import;R.elx=j.elx||{};
+async function showcaseLoad(force){if(R._shwLoading&&!force)return R._shwLoading;
+  R._shwLoading=(async()=>{try{const j=await api('/api/showcase/pool');R.showcasePool=j;R.showcaseSet=new Set(j.pool_ids||[]);R.showcaseById=Object.fromEntries((j.items||[]).map(x=>[x.rid,x]));}catch(e){R.showcaseSet=R.showcaseSet||new Set();R.showcaseById=R.showcaseById||{};}finally{R._shwLoading=null;}})();
+  return R._shwLoading;}
+async function rugsLoadList(){R._pf={};const j=await api('/api/rugs');R.list=j.rugs;await favLoad();showcaseLoad().then(()=>{if(R.on&&R.view==='grid')rugList();});R.imp=j.import;R.elx=j.elx||{};
   try{R.sync=await api('/api/rugs_sync');}catch(e){}
   syncShow(R.sync||{});if(R.sync&&R.sync.running){R.syWas=true;syncPoll();}
   rugList();catPoll();if(R.imp&&R.imp.running){clearTimeout(R.impT);R.impT=setTimeout(rugsLoadList,3000);}}
@@ -3050,7 +3081,7 @@ function rugList(){
     $('rgFUse').onchange=e=>{if(e.target.value==='fav')return;R.fuse=e.target.value;R.ffav=false;R.gridN=150;rugList();};
     $('rgFavF').onclick=()=>{R.ffav=!R.ffav;R.gridN=150;rugList();};}}
   const fk=R.fkind||'carpets';
-  const ok=r=>!(r.split_into&&r.split_into.length)&&(fk==='all'||rugKindOf(r)===fk)&&(!R.fmulti||r.multi)&&(!R.filter||r.status===R.filter)&&(!R.fsrc||srcKind(r.src)===R.fsrc)&&(!R.fsrc2||r.src===R.fsrc2)&&(!R.fschs||!R.fschs.size||R.fschs.has(r.school||'-')||R.fschs.has(SGRP[r.school])||R.fschs.has((r.school||'')+'!'))&&(!R.fnone||!r.n)&&(!R.fsize||(R.fsize==='small'?Math.max(r.w||0,r.h||0)<800:Math.max(r.w||0,r.h||0)>=+R.fsize))&&(R.ffav?(R.favs&&R.favs.has(r.id)):(R.fuse===''||r.use===R.fuse||(R.fuse===undefined&&(!R.hasWork||r.use==='work'))))&&(!R.ftri||(r.tri==='review'&&r.quad!=='confirmed'))&&(!R.fedge||(r.edge&&r.edge.length))&&(!R.fdup||r.group||r.same)&&(!R.fbig||r._big)&&(!R.fppl||r.people>0)&&(!R.ffrag||(R.ffrag>0?!!r.fragment:!r.fragment))&&(!R.fctl||r.control)&&(!R.felt||r.eltest)&&(!R.fnoq||!r.quad)&&(!q||(r.title+' '+(r.nm||'')+' '+rugCode(r)+' '+r.museum+' '+r.id).toLowerCase().includes(q));
+  const ok=r=>!(r.split_into&&r.split_into.length)&&(fk==='all'||rugKindOf(r)===fk)&&(!R.fmulti||r.multi)&&(!R.filter||r.status===R.filter)&&(!R.fsrc||srcKind(r.src)===R.fsrc)&&(!R.fsrc2||r.src===R.fsrc2)&&(!R.fschs||!R.fschs.size||R.fschs.has(r.school||'-')||R.fschs.has(SGRP[r.school])||R.fschs.has((r.school||'')+'!'))&&(!R.fnone||!r.n)&&(!R.fsize||(R.fsize==='small'?Math.max(r.w||0,r.h||0)<800:Math.max(r.w||0,r.h||0)>=+R.fsize))&&(R.fshowcase?(R.showcaseSet&&R.showcaseSet.has(r.id)):(R.ffav?(R.favs&&R.favs.has(r.id)):(R.fuse===''||r.use===R.fuse||(R.fuse===undefined&&(!R.hasWork||r.use==='work')))))&&(!R.ftri||(r.tri==='review'&&r.quad!=='confirmed'))&&(!R.fedge||(r.edge&&r.edge.length))&&(!R.fdup||r.group||r.same)&&(!R.fbig||r._big)&&(!R.fppl||r.people>0)&&(!R.ffrag||(R.ffrag>0?!!r.fragment:!r.fragment))&&(!R.fctl||r.control)&&(!R.felt||r.eltest)&&(!R.fnoq||!r.quad)&&(!q||(r.title+' '+(r.nm||'')+' '+rugCode(r)+' '+r.museum+' '+r.id).toLowerCase().includes(q));
   let ls=R.list.filter(ok);
   if(R.sort==='kbig')ls=ls.slice().sort((a,b)=>(b._big?b._big.k:0)-(a._big?a._big.k:0)||(srcKind(a.src)==='kerimov'?0:1)-(srcKind(b.src)==='kerimov'?0:1));
   else if(R.sort==='title')ls=ls.slice().sort((a,b)=>(!a.nm-!b.nm)||rugNm(a).replace(/^\? /,'').localeCompare(rugNm(b).replace(/^\? /,''),'ru')||(a.title||'').localeCompare(b.title||'','ru'));
@@ -3090,6 +3121,7 @@ function rugList(){
   R.shown=cards.map(c=>c[0].id);
   {const sv=(id,v)=>{const e=$(id);if(e&&e.value!==v)e.value=v;};sv('rgFStatus',R.filter||'');sv('rgFShow',R.fnone?'none':R.fdup?'dup':R.fbig?'big':R.ffrag===1?'frag':R.ffrag===-1?'nofrag':R.fctl?'ctl':R.felt?'elt':R.fnoq?'noquad':R.ftri?'trirev':R.fedge?'edge':'');sv('rgFCheck',R.fmulti?'multi':R.fppl?'ppl':'');sv('rgSort',R.sort||'');sv('rgFSize',R.fsize||'');
    const gb=$('rgGoldBtn');if(gb)gb.classList.toggle('on',R.ftraffic==='green');
+   const sb=$('rgShowcaseBtn');if(sb){sb.classList.toggle('on',!!R.fshowcase);const sn=R.showcaseSet?R.showcaseSet.size:0;sb.textContent=sn?`⭐ Витрина (${sn})`:'⭐ Витрина';}
    const tb=$('rgTblBtn');if(tb)tb.classList.toggle('on',!!R.tableView);
    rugChips();}
   const N=R.gridN||150;
@@ -3098,8 +3130,8 @@ function rugList(){
   const card=([r,n])=>R.typeTiles[r.id]?tcard(r,R.typeTiles[r.id]):rcard([r,n]);
   const TL_ICON={green:'🟢',yellow:'🟡',red:'🔴'};
   const TL_TIP={green:'Золотой пул: открытая лицензия, целый, ≥800px',yellow:'Книги / на проверке (только внутри Студии)',red:'Закрыто (Gans-Ruedin/Yetkin) или брак/низкое разрешение'};
-  const rcard=([r,n])=>`<div class="rgcard" data-id="${esc(r.id)}"><div class="im"><img loading="lazy" src="/rugthumb/${encodeURIComponent(r.id)}.jpg">${r.edge&&r.edge.length?`<span class="rguw" data-tip="${r.edge.map(e=>EDGERU[e]||e).join(', ')}">${r.edge.includes('damaged')?'⚠':r.edge.includes('skew')?'◳':'〰'}</span>`:''}${r.use&&r.use!=='work'?`<span class="rguw" data-tip="${esc(r.use_why)}">${r.use==='skip'?'✗':'?'}</span>`:''}<div class="rgbt">${(tl=>{const g=R.cardGrade[r.id]||{miss:[]};return `<span class="rgtl-badge" data-tl="${tl}" data-tip="${TL_TIP[tl]}${g.miss.length?' · для разметки не хватает: '+esc(g.miss.join(', ')):''}${g.frag?' · фрагмент':''}">${TL_ICON[tl]}</span>`;})(R.cardTraffic[r.id]||'yellow')}${r.ks===2?`<span class="rgks" data-tip="Нет масштаба: ни одного элемента со схемой и нет размера в паспорте. Обведите любой знакомый элемент и выберите ему схему — по нему машина поймёт масштаб в узлах">📏</span>`:''}</div><div class="rgact">${favBtn(r.id)}</div><div class="bd">${n?`<span data-tip="один ковёр — ${n+1} снимков; внутри — лента снимков">▣ ${n+1} снимков</span>`:''}${r._big?`<span class="big" data-tip="у двойника (${esc(SRCRU[r._big.src]||r._big.src)}) фото в ${r._big.k.toFixed(1)} раза крупнее — размечать лучше там">⬆ фото крупнее ×${r._big.k.toFixed(1)}</span>`:''}${r.multi?`<span class="cut">✂ ${r.multi} ковра</span>`:''}${r.split_from?`<span>часть ${r.part||''} разворота</span>`:''}${r.machine?`<span style="color:#4dd0e1">машина: ${r.machine}</span>`:''}</div></div>
-    <div class="t${r.nm_q?' q':''}" title="${esc(r.nm?(r.nm_q?'тип предположен: '+(r.comp_sug_kind==='twin'?'по двойнику':r.comp_sug_kind==='img'?'по похожим коврам (проверка в /m)':'по подписи')+'\n':'')+'подпись источника: '+r.title:r.title)}">${esc(rugNm(r))}${r.nm&&r.nm_sub?`<small> · ${esc(r.nm_sub)}</small>`:''}</div><div class="m">${esc(SRCRU[r.src]||r.src||'')} · ${r.school?esc(RSCH[r.school]||r.school):'<i>школа ?</i>'}${r.fragment?' · фрагмент':''}<br>${r.n?`${r.n} элем. · <b>✓ ${r.confirmed}</b>`:'не размечен'}${r.w?` · ${r.w}×${r.h}`:''}</div></div>`;
+  const rcard=([r,n])=>{const shw=R.showcaseById&&R.showcaseById[r.id];return `<div class="rgcard" data-id="${esc(r.id)}"><div class="im"><img loading="lazy" src="/rugthumb/${encodeURIComponent(r.id)}.jpg">${shw?`<span class="rgshw-badge" data-tip="Витринный эталон: ${shw.done_steps}/7 (${shw.readiness_pct}%)">⭐ ${shw.done_steps}/7</span>`:''}${r.edge&&r.edge.length?`<span class="rguw" data-tip="${r.edge.map(e=>EDGERU[e]||e).join(', ')}">${r.edge.includes('damaged')?'⚠':r.edge.includes('skew')?'◳':'〰'}</span>`:''}${r.use&&r.use!=='work'?`<span class="rguw" data-tip="${esc(r.use_why)}">${r.use==='skip'?'✗':'?'}</span>`:''}<div class="rgbt">${(tl=>{const g=R.cardGrade[r.id]||{miss:[]};return `<span class="rgtl-badge" data-tl="${tl}" data-tip="${TL_TIP[tl]}${g.miss.length?' · для разметки не хватает: '+esc(g.miss.join(', ')):''}${g.frag?' · фрагмент':''}">${TL_ICON[tl]}</span>`;})(R.cardTraffic[r.id]||'yellow')}${r.ks===2?`<span class="rgks" data-tip="Нет масштаба: ни одного элемента со схемой и нет размера в паспорте. Обведите любой знакомый элемент и выберите ему схему — по нему машина поймёт масштаб в узлах">📏</span>`:''}</div><div class="rgact">${favBtn(r.id)}</div><div class="bd">${n?`<span data-tip="один ковёр — ${n+1} снимков; внутри — лента снимков">▣ ${n+1} снимков</span>`:''}${r._big?`<span class="big" data-tip="у двойника (${esc(SRCRU[r._big.src]||r._big.src)}) фото в ${r._big.k.toFixed(1)} раза крупнее — размечать лучше там">⬆ фото крупнее ×${r._big.k.toFixed(1)}</span>`:''}${r.multi?`<span class="cut">✂ ${r.multi} ковра</span>`:''}${r.split_from?`<span>часть ${r.part||''} разворота</span>`:''}${r.machine?`<span style="color:#4dd0e1">машина: ${r.machine}</span>`:''}</div></div>
+    <div class="t${r.nm_q?' q':''}" title="${esc(r.nm?(r.nm_q?'тип предположен: '+(r.comp_sug_kind==='twin'?'по двойнику':r.comp_sug_kind==='img'?'по похожим коврам (проверка в /m)':'по подписи')+'\n':'')+'подпись источника: '+r.title:r.title)}">${esc(rugNm(r))}${r.nm&&r.nm_sub?`<small> · ${esc(r.nm_sub)}</small>`:''}</div><div class="m">${esc(SRCRU[r.src]||r.src||'')} · ${r.school?esc(RSCH[r.school]||r.school):'<i>школа ?</i>'}${r.fragment?' · фрагмент':''}<br>${r.n?`${r.n} элем. · <b>✓ ${r.confirmed}</b>`:'не размечен'}${r.w?` · ${r.w}×${r.h}`:''}</div></div>`;};
   const sy=R.sync||{};const syl=sy.running?`<span style="color:var(--warn)">⏳ ${esc(sy.stage)}: ${sy.done}${sy.total?' / '+sy.total:''}</span>`:(sy.error?`<span style="color:var(--bad)">⚠ ${esc(sy.error)}</span>`:(sy.last_sync?`<span>каталог с Диска: ${esc(sy.last_sync)}${sy.made||sy.updated?` (новых ${sy.made}, обновлено ${sy.updated})`:''}</span>`:''));
   const im=R.imp&&(R.imp.running||R.imp.total)?`<span>${R.imp.running?'⏳ импорт':'импорт завершён'}: ${R.imp.done}/${R.imp.total}${R.imp.errors?' · ошибок '+R.imp.errors:''}</span>`:'';
   const ker=R.list.filter(r=>srcKind(r.src)==='kerimov'&&!(r.split_into&&r.split_into.length)),kb=ker.filter(r=>r._big).length;
@@ -3903,12 +3935,12 @@ function rugDraw(){
   if(R.tool==='split'||(R.split&&R.split.length))(R.split||[]).forEach((b,i)=>{const[x,y,w,hh]=b.map((v,j)=>v*(j%2?R.ih:R.iw)),on=R.spSel===i;
     h+=`<rect data-sp="${i}" x="${x}" y="${y}" width="${w}" height="${hh}" fill="${on?'#ffb45433':'#ffb4541a'}" stroke="#ffb454" stroke-width="${(on?5:3)/R.z}" style="cursor:${on?'move':'pointer'}"/><text x="${x+w/2}" y="${y+hh/2}" font-size="${40/R.z}" text-anchor="middle" fill="#ffb454" style="pointer-events:none;paint-order:stroke;stroke:#000;stroke-width:${4/R.z}px">ковёр ${i+1}</text>`;
     if(on){const s2=10/R.z;[['tl',x,y,'nwse'],['tr',x+w,y,'nesw'],['bl',x,y+hh,'nesw'],['br',x+w,y+hh,'nwse'],['t',x+w/2,y,'ns'],['b',x+w/2,y+hh,'ns'],['l',x,y+hh/2,'ew'],['r',x+w,y+hh/2,'ew']].forEach(([k,a,c,cu])=>h+=`<rect data-sh="${k}" x="${a-s2/2}" y="${c-s2/2}" width="${s2}" height="${s2}" fill="#ffb454" stroke="#000" stroke-width="${0.8/R.z}" style="cursor:${cu}-resize"/>`);}});
-  if(sel&&R.tool!=='split'&&R.tool!=='zones'&&R.rug.marks.includes(sel)){const[x,y,w,hh]=rugPx(sel.box),o=3/R.z,n=R.rug.marks.indexOf(sel)+1;
+  if(showMarks&&sel&&R.tool!=='split'&&R.tool!=='zones'&&R.rug.marks.includes(sel)){const[x,y,w,hh]=rugPx(sel.box),o=3/R.z,n=R.rug.marks.indexOf(sel)+1;
     h+=`<rect x="${x-o}" y="${y-o}" width="${w+2*o}" height="${hh+2*o}" fill="none" stroke="#000" stroke-width="${6/R.z}" opacity=".85" style="pointer-events:none"/><rect x="${x-o}" y="${y-o}" width="${w+2*o}" height="${hh+2*o}" fill="none" stroke="#fff" stroke-width="${2.5/R.z}" style="pointer-events:none"/>`;
     const lb=`${n}. ${rugName(sel)}`.slice(0,40),ty=y-o-6/R.z>14/R.z?y-o-6/R.z:y+hh+o+16/R.z;
     h+=`<text x="${x-o}" y="${ty}" font-size="${14/R.z}" font-weight="600" fill="#fff" style="pointer-events:none;paint-order:stroke;stroke:#000;stroke-width:${4/R.z}px">${esc(lb)}</text>`;
     if(R.ping&&R.ping.id===sel.id&&Date.now()-R.ping.t<1200)h+=`<rect class="rgping" x="${x-o}" y="${y-o}" width="${w+2*o}" height="${hh+2*o}" fill="none" stroke="#fff" stroke-width="${3/R.z}" style="pointer-events:none"/>`;}
-  if(sel&&!rro()&&R.tool!=='split'){const[x,y,w,hh]=rugPx(sel.box),s=7/R.z;
+  if(showMarks&&sel&&!rro()&&R.tool!=='split'){const[x,y,w,hh]=rugPx(sel.box),s=7/R.z;
     [['tl',x,y,'nwse'],['tr',x+w,y,'nesw'],['bl',x,y+hh,'nesw'],['br',x+w,y+hh,'nwse'],['t',x+w/2,y,'ns'],['b',x+w/2,y+hh,'ns'],['l',x,y+hh/2,'ew'],['r',x+w,y+hh/2,'ew']].forEach(([k,a,b,cu])=>h+=`<rect data-h="${k}" x="${a-s/2}" y="${b-s/2}" width="${s}" height="${s}" fill="#fff" stroke="#000" stroke-width="${0.8/R.z}" style="cursor:${cu}-resize"/>`);}
   const d=R.drag;if(d&&(d.t==='new'||d.t==='sweep')){const RO=rugRectOn()&&d.p1.u!=null,a0=RO?d.p0.u:d.p0.x,a1=RO?d.p1.u:d.p1.x,b0=RO?d.p0.v:d.p0.y,b1=RO?d.p1.v:d.p1.y,x=Math.min(a0,a1)*R.iw,y=Math.min(b0,b1)*R.ih;h+=`<rect x="${x}" y="${y}" width="${Math.abs(a1-a0)*R.iw}" height="${Math.abs(b1-b0)*R.ih}" fill="${d.t==='sweep'?'#f442':'#fff2'}" stroke="${d.t==='sweep'?'#f55':'#fff'}" stroke-width="${sw}"${d.t==='sweep'?` stroke-dasharray="${6/R.z}"`:''}/>`;}
   if(R.hl&&R.hl.rid===(R.rug&&R.rug.id)){const[x,y,w,hh]=rugPx(R.hl.box);h+=`<rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="none" stroke="#4dd0e1" stroke-width="${3/R.z}" stroke-dasharray="${8/R.z} ${5/R.z}" style="pointer-events:none"/><text x="${x}" y="${y-6/R.z}" font-size="${14/R.z}" fill="#4dd0e1" style="pointer-events:none;paint-order:stroke;stroke:#000;stroke-width:${3/R.z}px">найдено поиском узора</text>`;}
@@ -5348,6 +5380,7 @@ window.addEventListener('blur',()=>{if(R.on){R.space=false;$('rgSvg')&&$('rgSvg'
         <label class="srch">${IC_SRCH}<input id="rgQ" type="search" placeholder="название, музей, номер…" aria-label="поиск ковров"></label>
         <label class="icsel" data-tip="Порядок плиток">${IC_SORT}<select id="rgSort" aria-label="порядок плиток"><option value="">сначала в работе</option><option value="kbig">Керимов с крупным двойником</option><option value="title">по названию</option><option value="grade">полные данные первыми</option><option value="size">по размеру фото</option></select></label>
         <button class="sm" id="rgGoldBtn" type="button" data-tip="Золотой пул: только целые высокого разрешения (≥800px) с открытой лицензией">🥇 Золотой пул</button>
+        <button class="sm" id="rgShowcaseBtn" type="button" data-tip="Витринный пул (data/showcase_pool.json): 10–20 эталонных ковров разных школ">⭐ Витрина</button>
         <button class="sm" id="rgTblBtn" type="button" data-tip="Табличный вид: аудит полноты разметки (углы, поле, масштаб, элементы)">☰ Таблица</button>
         <span class="sp"></span>
         <span id="rgSyncBox" style="display:none;align-items:center;gap:8px;font-size:12px"><progress id="rgSyncPr" max="100" value="0" style="width:150px;accent-color:var(--blue)"></progress><span id="rgSyncSt" class="mut"></span></span>
@@ -5366,6 +5399,7 @@ window.addEventListener('blur',()=>{if(R.on){R.space=false;$('rgSvg')&&$('rgSvg'
   document.body.appendChild(d);
   $('rgQ').oninput=e=>{R.q=e.target.value;R.gridN=150;rugList();};$('rgSort').onchange=e=>{R.sort=e.target.value;R.gridN=150;rugList();};
   $('rgGoldBtn').onclick=()=>{R.ftraffic=R.ftraffic==='green'?'':'green';R.gridN=150;rugList();};
+  $('rgShowcaseBtn').onclick=async()=>{R.fshowcase=!R.fshowcase;if(R.fshowcase)await showcaseLoad(true);R.gridN=150;rugList();};
   $('rgTblBtn').onclick=()=>{R.tableView=!R.tableView;R.gridN=150;rugList();};
   $('rgUp').onchange=async e=>{const fd=new FormData();[...e.target.files].forEach(f=>fd.append('files',f));stat('загружаю…','busy');
     try{const r=await fetch('/api/rugs_upload',{method:'POST',body:fd});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);stat('добавлено ковров: '+j.made.length,'ok');await rugsLoadList();if(j.made[0])rugOpen(j.made[0]);}catch(err){fail(err);}e.target.value='';};
@@ -5786,7 +5820,7 @@ function rugTree(){const E=$('rgTree'),A=$('rgTreeA'),B=$('rgTreeB');if(!E||!A||
   E.querySelectorAll('details[data-fold]').forEach(d=>d.ontoggle=()=>{R.fold[d.dataset.fold]=!d.open;});
   const h=[R.fsrc2?(SRCRU[R.fsrc2]||R.fsrc2):(R.fsrc?RSRC[R.fsrc]:'Все ковры'),...[...R.fschs].map(k=>k==='-'?'школа ?':k.endsWith('!')?(SGRP_RU[k.slice(0,-1)]||k)+' — не уточнено':(SCOARSE.includes(k)?SGRP_RU[k]:(RSCH[k]||k)))];$('rgH').textContent=h.join(' · ');}
 /* v11.92: строка активных фильтров — что сейчас отобрано и как это снять (как в интернет-магазине) */
-function rugResetAll(){R.filter='';R.fnone=R.fdup=R.fbig=R.fmulti=R.fppl=R.fctl=R.felt=R.fnoq=R.ftri=R.fedge=false;R.ffrag=0;R.fgrade='';R.ftraffic='';R.fks=false;R.q='';R.fsize='';R.fsrc='';R.fsrc2='';R.fkind='carpets';R.fuse=undefined;if(R.fschs)R.fschs.clear();$('rgQ').value='';R.gridN=150;rugList();}
+function rugResetAll(){R.filter='';R.fnone=R.fdup=R.fbig=R.fmulti=R.fppl=R.fctl=R.felt=R.fnoq=R.ftri=R.fedge=false;R.ffrag=0;R.fgrade='';R.ftraffic='';R.fshowcase=false;R.fks=false;R.q='';R.fsize='';R.fsrc='';R.fsrc2='';R.fkind='carpets';R.fuse=undefined;if(R.fschs)R.fschs.clear();$('rgQ').value='';R.gridN=150;rugList();}
 function rugChips(){const C=$('rgChips');if(!C)return;
   const selTxt=id=>{const e=$(id);return e&&e.selectedIndex>=0?e.options[e.selectedIndex].text:'';};
   const KN={carpets:'Ковры',items:'Изделия',hidden:'Скрытые и не ковры',all:'Всё'},UN={work:'Рабочие',maybe:'Возможно',skip:'Отложено','':'Все ковры (без отбора)'};
@@ -5802,6 +5836,7 @@ function rugChips(){const C=$('rgChips');if(!C)return;
   if(R.fnone||R.fdup||R.fbig||R.ffrag||R.fctl||R.felt||R.fnoq||R.ftri||R.fedge)add(selTxt('rgFShow'),'show');
   if(R.fmulti||R.fppl)add('Машина: '+selTxt('rgFCheck'),'check');
   if(R.ftraffic)add({green:'🟢 Золотой пул',yellow:'🟡 Книги/проверка',red:'🔴 Закрыто/брак'}[R.ftraffic],'traffic');
+  if(R.fshowcase)add('⭐ Витрина','showcase');
   if(R.fks)add('📏 Нужен элемент','fks');
   const nondef=ch.filter(x=>!x.includes(' def"')).length;
   C.innerHTML=ch.join('')+(nondef||R.fkind&&R.fkind!=='carpets'||R.fuse!==undefined?`<button class="sm" id="rgChipsAll">сбросить всё</button>`:'');
@@ -5809,7 +5844,7 @@ function rugChips(){const C=$('rgChips');if(!C)return;
   const A=$('rgChipsAll');if(A)A.onclick=rugResetAll;
   C.querySelectorAll('[data-clr]').forEach(b=>b.onclick=()=>{const k=b.dataset.clr;
     if(k==='kind')R.fkind='all';else if(k==='use')R.fuse='';else if(k==='q'){R.q='';$('rgQ').value='';}else if(k==='src'){R.fsrc='';R.fsrc2='';}else if(k.startsWith('sch:'))R.fschs.delete(k.slice(4));
-    else if(k==='size')R.fsize='';else if(k==='status')R.filter='';else if(k==='show'){R.fnone=R.fdup=R.fbig=R.fctl=R.felt=R.fnoq=R.ftri=R.fedge=false;R.ffrag=0;}else if(k==='check'){R.fmulti=R.fppl=false;}else if(k==='grade')R.fgrade='';else if(k==='fks')R.fks=false;else if(k==='traffic')R.ftraffic='';
+    else if(k==='size')R.fsize='';else if(k==='status')R.filter='';else if(k==='show'){R.fnone=R.fdup=R.fbig=R.fctl=R.felt=R.fnoq=R.ftri=R.fedge=false;R.ffrag=0;}else if(k==='check'){R.fmulti=R.fppl=false;}else if(k==='grade')R.fgrade='';else if(k==='fks')R.fks=false;else if(k==='traffic')R.ftraffic='';else if(k==='showcase')R.fshowcase=false;
     R.gridN=150;rugList();});}
 /* v11.92: «Вид» — размер плиток, склейка двойников, значки, карточка справа; запоминается в браузере */
 function rugViewApply(){try{R.vw=Object.assign({sz:'m',group:true,bytype:true,badge:true,peek:false},JSON.parse(localStorage.getItem('cps.rgview')||'{}'));}catch(e){R.vw={sz:'m',group:true,bytype:true,badge:true,peek:false};}
@@ -5953,12 +5988,29 @@ const RAIL_IC={src:'<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/
   kb:'<path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/>',
   help:'<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
   user:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.66V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.66"/>'};
-const RAIL_LB={src:'Источники',pipe:'Обзор',sheet:'Листы',queue:'Узоры',reconcile:'Сверка',rugs:'Ковры',dyes:'Красители',latif:'Latif AI',bell:'События',kb:'Клавиши',help:'Справка'};
+const RAIL_LB={src:'Источники',pipe:'Обзор',sheet:'Листы',queue:'Узоры',reconcile:'Ревизия',rugs:'Ковры',dyes:'Красители',latif:'Latif AI',bell:'События',kb:'Клавиши',help:'Справка'};
 function railIcon(k){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RAIL_IC[k]}</svg>`;}
-/* ============ T-136: раздел «Сверка узоров» (кросс-каталожный обзор склеек) ============ */
-const RCN={on:false,zone:'all',q:'',sel:null,groups:[],counts:{all:0,field:0,border:0,dispute:0},loading:false,age:0.15,cflt:'pending',strictLayout:true};
+/* ============ T-136 + T-138 + T-139: Центр ревизии (#rcnScr) ============ */
+const RCN={
+  on:false,tab:'motifs',rectHires:true,
+  zone:'all',q:'',sel:null,groups:[],counts:{all:0,field:0,border:0,dispute:0},loading:false,age:0.15,cflt:'pending',strictLayout:true,
+  twStatus:'pending',twQ:'',twPairs:[],twCounts:{all:0,pending:0,resolved:0},
+  schFlt:'pending',schQ:'',schItems:[],schCounts:{all:0,pending:0,baku_shirvan:0,confirmed:0},
+  rcStatus:'pending',rcQ:'',rcItems:[],rcCounts:{all:0,pending:0,etalon:0,bad:0},
+  shSchool:'',shPool:null,
+  lastIdx:null
+};
+const RCN_TABS=[
+  ['motifs','Узоры и схемы'],
+  ['twins','Двойники'],
+  ['schools','Школы'],
+  ['recolors','Раскраски'],
+  ['showcase','⭐ Витрина']
+];
 function rcnPlace(){const E=$('rcnScr');if(!E)return;E.style.top=document.querySelector('header').getBoundingClientRect().bottom+'px';E.style.bottom='0';}
 async function rcnOpen(){
+  const tab=arguments[0];
+  if(tab&&RCN_TABS.some(t=>t[0]===tab))RCN.tab=tab;
   if(typeof SR!=='undefined'&&SR&&SR.on)srClose();if(LT&&LT.on)ltClose();if(R.on)rugsClose();if(DY.on)dyesClose();if(EV.on)evClose();
   if(S.mode==='grid'||S.mode==='pix'){try{await ovClose();}catch(e){}}
   RCN.on=true;$('rcnScr').style.display='grid';rcnPlace();
@@ -5971,19 +6023,103 @@ function rcnClose(){if(!RCN.on)return;RCN.on=false;$('rcnScr').style.display='no
 async function rcnLoad(){
   RCN.loading=true;rcnRender();
   try{
-    const qs=new URLSearchParams();
-    if(RCN.zone&&RCN.zone!=='all')qs.set('zone',RCN.zone);
-    if(RCN.q&&RCN.q.trim())qs.set('q',RCN.q.trim());
-    const d=await api('/api/motifs/reconcile'+(qs.toString()?'?'+qs.toString():''));
-    RCN.groups=d.groups||[];
-    RCN.counts=d.counts||{all:RCN.groups.length,field:0,border:0,dispute:0};
-    if(!RCN.sel||!RCN.groups.find(g=>g.key===RCN.sel))RCN.sel=(RCN.groups[0]||{}).key||null;
+    const rh=RCN.rectHires?1:0;
+    if(RCN.tab==='motifs'){
+      const qs=new URLSearchParams();
+      if(RCN.zone&&RCN.zone!=='all')qs.set('zone',RCN.zone);
+      if(RCN.q&&RCN.q.trim())qs.set('q',RCN.q.trim());
+      const d=await api('/api/motifs/reconcile'+(qs.toString()?'?'+qs.toString():''));
+      RCN.groups=d.groups||[];
+      RCN.counts=d.counts||{all:RCN.groups.length,field:0,border:0,dispute:0};
+      if(!RCN.sel||!RCN.groups.find(g=>g.key===RCN.sel))RCN.sel=(RCN.groups[0]||{}).key||null;
+    }else if(RCN.tab==='twins'){
+      const qs=new URLSearchParams({rect_hires:String(rh),status:RCN.twStatus||'pending'});
+      if(RCN.twQ&&RCN.twQ.trim())qs.set('q',RCN.twQ.trim());
+      const d=await api('/api/revision/twins?'+qs.toString());
+      RCN.twPairs=d.pairs||[];
+      RCN.twCounts=d.counts||{all:RCN.twPairs.length,pending:0,resolved:0};
+    }else if(RCN.tab==='schools'){
+      const qs=new URLSearchParams({rect_hires:String(rh),filter:RCN.schFlt||'pending'});
+      if(RCN.schQ&&RCN.schQ.trim())qs.set('q',RCN.schQ.trim());
+      const d=await api('/api/revision/schools?'+qs.toString());
+      RCN.schItems=d.items||[];
+      RCN.schCounts=d.counts||{all:RCN.schItems.length,pending:0,baku_shirvan:0,confirmed:0};
+    }else if(RCN.tab==='recolors'){
+      const qs=new URLSearchParams({rect_hires:String(rh),status:RCN.rcStatus||'pending'});
+      if(RCN.rcQ&&RCN.rcQ.trim())qs.set('q',RCN.rcQ.trim());
+      const d=await api('/api/revision/recolors?'+qs.toString());
+      RCN.rcItems=d.items||[];
+      RCN.rcCounts=d.counts||{all:RCN.rcItems.length,pending:0,etalon:0,bad:0};
+    }else if(RCN.tab==='showcase'){
+      const qs=new URLSearchParams();
+      if(RCN.shSchool)qs.set('school',RCN.shSchool);
+      const d=await api('/api/showcase/pool'+(qs.toString()?'?'+qs.toString():''));
+      RCN.shPool=d;
+      R.showcasePool=d;R.showcaseSet=new Set(d.pool_ids||[]);R.showcaseById=Object.fromEntries((d.items||[]).map(x=>[x.rid,x]));
+    }
   }catch(e){fail(e);}
   RCN.loading=false;rcnRender();
 }
+function rcnBindShiftSelect(M,ro,onSelChange){
+  const upd=()=>{
+    const chks=[...M.querySelectorAll('.rcn-chk')];
+    const sel=chks.filter(c=>c.checked);
+    chks.forEach(c=>{const card=c.closest('.rcncrop');if(card)card.classList.toggle('chk',c.checked);});
+    if($('rcnSelCnt'))$('rcnSelCnt').textContent='выбрано: '+sel.length;
+    if(onSelChange)onSelChange(sel);
+  };
+  M.querySelectorAll('.rcn-chk').forEach(c=>c.onchange=upd);
+  RCN.lastIdx=null;
+  M.querySelectorAll('.rcncrop').forEach(card=>{
+    card.onclick=ev=>{
+      if(ro||ev.target.closest('button,a,input,select'))return;
+      const idx=+card.dataset.idx;
+      const cards=[...M.querySelectorAll('.rcncrop')];
+      const chk=card.querySelector('.rcn-chk');
+      if(!chk)return;
+      if(ev.shiftKey&&RCN.lastIdx!=null){
+        const lo=Math.min(RCN.lastIdx,idx),hi=Math.max(RCN.lastIdx,idx);
+        for(let k=lo;k<=hi;k++){const c2=cards[k]&&cards[k].querySelector('.rcn-chk');if(c2)c2.checked=true;}
+      }else{
+        chk.checked=!chk.checked;
+      }
+      RCN.lastIdx=idx;
+      upd();
+    };
+  });
+  $('rcnSelAll')&&($('rcnSelAll').onclick=()=>{M.querySelectorAll('.rcn-chk').forEach(c=>c.checked=true);upd();});
+  $('rcnSelNone')&&($('rcnSelNone').onclick=()=>{M.querySelectorAll('.rcn-chk').forEach(c=>c.checked=false);upd();});
+  upd();
+  return upd;
+}
+function rcnRenderTop(){
+  const T=$('rcnTop'),B=$('rcnBody');
+  if(!T||!B)return;
+  B.classList.toggle('notnav',RCN.tab!=='motifs');
+  T.innerHTML=`<h2>Центр ревизии</h2>
+    <div class="rcntabs" role="tablist" aria-label="Разделы центра ревизии">
+      ${RCN_TABS.map(([k,lb])=>`<button role="tab" aria-selected="${RCN.tab===k}" data-rcntab="${k}" class="${RCN.tab===k?'cur':''}">${lb}</button>`).join('')}
+    </div>
+    <span class="sp"></span>
+    ${RCN.tab==='showcase'?'':`<label style="font-size:12px;color:var(--mut);cursor:pointer;display:inline-flex;align-items:center;gap:6px" title="По умолчанию показывать только выпрямленные ковры в хорошем разрешении (≥1000 px)">
+      <input type="checkbox" id="rcnRectHiresChk" ${RCN.rectHires?'checked':''}> Выпрямленные + Hi-Res (≥1000 px)
+    </label>`}`;
+  T.querySelectorAll('[data-rcntab]').forEach(b=>b.onclick=()=>{
+    if(RCN.tab===b.dataset.rcntab)return;
+    RCN.tab=b.dataset.rcntab;
+    if(typeof crumbsUpd==='function')crumbsUpd();
+    rcnLoad();
+  });
+  $('rcnRectHiresChk')&&($('rcnRectHiresChk').onchange=e=>{RCN.rectHires=!!e.target.checked;rcnLoad();});
+}
 function rcnRender(){
+  rcnRenderTop();
   const L=$('rcnNav'),M=$('rcnMain');if(!L||!M)return;
   const ro=document.body.classList.contains('viewer');
+  if(RCN.tab==='twins'){rcnRenderTwins(M,ro);return;}
+  if(RCN.tab==='schools'){rcnRenderSchools(M,ro);return;}
+  if(RCN.tab==='recolors'){rcnRenderRecolors(M,ro);return;}
+  if(RCN.tab==='showcase'){rcnRenderShowcase(M,ro);return;}
   const prevNavScroll=(L.querySelector('.rcnlist')||{}).scrollTop||0;
   const flts=[['all','Все',RCN.counts.all],['field','Поле',RCN.counts.field],['border','Кайма',RCN.counts.border],['dispute','Спорные',RCN.counts.dispute]];
   L.innerHTML=`<div class="rcnhd">
@@ -6021,7 +6157,7 @@ function rcnRender(){
   const pbrSep=g.pbr_img&&g.pbr_img.includes('?')?'&':'?';
   const pbrUrl=g.pbr_img?`${g.pbr_img}${pbrSep}age=${RCN.age}&t=1`:'';
   const allCrops=g.crops||[];
-  const baseCrops=RCN.strictLayout?allCrops.filter(c=>c.has_layout):allCrops;
+  const baseCrops=allCrops.filter(c=>(!RCN.strictLayout||c.has_layout)&&(!RCN.rectHires||c.is_rect_hires));
   const nPend=baseCrops.filter(c=>c.status!=='confirmed'||c.scheme_proposed).length;
   const nConf=baseCrops.length-nPend;
   const visCrops=baseCrops.filter(c=>{
@@ -6054,8 +6190,8 @@ function rcnRender(){
         <button data-cflt="confirmed" class="${RCN.cflt==='confirmed'?'cur':''}">Принятые (${nConf})</button>
         <button data-cflt="all" class="${RCN.cflt==='all'?'cur':''}">Все (${baseCrops.length})</button>
       </div>
-      <label style="font-size:11.5px;color:var(--mut);cursor:pointer" title="Скрыть невыпрямленные ковры без разметки поля и каймы (убирает чёрный фон и шум)">
-        <input type="checkbox" id="rcnStrictChk" ${RCN.strictLayout?'checked':''}> выпрямленные + поле/кайма (${allCrops.filter(c=>c.has_layout).length}/${allCrops.length})
+      <label style="font-size:11.5px;color:var(--mut);cursor:pointer" title="Скрыть ковры без разметки поля и каймы (убирает лишний шум)">
+        <input type="checkbox" id="rcnStrictChk" ${RCN.strictLayout?'checked':''}> + поле/кайма (${allCrops.filter(c=>c.has_layout).length}/${allCrops.length})
       </label>
       <span class="sp"></span>
       ${ro?'':`<button class="sm" id="rcnSelAll">Выбрать все (${visCrops.length})</button>
@@ -6070,11 +6206,11 @@ function rcnRender(){
       const disp=c.status==='proposed'||!!c.candidate_scheme||(g.has_dispute&&!c.scheme);
       const schTag=c.scheme?`схема ${esc(c.scheme)}`:(cand?`кандидат ${esc(cand)}`:'без схемы');
       return `<div class="rcncrop ${disp?'dispute':''}" data-idx="${cidx}">
-        ${ro?'':`<input type="checkbox" class="rcn-chk" data-key="${esc(c.rid)}|${esc(c.mark_id)}" data-sch="${esc(cand)}" title="Выбрать для массового действия">`}
+        ${ro?'':`<input type="checkbox" class="rcn-chk" data-key="${esc(c.rid)}|${esc(c.mark_id)}" data-sch="${esc(cand)}" title="Выбрать для массового действия (Shift+клик — диапазон)">`}
         <img class="rcnthumb" loading="lazy" src="${esc(c.crop_url)}" alt="">
         <div>
           <b style="font-size:12.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.rug_title||c.rid)}</b>
-          <small class="mut">${esc(c.school||'—')} · ${esc(c.zone||'—')} · ${esc(c.status||'')}${c.score?' · score '+Number(c.score).toFixed(2):''}</small>
+          <small class="mut">${esc(c.school||'—')} · ${esc(c.zone||'—')} · ${esc(c.status||'')}${c.score?' · score '+Number(c.score).toFixed(2):''}${c.w?` · ${c.w}×${c.h}`:''}</small>
           <div style="font-size:11.5px;margin-top:3px;color:var(--tx)">${esc(c.motif_label||c.motif||'—')} · <span class="mut">${schTag}</span></div>
         </div>
         <div class="rcnacts">
@@ -6084,7 +6220,7 @@ function rcnRender(){
           <button class="sm" data-rcn-go="${esc(c.rid)}|${esc(c.mark_id)}" title="Перейти к этому ковру в редакторе">↗ открыть ковёр</button>
         </div>
       </div>`;
-    }).join('')}</div>`;
+    }).join('')||'<p class="mut">По текущим фильтрам вырезок нет (попробуйте снять фильтр Hi-Res или «+ поле/кайма»).</p>'}</div>`;
   const ag=$('rcnAge');
   if(ag&&g.pbr_img){ag.oninput=()=>{RCN.age=parseFloat(ag.value)||0;$('rcnAgeV').textContent=Math.round(RCN.age*100)+'%';const im=$('rcnPbrImg');if(im)im.src=`${g.pbr_img}${pbrSep}age=${RCN.age}&t=${Date.now()}`;};}
   M.querySelectorAll('[data-rcn-ok]').forEach(b=>b.onclick=async()=>{
@@ -6101,48 +6237,22 @@ function rcnRender(){
     const [rid,mid]=b.dataset.rcnGo.split('|');
     rcnClose();rugsOpen();await rugOpen(rid);
     const m=R.rug&&R.rug.marks&&R.rug.marks.find(x=>x.id===mid);
-    if(m){R.sel=m;R.step='marks';R.side='mark';rugSide();rugDraw();}
+    if(m){rugSetStep('patterns');R.sel=m;R.side='mark';rugSide();rugDraw();}
   });
   M.querySelectorAll('[data-rcn-col]').forEach(b=>b.onclick=async()=>{
     const [rid,mid]=b.dataset.rcnCol.split('|');const sch=b.dataset.sch||'';
     rcnClose();rugsOpen();await rugOpen(rid);
     const m=R.rug&&R.rug.marks&&R.rug.marks.find(x=>x.id===mid);
-    if(m){R.sel=m;R.step='marks';R.side='mark';if(!m.scheme&&sch)m.scheme=sch;rugSide();rugDraw();rugRecolorOpen(m);}
+    if(m){rugSetStep('patterns');R.sel=m;R.side='mark';if(!m.scheme&&sch)m.scheme=sch;rugSide();rugDraw();rugRecolorOpen(m);}
     else{stat('рамка узора не найдена в ковре','err');}
   });
   M.querySelectorAll('[data-cflt]').forEach(b=>b.onclick=()=>{RCN.cflt=b.dataset.cflt;rcnRender();});
   $('rcnStrictChk')&&($('rcnStrictChk').onchange=e=>{RCN.strictLayout=!!e.target.checked;rcnRender();});
-  const updRcnSel=()=>{
-    const chks=[...M.querySelectorAll('.rcn-chk')];
-    const sel=chks.filter(c=>c.checked);
-    chks.forEach(c=>{const card=c.closest('.rcncrop');if(card)card.classList.toggle('chk',c.checked);});
-    if($('rcnSelCnt'))$('rcnSelCnt').textContent='выбрано: '+sel.length;
+  const updRcnSel=rcnBindShiftSelect(M,ro,sel=>{
     if($('rcnBulkConfirm'))$('rcnBulkConfirm').disabled=!sel.length;
     if($('rcnBulkDetach'))$('rcnBulkDetach').disabled=!sel.length;
-  };
-  M.querySelectorAll('.rcn-chk').forEach(c=>c.onchange=updRcnSel);
-  RCN.lastIdx=null;
-  M.querySelectorAll('.rcncrop').forEach(card=>{
-    card.onclick=ev=>{
-      if(ro||ev.target.closest('button,a,input'))return;
-      const idx=+card.dataset.idx;
-      const cards=[...M.querySelectorAll('.rcncrop')];
-      const chk=card.querySelector('.rcn-chk');
-      if(!chk)return;
-      if(ev.shiftKey&&RCN.lastIdx!=null){
-        const lo=Math.min(RCN.lastIdx,idx),hi=Math.max(RCN.lastIdx,idx);
-        const val=true;
-        for(let k=lo;k<=hi;k++){const c2=cards[k]&&cards[k].querySelector('.rcn-chk');if(c2)c2.checked=val;}
-      }else{
-        chk.checked=!chk.checked;
-      }
-      RCN.lastIdx=idx;
-      updRcnSel();
-    };
   });
   $('rcnPurgeBtn2')&&($('rcnPurgeBtn2').onclick=()=>$('rcnPurgeBtn')&&$('rcnPurgeBtn').click());
-  $('rcnSelAll')&&($('rcnSelAll').onclick=()=>{M.querySelectorAll('.rcn-chk').forEach(c=>c.checked=true);updRcnSel();});
-  $('rcnSelNone')&&($('rcnSelNone').onclick=()=>{M.querySelectorAll('.rcn-chk').forEach(c=>c.checked=false);updRcnSel();});
   const runBulk=async(action)=>{
     const items=[...M.querySelectorAll('.rcn-chk:checked')].map(c=>{const[rid,mid]=c.dataset.key.split('|');return{rid,mark_id:mid,scheme:c.dataset.sch||''};});
     if(!items.length)return;
@@ -6156,9 +6266,294 @@ function rcnRender(){
   $('rcnBulkConfirm')&&($('rcnBulkConfirm').onclick=()=>runBulk('confirm'));
   $('rcnBulkDetach')&&($('rcnBulkDetach').onclick=()=>runBulk('detach'));
 }
+function rcnRenderTwins(M,ro){
+  const c=RCN.twCounts||{all:0,pending:0,resolved:0};
+  const pairs=RCN.twPairs||[];
+  M.innerHTML=`<div id="rcnBulkBar">
+      <div class="rcn-subflt" role="tablist" aria-label="Статус пар двойников">
+        <button data-tws="pending" class="${RCN.twStatus==='pending'?'cur':''}">На проверке (${c.pending||0})</button>
+        <button data-tws="resolved" class="${RCN.twStatus==='resolved'?'cur':''}">Решённые (${c.resolved||0})</button>
+        <button data-tws="all" class="${RCN.twStatus==='all'?'cur':''}">Все (${c.all||0})</button>
+      </div>
+      <input id="rcnTwQ" value="${esc(RCN.twQ)}" placeholder="поиск ковра или источника…" style="width:200px">
+      <span class="sp"></span>
+      ${ro?'':`<button class="sm" id="rcnSelAll">Выбрать все (${pairs.length})</button>
+      <button class="sm" id="rcnSelNone">Снять</button>
+      <span class="mut" id="rcnSelCnt" style="font-size:12px">выбрано: 0</span>
+      <button class="sm pri2" id="rcnTwSame" disabled>✓ Тот же</button>
+      <button class="sm" id="rcnTwSim" disabled>≈ Похожи</button>
+      <button class="sm" id="rcnTwDiff" disabled>✗ Другой</button>`}
+    </div>
+    <div class="rcngrid">${RCN.loading&&!pairs.length?'<p class="mut">Загружаю пары двойников…</p>':
+      pairs.map((p,idx)=>`<div class="rcncrop" data-idx="${idx}">
+        ${ro?'':`<input type="checkbox" class="rcn-chk" data-a="${esc(p.a)}" data-b="${esc(p.b)}" title="Shift+клик — выделить диапазон">`}
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-left:${ro?0:24}px">
+          <span class="rcn-sim">сходство ${Number(p.sim_pct||0).toFixed(1)}%</span>
+          <small class="mut">${p.n_points?`${p.n_points} точек · `:''}${esc((p.why||[]).join(', ')||p.status)}</small>
+        </div>
+        <div class="rcnpair">
+          <div class="rcnpair-side">
+            <img loading="lazy" src="${esc(p.thumb_a)}" alt="">
+            <b style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.title_a)}</b>
+            <small>${esc(p.src_a||'—')}${p.w_a?` · ${p.w_a}×${p.h_a}`:''}</small>
+          </div>
+          <div class="rcnpair-side">
+            <img loading="lazy" src="${esc(p.thumb_b)}" alt="">
+            <b style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.title_b)}</b>
+            <small>${esc(p.src_b||'—')}${p.w_b?` · ${p.w_b}×${p.h_b}`:''}</small>
+          </div>
+        </div>
+        <div class="rcnacts">
+          ${ro?'':`<button class="sm pri2" data-tw-act="same" data-a="${esc(p.a)}" data-b="${esc(p.b)}">✓ Тот же</button>`}
+          ${ro?'':`<button class="sm" data-tw-act="diff" data-a="${esc(p.a)}" data-b="${esc(p.b)}">✗ Другой</button>`}
+          <button class="sm" data-rcn-open="${esc(p.a)}">↗ А</button>
+          <button class="sm" data-rcn-open="${esc(p.b)}">↗ Б</button>
+        </div>
+      </div>`).join('')||'<p class="mut">Пар двойников по текущим фильтрам нет.</p>'}</div>`;
+  M.querySelectorAll('[data-tws]').forEach(b=>b.onclick=()=>{RCN.twStatus=b.dataset.tws;rcnLoad();});
+  const qi=$('rcnTwQ');if(qi){let t=null;qi.oninput=()=>{RCN.twQ=qi.value;clearTimeout(t);t=setTimeout(rcnLoad,220);};}
+  const upd=rcnBindShiftSelect(M,ro,sel=>{
+    ['rcnTwSame','rcnTwSim','rcnTwDiff'].forEach(id=>{if($(id))$(id).disabled=!sel.length;});
+  });
+  const sendPairs=async(action,pairsList)=>{
+    if(!pairsList.length)return;
+    ['rcnTwSame','rcnTwSim','rcnTwDiff'].forEach(id=>{if($(id))$(id).disabled=true;});
+    try{const res=await api('/api/revision/twins/bulk',{action,pairs:pairsList});
+      stat(`Двойники (${action}): обновлено ${res.updated||pairsList.length}`,'ok');
+      await rcnLoad();
+    }catch(e){upd();fail(e);}
+  };
+  $('rcnTwSame')&&($('rcnTwSame').onclick=()=>sendPairs('same',[...M.querySelectorAll('.rcn-chk:checked')].map(c=>({a:c.dataset.a,b:c.dataset.b}))));
+  $('rcnTwSim')&&($('rcnTwSim').onclick=()=>sendPairs('similar',[...M.querySelectorAll('.rcn-chk:checked')].map(c=>({a:c.dataset.a,b:c.dataset.b}))));
+  $('rcnTwDiff')&&($('rcnTwDiff').onclick=()=>sendPairs('diff',[...M.querySelectorAll('.rcn-chk:checked')].map(c=>({a:c.dataset.a,b:c.dataset.b}))));
+  M.querySelectorAll('[data-tw-act]').forEach(b=>b.onclick=()=>{b.disabled=true;sendPairs(b.dataset.twAct,[{a:b.dataset.a,b:b.dataset.b}]);});
+  M.querySelectorAll('[data-rcn-open]').forEach(b=>b.onclick=async()=>{rcnClose();rugsOpen();await rugOpen(b.dataset.rcnOpen);});
+}
+function rcnRenderSchools(M,ro){
+  const c=RCN.schCounts||{all:0,pending:0,baku_shirvan:0,confirmed:0};
+  const items=RCN.schItems||[];
+  M.innerHTML=`<div id="rcnBulkBar">
+      <div class="rcn-subflt" role="tablist" aria-label="Фильтр школ">
+        <button data-schf="pending" class="${RCN.schFlt==='pending'?'cur':''}">Ожидают (${c.pending||0})</button>
+        <button data-schf="baku_shirvan" class="${RCN.schFlt==='baku_shirvan'?'cur':''}">Баку vs Ширван (${c.baku_shirvan||0})</button>
+        <button data-schf="confirmed" class="${RCN.schFlt==='confirmed'?'cur':''}">Подтверждённые (${c.confirmed||0})</button>
+        <button data-schf="all" class="${RCN.schFlt==='all'?'cur':''}">Все (${c.all||0})</button>
+      </div>
+      <input id="rcnSchQ" value="${esc(RCN.schQ)}" placeholder="поиск ковра, школы…" style="width:200px">
+      <span class="sp"></span>
+      ${ro?'':`<button class="sm" id="rcnSelAll">Выбрать все (${items.length})</button>
+      <button class="sm" id="rcnSelNone">Снять</button>
+      <span class="mut" id="rcnSelCnt" style="font-size:12px">выбрано: 0</span>
+      <button class="sm pri2" id="rcnSchConfirm" disabled>✓ Принять выбранные (T-115)</button>`}
+    </div>
+    <div class="rcncrops">${RCN.loading&&!items.length?'<p class="mut">Загружаю подсказки школ T-115…</p>':
+      items.map((it,idx)=>{
+        const bsTag=it.is_baku_shirvan?`<span class="rcn-bs">Баку ${Math.round((it.p_baku||0)*100)}% vs Ширван ${Math.round((it.p_shirvan||0)*100)}%</span>`:'';
+        return `<div class="rcncrop ${it.conflict?'dispute':''}" data-idx="${idx}">
+          ${ro?'':`<input type="checkbox" class="rcn-chk" data-rid="${esc(it.rid)}" data-sch="${esc(it.suggested_school)}" title="Shift+клик — выделить диапазон">`}
+          <img class="rcnthumb" loading="lazy" src="${esc(it.thumb_url)}" alt="">
+          <div>
+            <b style="font-size:12.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(it.title||it.rid)}</b>
+            <small class="mut">Сейчас: ${esc(it.cur_school_ru||'—')}${it.w?` · ${it.w}×${it.h}`:''}</small>
+            <div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:5px;align-items:center">
+              <span class="rcn-sim">T-115: ${esc(it.suggested_school_ru)} (${Math.round((it.confidence||0)*100)}%)</span>
+              ${bsTag}
+            </div>
+            ${(it.top3||[]).length>1?`<small class="mut" style="display:block;margin-top:3px">${it.top3.map(t=>`${esc(t.school_ru)} ${Math.round((t.p||0)*100)}%`).join(' · ')}</small>`:''}
+          </div>
+          <div class="rcnacts">
+            ${ro?'':`<button class="sm pri2" data-sch-ok="${esc(it.rid)}" data-sch="${esc(it.suggested_school)}">✓ ${esc(it.suggested_school_ru)}</button>`}
+            ${(!ro&&it.is_baku_shirvan)?`<button class="sm" data-sch-ok="${esc(it.rid)}" data-sch="baku">Баку</button><button class="sm" data-sch-ok="${esc(it.rid)}" data-sch="shirvan">Ширван</button>`:''}
+            <button class="sm" data-rcn-open="${esc(it.rid)}">↗ открыть</button>
+          </div>
+        </div>`;
+      }).join('')||'<p class="mut">Ковров с подсказкой T-115 по этому фильтру нет.</p>'}</div>`;
+  M.querySelectorAll('[data-schf]').forEach(b=>b.onclick=()=>{RCN.schFlt=b.dataset.schf;rcnLoad();});
+  const qi=$('rcnSchQ');if(qi){let t=null;qi.oninput=()=>{RCN.schQ=qi.value;clearTimeout(t);t=setTimeout(rcnLoad,220);};}
+  const upd=rcnBindShiftSelect(M,ro,sel=>{
+    if($('rcnSchConfirm'))$('rcnSchConfirm').disabled=!sel.length;
+  });
+  const sendSchools=async(list)=>{
+    if(!list.length)return;
+    if($('rcnSchConfirm'))$('rcnSchConfirm').disabled=true;
+    try{const res=await api('/api/revision/schools/bulk',{items:list});
+      stat(`Школа подтверждена: ${res.updated||list.length}`,'ok');
+      await rcnLoad();
+    }catch(e){upd();fail(e);}
+  };
+  $('rcnSchConfirm')&&($('rcnSchConfirm').onclick=()=>sendSchools([...M.querySelectorAll('.rcn-chk:checked')].map(c=>({rid:c.dataset.rid,school:c.dataset.sch}))));
+  M.querySelectorAll('[data-sch-ok]').forEach(b=>b.onclick=()=>{b.disabled=true;sendSchools([{rid:b.dataset.schOk,school:b.dataset.sch}]);});
+  M.querySelectorAll('[data-rcn-open]').forEach(b=>b.onclick=async()=>{rcnClose();rugsOpen();await rugOpen(b.dataset.rcnOpen);});
+}
+function rcnDrawPreviewCanvas(cv,preview){
+  if(!cv||!preview||!preview.rows||!preview.rows.length)return;
+  const rows=preview.rows,pal=preview.palette||['#f5f0e6','#1a1a1a'];
+  const h=rows.length,w=(rows[0]&&rows[0].length)||1;
+  cv.width=w;cv.height=h;
+  const ctx=cv.getContext('2d');
+  const ch='0123456789abcdefghijklmnopqrstuvwxyz';
+  for(let y=0;y<h;y++){
+    const rw=String(rows[y]||'');
+    for(let x=0;x<w;x++){
+      const idx=ch.indexOf((rw[x]||'0').toLowerCase());
+      ctx.fillStyle=pal[idx>=0&&idx<pal.length?idx:0]||'#888';
+      ctx.fillRect(x,y,1,1);
+    }
+  }
+}
+function rcnRenderRecolors(M,ro){
+  const c=RCN.rcCounts||{all:0,pending:0,etalon:0,bad:0};
+  const items=RCN.rcItems||[];
+  M.innerHTML=`<div id="rcnBulkBar">
+      <div class="rcn-subflt" role="tablist" aria-label="Статус раскрасок">
+        <button data-rcs="pending" class="${RCN.rcStatus==='pending'?'cur':''}">Ожидают (${c.pending||0})</button>
+        <button data-rcs="etalon" class="${RCN.rcStatus==='etalon'?'cur':''}">Эталоны (${c.etalon||0})</button>
+        <button data-rcs="bad" class="${RCN.rcStatus==='bad'?'cur':''}">Мимо (${c.bad||0})</button>
+        <button data-rcs="all" class="${RCN.rcStatus==='all'?'cur':''}">Все (${c.all||0})</button>
+      </div>
+      <input id="rcnRcQ" value="${esc(RCN.rcQ)}" placeholder="поиск схемы, ковра…" style="width:200px">
+      <span class="sp"></span>
+      ${ro?'':`<button class="sm" id="rcnSelAll">Выбрать все (${items.length})</button>
+      <button class="sm" id="rcnSelNone">Снять</button>
+      <span class="mut" id="rcnSelCnt" style="font-size:12px">выбрано: 0</span>
+      <button class="sm pri2" id="rcnRcGood" disabled>👍 В эталон</button>
+      <button class="sm" id="rcnRcBad" disabled>👎 Мимо</button>`}
+    </div>
+    <div class="rcngrid">${RCN.loading&&!items.length?'<p class="mut">Загружаю пары автораскраски SchemeFit…</p>':
+      items.map((it,idx)=>`<div class="rcncrop" data-idx="${idx}">
+        ${ro?'':`<input type="checkbox" class="rcn-chk" data-idx="${idx}" title="Shift+клик — выделить диапазон">`}
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-left:${ro?0:24}px">
+          <b style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(it.scheme_name||it.scheme)}</b>
+          <span class="rcn-sim">${it.preview&&it.preview.r2?`R² ${Number(it.preview.r2).toFixed(2)}`:esc(it.status)}</span>
+        </div>
+        <div class="rcnpair">
+          <div class="rcnpair-side">
+            <img loading="lazy" src="${esc(it.crop_url)}" alt="">
+            <small>Кроп · ${esc(it.rug_title||it.rid)}</small>
+          </div>
+          <div class="rcnpair-side">
+            <canvas class="rcn-rc-cv" data-rcv="${idx}"></canvas>
+            <small>SchemeFit · ${esc(it.scheme)}</small>
+          </div>
+        </div>
+        <div class="rcnacts">
+          ${ro?'':`<button class="sm pri2" data-rc-act="etalon" data-idx="${idx}">👍 В эталон</button>`}
+          ${ro?'':`<button class="sm" data-rc-act="bad" data-idx="${idx}">👎 Мимо</button>`}
+          <button class="sm" data-rc-pbr="${idx}" title="Открыть живой 2.5D-ворс этой раскраски">🧶 2.5D ворс</button>
+          <button class="sm" data-rc-edit="${idx}" title="Открыть редактор раскраски">🎨</button>
+        </div>
+      </div>`).join('')||'<p class="mut">Пар для ревизии раскрасок по текущим фильтрам нет.</p>'}</div>`;
+  M.querySelectorAll('[data-rcv]').forEach(cv=>{const it=items[+cv.dataset.rcv];if(it&&it.preview)rcnDrawPreviewCanvas(cv,it.preview);});
+  M.querySelectorAll('[data-rcs]').forEach(b=>b.onclick=()=>{RCN.rcStatus=b.dataset.rcs;rcnLoad();});
+  const qi=$('rcnRcQ');if(qi){let t=null;qi.oninput=()=>{RCN.rcQ=qi.value;clearTimeout(t);t=setTimeout(rcnLoad,220);};}
+  const upd=rcnBindShiftSelect(M,ro,sel=>{
+    if($('rcnRcGood'))$('rcnRcGood').disabled=!sel.length;
+    if($('rcnRcBad'))$('rcnRcBad').disabled=!sel.length;
+  });
+  const sendRecolors=async(action,list)=>{
+    if(!list.length)return;
+    if($('rcnRcGood'))$('rcnRcGood').disabled=true;
+    if($('rcnRcBad'))$('rcnRcBad').disabled=true;
+    try{const res=await api('/api/revision/recolors/bulk',{action,items:list});
+      stat((action==='etalon'?'Добавлено в эталоны: ':'Отклонено: ')+(res.updated||list.length),'ok');
+      await rcnLoad();
+    }catch(e){upd();fail(e);}
+  };
+  const payloadOf=it=>({rid:it.rid,mark_id:it.mark_id,scheme:it.scheme,palette:(it.preview&&it.preview.palette)||[],rows:(it.preview&&it.preview.rows)||[]});
+  $('rcnRcGood')&&($('rcnRcGood').onclick=()=>sendRecolors('etalon',[...M.querySelectorAll('.rcn-chk:checked')].map(c=>payloadOf(items[+c.dataset.idx]))));
+  $('rcnRcBad')&&($('rcnRcBad').onclick=()=>sendRecolors('bad',[...M.querySelectorAll('.rcn-chk:checked')].map(c=>payloadOf(items[+c.dataset.idx]))));
+  M.querySelectorAll('[data-rc-act]').forEach(b=>b.onclick=()=>{b.disabled=true;sendRecolors(b.dataset.rcAct,[payloadOf(items[+b.dataset.idx])]);});
+  M.querySelectorAll('[data-rc-pbr]').forEach(b=>b.onclick=()=>{
+    const it=items[+b.dataset.rcPbr];if(!it)return;
+    openPbrPreview(it.scheme,{title:`${it.scheme_name||it.scheme} · ${it.rug_title||it.rid}`,rows:(it.preview&&it.preview.rows)||null,palette:(it.preview&&it.preview.palette)||null});
+  });
+  M.querySelectorAll('[data-rc-edit]').forEach(b=>b.onclick=async()=>{
+    const it=items[+b.dataset.rcEdit];if(!it)return;
+    rcnClose();rugsOpen();await rugOpen(it.rid);
+    const m=R.rug&&R.rug.marks&&R.rug.marks.find(x=>x.id===it.mark_id);
+    if(m){R.sel=m;R.step='patterns';R.side='mark';rugSide();rugDraw();rugRecolorOpen(m);}
+  });
+}
+function rcnRenderShowcase(M,ro){
+  const P=RCN.shPool||{total:0,ready_count:0,avg_readiness_pct:0,school_counts:{},school_order:[],school_labels:{},items:[]};
+  const items=P.items||[];
+  const scOrder=P.school_order||['guba','karabakh','shirvan','gazakh','baku','ganja','tabriz'];
+  const scLbl=P.school_labels||SCHOOL_RU;
+  const scCnt=P.school_counts||{};
+  M.innerHTML=`<div class="rcnhero" style="align-items:center">
+      <div style="flex:1;min-width:240px">
+        <h2 style="margin:0 0 4px;font-size:17px">⭐ Витринные эталоны (10–20 полных ковров)</h2>
+        <div class="mut" style="font-size:12.5px">В пуле: <b style="color:var(--tx)">${P.total||0}</b> · Готово к витрине: <b style="color:var(--ok)">${P.ready_count||0}</b> · Средняя готовность: <b style="color:var(--tx)">${P.avg_readiness_pct||0}%</b></div>
+      </div>
+      ${ro?'':`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <input id="rcnShAddId" placeholder="ID ковра (например met_123)…" style="width:210px">
+        <button class="sm pri2" id="rcnShAddBtn">+ В витрину</button>
+      </div>`}
+    </div>
+    <div class="rcn-schpills">
+      <button data-shsc="" class="${!RCN.shSchool?'cur':''}">Все школы (${P.total||0})</button>
+      ${scOrder.map(sc=>{const c=scCnt[sc]||{total:0,ready:0};return `<button data-shsc="${esc(sc)}" class="${RCN.shSchool===sc?'cur':''}">${esc(scLbl[sc]||sc)} (${c.ready}/${c.total})</button>`;}).join('')}
+    </div>
+    <div class="rcngrid">${RCN.loading&&!items.length?'<p class="mut">Загружаю пул витринных эталонов…</p>':
+      items.map(it=>{
+        const nt=it.next_todo;
+        const todoTxt=nt?`Что осталось: ${nt.label}`:'✓ Все 7 пунктов выполнены';
+        return `<div class="rcncrop" style="cursor:default">
+          <div style="display:flex;gap:10px;align-items:center">
+            <img loading="lazy" src="${esc(it.thumb_url)}" alt="" style="width:68px;height:68px;object-fit:contain;border-radius:6px;background:#111;flex:none">
+            <div style="min-width:0;flex:1">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                ${it.pilot?'<span class="rcn-bs">⭐ Пилот</span>':''}
+                <b style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(it.title||it.rid)}</b>
+              </div>
+              <small class="mut">${esc(it.school_ru||'—')}${it.w?` · ${it.w}×${it.h}`:''} · <b style="color:${it.ready?'var(--ok)':'var(--tx)'}">${it.done_steps}/7 (${it.readiness_pct}%)</b></small>
+              <div class="rcn-prog" style="margin-top:5px"><i style="width:${it.readiness_pct||0}%"></i></div>
+            </div>
+          </div>
+          <div class="rcn-chklist">
+            ${(it.checklist||[]).map(c=>`<div class="rcn-chkrow ${c.done?'ok':''}" title="${esc(c.detail||'')}">
+              <span>${c.done?'✅':'○'}</span>
+              <b>${c.num}. ${esc(c.label)}</b>
+              <small>${esc(c.detail||'')}</small>
+            </div>`).join('')}
+          </div>
+          <div class="rcnacts">
+            ${nt?`<button class="sm pri2" data-sh-todo="${esc(it.rid)}" data-step="${esc(nt.step||'patterns')}" data-mk="${esc(it.first_scheme_mark_id||'')}">${esc(todoTxt)} →</button>`:`<button class="sm pri2" data-rcn-open="${esc(it.rid)}">✓ Готов · Открыть</button>`}
+            ${ro?'':`<button class="sm" data-sh-pilot="${esc(it.rid)}" data-val="${it.pilot?0:1}">${it.pilot?'☆ Снять пилот':'⭐ В пилот'}</button>`}
+            ${ro?'':`<button class="sm" data-sh-rm="${esc(it.rid)}" title="Убрать из витринного пула">✕ Убрать</button>`}
+          </div>
+        </div>`;
+      }).join('')||'<p class="mut">Пул витрины пока пуст. Добавьте ковёр по ID выше или запустите скрипт отбора T-140.</p>'}</div>`;
+  M.querySelectorAll('[data-shsc]').forEach(b=>b.onclick=()=>{RCN.shSchool=b.dataset.shsc;rcnLoad();});
+  $('rcnShAddBtn')&&($('rcnShAddBtn').onclick=async()=>{
+    const rid=($('rcnShAddId')&&$('rcnShAddId').value||'').trim();
+    if(!rid)return;
+    try{await api('/api/showcase/pool',{action:'add',rid});stat('Ковёр добавлен в витрину: '+rid,'ok');await rcnLoad();}catch(e){fail(e);}
+  });
+  M.querySelectorAll('[data-sh-pilot]').forEach(b=>b.onclick=async()=>{
+    try{await api('/api/showcase/pool',{action:'set_pilot',rid:b.dataset.shPilot,pilot:b.dataset.val==='1'});await rcnLoad();}catch(e){fail(e);}
+  });
+  M.querySelectorAll('[data-sh-rm]').forEach(b=>b.onclick=async()=>{
+    try{await api('/api/showcase/pool',{action:'remove',rid:b.dataset.shRm});stat('Убрано из витрины','ok');await rcnLoad();}catch(e){fail(e);}
+  });
+  M.querySelectorAll('[data-rcn-open]').forEach(b=>b.onclick=async()=>{rcnClose();rugsOpen();await rugOpen(b.dataset.rcnOpen);});
+  M.querySelectorAll('[data-sh-todo]').forEach(b=>b.onclick=async()=>{
+    const rid=b.dataset.shTodo,step=b.dataset.step||'patterns',mk=b.dataset.mk||'';
+    rcnClose();rugsOpen();await rugOpen(rid);
+    if(step==='rectify'||step==='structure'||step==='patterns'){
+      if(typeof rugSetStep==='function')rugSetStep(step);
+    }else if(step==='recolor'){
+      if(typeof rugSetStep==='function')rugSetStep('patterns');
+      const m=R.rug&&R.rug.marks&&((mk&&R.rug.marks.find(x=>x.id===mk))||R.rug.marks.find(x=>x.scheme&&x.status!=='rejected'));
+      if(m){R.sel=m;R.side='mark';rugSide();rugDraw();if(typeof rugRecolorOpen==='function')rugRecolorOpen(m);}
+    }else if(step==='passport'){
+      if(typeof rugPassOpen==='function')rugPassOpen();
+    }
+  });
+}
 function crumbsText(){const P=[];
   if(typeof SR!=='undefined'&&SR.on){P.push('Источники');if(SR.sel)P.push(srcTitle(SR.sel));}
-  else if(typeof RCN!=='undefined'&&RCN.on){P.push('Сверка узоров');const g=RCN.groups.find(x=>x.key===RCN.sel);if(g)P.push(g.name||g.scheme_id||g.motif||'');}
+  else if(typeof RCN!=='undefined'&&RCN.on){P.push('Центр ревизии');P.push((RCN_TABS.find(t=>t[0]===RCN.tab)||[])[1]);if(RCN.tab==='motifs'){const g=RCN.groups.find(x=>x.key===RCN.sel);if(g)P.push(g.name||g.scheme_id||g.motif||'');}}
   else if(LT&&LT.on){P.push('Latif AI');P.push((LT_TABS.find(t=>t[0]===LT.tab)||[])[1]);}
   else if(EV.on)P.push('События');
   else if(DY.on){P.push('Красители');const d=DY.list.find(x=>x.id===DY.sel);if(d)P.push(d.az);}
@@ -6205,7 +6600,7 @@ function keysHelp(){const W=$('modal');
   // v12.94: рейка как в Figma — разделы сверху (Обзор, Узоры, Ковры, Красители, Latif AI), внизу События, Клавиши, Справка, пользователь
   const lat=$('tab-latif');
   ['pipe','src','queue','rugs','dyes','reconcile','latif'].forEach(k=>{const b=$('tab-'+k);if(!b)return;b.innerHTML=railIcon(k)+`<span>${RAIL_LB[k]}</span>`+(k==='latif'?'<span class="rbadge" id="latN" hidden></span>':'');b.setAttribute('aria-label',RAIL_LB[k]);$('rail').insertBefore(b,$('railBot'));});
-  {const d=document.createElement('div');d.id='rcnScr';d.innerHTML='<aside class="rcnnav" id="rcnNav" aria-label="Схемы и фильтры сверки"></aside><section class="rcnmain" id="rcnMain" aria-label="Сверка узоров"></section>';document.body.appendChild(d);
+  {const d=document.createElement('div');d.id='rcnScr';d.innerHTML='<div id="rcnTop"></div><div class="rcnbody" id="rcnBody"><aside class="rcnnav" id="rcnNav" aria-label="Схемы и фильтры сверки"></aside><section class="rcnmain" id="rcnMain" aria-label="Центр ревизии"></section></div>';document.body.appendChild(d);
     const rb=$('tab-reconcile');if(rb)rb.onclick=()=>RCN.on?null:rcnOpen();
     document.querySelectorAll('#rail button').forEach(b=>{if(b.id!=='tab-reconcile')b.addEventListener('click',()=>{if(RCN.on)rcnClose();},true);});
     window.addEventListener('resize',()=>{if(RCN.on)rcnPlace();});}
