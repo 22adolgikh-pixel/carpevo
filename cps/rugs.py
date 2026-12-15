@@ -6354,7 +6354,17 @@ def install(app, DATA, D_WORK):
                         cv2.imwrite(p, a, [cv2.IMWRITE_JPEG_QUALITY, 80])
         return _img_cache_response(request, p, tag=f"thumb:{raw}:{t}") if os.path.exists(p) else Response(status_code=404)
 
-    _imc = {"k": None, "a": None}; _imc_lock = threading.Lock()
+    _imc = {"k": None, "a": None}; _rc_imc = {"k": None, "a": None}; _imc_lock = threading.Lock()
+
+    def _img_rect_cached(rp):
+        if not rp: return None
+        try: k = (rp, os.stat(rp).st_mtime_ns)
+        except OSError: return None
+        with _imc_lock:
+            if _rc_imc["k"] == k: return _rc_imc["a"]
+            a = cv2.imread(rp)
+            if a is not None and a.nbytes <= 120_000_000: _rc_imc.update(k=k, a=a)
+            return a
 
     def _img_full(rid):
         """оригинал фото; последний прочитанный держим в памяти (v11.52: карточка /m просит до 10 вырезок одного ковра подряд)"""
@@ -6374,7 +6384,7 @@ def install(app, DATA, D_WORK):
         rid_b = os.path.basename(rid)
         if rect:
             rp = rect_path(rid_b)
-            a = cv2.imread(rp) if rp else _img_full(rid_b)
+            a = _img_rect_cached(rp) if rp else _img_full(rid_b)
         else:
             a = _img_full(rid_b)
         if a is None: return Response(status_code=404)
@@ -6389,7 +6399,7 @@ def install(app, DATA, D_WORK):
         if mark:
             p0 = (int((bx0 - x0) * k), int((by0 - y0) * k)); p1 = (int((bx1 - x0) * k), int((by1 - y0) * k))
             cv2.rectangle(c, p0, p1, (0, 0, 0), 4); cv2.rectangle(c, p0, p1, (60, 230, 255), 2)
-        return Response(cv2.imencode(".jpg", c, [cv2.IMWRITE_JPEG_QUALITY, 88])[1].tobytes(), media_type="image/jpeg")
+        return Response(cv2.imencode(".jpg", c, [cv2.IMWRITE_JPEG_QUALITY, 88])[1].tobytes(), media_type="image/jpeg", headers={"Cache-Control": "public, max-age=3600"})
 
     # ---------------- v11.4: «где ещё встречается этот узор» — поиск по всем коврам (motif_search.py) ----------------
     import motif_search as MS

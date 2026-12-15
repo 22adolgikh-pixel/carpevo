@@ -4212,7 +4212,9 @@ async function rugRecolorOpen(m){
   };
   const refreshMission=async(saved)=>{try{const ms=await api('/api/micro/mission');const g=(ms.goals||[]).find(x=>x.id==='recolor');if(g)updMissionUI(g.done,g.target,saved);}catch(_e){if($('rcMissionSub'))$('rcMissionSub').textContent='шкала /m';}};
   refreshMission(false);
-  let sch;try{sch=await api('/api/schemes/'+encodeURIComponent(m.scheme)+'/matrix');}catch(e){$('rcBody').innerHTML=`<p style="color:var(--bad)">${esc(e.message||e)}</p>`;return;}
+  R._schMat=R._schMat||{};
+  let sch=R._schMat[m.scheme];
+  if(!sch){try{sch=await api('/api/schemes/'+encodeURIComponent(m.scheme)+'/matrix');R._schMat[m.scheme]=sch;}catch(e){$('rcBody').innerHTML=`<p style="color:var(--bad)">${esc(e.message||e)}</p>`;return;}}
   const orientRows=(rowsIn,fromA,fromF,toA,toF)=>{
     if(!rowsIn||!rowsIn.length||!rowsIn[0])return rowsIn||[];
     let g=rowsIn.map(rw=>[...String(rw)]);
@@ -4234,8 +4236,10 @@ async function rugRecolorOpen(m){
   const syncDims=()=>{h=grid.length;w=(grid[0]&&grid[0].length)||0;};
   while(pal.length<=Math.max(...grid.flat(),1))pal.push('#888888');
   let curColor=pal[1]||'#8c2f24',mode='region',symMode='none',carpetPal=[];
-  const selMarkIds=new Set([m.id]);
-  const grpRepeats=rugGroup(m).filter(x=>x!==m);
+  R._rcSel=R._rcSel||{};
+  const selKey=r.id+'|'+m.scheme;
+  const selMarkIds=R._rcSel[selKey]||(R._rcSel[selKey]=new Set([m.id]));
+  selMarkIds.add(m.id);
   const ro=rugRectOn();
   const getRbox=()=>ro?rugRectBox(m.box):m.box;
   const sameStripHtml=sameMarks.length>1?`
@@ -4254,7 +4258,7 @@ async function rugRecolorOpen(m){
               <input type="checkbox" class="rc-same-chk" data-id="${esc(xm.id)}" ${selMarkIds.has(xm.id)?'checked':''}>
               <span>#${idx+1}${hasRc?' ✓':''}</span>
             </label>
-            <img src="${rugCropUrl(r,xm.box,96)}" alt="" data-jump="${esc(xm.id)}" title="Открыть метку #${idx+1}${xm.zone?' · '+xm.zone:''}" style="width:66px;height:66px;object-fit:contain;border-radius:4px;cursor:pointer;background:#000">
+            <img loading="lazy" src="${rugCropUrl(r,xm.box,96)}" alt="" data-jump="${esc(xm.id)}" title="Открыть метку #${idx+1}${xm.zone?' · '+xm.zone:''}" style="width:66px;height:66px;object-fit:contain;border-radius:4px;cursor:pointer;background:#000">
           </div>`;
         }).join('')}
       </div>
@@ -4305,9 +4309,8 @@ async function rugRecolorOpen(m){
       <canvas id="rcSchC" style="max-width:100%;max-height:340px;width:auto;height:auto;image-rendering:pixelated;cursor:pointer;border:1px solid var(--ln);border-radius:4px"></canvas>
       <img id="rcPbrImg" hidden alt="2.5D ворс" style="max-width:100%;max-height:340px;border:1px solid var(--ln);border-radius:4px">
       <div class="rgrow" style="justify-content:center;margin-top:10px;gap:6px;flex-wrap:wrap">
-        <button class="pri" id="rcSaveBtn">✓ Сохранить раскраску (в ковёр и ML)</button>
+        <button class="pri" id="rcSaveBtn">✓ Сохранить раскраску</button>
         ${schIdx>=0&&schIdx<schMarks.length-1?`<button class="sm" id="rcSaveNextBtn" title="Сохранить и сразу перейти к следующему узору">✓ Сохранить и след. ›</button>`:''}
-        ${grpRepeats.length?`<button class="sm" id="rcApplyRepeatsBtn" title="Перенести эту раскраску на все повторы элемента (${grpRepeats.length + 1})">📋 К повторам (${grpRepeats.length + 1})</button>`:''}
       </div>
       <div class="rgrow" style="justify-content:center;margin-top:6px;gap:6px;flex-wrap:wrap">
         <input id="rcVarName" type="text" placeholder="название варианта (если отличаются детали)…" style="flex:1;min-width:160px;max-width:240px;height:28px;font-size:12px">
@@ -4441,9 +4444,11 @@ async function rugRecolorOpen(m){
   });
 
   // Массовый выбор и переключение меток одного типа на ковре
-  $('rcSelAllSame')&&($('rcSelAllSame').onclick=()=>{sameMarks.forEach(x=>selMarkIds.add(x.id));$('rcBody').querySelectorAll('.rc-same-chk').forEach(c=>c.checked=true);});
-  $('rcSelNoneSame')&&($('rcSelNoneSame').onclick=()=>{selMarkIds.clear();selMarkIds.add(m.id);$('rcBody').querySelectorAll('.rc-same-chk').forEach(c=>c.checked=(c.dataset.id===m.id));});
-  $('rcBody').querySelectorAll('.rc-same-chk').forEach(c=>c.onchange=()=>{c.checked?selMarkIds.add(c.dataset.id):selMarkIds.delete(c.dataset.id);});
+  const updSaveBtn=()=>{const b=$('rcSaveBtn');if(!b)return;const cnt=sameMarks.filter(x=>selMarkIds.has(x.id)).length||1;b.textContent=cnt>1?`✓ Сохранить в ${cnt} отмеч. (и ML)`:'✓ Сохранить раскраску (в ковёр и ML)';};
+  updSaveBtn();
+  $('rcSelAllSame')&&($('rcSelAllSame').onclick=()=>{sameMarks.forEach(x=>selMarkIds.add(x.id));$('rcBody').querySelectorAll('.rc-same-chk').forEach(c=>c.checked=true);updSaveBtn();});
+  $('rcSelNoneSame')&&($('rcSelNoneSame').onclick=()=>{selMarkIds.clear();selMarkIds.add(m.id);$('rcBody').querySelectorAll('.rc-same-chk').forEach(c=>c.checked=(c.dataset.id===m.id));updSaveBtn();});
+  $('rcBody').querySelectorAll('.rc-same-chk').forEach(c=>c.onchange=()=>{c.checked?selMarkIds.add(c.dataset.id):selMarkIds.delete(c.dataset.id);updSaveBtn();});
   const switchToMark=targetM=>{
     if(!targetM||targetM===m)return;
     const outRows=grid.map(rw=>rw.map(i2c).join(''));
@@ -4554,27 +4559,16 @@ async function rugRecolorOpen(m){
 
   $('rcAutoBtn').onclick=async()=>{stTask('recolor','подбираю раскраску SchemeFit…','Авто-раскраска');
     try{const res=await api('/api/rugs/'+encodeURIComponent(r.id)+'/recolor_preview',{box:getRbox(),scheme:m.scheme,rect:ro?1:0});
-      if(res.carpet_palette)carpetPal=res.carpet_palette;
+      if(res.carpet_palette){carpetPal=res.carpet_palette;R._carpetPal=R._carpetPal||{};R._carpetPal[r.id]=carpetPal;}
       if(res.palette&&res.rows&&res.rows.length){
         pushUndo();pal=res.palette;
-        if(res.rot_deg!=null)m.angle=(((res.rot_deg||0)%360)+360)%360;
-        if(res.flip_h!=null)m.flip=res.flip_h?1:0;
-        grid=res.rows.map(rw=>[...rw].map(c2i));
+        const rws=orientRows(res.rows,res.rot_deg||0,res.flip_h?1:0,m.angle||0,m.flip||0);
+        grid=rws.map(rw=>[...rw].map(c2i));
         while(pal.length<=Math.max(...grid.flat(),1))pal.push('#888888');
         drawSch();renderPal();rugSaveSoon();rugDraw();
         stTaskDone('recolor','авто-раскраска (R²='+res.r2+')','ok');
       }else stTask('recolor',null);
     }catch(e){stTask('recolor',null);fail(e);}};
-
-  $('rcApplyRepeatsBtn')&&($('rcApplyRepeatsBtn').onclick=()=>{
-    const outRows=grid.map(rw=>rw.map(i2c).join(''));
-    m.recolor={palette:pal.slice(),rows:outRows.slice()};
-    let n=1;
-    grpRepeats.forEach(x=>{const xr=orientRows(outRows,m.angle||0,m.flip||0,x.angle||0,x.flip||0);x.recolor={palette:pal.slice(),rows:xr};n++;});
-    rugSaveSoon();rugSide();
-    if($('rcStatusNote'))$('rcStatusNote').textContent=`✓ Раскраска перенесена на все повторы (${n})`;
-    stat('раскраска применена к повторам: '+n,'ok');
-  });
   $('rcSaveVariantBtn').onclick=async()=>{
     const outRows=grid.map(rw=>rw.map(i2c).join(''));
     const vname=($('rcVarName')&&$('rcVarName').value.trim())||'';
@@ -4604,8 +4598,10 @@ async function rugRecolorOpen(m){
   $('rcSaveNextBtn')&&($('rcSaveNextBtn').onclick=async()=>{await doSave();if(schIdx>=0&&schIdx<schMarks.length-1)switchToMark(schMarks[schIdx+1]);});
   drawSch();renderPal();
   if(!S.dyes||!S.dyes.length){api('/api/dyes').then(j=>{S.dyes=j.dyes||[];renderPal();}).catch(()=>{});}
-  try{const res=await api('/api/rugs/'+encodeURIComponent(r.id)+'/recolor_preview',{box:getRbox(),scheme:m.scheme,rect:ro?1:0});
-    if(res&&res.carpet_palette){carpetPal=res.carpet_palette;renderPal();}}catch(_e){}
+  R._carpetPal=R._carpetPal||{};
+  if(R._carpetPal[r.id]){carpetPal=R._carpetPal[r.id];renderPal();}
+  else{api('/api/rugs/'+encodeURIComponent(r.id)+'/recolor_preview',{box:getRbox(),scheme:m.scheme,rect:ro?1:0}).then(res=>{
+    if(res&&res.carpet_palette){carpetPal=res.carpet_palette;R._carpetPal[r.id]=carpetPal;renderPal();}}).catch(()=>{});}
 }
 function rugPassClose(){const W=$('modal');W.hidden=true;W.innerHTML='';W.onclick=null;if(R.on&&R.view==='edit')rugSide();}
 const varHas=(v,k)=>Array.isArray(v)?v.includes(k):String(v||'').split(/[,+\s;]+/).includes(k);

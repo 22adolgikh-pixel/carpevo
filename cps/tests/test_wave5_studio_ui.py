@@ -302,7 +302,7 @@ class TestWave5StudioUI(unittest.TestCase):
             'data-rcsym="h"',
             'data-rcsym="v"',
             'data-rcsym="4"',
-            'id="rcApplyRepeatsBtn"',
+            'id="rcSaveBtn"',
             'id="rcPrevRecolorBtn"',
             'id="rcSaveVariantBtn"',
             'id="rcMissionBar"',
