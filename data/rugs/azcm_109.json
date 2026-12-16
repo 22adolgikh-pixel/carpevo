@@ -16,7 +16,146 @@
  "status": "new",
  "w": 1755,
  "h": 2400,
- "marks": [],
+ "marks": [
+  {
+   "id": "t141_azcm_109_1",
+   "box": [
+    0.521,
+    0.188,
+    0.241,
+    0.198
+   ],
+   "zone": "spandrel",
+   "motif": "",
+   "motif_text": "Spandrel floral field (upper right)",
+   "scheme": "",
+   "group": "t141_azcm_109_1",
+   "certainty": "maybe",
+   "status": "proposed",
+   "note": "Terracotta-ground upper right spandrel filled with dense floral tendrils and blossoms",
+   "angle": 0,
+   "flip": 0,
+   "machine": 1,
+   "score": 0.95,
+   "by": "batch_import",
+   "at": 1797443588
+  },
+  {
+   "id": "t141_azcm_109_2",
+   "box": [
+    0.321,
+    0.382,
+    0.075,
+    0.054
+   ],
+   "zone": "field",
+   "motif": "",
+   "motif_text": "Bird motif (outer left branch)",
+   "scheme": "",
+   "group": "t141_azcm_109_2",
+   "certainty": "maybe",
+   "status": "proposed",
+   "note": "Bird perched facing inward on the upper left side branch of the tree",
+   "angle": 0,
+   "flip": 0,
+   "machine": 1,
+   "score": 0.92,
+   "by": "batch_import",
+   "at": 1797443588
+  },
+  {
+   "id": "t141_azcm_109_3",
+   "box": [
+    0.597,
+    0.381,
+    0.075,
+    0.052
+   ],
+   "zone": "field",
+   "motif": "",
+   "motif_text": "Bird motif (outer right branch)",
+   "scheme": "",
+   "group": "t141_azcm_109_3",
+   "certainty": "maybe",
+   "status": "proposed",
+   "note": "Bird perched facing inward on the upper right side branch of the tree",
+   "angle": 0,
+   "flip": 0,
+   "machine": 1,
+   "score": 0.92,
+   "by": "batch_import",
+   "at": 1797443588
+  },
+  {
+   "id": "t141_azcm_109_4",
+   "box": [
+    0.087,
+    0.568,
+    0.071,
+    0.07
+   ],
+   "zone": "border",
+   "motif": "",
+   "motif_text": "Palmette motif (left main border center)",
+   "scheme": "",
+   "group": "t141_azcm_109_4",
+   "certainty": "maybe",
+   "status": "proposed",
+   "note": "Prominent composite palmette on the left vertical section of the main border",
+   "angle": 0,
+   "flip": 0,
+   "machine": 1,
+   "score": 0.9,
+   "by": "batch_import",
+   "at": 1797443588
+  },
+  {
+   "id": "t141_azcm_109_5",
+   "box": [
+    0.831,
+    0.569,
+    0.072,
+    0.068
+   ],
+   "zone": "border",
+   "motif": "",
+   "motif_text": "Palmette motif (right main border center)",
+   "scheme": "",
+   "group": "t141_azcm_109_5",
+   "certainty": "maybe",
+   "status": "proposed",
+   "note": "Prominent composite palmette on the right vertical section of the main border",
+   "angle": 0,
+   "flip": 0,
+   "machine": 1,
+   "score": 0.9,
+   "by": "batch_import",
+   "at": 1797443588
+  },
+  {
+   "id": "t141_azcm_109_6",
+   "box": [
+    0.452,
+    0.447,
+    0.093,
+    0.212
+   ],
+   "zone": "field",
+   "motif": "",
+   "motif_text": "Tree central trunk bifurcation",
+   "scheme": "",
+   "group": "t141_azcm_109_6",
+   "certainty": "maybe",
+   "status": "proposed",
+   "note": "Main vertical trunk cluster emerging upwards from the vase",
+   "angle": 0,
+   "flip": 0,
+   "machine": 1,
+   "score": 0.86,
+   "by": "batch_import",
+   "at": 1797443588
+  }
+ ],
  "created": 1791870044,
  "updated": 1795701936,
  "cat": {
@@ -496,5 +635,42 @@
   },
   "why": "T-115 DINOv3 + структура (95%)",
   "source": "t115_batch_dinov3"
+ },
+ "showcase_desc": {
+  "az": "Təbriz qrupuna aid olan bu zərif 'Ağaclı' xalçası tağlı mehrab içərisində vazadan yüksələn Həyat ağacı, ceyranlar, sərvi ağacları və quş təsvirləri ilə klassik süjetli kompozisiya nümayiş etdirir.",
+  "en": "A refined Tabriz 'Agacli' (Tree of Life) carpet featuring an arched niche on an indigo ground filled with a blossoming tree, pairs of gazelles, cypress trees, and birds, framed by an elegant terracotta floral border.",
+  "ru": "Изысканный ковер Тебризской школы «Агаджлы», представляющий композицию древа жизни внутри стрельчатой арки с вазой, газелями, кипарисами и птицами в богатой терракотово-синей гамме.",
+  "structured": {
+   "az": {
+    "field_type": "Tağlı (mehrablı) və ağaclı kompozisiyalı mərkəzi sahə",
+    "medallions": "Mərkəzi medalyon yoxdur; kompozisiyanın əsasını tünd göy zəminli sivri tağın içərisində yerləşən nəhəng Həyat ağacı təşkil edir",
+    "borders": "Kərpici-qırmızı zəminli enli əsas haşiyə stilizə edilmiş palmet və çiçək qıvrımları ilə bəzədilib; onu daxili və xarici zərif mədaxil və zəncirə zolaqları əhatə edir",
+    "palette": "Kərpici-qırmızı, tünd göy (sürməyi), bej, açıq mavi, xardalı sarı və qəhvəyi çalarlar",
+    "features": "Aşağıda vazadan ucalan Həyat ağacı, budaqlarda oturan quşlar, dibində simmetrik ceyran fiqurları və sərvi ağacları, künclüklərdə isə zəngin nəbati naxışlar yer alır",
+    "summary": "Təbriz qrupuna aid olan bu zərif 'Ağaclı' xalçası tağlı mehrab içərisində vazadan yüksələn Həyat ağacı, ceyranlar, sərvi ağacları və quş təsvirləri ilə klassik süjetli kompozisiya nümayiş etdirir."
+   },
+   "en": {
+    "field_type": "Arched niche (mihrab) with Tree of Life composition",
+    "medallions": "No central medallion; the focal structure is a pointed arched niche enclosing an expansive blossoming Tree of Life",
+    "borders": "A wide brick-red main border decorated with palmettes and meandering floral scrolls, flanked by multiple fine patterned guard stripes",
+    "palette": "Brick red, terracotta, dark navy indigo, ivory, sky blue, ochre, and warm brown",
+    "features": "Ornate vase at the base from which the tree emerges, paired flanking gazelles, slender cypress trees, perching birds among floral branches, and dense arabesque spandrels",
+    "summary": "A refined Tabriz 'Agacli' (Tree of Life) carpet featuring an arched niche on an indigo ground filled with a blossoming tree, pairs of gazelles, cypress trees, and birds, framed by an elegant terracotta floral border."
+   },
+   "ru": {
+    "field_type": "Арочное поле с сюжетной композицией «Древо жизни» (Агаджлы)",
+    "medallions": "Центральный медальон отсутствует; доминантой выступает стрельчатая арка с пышным Древом жизни на темно-синем фоне",
+    "borders": "Широкая терракотово-красная основная кайма с крупными пальметтами и растительными побегами, обрамленная тонкими узорными каймовыми полосами",
+    "palette": "Кирпично-красный, терракотовый, темно-синий, кремово-бежевый, лазурно-голубой, охра",
+    "features": "У основания дерева изображена фигурная ваза в окружении пары газелей и кипарисов, на ветвях сидят птицы, а тимпаны арки заполнены мелким цветочным орнаментом",
+    "summary": "Изысканный ковер Тебризской школы «Агаджлы», представляющий композицию древа жизни внутри стрельчатой арки с вазой, газелями, кипарисами и птицами в богатой терракотово-синей гамме."
+   }
+  },
+  "status": "draft",
+  "verified": false,
+  "needs_human_review": true,
+  "source": "gemini_vlm",
+  "model": "gemini-3.8-flash",
+  "generated_at": "2026-12-16T07:49:30+00:00"
  }
 }

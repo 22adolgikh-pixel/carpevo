@@ -1408,6 +1408,52 @@
    "at": 1796478779,
    "confirmed_by": "dolgikh",
    "confirmed_at": 1796478807
+  },
+  {
+   "id": "t141_azcm_72_1",
+   "box": [
+    0.888,
+    0.471,
+    0.089,
+    0.087
+   ],
+   "zone": "border",
+   "motif": "",
+   "motif_text": "right border central star rosette",
+   "scheme": "",
+   "group": "t141_azcm_72_1",
+   "certainty": "maybe",
+   "status": "proposed",
+   "note": "Dark indigo star rosette on main right border",
+   "angle": 0,
+   "flip": 0,
+   "machine": 1,
+   "score": 0.9,
+   "by": "batch_import",
+   "at": 1797443587
+  },
+  {
+   "id": "t141_azcm_72_2",
+   "box": [
+    0.213,
+    0.874,
+    0.601,
+    0.041
+   ],
+   "zone": "minor",
+   "motif": "",
+   "motif_text": "lower inner running-scroll guard band",
+   "scheme": "",
+   "group": "t141_azcm_72_2",
+   "certainty": "maybe",
+   "status": "proposed",
+   "note": "Horizontal wave scroll guard stripe at field bottom",
+   "angle": 0,
+   "flip": 0,
+   "machine": 1,
+   "score": 0.86,
+   "by": "batch_import",
+   "at": 1797443587
   }
  ],
  "created": 1791870042,
@@ -2231,5 +2277,42 @@
     }
    ]
   }
+ },
+ "showcase_desc": {
+  "az": "Qarabağ qrupuna aid, mərkəzində əzəmətli şüavari medalyonu, ritual-mifoloji daraq və şamdan elementləri, parlaq kontrastlı rəng harmoniyası ilə seçilən klassik Çələbi xalçası.",
+  "en": "A classic Karabakh Chelebi carpet showcasing a bold radiating sunburst medallion on a rich crimson field, framed by an ivory geometric star border and archaic protective talismans.",
+  "ru": "Классический карабахский ковер типа «Челеби», выделяющийся грандиозным лучевым медальоном, окруженным канделябровидными мотивами и архаичными оберегами на огненно-красном фоне.",
+  "structured": {
+   "az": {
+    "field_type": "Qırmızı zəminli, tək iri günəş şüalı medalyonlu Çələbi kompozisiyası.",
+    "medallions": "Mərkəzdə xarakterik kəsik çıxıntılı qolları və krem rəngli daxili qatı olan günəşvari iri \"Çələbi\" medalyonu, mərkəzində xaçvari çiçək nüvəsi yerləşir.",
+    "borders": "Geniş krem zəminli əsas haşiyə çoxguşəli həndəsi ulduz-rozetlərlə bəzədilib; hər iki tərəfdən dalğavari meandr / qaçan dalğa naxışlı ensiz zolaqlarla haşiyələnib.",
+    "palette": "Tünd qırmızı, sürməyi göy, krem/fil sümüyü, xardal sarısı, qəhvəyi və zeytun yaşılı.",
+    "features": "Medalyonun şimal və cənub hissəsindən uzanan şamdanvari şaquli oxlar, künclərdə daraq (həmayil) kompozisiyaları və stilizə edilmiş quş fiqurları.",
+    "summary": "Qarabağ qrupuna aid, mərkəzində əzəmətli şüavari medalyonu, ritual-mifoloji daraq və şamdan elementləri, parlaq kontrastlı rəng harmoniyası ilə seçilən klassik Çələbi xalçası."
+   },
+   "en": {
+    "field_type": "Deep red ground field centered around a monumental radiating Chelebi medallion.",
+    "medallions": "A large central 'sunburst' Chelebi medallion defined by stepped ivory arms, serrated palmette branches, and a cruciform blossom core.",
+    "borders": "Broad ivory-ground main border carrying repeating polychrome stepped star rosettes, bounded by undulating running-scroll minor guards.",
+    "palette": "Crimson red, ivory/cream, indigo blue, sage green, ochre yellow, and chocolate brown.",
+    "features": "Vertical candelabra stems reaching toward the upper and lower edges, protective comb (daraq) amulets, and stylized avian silhouettes.",
+    "summary": "A classic Karabakh Chelebi carpet showcasing a bold radiating sunburst medallion on a rich crimson field, framed by an ivory geometric star border and archaic protective talismans."
+   },
+   "ru": {
+    "field_type": "Насыщенно-красное поле с монументальным лучистым медальоном типа «Челеби».",
+    "medallions": "Крупный радиальный медальон «солнцеворот» (Челеби) с кремово-белыми зубчатыми ветвями и крестообразным цветочным сердечником в центре.",
+    "borders": "Широкая кремовая основная кайма с чередующимися многолучевыми звездчатыми розетками, окаймленная волнообразными меандровыми полосами.",
+    "palette": "Глубокий красный, цвет слоновой кости, темно-синий, оливково-зеленый, охристо-желтый и коричневый.",
+    "features": "Симметричные канделябровидные древовидные отростки в верхней и нижней частях поля, гребенчатые обереги (дарак) и геометризованные зооморфные фигурки.",
+    "summary": "Классический карабахский ковер типа «Челеби», выделяющийся грандиозным лучевым медальоном, окруженным канделябровидными мотивами и архаичными оберегами на огненно-красном фоне."
+   }
+  },
+  "status": "draft",
+  "verified": false,
+  "needs_human_review": true,
+  "source": "gemini_vlm",
+  "model": "gemini-3.8-flash",
+  "generated_at": "2026-12-16T07:47:08+00:00"
  }
 }
