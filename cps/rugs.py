@@ -8438,6 +8438,7 @@ def install(app, DATA, D_WORK):
     app.state._rugs_internals = {
         "load": load,
         "save": save,
+        "same_set": same_set,
         "rug_cache": _rug_cache,
         "mcounts": _mcounts,
         "mstats": _mstats,

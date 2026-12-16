@@ -38,8 +38,10 @@ try:
     from . import latif_registry as LR
     from . import latif_search_compare as LSC
     from . import motif_reconcile as MR
+    from . import revision_center as RC
     from . import scheme_passport as SP
     from . import school_struct as SS
+    from . import showcase_pool as SHP
     from . import touchdesigner_export as TDE
     from . import translation_queue as TQ
 except ImportError:
@@ -55,8 +57,10 @@ except ImportError:
     import latif_registry as LR
     import latif_search_compare as LSC
     import motif_reconcile as MR
+    import revision_center as RC
     import scheme_passport as SP
     import school_struct as SS
+    import showcase_pool as SHP
     import touchdesigner_export as TDE
     import translation_queue as TQ
 
@@ -1603,6 +1607,161 @@ def install_extensions(
             return JSONResponse(res, status_code=code)
         if not dry_run:
             _invalidate_rcn_cache()
+        return res
+
+    # ---- T-138: Revision Center (Twins, Schools T-115, Recolors SchemeFit) ----
+    def _models_dir() -> Path:
+        p = repo_root / "cps" / "models"
+        return p if p.exists() else (Path(__file__).resolve().parent / "models")
+
+    def _bundle_path() -> Optional[Path]:
+        bp = Path(__file__).resolve().parent / "pixel_schemes_bundle_v2.json"
+        if not bp.exists():
+            bp = repo_root / "cps" / "pixel_schemes_bundle_v2.json"
+        return bp if bp.exists() else None
+
+    @router.get("/api/revision/twins")
+    def api_revision_twins(rect_hires: int = 1, status: str = "pending", q: str = "", limit: int = 120):
+        return RC.build_twin_pairs(
+            data_dir=Path(DATA),
+            rugs_dir=Path(rugs_dir),
+            models_dir=_models_dir(),
+            load_rug_fn=_load_rug_safe,
+            rect_hires=bool(rect_hires),
+            status=status,
+            q=q,
+            limit=limit,
+        )
+
+    @router.post("/api/revision/twins/bulk")
+    def api_revision_twins_bulk(request: Request, body: Dict[str, Any] = Body(default_factory=dict)):
+        role = getattr(request.state, "role", None) or "admin"
+        if role == "viewer":
+            return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
+        internals = getattr(app.state, "_rugs_internals", None) or {}
+        who = str(body.get("who") or getattr(request.state, "user", None) or "studio")
+        code, res = RC.apply_twins_bulk(
+            rugs_dir=Path(rugs_dir),
+            action=str(body.get("action") or ""),
+            pairs=body.get("pairs") or [],
+            who=who,
+            load_rug_fn=_load_rug_safe,
+            save_rug_fn=internals.get("save"),
+            same_set_fn=internals.get("same_set"),
+        )
+        if code != 200:
+            return JSONResponse(res, status_code=code)
+        inv = getattr(app.state, "invalidate_mission_cache", None)
+        if callable(inv):
+            inv()
+        return res
+
+    @router.get("/api/revision/schools")
+    def api_revision_schools(rect_hires: int = 1, filter: str = "pending", focus: str = "", q: str = "", limit: int = 120):
+        eff_flt = focus or filter
+        return RC.build_school_items(
+            data_dir=Path(DATA),
+            rugs_dir=Path(rugs_dir),
+            models_dir=_models_dir(),
+            load_rug_fn=_load_rug_safe,
+            rect_hires=bool(rect_hires),
+            flt=eff_flt,
+            q=q,
+            limit=limit,
+        )
+
+    @router.post("/api/revision/schools/bulk")
+    def api_revision_schools_bulk(request: Request, body: Dict[str, Any] = Body(default_factory=dict)):
+        role = getattr(request.state, "role", None) or "admin"
+        if role == "viewer":
+            return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
+        internals = getattr(app.state, "_rugs_internals", None) or {}
+        who = str(body.get("who") or getattr(request.state, "user", None) or "studio")
+        code, res = RC.apply_schools_bulk(
+            data_dir=Path(DATA),
+            rugs_dir=Path(rugs_dir),
+            items=body.get("items") or [],
+            who=who,
+            load_rug_fn=_load_rug_safe,
+            save_rug_fn=internals.get("save"),
+        )
+        if code != 200:
+            return JSONResponse(res, status_code=code)
+        inv = getattr(app.state, "invalidate_mission_cache", None)
+        if callable(inv):
+            inv()
+        return res
+
+    @router.get("/api/revision/recolors")
+    def api_revision_recolors(rect_hires: int = 1, status: str = "pending", q: str = "", limit: int = 80, fit_limit: int = 24):
+        return RC.build_recolor_items(
+            data_dir=Path(DATA),
+            rugs_dir=Path(rugs_dir),
+            work_dir=Path(D_WORK),
+            repo_root=repo_root,
+            bundle_path=_bundle_path(),
+            load_rug_fn=_load_rug_safe,
+            img_path_fn=img_path_fn,
+            rect_hires=bool(rect_hires),
+            status=status,
+            q=q,
+            limit=limit,
+            fit_limit=fit_limit,
+        )
+
+    @router.post("/api/revision/recolors/bulk")
+    def api_revision_recolors_bulk(request: Request, body: Dict[str, Any] = Body(default_factory=dict)):
+        role = getattr(request.state, "role", None) or "admin"
+        if role == "viewer":
+            return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
+        internals = getattr(app.state, "_rugs_internals", None) or {}
+        who = str(body.get("who") or getattr(request.state, "user", None) or "studio")
+        code, res = RC.apply_recolors_bulk(
+            data_dir=Path(DATA),
+            rugs_dir=Path(rugs_dir),
+            work_dir=Path(D_WORK),
+            action=str(body.get("action") or ""),
+            items=body.get("items") or [],
+            who=who,
+            bundle_path=_bundle_path(),
+            load_rug_fn=_load_rug_safe,
+            save_rug_fn=internals.get("save"),
+            img_path_fn=img_path_fn,
+        )
+        if code != 200:
+            return JSONResponse(res, status_code=code)
+        inv = getattr(app.state, "invalidate_mission_cache", None)
+        if callable(inv):
+            inv()
+        return res
+
+    # ---- T-139: Showcase Pool (data/showcase_pool.json + 7-point checklist) ----
+    @router.get("/api/showcase/pool")
+    def api_showcase_pool_get(school: str = ""):
+        return SHP.get_showcase_pool_view(
+            data_dir=Path(DATA),
+            rugs_dir=Path(rugs_dir),
+            repo_root=repo_root,
+            load_rug_fn=_load_rug_safe,
+            school_filter=school,
+        )
+
+    @router.post("/api/showcase/pool")
+    def api_showcase_pool_post(request: Request, body: Dict[str, Any] = Body(default_factory=dict)):
+        role = getattr(request.state, "role", None) or "admin"
+        if role == "viewer":
+            return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
+        who = str(body.get("who") or getattr(request.state, "user", None) or "studio")
+        code, res = SHP.mutate_showcase_pool(
+            data_dir=Path(DATA),
+            rugs_dir=Path(rugs_dir),
+            body=body,
+            who=who,
+            repo_root=repo_root,
+            load_rug_fn=_load_rug_safe,
+        )
+        if code != 200:
+            return JSONResponse(res, status_code=code)
         return res
 
     # ---- T-137: Search tools comparison & T-105 Wave 5 conformal recheck ----

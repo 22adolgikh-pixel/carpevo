@@ -60,6 +60,52 @@ def _load_rug_card(rid: str, data_dir: Optional[Path]) -> Optional[Dict[str, Any
         return None
 
 
+def _fetch_card_api(rid: str, url: str, key: str) -> Optional[Dict[str, Any]]:
+    u = f"{url.rstrip('/')}/api/open/card/{urllib.parse.quote(rid)}.json?key={urllib.parse.quote(key)}"
+    try:
+        with urllib.request.urlopen(u, timeout=60) as r:
+            obj = json.loads(r.read().decode("utf-8"))
+        return obj if isinstance(obj, dict) and obj.get("id") else None
+    except Exception:
+        return None
+
+
+def load_showcase_pool(pool_path: Path) -> List[Dict[str, Any]]:
+    """Load showcase carpet items from `data/showcase_pool.json`."""
+    if not pool_path.exists():
+        return []
+    raw = json.loads(pool_path.read_text(encoding="utf-8"))
+    items = list(raw.get("items") or [])
+    if not items and raw.get("ids"):
+        items = [{"id": str(rid)} for rid in raw["ids"]]
+    return [it for it in items if isinstance(it, dict) and (it.get("id") or it.get("rid"))]
+
+
+def extract_showcase_exemplars(card: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], List[List[float]]]:
+    """Extract unique exemplar motif groups and existing boxes from a rug card."""
+    marks = [m for m in (card.get("marks") or []) if isinstance(m, dict) and m.get("status") != "rejected" and isinstance(m.get("box"), (list, tuple)) and len(m["box"]) >= 4]
+    existing_boxes = [[float(v) for v in m["box"][:4]] for m in marks]
+
+    confirmed = [m for m in marks if m.get("status") == "confirmed"]
+    pool = confirmed if confirmed else [m for m in marks if m.get("status") == "proposed"]
+
+    grouped: Dict[str, Dict[str, Any]] = {}
+    for m in pool:
+        box = [float(v) for v in m["box"][:4]]
+        gkey = str(m.get("scheme") or m.get("group") or m.get("motif") or m.get("id") or "")
+        if not gkey or gkey in grouped:
+            continue
+        grouped[gkey] = {
+            "group": gkey,
+            "scheme": str(m.get("scheme") or ""),
+            "motif": str(m.get("motif") or ""),
+            "zone": str(m.get("zone") or "field"),
+            "exemplar": box,
+            "exemplar_source": "confirmed_mark" if confirmed else "proposed_mark",
+        }
+    return list(grouped.values()), existing_boxes
+
+
 def _build_geco2_scales(img_h: int, img_w: int, exemplar_box: Sequence[float]) -> List[float]:
     base_sc, _ = RE.scale_for_geco2(img_h, img_w, exemplar_box, max_exemplar_px=72, min_scale=0.20)
     scales = sorted({
@@ -193,6 +239,69 @@ def _detect_sam3_downscaled(sam3_model, sam3_proc, im: Image.Image, exemplar_box
     return dets
 
 
+def _run_showcase_dry_run(args, best_thr: float, rng: np.random.Generator) -> Dict[str, Any]:
+    """Simulate T-142 `--showcase` repeat extraction offline on `data/showcase_pool.json`."""
+    pool_items = load_showcase_pool(Path(args.showcase_pool))
+    data_dir = Path(args.data_dir) if args.data_dir else (REPO_ROOT / "cps" / "data")
+    showcase_rids: List[str] = []
+    n_groups = 0
+    n_proposals = 0
+
+    for item in pool_items:
+        rid = str(item.get("id") or item.get("rid") or "")
+        if not rid:
+            continue
+        showcase_rids.append(rid)
+        card = _load_rug_card(rid, data_dir) or {"id": rid, "w": 1200, "h": 1600, "marks": []}
+        w = int(card.get("w") or item.get("w") or 1200)
+        h = int(card.get("h") or item.get("h") or 1600)
+        ex_list, existing_boxes = extract_showcase_exemplars(card)
+        if not ex_list:
+            ex_list = [{
+                "group": f"seed_{rid}",
+                "scheme": "",
+                "motif": "",
+                "zone": "field",
+                "exemplar": [0.35, 0.35, 0.14, 0.12],
+                "exemplar_source": "synthetic_fallback",
+            }]
+        for ex_info in ex_list[:4]:
+            n_groups += 1
+            ex = ex_info["exemplar"]
+            synth_rep = [round(min(0.88, max(0.05, 0.90 - ex[0] - ex[2])), 4), ex[1], ex[2], ex[3]]
+            raw_geco = [
+                {"box": synth_rep, "score": 0.78},
+                {"box": [0.04, 0.04, min(0.85, ex[2] * 2.4), min(0.85, ex[3] * 2.4)], "score": 0.91},
+            ]
+            raw_sam = [{"box": [synth_rep[0] + 0.002, synth_rep[1], synth_rep[2], synth_rep[3]], "score": 0.75}]
+            fused = RE.fuse_repeat_proposals({"geco2": raw_geco, "sam3": raw_sam}, iou_thr=0.45, min_votes=1)
+            scale_ok = RR.filter_candidates_by_knot_scale(fused, ex, img_w=w, img_h=h, card=card, tol=args.scale_tol)
+            if not scale_ok:
+                continue
+            ex_emb = rng.normal(size=32).astype(np.float32)
+            ex_emb /= np.linalg.norm(ex_emb)
+            c_embs = np.stack([ex_emb + 0.08 * rng.normal(size=32).astype(np.float32) for _ in scale_ok], axis=0)
+            reranked = RR.rerank_with_dinov3(
+                scale_ok, ex_emb, c_embs, det_weight=args.det_weight, emb_weight=args.emb_weight, min_sim=args.min_sim
+            )
+            fresh = [
+                c for c in reranked
+                if float(c.get("score") or 0.0) >= best_thr
+                and not any(RE.box_iou(c["box"], eb) >= 0.45 for eb in existing_boxes)
+            ]
+            n_proposals += len(fresh)
+
+    return {
+        "showcase": True,
+        "showcase_pool": str(args.showcase_pool),
+        "showcase_rugs": len(showcase_rids),
+        "showcase_groups": n_groups,
+        "showcase_proposals": n_proposals,
+        "showcase_rids": showcase_rids,
+        "showcase_out": str(args.showcase_out),
+    }
+
+
 def _run_dry_run(args) -> Dict[str, Any]:
     """Verify full T-131 pipeline offline on gold.json + dev_set.json without GPU or network."""
     gold = json.loads(Path(args.gold).read_text(encoding="utf-8"))
@@ -246,7 +355,7 @@ def _run_dry_run(args) -> Dict[str, Any]:
         for r in t1_rows
     ]
     res = S.score(gold, {"T1": preds}, "test", ["T1"])["T1"]
-    return {
+    out: Dict[str, Any] = {
         "dry_run": True,
         "test_groups": len(test_rows),
         "dev_groups": len(dev_rows),
@@ -255,6 +364,9 @@ def _run_dry_run(args) -> Dict[str, Any]:
         "test_point": res["point"],
         "scale_tol": args.scale_tol,
     }
+    if getattr(args, "showcase", False):
+        out.update(_run_showcase_dry_run(args, best_thr, rng))
+    return out
 
 
 def main():
@@ -270,6 +382,9 @@ def main():
     ap.add_argument("--data-dir", default=os.environ.get("CPS_DATA", ""))
     ap.add_argument("--out-pred", default=str(REPO_ROOT / "cps" / "tools" / "bench" / "preds" / "t131_t1.jsonl"))
     ap.add_argument("--out-report", default=str(REPO_ROOT / "eval_out" / "t131_geco2_dinov3_t1.md"))
+    ap.add_argument("--showcase", action="store_true", help="T-142: Run calibrated repeat detection on data/showcase_pool.json")
+    ap.add_argument("--showcase-pool", default=str(REPO_ROOT / "data" / "showcase_pool.json"))
+    ap.add_argument("--showcase-out", default=str(REPO_ROOT / "eval_out" / "t142_showcase_repeats.json"))
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
@@ -288,7 +403,7 @@ def main():
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     out_dir = Path("/content/drive/MyDrive/cps_t131") if Path("/content/drive/MyDrive").is_dir() else Path("/content/t131")
     cache_dir = out_dir / "img"
-    data_dir = Path(args.data_dir) if args.data_dir else None
+    data_dir = Path(args.data_dir) if args.data_dir else (REPO_ROOT / "cps" / "data" if (REPO_ROOT / "cps" / "data").exists() else None)
 
     geco2_model = None
     if args.detector in ("both", "geco2"):
@@ -370,22 +485,85 @@ def main():
     pt = res["point"]
     ci = res["ci95"]
 
+    rep_lines = [
+        "# T-131 Multi-Scale GeCo2/SAM3 + knot_scale + DINOv3 T-109 Reranker (T1)",
+        "",
+        f"- Dev tuned threshold (`split=dev` + `{args.dev_set}`): `{best_thr}` (`dev F1={dev_agg['f1']:.3f}`)",
+        f"- Frozen T1 Test (`n={len(test_rows)}` groups): `precision={pt['precision']:.3f}` `[{ci['precision'][0]:.3f}–{ci['precision'][1]:.3f}]`, "
+        f"`recall={pt['recall']:.3f}` `[{ci['recall'][0]:.3f}–{ci['recall'][1]:.3f}]`, "
+        f"`F1={pt['f1']:.3f}` `[{ci['f1'][0]:.3f}–{ci['f1'][1]:.3f}]`",
+        f"- Scale filter: `cps/knot_scale.py` (`±{int(args.scale_tol * 100)}%`)",
+        f"- Reranker: `DINOv3 T-109` (`det_weight={args.det_weight}`, `emb_weight={args.emb_weight}`, `min_sim={args.min_sim}`)",
+        "",
+    ]
+
+    if args.showcase:
+        pool_items = load_showcase_pool(Path(args.showcase_pool))
+        sc_rows: List[Dict[str, Any]] = []
+        total_new_props = 0
+        for it in pool_items:
+            rid = str(it.get("id") or it.get("rid") or "")
+            if not rid:
+                continue
+            card = _load_rug_card(rid, data_dir) or _fetch_card_api(rid, url, key) or {"id": rid, "marks": []}
+            ex_list, existing_boxes = extract_showcase_exemplars(card)
+            if not ex_list:
+                sc_rows.append({"rid": rid, "school": it.get("school", ""), "status": "no_exemplars", "proposals": []})
+                continue
+            im = _fetch_image(rid, cache_dir, url, key)
+            W, H = im.size
+            rug_props: List[Dict[str, Any]] = []
+            for ex_info in ex_list:
+                ex = ex_info["exemplar"]
+                props: Dict[str, List[Dict[str, Any]]] = {}
+                if geco2_model is not None:
+                    props["geco2"] = _detect_geco2_multiscale(geco2_model, im, ex)
+                if sam3_model is not None and sam3_proc is not None:
+                    props["sam3"] = _detect_sam3_downscaled(sam3_model, sam3_proc, im, ex, dev=dev)
+                fused = RE.fuse_repeat_proposals(props, iou_thr=0.45, min_votes=1) if props else []
+                scale_ok = RR.filter_candidates_by_knot_scale(fused, ex, img_w=W, img_h=H, card=card, tol=args.scale_tol)
+                if not scale_ok:
+                    continue
+                all_embs = embed_crops(im, [ex] + [c["box"] for c in scale_ok])
+                reranked = RR.rerank_with_dinov3(
+                    scale_ok, all_embs[0], all_embs[1:], det_weight=args.det_weight, emb_weight=args.emb_weight, min_sim=args.min_sim
+                )
+                for cand in reranked:
+                    if float(cand.get("score") or 0.0) < best_thr:
+                        continue
+                    if any(RE.box_iou(cand["box"], eb) >= 0.45 for eb in existing_boxes):
+                        continue
+                    rug_props.append({
+                        "group": ex_info["group"],
+                        "scheme": ex_info["scheme"],
+                        "motif": ex_info["motif"],
+                        "zone": ex_info["zone"],
+                        "box": cand["box"],
+                        "score": round(float(cand.get("score") or 0.0), 4),
+                        "cos_sim": round(float(cand.get("cos_sim") or 0.0), 4),
+                        "status": "proposed",
+                        "source": "t142_t131_showcase",
+                    })
+            total_new_props += len(rug_props)
+            sc_rows.append({"rid": rid, "school": it.get("school", ""), "exemplars": len(ex_list), "proposals": rug_props})
+        sc_out = Path(args.showcase_out)
+        sc_out.parent.mkdir(parents=True, exist_ok=True)
+        sc_out.write_text(json.dumps({
+            "schema": "carpets.wiki/t142-showcase-repeats/v1",
+            "threshold": best_thr,
+            "total_rugs": len(sc_rows),
+            "total_proposals": total_new_props,
+            "items": sc_rows,
+        }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        rep_lines.extend([
+            "## T-142 Showcase Repeats",
+            f"- Pool: `{args.showcase_pool}` (`n={len(sc_rows)}` rugs, clean new proposals: `{total_new_props}`) -> `{sc_out}`",
+            "",
+        ])
+
     rep_p = Path(args.out_report)
     rep_p.parent.mkdir(parents=True, exist_ok=True)
-    rep_p.write_text(
-        "\n".join([
-            "# T-131 Multi-Scale GeCo2/SAM3 + knot_scale + DINOv3 T-109 Reranker (T1)",
-            "",
-            f"- Dev tuned threshold (`split=dev` + `{args.dev_set}`): `{best_thr}` (`dev F1={dev_agg['f1']:.3f}`)",
-            f"- Frozen T1 Test (`n={len(test_rows)}` groups): `precision={pt['precision']:.3f}` `[{ci['precision'][0]:.3f}–{ci['precision'][1]:.3f}]`, "
-            f"`recall={pt['recall']:.3f}` `[{ci['recall'][0]:.3f}–{ci['recall'][1]:.3f}]`, "
-            f"`F1={pt['f1']:.3f}` `[{ci['f1'][0]:.3f}–{ci['f1'][1]:.3f}]`",
-            f"- Scale filter: `cps/knot_scale.py` (`±{int(args.scale_tol * 100)}%`)",
-            f"- Reranker: `DINOv3 T-109` (`det_weight={args.det_weight}`, `emb_weight={args.emb_weight}`, `min_sim={args.min_sim}`)",
-            "",
-        ]),
-        encoding="utf-8",
-    )
+    rep_p.write_text("\n".join(rep_lines), encoding="utf-8")
     print("Wrote", out_pred, "and", rep_p)
 
 

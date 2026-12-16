@@ -161,6 +161,9 @@ def build_reconcile_groups(
                 continue
             rug_title = str(r.get("title") or rid)
             rug_school = str(r.get("school") or "")
+            rw = int(r.get("w") or 0)
+            rh = int(r.get("h") or 0)
+            is_hires = min(rw, rh) >= 1000 if (rw and rh) else False
             L = r.get("layout") or {}
             has_rect = bool(L.get("quad") and len(L.get("quad")) == 4 and L.get("quad_status") in ("confirmed", "accepted"))
             F = L.get("field") or {}
@@ -230,6 +233,10 @@ def build_reconcile_groups(
                     "recolor": bool(m.get("recolor")),
                     "has_rect": has_rect,
                     "has_layout": has_layout,
+                    "w": rw,
+                    "h": rh,
+                    "is_hires": is_hires,
+                    "is_rect_hires": bool(has_rect and is_hires),
                     "angle": int(m.get("angle") or 0),
                     "flip": int(m.get("flip") or 0),
                     "crop_url": f"/api/rugs/{rid}/crop?b={bstr}&s=160&pad=0.15",
