@@ -1,10 +1,10 @@
 {
- "at": "2026-12-16 18:25:01",
- "rss_mb": 1602,
- "avail_mb": 4136,
- "heavy": "отпечатки DINOv3",
+ "at": "2026-12-16 22:12:39",
+ "rss_mb": 1593,
+ "avail_mb": 4128,
+ "heavy": "",
  "ui_heavy": "",
- "up_s": 1952,
+ "up_s": 7731,
  "threads": [
   "MainThread",
   "rect-periodic",
@@ -23,26 +23,25 @@
   "Thread-8 (_loop)",
   "vlm-frame",
   "text-facts",
-  "AnyIO worker thread",
-  "AnyIO worker thread",
+  "Thread-12 (go)",
   "AnyIO worker thread"
  ],
  "mem_tail": [
-  "2026-12-16 18:22:50 rss=1305MB avail=4477/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-16 18:23:00 rss=1307MB avail=4454/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-16 18:23:10 rss=1306MB avail=4447/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-16 18:23:20 rss=1306MB avail=4485/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-16 18:23:30 rss=1307MB avail=4454/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-16 18:23:40 rss=1307MB avail=4491/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-16 18:23:50 rss=1309MB avail=4494/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-16 18:24:00 rss=1312MB avail=4498/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-16 18:24:10 rss=1321MB avail=4469/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-16 18:24:20 rss=1337MB avail=4430/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-16 18:24:31 rss=1322MB avail=4450/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-16 18:24:41 rss=1331MB avail=4475/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-16 18:24:51 rss=1326MB avail=4513/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-16 18:25:01 rss=1674MB avail=4136/11925MB limit=0MB heavy=отпечатки DINOv3 wait=0",
-  "2026-12-16 18:25:01 malloc_trim: rss 1673MB -> 1602MB"
+  "2026-12-16 22:10:29 rss=1413MB avail=4085/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-16 22:10:39 rss=1410MB avail=4380/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-16 22:10:49 rss=1452MB avail=4155/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-16 22:10:59 rss=1408MB avail=4192/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-16 22:11:09 rss=1409MB avail=4211/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-16 22:11:19 rss=1424MB avail=4307/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-16 22:11:29 rss=1406MB avail=4244/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-16 22:11:39 rss=1422MB avail=4329/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-16 22:11:49 rss=1400MB avail=4217/11925MB limit=0MB heavy=эталоны: поиск wait=0",
+  "2026-12-16 22:11:59 rss=1397MB avail=4338/11925MB limit=0MB heavy=эталоны: поиск wait=0",
+  "2026-12-16 22:12:09 rss=1458MB avail=4291/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-16 22:12:19 rss=1455MB avail=4321/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-16 22:12:29 rss=1436MB avail=4280/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-16 22:12:39 rss=1618MB avail=4128/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-16 22:12:39 malloc_trim: rss 1619MB -> 1593MB"
  ],
  "stacks": {
   "AnyIO worker thread": [
@@ -51,6 +50,14 @@
    "_asyncio.py:1113 run",
    "queue.py:171 get",
    "threading.py:327 wait"
+  ],
+  "Thread-12 (go)": [
+   "module.py:1798 _call_impl",
+   "container.py:259 forward",
+   "module.py:1787 _wrapped_call_impl",
+   "module.py:1798 _call_impl",
+   "conv.py:565 forward",
+   "conv.py:560 _conv_forward"
   ],
   "text-facts": [
    "threading.py:1002 _bootstrap",
@@ -100,12 +107,10 @@
    "rugs.py:6951 _periodic_sdino"
   ],
   "dv3": [
-   "module.py:1787 _wrapped_call_impl",
-   "module.py:1798 _call_impl",
-   "mlp.py:48 forward",
-   "module.py:1787 _wrapped_call_impl",
-   "module.py:1798 _call_impl",
-   "linear.py:134 forward"
+   "threading.py:1002 _bootstrap",
+   "threading.py:1045 _bootstrap_inner",
+   "threading.py:982 run",
+   "rugs.py:6908 _periodic_dv3"
   ],
   "comp-nn": [
    "threading.py:1002 _bootstrap",
@@ -129,8 +134,7 @@
    "threading.py:1002 _bootstrap",
    "threading.py:1045 _bootstrap_inner",
    "threading.py:982 run",
-   "rugs.py:4124 _periodic_tone",
-   "health.py:168 run"
+   "rugs.py:4126 _periodic_tone"
   ],
   "text-facts-sched": [
    "threading.py:1002 _bootstrap",
