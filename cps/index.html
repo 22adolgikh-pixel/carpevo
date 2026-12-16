@@ -5671,7 +5671,7 @@ function ltRender(){if(!LT.on)return;const ev=LT.ev,ro=document.body.classList.c
         const txt=mt.txt||(mt.need?`${mt.new} из ${mt.need} новых ответов`:(mt.new!=null?`${mt.new} новых ответов`:'нет журнала ответов'));
         return `<div class="ltm ${LT.sel==='m:'+m.k?'sel':''}" data-sel="m:${m.k}">${ro?'<span></span>':`<input type="checkbox" data-chk="${m.k}" ${LT.chk.has(m.k)?'checked':''} aria-label="отметить">`}<span class="nm">${esc(m.name)}</span>
           <span class="acc">${ltPct(m.acc)}<small>${esc(m.acc_lbl||'')}</small></span><span class="mt"><small>${esc(txt)}</small><span class="ltbar ${rd?'hot':''}"><i style="width:${rd?100:pc}%"></i></span></span>
-          ${ro?'':`<button data-train="${m.k}">${rd?'Переобучить':'Обучить'}</button>`}</div>`;}).join('')}
+          ${ro?'':`<button data-train="${m.k}">${m.server?(rd?'Переобучить':'Обучить'):'В Colab'}</button>`}</div>`;}).join('')}
       <details class="ltdash"><summary>Модули ансамбля Latif (реестр): готовность весов и метрики</summary><div id="ltReg" class="mut" style="margin-top:8px">…</div></details>
       <div id="ltGrowth" class="ltdash" style="margin-top:12px"><span class="mut">Загружаю историю роста Latif…</span></div>
       <div id="ltSearchCompare" class="ltdash" style="margin-top:12px"><span class="mut">Загружаю сравнение инструментов поиска (eval_out/)…</span></div>`;
@@ -5741,7 +5741,24 @@ function ltManualBuild(){const B=$('ltManualBody');if(!B)return;const G=PAT_TOOL
   G.items.forEach(T=>{const b=$(T.id);if(b&&T.run)b.onclick=()=>T.run();if(T.b2&&$(T.b2[0]))$(T.b2[0]).onclick=T.b2[2];});
   try{const c=patCounts();G.items.forEach(T=>{if(!T.st)return;const r=T.st(c)||{},b=$(T.id),w=B.querySelector(`[data-tool="${T.id}"] .tlw`),n=B.querySelector(`[data-tool="${T.id}"] .tlc`);if(n)n.textContent=r.n||'';if(b&&r.off!=null)b.disabled=!!r.off;if(w)w.textContent=r.off&&r.why?r.why:'';});}catch(e){}}
 async function ltTrain(ks){for(const k of ks){if(k==='cells'){const T=PAT_TOOLS.flatMap(g=>g.items).find(t=>t.id==='mdTrain');if(T&&T.run)T.run();}
-  else{LT.tab='models';LT.sel='m:'+k;stat('«'+(ltModels().find(m=>m.k===k)||{}).name+'» обучается в Colab — шаги справа','ok');}}LT.chk.clear();ltRender();}
+  else if(k==='recolor'){
+    LT.tab='models';LT.sel='m:recolor';
+    stTask('calib','Запуск LOO-калибровки SchemeFit T-130 на сервере…','Калибровка SchemeFit');
+    try{
+      let res=await api('/api/latif/calibrate_schemefit',{});
+      if(res.running){
+        while(true){
+          await new Promise(r=>setTimeout(r,800));
+          const st=await api('/api/latif/calibrate_schemefit/status');
+          if(st.total>0)stTask('calib',`Калибровка SchemeFit: ${st.done}/${st.total} (${Math.round(st.pct||0)}%)`,'Калибровка SchemeFit');
+          if(!st.running){if(st.error)throw new Error(st.error);res=st.result||{ok:true};break;}
+        }
+      }
+      const msg=res.status==='insufficient_etalons'?`Эталонов: ${res.n_etalons||0} (нужно ≥ 2)`:(res.improved?`Калибровка SchemeFit сохранена ✓ (ΔE00: ${res.baseline_mean_de00} → ${res.loo_mean_de00})`:`Калибровка выполнена (ΔE00: ${res.baseline_mean_de00} → ${res.loo_mean_de00})`);
+      stTaskDone('calib',msg,'ok');await ltLoad();
+    }catch(e){stTask('calib',null);fail(e);}
+  }
+  else{LT.tab='models';LT.sel='m:'+k;const m=ltModels().find(x=>x.k===k)||{};stat(m.server?'«'+(m.name||k)+'» — нажмите «Обучить» в панели справа':'«'+(m.name||k)+'» обучается в Colab — шаги справа','ok');}}LT.chk.clear();ltRender();}
 function ltSide(){const E=$('ltSide');if(!E)return;const ev=LT.ev,sel=LT.sel||'';let h='',ft='';const ro=document.body.classList.contains('viewer');
   if(sel.startsWith('d:')){const d=((ev&&ev.decisions)||[]).find(x=>'d:'+x.key===sel);if(d){h=`<h3>${esc(d.title)}</h3><span class="tag hot">ждёт согласия</span><h4>Что будет</h4><p style="margin:0;font-size:12.5px">${esc(d.body||'')}</p>`;
       const hist=((ev&&ev.system)||[]).filter(e=>/обуч|прогон/i.test(e.title)).slice(0,6);if(hist.length)h+=`<h4>История</h4>`+hist.map(e=>`<div class="flex" style="flex-wrap:nowrap;align-items:flex-start;font-size:12px;margin:4px 0"><span class="mut" style="width:46px;flex:none">${evAgo(e.t).split(' ')[0]}</span><span>${esc(e.title)}</span></div>`).join('');
@@ -6029,6 +6046,7 @@ const RCN={
   schFlt:'pending',schQ:'',schItems:[],schCounts:{all:0,pending:0,baku_shirvan:0,confirmed:0},
   rcStatus:'pending',rcQ:'',rcItems:[],rcCounts:{all:0,pending:0,etalon:0,bad:0},
   shSchool:'',shPool:null,
+  _seq:0,error:null,
   lastIdx:null
 };
 const RCN_TABS=[
@@ -6052,7 +6070,8 @@ async function rcnOpen(){
 }
 function rcnClose(){if(!RCN.on)return;RCN.on=false;$('rcnScr').style.display='none';$('tab-reconcile')&&$('tab-reconcile').classList.remove('on');if(typeof crumbsUpd==='function')crumbsUpd();}
 async function rcnLoad(){
-  RCN.loading=true;rcnRender();
+  const seq=++RCN._seq;
+  RCN.loading=true;RCN.error=null;rcnRender();
   try{
     const rh=RCN.rectHires?1:0;
     if(RCN.tab==='motifs'){
@@ -6060,6 +6079,7 @@ async function rcnLoad(){
       if(RCN.zone&&RCN.zone!=='all')qs.set('zone',RCN.zone);
       if(RCN.q&&RCN.q.trim())qs.set('q',RCN.q.trim());
       const d=await api('/api/motifs/reconcile'+(qs.toString()?'?'+qs.toString():''));
+      if(seq!==RCN._seq)return;
       RCN.groups=d.groups||[];
       RCN.counts=d.counts||{all:RCN.groups.length,field:0,border:0,dispute:0};
       if(!RCN.sel||!RCN.groups.find(g=>g.key===RCN.sel))RCN.sel=(RCN.groups[0]||{}).key||null;
@@ -6067,28 +6087,38 @@ async function rcnLoad(){
       const qs=new URLSearchParams({rect_hires:String(rh),status:RCN.twStatus||'pending'});
       if(RCN.twQ&&RCN.twQ.trim())qs.set('q',RCN.twQ.trim());
       const d=await api('/api/revision/twins?'+qs.toString());
+      if(seq!==RCN._seq)return;
       RCN.twPairs=d.pairs||[];
       RCN.twCounts=d.counts||{all:RCN.twPairs.length,pending:0,resolved:0};
     }else if(RCN.tab==='schools'){
       const qs=new URLSearchParams({rect_hires:String(rh),filter:RCN.schFlt||'pending'});
       if(RCN.schQ&&RCN.schQ.trim())qs.set('q',RCN.schQ.trim());
       const d=await api('/api/revision/schools?'+qs.toString());
+      if(seq!==RCN._seq)return;
       RCN.schItems=d.items||[];
       RCN.schCounts=d.counts||{all:RCN.schItems.length,pending:0,baku_shirvan:0,confirmed:0};
     }else if(RCN.tab==='recolors'){
       const qs=new URLSearchParams({rect_hires:String(rh),status:RCN.rcStatus||'pending'});
       if(RCN.rcQ&&RCN.rcQ.trim())qs.set('q',RCN.rcQ.trim());
       const d=await api('/api/revision/recolors?'+qs.toString());
+      if(seq!==RCN._seq)return;
       RCN.rcItems=d.items||[];
       RCN.rcCounts=d.counts||{all:RCN.rcItems.length,pending:0,etalon:0,bad:0};
     }else if(RCN.tab==='showcase'){
       const qs=new URLSearchParams();
       if(RCN.shSchool)qs.set('school',RCN.shSchool);
       const d=await api('/api/showcase/pool'+(qs.toString()?'?'+qs.toString():''));
+      if(seq!==RCN._seq)return;
       RCN.shPool=d;
       R.showcasePool=d;R.showcaseSet=new Set(d.pool_ids||[]);R.showcaseById=Object.fromEntries((d.items||[]).map(x=>[x.rid,x]));
     }
-  }catch(e){fail(e);}
+  }catch(e){
+    if(seq!==RCN._seq)return;
+    const msg=(e&&e.message)||String(e);
+    RCN.error=msg;
+    stat('⚠ '+(/404|Not Found/i.test(msg)?'Раздел ждёт обновления бэкенда на сервере (404)':msg),'err','rcn-load');
+  }
+  if(seq!==RCN._seq)return;
   RCN.loading=false;rcnRender();
 }
 function rcnBindShiftSelect(M,ro,onSelChange){
@@ -6147,6 +6177,12 @@ function rcnRender(){
   rcnRenderTop();
   const L=$('rcnNav'),M=$('rcnMain');if(!L||!M)return;
   const ro=document.body.classList.contains('viewer');
+  if(RCN.error&&RCN.tab!=='motifs'){
+    const is404=/404|Not Found/i.test(RCN.error);
+    M.innerHTML=`<div class="ltcard" style="max-width:640px;cursor:default"><b>${is404?'Бэкенд студии на сервере ещё не обновлён':'Ошибка загрузки вкладки'}</b><p class="mut" style="margin:6px 0">${is404?'Эндпоинты Центра ревизии (/api/revision/*, /api/showcase/pool) вернули 404. Пересоберите и перезапустите контейнер студии на VPS (docker compose -f docker-compose.existing-nginx.yml up -d --build cps).':esc(RCN.error)}</p><button class="sm" id="rcnRetryBtn">Повторить</button></div>`;
+    $('rcnRetryBtn')&&($('rcnRetryBtn').onclick=()=>rcnLoad());
+    return;
+  }
   if(RCN.tab==='twins'){rcnRenderTwins(M,ro);return;}
   if(RCN.tab==='schools'){rcnRenderSchools(M,ro);return;}
   if(RCN.tab==='recolors'){rcnRenderRecolors(M,ro);return;}

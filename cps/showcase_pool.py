@@ -54,6 +54,16 @@ def resolve_pool_path(data_dir: Path, repo_root: Optional[Path] = None) -> Path:
                 return repo_root / "data" / "showcase_pool.json"
         except OSError:
             pass
+    # Inside Docker (`cps/Dockerfile` builds from `cps/` -> `/app`), `data_dir` is `/app/data`
+    # and repo root `data/showcase_pool.json` is outside the image. Seed from `cps/models/`.
+    seed_p = Path(__file__).resolve().parent / "models" / "showcase_pool_seed.json"
+    if seed_p.exists() and str(data_dir) == "/app/data":
+        try:
+            local_p.parent.mkdir(parents=True, exist_ok=True)
+            local_p.write_text(seed_p.read_text(encoding="utf-8"), encoding="utf-8")
+            return local_p
+        except OSError:
+            return seed_p
     return local_p
 
 
