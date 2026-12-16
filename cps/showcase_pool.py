@@ -38,6 +38,42 @@ SCHOOL_LABELS_RU: Dict[str, str] = {
 
 _RED_RE = re.compile(r"gans[-_ ]?ruedin|yetkin", re.IGNORECASE)
 _RECT_OK = {"confirmed", "accepted"}
+_T050_PREFIX = {
+    "guba": "QUB", "shirvan": "SIR", "guba-shirvan": "QSR", "baku": "BAK",
+    "ganja": "GAN", "gazakh": "QAZ", "ganja-gazakh": "GQZ",
+    "karabakh": "QAR", "tabriz": "TEB", "nakhchivan": "NAX",
+}
+
+
+def t050_rug_code(rid: str, school: str = "") -> str:
+    """Compute the studio short code `#XXX-YYYY` (FNV-1a 32-bit on `rid`)."""
+    h = 2166136261
+    for ch in str(rid or ""):
+        h ^= ord(ch)
+        h = (h * 16777619) & 0xFFFFFFFF
+    pref = _T050_PREFIX.get(str(school or "").strip().lower(), "XAL")
+    return f"#{pref}-{h:08X}"[:8]
+
+
+def _resolve_rug_id(raw: str, rugs_dir: Path) -> str:
+    """Resolve either a direct `rid` or a short `#XXX-YYYY` / `XXX-YYYY` code."""
+    s = str(raw or "").strip()
+    if not s:
+        return ""
+    if (rugs_dir / f"{s}.json").exists():
+        return s
+    norm = s.lstrip("#").upper()
+    if re.fullmatch(r"(?:[A-Z]{3}-)?[0-9A-F]{4}", norm):
+        for p in sorted(rugs_dir.glob("*.json")):
+            try:
+                d = json.loads(p.read_text(encoding="utf-8"))
+                rid = str(d.get("id") or p.stem)
+                code = t050_rug_code(rid, str(d.get("school") or "")).lstrip("#").upper()
+                if code == norm or (len(norm) == 4 and code.endswith("-" + norm)):
+                    return rid
+            except Exception:
+                continue
+    return s
 
 
 def resolve_pool_path(data_dir: Path, repo_root: Optional[Path] = None) -> Path:
@@ -469,9 +505,11 @@ def mutate_showcase_pool(
     def _collect_rids() -> List[str]:
         out: List[str] = []
         if body.get("rid"):
-            out.append(os.path.basename(str(body["rid"]).strip()))
+            s = _resolve_rug_id(os.path.basename(str(body["rid"]).strip()), rugs_dir)
+            if s:
+                out.append(s)
         for x in (body.get("rids") or []):
-            s = os.path.basename(str(x).strip())
+            s = _resolve_rug_id(os.path.basename(str(x).strip()), rugs_dir)
             if s and s not in out:
                 out.append(s)
         return [x for x in out if x]

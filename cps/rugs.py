@@ -2627,10 +2627,10 @@ def install(app, DATA, D_WORK):
             fb = _field_box(rid, r)                                  # v12.56: образец в поле — повторы только в поле; в кайме — только в кайме
             _d = {"rect": [int(ra.shape[1]), int(ra.shape[0])], "algo": rug_match.ALGO["repeats"], "excl": len(marks_boxes(r) + rejected), "rej": len(rejected),
                   "found": len(c), "fb": fb, "sample": [round(v, 3) for v in F(box)], "tpl": len(boxes), "raw": [[round(v, 3) for v in x["box"]] + [round(x["score"], 3)] for x in c[:40]]}
-            if fb and not b.get("anyzone"):
-                tb0 = F(box); inn = lambda q: fb[0] - 0.01 <= q[0] + q[2] / 2 <= fb[2] + 0.01 and fb[1] - 0.01 <= q[1] + q[3] / 2 <= fb[3] + 0.01
+            if fb and fb[4] and not b.get("anyzone"):
+                tb0 = F(box); inn = lambda q: fb[0] - 0.02 <= q[0] + q[2] / 2 <= fb[2] + 0.02 and fb[1] - 0.02 <= q[1] + q[3] / 2 <= fb[3] + 0.02
                 t_in = inn(tb0); n0 = len(c)
-                if t_in or fb[4]: c = [x for x in c if inn(x["box"]) == t_in]    # по машинной линии — только «образец в поле»
+                c = [x for x in c if inn(x["box"]) == t_in]
                 drop = n0 - len(c)
             else: drop = 0
             for x in c: x["box"] = bk(x["box"]); x["tpl"] = tb.get(tuple(x["tpl"]), x["tpl"])

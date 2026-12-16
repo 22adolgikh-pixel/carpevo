@@ -264,8 +264,62 @@ button.bigrev{background:transparent;border-color:#8a3c44;color:#f0b3b9}button.b
 .descbox .dnote{color:var(--mut);font-style:italic;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .chip{display:inline-block;background:#2a3140;border:1px solid var(--ln);border-radius:10px;padding:0 7px;font-size:11.5px;margin:1px 0}
 #modal{position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding-top:8vh}
+#modal:has(.rcbox){padding-top:0;align-items:center}
 #modal[hidden]{display:none}
 #modal .mbox{width:520px;max-width:94vw;max-height:84vh;overflow:auto;background:var(--pan);border:1px solid var(--ln);border-radius:10px;padding:14px 16px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#modal .mbox.rcbox{width:min(1460px,96vw);max-width:96vw;height:min(900px,94vh);max-height:94vh;padding:0;overflow:hidden;display:flex;flex-direction:column}
+.rc-hd{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--ln);background:var(--pan);flex:none;flex-wrap:wrap}
+.rc-mbar{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;background:#14161c;border:1px solid var(--ln);border-radius:999px;font-size:11.5px;color:var(--mut)}
+.rc-mbar .rcmprog{width:56px;height:5px;background:#222633;border-radius:999px;overflow:hidden;display:inline-block}
+.rc-mbar .rcmprog>i{display:block;height:100%;background:var(--ok)}
+.rc-grid{flex:1;min-height:0;display:grid;grid-template-columns:268px 1fr 296px;overflow:hidden}
+.rc-left{background:var(--pan);border-right:1px solid var(--ln);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.rc-orig-wrap{padding:10px;border-bottom:1px solid var(--ln);flex:none;background:#0e1015}
+.rc-orig-bar{display:flex;align-items:center;gap:3px;flex-wrap:wrap;margin-bottom:6px}
+.rc-orig-bar button{min-height:22px;height:22px;padding:0 5px;font-size:11px}
+.rc-orig-cv{width:100%;max-height:230px;object-fit:contain;display:block;margin:0 auto;cursor:crosshair;border-radius:5px;background:#000;border:1px solid var(--ln)}
+.rc-same-wrap{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.rc-same-hd{padding:8px 10px 6px;border-bottom:1px solid var(--ln);display:flex;align-items:center;gap:4px;flex-wrap:wrap;flex:none}
+.rc-same-list{flex:1;min-height:0;overflow-y:auto;padding:6px 8px;display:flex;flex-direction:column;gap:5px}
+.rc-sm-row{display:flex;align-items:center;gap:7px;padding:5px 6px;border-radius:7px;border:1px solid var(--ln);background:#14161c;cursor:pointer;transition:border-color .12s,background .12s}
+.rc-sm-row:hover{background:#1a1d26;border-color:var(--ln2)}
+.rc-sm-row.cur{border-color:#ffe066;background:#1f1c12}
+.rc-sm-row img{width:40px;height:40px;object-fit:contain;border-radius:4px;background:#000;flex:none}
+.rc-sm-meta{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px;font-size:11.5px}
+.rc-center{position:relative;background:#090a0d;overflow:hidden;min-width:0;min-height:0;user-select:none}
+.rc-vp{position:absolute;inset:0;overflow:hidden;cursor:default}
+.rc-stage{position:absolute;left:0;top:0;transform-origin:0 0}
+.rc-stage canvas{display:block;image-rendering:pixelated;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 12px 40px rgba(0,0,0,.65)}
+.rc-stage img{display:block;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 12px 40px rgba(0,0,0,.65)}
+#rcToolcol{position:absolute;top:10px;left:10px;z-index:5;display:flex;flex-direction:column;gap:6px;background:var(--pan);border:1px solid var(--ln);border-radius:13px;padding:6px}
+#rcToolcol .ib{width:32px;height:32px;min-height:32px;padding:0;display:inline-grid;place-items:center;border:1px solid transparent;border-radius:var(--r-md);background:transparent;color:var(--mut)}
+#rcToolcol .ib svg{width:16px;height:16px}
+#rcToolcol .ib:hover{background:var(--pan2);color:var(--tx)}
+#rcToolcol .ib.on{background:var(--sel);color:var(--tx);border-color:var(--ln2)}
+#rcToolcol hr{margin:0;border:0;border-top:1px solid var(--ln);width:100%}
+#rcVpbar{position:absolute;right:12px;bottom:12px;z-index:5;display:flex;align-items:center;gap:4px;padding:4px;background:var(--pan);border:1px solid var(--ln);border-radius:13px}
+#rcVpbar span{color:var(--mut);font-size:11.5px;min-width:44px;text-align:center}
+.rc-right{background:var(--pan);border-left:1px solid var(--ln);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.rc-rscroll{flex:1;min-height:0;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:12px}
+.rc-sec{border-top:1px solid var(--ln);padding-top:10px}
+.rc-sec:first-child{border-top:0;padding-top:0}
+.rc-sec-h{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:0 0 7px;display:flex;align-items:center;justify-content:space-between}
+.rc-fig-fill{display:flex;align-items:center;gap:6px;padding:4px 6px;background:#14161c;border:1px solid var(--ln);border-radius:6px}
+.rc-fig-fill input[type=color]{width:22px;height:22px;padding:0;border:1px solid rgba(255,255,255,.18);border-radius:4px;background:none;cursor:pointer;flex:none}
+.rc-fig-hex{font-family:monospace;font-size:12px;color:var(--tx);flex:1;min-width:0}
+.rc-fig-dye{font-size:10.5px;color:var(--mut);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rc-selcols{display:flex;flex-direction:column;gap:4px}
+.rc-selrow{display:flex;align-items:center;gap:6px;padding:3px 5px;border-radius:5px;background:#14161c;border:1px solid transparent;font-size:11.5px}
+.rc-selrow.on{border-color:var(--ln2);background:#1b1f2a}
+.rc-selrow .rc-sw{width:18px;height:18px;border-radius:4px;border:1px solid rgba(255,255,255,.22);position:relative;flex:none;cursor:pointer;overflow:hidden}
+.rc-selrow .rc-sw input[type=color]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
+.rc-selrow .rc-lbl{flex:1;min-width:0;font-family:monospace;font-size:11px;color:var(--tx);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rc-selrow .rc-rep{min-height:20px;height:20px;padding:0 6px;font-size:10.5px}
+.rc-swgrid{display:flex;flex-wrap:wrap;gap:5px}
+.rc-swchip{width:22px;height:22px;min-height:22px;padding:0;border-radius:4px;border:1.5px solid rgba(255,255,255,.16);cursor:pointer;position:relative}
+.rc-swchip.on{box-shadow:0 0 0 2px var(--pan),0 0 0 3.5px #ffe066}
+.rc-foot{padding:10px 12px;border-top:1px solid var(--ln);background:var(--pan);flex:none;display:flex;flex-direction:column;gap:6px}
+@media (max-width:980px){.rc-grid{grid-template-columns:220px 1fr 250px}}
 #modal .row>label{width:120px}
 #modal .azsub{margin-left:126px}
 aside{min-height:0}
@@ -398,12 +452,16 @@ aside{min-height:0}
 #rgPeek .pim{width:100%;aspect-ratio:3/4;object-fit:contain;background:var(--canvas);border-radius:8px}#rgPeek .pt{font-size:15px;font-weight:600;margin:10px 0 2px}#rgPeek .pm{color:var(--mut);font-size:12px}
 #rgPeek .tw{display:flex;gap:8px;align-items:center;padding:6px;border-radius:6px;background:var(--pan2);margin-top:6px;font-size:12px;cursor:pointer;border:0;width:100%;text-align:left;color:var(--tx)}#rgPeek .tw img{width:40px;height:52px;object-fit:cover;border-radius:3px}
 #rgEditV{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 300px}
+#rgEditV.step-structure{grid-template-columns:minmax(0,1fr) clamp(440px,46vw,720px)}
 #rgLeft{display:none;overflow:auto;border-right:1px solid var(--ln);background:var(--pan);padding:8px 10px}
 #rgEditV.step-patterns{grid-template-columns:480px minmax(0,1fr) 300px}
 #rgEditV.step-patterns #rgSide{order:-1;border-left:0;border-right:1px solid var(--ln)}#rgEditV.step-patterns #rgLeft{order:1;border-right:0;border-left:1px solid var(--ln)}   /* v12.94: как в Figma 9:723 — узоры слева, выбранная рамка справа */
 #rgEditV.step-patterns #rgLeft{display:block}
 @media(max-width:1280px){#rgEditV.step-patterns{grid-template-columns:460px minmax(0,1fr) 280px}}
-@media(max-width:1100px){#rgEditV{grid-template-columns:minmax(0,1fr) 280px}}
+@media(max-width:1100px){#rgEditV{grid-template-columns:minmax(0,1fr) 280px}#rgEditV.step-structure{grid-template-columns:minmax(0,1fr) clamp(340px,46vw,520px)}}
+#rgEditV.step-structure .rgband-wrap{overflow:auto;max-height:54vh;border:1px solid var(--ln);border-radius:8px;padding:6px;background:#0b0c0f}
+#rgEditV.step-structure .rgbands{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:start;transform-origin:0 0}
+#rgEditV.step-structure .rgband img{height:auto;max-height:none}
 #rgPatLib .rgschs{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
 #rgPatLib .rgsch{padding:4px;border-radius:6px}
 #rgPatLib .rgsch img{width:100%;height:84px}
@@ -3886,6 +3944,21 @@ function layDrag(d,x,y){const L=d.L,h=d.hit;
   const b=L.bounds[h.i];if(h.s==='l')b.ix=Math.max(0.002,Math.min(0.48,(x-cx)/cw));if(h.s==='r')b.ix=Math.max(0.002,Math.min(0.48,(cx+cw-x)/cw));
   if(h.s==='t')b.iy=Math.max(0.002,Math.min(0.48,(y-cy)/ch));if(h.s==='b')b.iy=Math.max(0.002,Math.min(0.48,(cy+ch-y)/ch));}
 function rugSelect(m){R.sel=m;if(m){R.side='mark';if(!(m.motif||m.motif_text)&&!rro()&&R.lib!=='ker')R.lib='shape';}rugDraw();rugSide();}
+const _rcPrevCache=new Map();
+function recolorPreviewDataUrl(rc){
+  if(!rc||!Array.isArray(rc.rows)||!rc.rows.length||!Array.isArray(rc.palette)||!rc.palette.length)return '';
+  const key=rc.palette.join(',')+'|'+rc.rows.join('\n');
+  if(_rcPrevCache.has(key))return _rcPrevCache.get(key);
+  const rows=rc.rows,pal=rc.palette,h=rows.length,w=rows[0].length;if(!w||!h)return '';
+  const sc=Math.max(2,Math.min(12,Math.floor(192/Math.max(w,h))));
+  const cv=document.createElement('canvas');cv.width=w*sc;cv.height=h*sc;
+  const ctx=cv.getContext('2d'),ch='0123456789abcdefghijklmnopqrstuvwxyz';
+  for(let y=0;y<h;y++){const rw=String(rows[y]);for(let x=0;x<w;x++){const idx=ch.indexOf(rw[x].toLowerCase());ctx.fillStyle=pal[idx>=0?idx:0]||'#888';ctx.fillRect(x*sc,y*sc,sc,sc);}}
+  const url=cv.toDataURL('image/png');
+  if(_rcPrevCache.size>80)_rcPrevCache.clear();
+  _rcPrevCache.set(key,url);
+  return url;
+}
 function rugDraw(){
   if(R.step==='rectify')rugCornerPaint();
   const svg=$('rgSvg');if(!svg||!R.rug||!R.iw)return;svg.setAttribute('viewBox',`0 0 ${R.iw} ${R.ih}`);svg.setAttribute('width',R.iw);svg.setAttribute('height',R.ih);
@@ -3949,7 +4022,11 @@ function rugDraw(){
   if(focus){const gm=rugGroup(sel);h+=`<defs><mask id="rgMask"><rect x="0" y="0" width="${R.iw}" height="${R.ih}" fill="#fff"/>${gm.map(m=>{const[x,y,w,hh]=rugPx(m.box);return `<rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="${m.id===sel.id?'#000':'#555'}"/>`;}).join('')}</mask></defs><rect x="0" y="0" width="${R.iw}" height="${R.ih}" fill="#000" opacity=".6" mask="url(#rgMask)" style="pointer-events:none"/>`;}
   // схема поверх рамок выбранного элемента: растянута по рамке, с поворотом и зеркалом — видно, как элемент искажён на ковре
   if(showMarks&&sel&&sel.scheme&&R.showScheme!==false)[sel].forEach(m=>{if(!m.scheme||m.status==='rejected')return;const[x,y,w,hh]=rugPx(m.box),a=m.angle||0,sw2=a%180?hh:w,sh2=a%180?w:hh;
-    h+=`<g transform="translate(${x+w/2} ${y+hh/2}) rotate(${a}) scale(${m.flip?-1:1} 1)" style="pointer-events:none" opacity="${R.schOp==null?0.6:R.schOp}"><image href="/out/${encodeURIComponent(m.scheme)}_x12.png" x="${-sw2/2}" y="${-sh2/2}" width="${sw2}" height="${sh2}" preserveAspectRatio="none" style="image-rendering:pixelated"/></g>`;});
+    const rcUrl=m.recolor?recolorPreviewDataUrl(m.recolor):'';
+    const href=rcUrl||`/out/${encodeURIComponent(m.scheme)}_x12.png`;
+    const tf=rcUrl?`translate(${x+w/2} ${y+hh/2})`:`translate(${x+w/2} ${y+hh/2}) rotate(${a}) scale(${m.flip?-1:1} 1)`;
+    const iw=rcUrl?w:sw2,ih=rcUrl?hh:sh2;
+    h+=`<g transform="${tf}" style="pointer-events:none" opacity="${R.schOp==null?0.6:R.schOp}"><image href="${href}" x="${-iw/2}" y="${-ih/2}" width="${iw}" height="${ih}" preserveAspectRatio="none" style="image-rendering:pixelated"/></g>`;});
   const PV=rugPropView();
   if(showMarks)R.rug.marks.forEach((m,i)=>{const isSel0=sel&&m.id===sel.id,same0=grp&&(m.group||m.id)===grp,prop=m.status==='proposed'&&!isSel0&&!same0;
     if(prop&&PV==='hide')return;
@@ -3986,7 +4063,8 @@ function rugName(m){return m._motif?m._motif.az:(m.motif_text||m.scheme||'без
 function rugSetMark(m,patch){const tgt=R.allGroup&&('motif' in patch||'scheme' in patch||'zone' in patch||'motif_text' in patch)?rugGroup(m):[m];tgt.forEach(x=>Object.assign(x,patch));if(patch.zone)R.lastZone=patch.zone;rugSaveSoon();rugDraw();rugSide();}
 // v11: справа — только выбранный элемент; паспорт ковра — во всплывающем окне (кнопка «Паспорт», клавиша I), как у узора
 function rugSide(){
-  const E=$('rgSide'),L=$('rgLeft');if(!E)return;const r=R.rug;if(!r){E.innerHTML='';if(L)L.innerHTML='';return;}
+  const E=$('rgSide'),L=$('rgLeft'),V=$('rgEditV');if(!E)return;const r=R.rug;if(!r){E.innerHTML='';if(L)L.innerHTML='';return;}
+  if(V){V.classList.toggle('step-structure',R.step==='structure');}
   if(R.tool==='split'){if(L)L.innerHTML='';E.dataset.step='split';rugSplitPanel(E,r);rugSbar();return;}
   if(R.step==='rectify'){if(L)L.innerHTML='';E.dataset.step='rectify';rugRectifyPanel(E,r);rugSbar();return;}
   if(R.step==='structure'){if(L)L.innerHTML='';E.dataset.step='structure';rugStructurePanel(E,r);rugSbar();return;}
@@ -4245,39 +4323,45 @@ function openPbrPreview(fid,opts){
   $('pbrAge').oninput=sched;$('pbrRel').oninput=sched;
   render();
 }
-async function rugRecolorOpen(m){
+async function rugRecolorOpen(m,opts){
+  opts=opts||{};
   const r=R.rug;if(!r||!m||!m.scheme)return;
   const W=$('modal');W.hidden=false;
   const schMarks=(r.marks||[]).filter(x=>x.scheme&&x.status!=='rejected');
   const schIdx=schMarks.indexOf(m);
   const sameMarks=(r.marks||[]).filter(x=>x.scheme===m.scheme&&x.status!=='rejected');
-  W.innerHTML=`<div class="mbox" style="width:min(1080px,97vw);max-height:94vh;overflow:auto" role="dialog" aria-modal="true" aria-labelledby="rcH">
-    <div class="flex" style="margin-bottom:8px;gap:8px;flex-wrap:wrap">
-      <b id="rcH">🎨 Раскраска узора (схема ${esc(m.scheme)})</b>
+  const closeLabel=opts.fromReconcile?'← К списку':'Закрыть';
+  W.innerHTML=`<div class="mbox rcbox" role="dialog" aria-modal="true" aria-labelledby="rcH">
+    <div class="rc-hd">
+      <b id="rcH" style="font-size:13.5px">🎨 Раскраска узора · ${esc(m.scheme)}</b>
       <span class="rgrow" style="gap:4px">
         <button class="sm" id="rcPrevMark" ${schIdx>0?'':'disabled'} title="Предыдущий узор со схемой на этом ковре">‹ Пред.</button>
         <span class="mut" style="font-size:12px">${schIdx>=0?(schIdx+1)+' / '+schMarks.length:'1 / 1'}</span>
         <button class="sm" id="rcNextMark" ${schIdx>=0&&schIdx<schMarks.length-1?'':'disabled'} title="Следующий узор со схемой на этом ковре">След. ›</button>
       </span>
+      <div class="rc-mbar" id="rcMissionBar">🎯 <b id="rcMissionTxt">…</b><span class="rcmprog"><i id="rcMissionFill" style="width:0%"></i></span><small id="rcMissionSub">…</small></div>
       <span class="sp"></span>
-      <button class="sm" id="mClose">Закрыть</button>
+      <button class="sm" id="mClose" title="Закрыть и вернуться к списку (Esc)">${closeLabel}</button>
     </div>
-    <div class="rcmbar" id="rcMissionBar">🎯 Эталоны раскраски (/m): <b id="rcMissionTxt">…</b> <span class="rcmprog"><i id="rcMissionFill" style="width:0%"></i></span> <small class="mut" id="rcMissionSub">загрузка…</small></div>
-    <p class="mut" style="margin:0 0 8px;font-size:12px">Кликните по оригиналу слева (пипетка), по схеме инструментом Пипетка (или Alt+клик), либо выберите цвет из палитры. Для быстрой перекраски ч/б или авто-схемы используйте блок «Привязка цветов схемы».</p>
-    <div id="rcBody"><p class="mut"><span class="spin"></span> загружаю матрицу и палитру…</p></div></div>`;
-  const close=()=>{W.hidden=true;W.innerHTML='';W.onclick=null;};
+    <div id="rcBody" style="flex:1;min-height:0;display:flex;flex-direction:column"><p class="mut" style="padding:16px"><span class="spin"></span> загружаю матрицу и палитру…</p></div>
+  </div>`;
+  const cleanups=[];
+  const close=()=>{
+    cleanups.forEach(fn=>{try{fn();}catch(_e){}});
+    W.hidden=true;W.innerHTML='';W.onclick=null;
+  };
   $('mClose').onclick=close;W.onclick=e=>{if(e.target===W)close();};
   const updMissionUI=(done,target,saved)=>{
     const tgt=Math.max(1,Number(target)||15),dn=Math.max(0,Number(done)||0),pct=Math.min(100,Math.round(1000*dn/tgt)/10);
     if($('rcMissionTxt'))$('rcMissionTxt').textContent=`${dn} / ${tgt}`;
     if($('rcMissionFill'))$('rcMissionFill').style.width=pct+'%';
-    if($('rcMissionSub'))$('rcMissionSub').textContent=(saved?'✓ +1 эталон · ':'')+`${pct}% к цели /m`;
+    if($('rcMissionSub'))$('rcMissionSub').textContent=(saved?'✓ +1 · ':'')+`${pct}%`;
   };
-  const refreshMission=async(saved)=>{try{const ms=await api('/api/micro/mission');const g=(ms.goals||[]).find(x=>x.id==='recolor');if(g)updMissionUI(g.done,g.target,saved);}catch(_e){if($('rcMissionSub'))$('rcMissionSub').textContent='шкала /m';}};
+  const refreshMission=async(saved)=>{try{const ms=await api('/api/micro/mission');const g=(ms.goals||[]).find(x=>x.id==='recolor');if(g)updMissionUI(g.done,g.target,saved);}catch(_e){if($('rcMissionSub'))$('rcMissionSub').textContent='/m';}};
   refreshMission(false);
   R._schMat=R._schMat||{};
   let sch=R._schMat[m.scheme];
-  if(!sch){try{sch=await api('/api/schemes/'+encodeURIComponent(m.scheme)+'/matrix');R._schMat[m.scheme]=sch;}catch(e){$('rcBody').innerHTML=`<p style="color:var(--bad)">${esc(e.message||e)}</p>`;return;}}
+  if(!sch){try{sch=await api('/api/schemes/'+encodeURIComponent(m.scheme)+'/matrix');R._schMat[m.scheme]=sch;}catch(e){$('rcBody').innerHTML=`<p style="color:var(--bad);padding:16px">${esc(e.message||e)}</p>`;return;}}
   const orientRows=(rowsIn,fromA,fromF,toA,toF)=>{
     if(!rowsIn||!rowsIn.length||!rowsIn[0])return rowsIn||[];
     let g=rowsIn.map(rw=>[...String(rw)]);
@@ -4298,91 +4382,162 @@ async function rugRecolorOpen(m){
   let h=grid.length,w=grid[0]?grid[0].length:0;
   const syncDims=()=>{h=grid.length;w=(grid[0]&&grid[0].length)||0;};
   while(pal.length<=Math.max(...grid.flat(),1))pal.push('#888888');
-  let curColor=pal[1]||'#8c2f24',mode='region',symMode='none',carpetPal=[];
+  let curColor=pal[1]||'#8c2f24',mode='region',symMode='none',showGrid=true,carpetPal=[];
   R._rcSel=R._rcSel||{};
   const selKey=r.id+'|'+m.scheme;
   const selMarkIds=R._rcSel[selKey]||(R._rcSel[selKey]=new Set([m.id]));
   selMarkIds.add(m.id);
   const ro=rugRectOn();
   const getRbox=()=>ro?rugRectBox(m.box):m.box;
-  const sameStripHtml=sameMarks.length>1?`
-    <div id="rcSameMarks" style="margin-bottom:10px;padding:8px;background:#0b0c0f;border:1px solid var(--ln);border-radius:8px">
-      <div class="rgrow" style="gap:6px;margin-bottom:6px;flex-wrap:wrap">
-        <b style="font-size:12px">Узоры ${esc(m.scheme)} на этом ковре (${sameMarks.length})</b>
-        <button class="sm" id="rcSelAllSame" style="font-size:11px;padding:2px 7px">Выбрать все (${sameMarks.length})</button>
-        <button class="sm" id="rcSelNoneSame" style="font-size:11px;padding:2px 7px">Только текущий</button>
-        <span class="mut" style="font-size:11px">отмеченные чекбоксом получат раскраску при сохранении</span>
+  const sameListHtml=sameMarks.length>1?`
+    <div class="rc-same-wrap">
+      <div class="rc-same-hd">
+        <b style="font-size:11.5px;flex:1">На этом ковре (${sameMarks.length})</b>
+        <button class="sm" id="rcSelAllSame" style="min-height:22px;height:22px;padding:0 6px;font-size:10.5px">Все</button>
+        <button class="sm" id="rcSelNoneSame" style="min-height:22px;height:22px;padding:0 6px;font-size:10.5px">Текущий</button>
       </div>
-      <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">
+      <div class="rc-same-list">
         ${sameMarks.map((xm,idx)=>{
           const isCur=xm===m,hasRc=!!(xm.recolor&&xm.recolor.rows);
-          return `<div class="rc-sm-card" data-mkid="${esc(xm.id)}" style="flex:0 0 auto;width:78px;padding:4px;border-radius:6px;border:1.5px solid ${isCur?'#ffe066':'var(--ln)'};background:${isCur?'#1f1c12':'#14161c'};text-align:center">
-            <label style="display:flex;align-items:center;justify-content:space-between;font-size:10.5px;margin-bottom:3px;cursor:pointer">
-              <input type="checkbox" class="rc-same-chk" data-id="${esc(xm.id)}" ${selMarkIds.has(xm.id)?'checked':''}>
-              <span>#${idx+1}${hasRc?' ✓':''}</span>
-            </label>
-            <img loading="lazy" src="${rugCropUrl(r,xm.box,96)}" alt="" data-jump="${esc(xm.id)}" title="Открыть метку #${idx+1}${xm.zone?' · '+xm.zone:''}" style="width:66px;height:66px;object-fit:contain;border-radius:4px;cursor:pointer;background:#000">
+          return `<div class="rc-sm-row ${isCur?'cur':''}" data-mkid="${esc(xm.id)}" data-jump="${esc(xm.id)}" title="Открыть метку #${idx+1}${xm.zone?' · '+xm.zone:''}">
+            <input type="checkbox" class="rc-same-chk" data-id="${esc(xm.id)}" ${selMarkIds.has(xm.id)?'checked':''} title="Применить раскраску при сохранении">
+            <img loading="lazy" src="${rugCropUrl(r,xm.box,96)}" alt="">
+            <div class="rc-sm-meta">
+              <b>#${idx+1}${hasRc?' ✓':''}</b>
+              <small class="mut" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(xm.zone||xm.motif||'узор')}</small>
+            </div>
           </div>`;
         }).join('')}
       </div>
-    </div>`:'';
-  $('rcBody').innerHTML=`${sameStripHtml}<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start">
-    <div style="text-align:center;background:#0b0c0f;padding:10px;border-radius:8px;border:1px solid var(--ln)">
-      <div class="rgrow" style="justify-content:center;gap:4px;margin-bottom:6px;flex-wrap:wrap">
-        <span class="mut" style="font-size:11px">ОРИГИНАЛ (пипетка)</span>
-        <button class="sm" id="rcBoxRefine" title="Автоматически подогнать рамку под схему">✨ Рамка</button>
-        <button class="sm" data-bx="l" title="Сдвинуть рамку влево">←</button>
-        <button class="sm" data-bx="u" title="Сдвинуть рамку вверх">↑</button>
-        <button class="sm" data-bx="d" title="Сдвинуть рамку вниз">↓</button>
-        <button class="sm" data-bx="r" title="Сдвинуть рамку вправо">→</button>
-        <button class="sm" data-bx="in" title="Сжать рамку (−2%)">−</button>
-        <button class="sm" data-bx="out" title="Расширить рамку (+2%)">＋</button>
+    </div>`:`<div class="rc-same-wrap" style="padding:10px"><span class="mut" style="font-size:11.5px">На этом ковре 1 экземпляр схемы ${esc(m.scheme)}</span></div>`;
+
+  $('rcBody').innerHTML=`<div class="rc-grid">
+    <aside class="rc-left">
+      <div class="rc-orig-wrap">
+        <div class="rc-orig-bar">
+          <span class="mut" style="font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-right:auto">Оригинал</span>
+          <button class="sm" id="rcBoxRefine" title="Автоматически подогнать рамку под схему">✨ Рамка</button>
+          <button class="sm" data-bx="l" title="Сдвинуть рамку влево">←</button>
+          <button class="sm" data-bx="u" title="Сдвинуть рамку вверх">↑</button>
+          <button class="sm" data-bx="d" title="Сдвинуть рамку вниз">↓</button>
+          <button class="sm" data-bx="r" title="Сдвинуть рамку вправо">→</button>
+          <button class="sm" data-bx="in" title="Сжать рамку">−</button>
+          <button class="sm" data-bx="out" title="Расширить рамку">＋</button>
+        </div>
+        <canvas id="rcOrigC" class="rc-orig-cv" title="Кликните, чтобы взять цвет пипеткой"></canvas>
       </div>
-      <canvas id="rcOrigC" style="max-width:100%;max-height:340px;cursor:crosshair;border-radius:4px"></canvas>
-      <div id="rcPalBar" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px"></div>
-      <div id="rcDyeBar" style="display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:6px"></div>
-      <div class="rgrow" style="justify-content:center;margin-top:6px"><label class="mut" style="font-size:12px">Свой цвет: <input type="color" id="rcColorPick" value="${esc(curColor)}"></label><span id="rcPickedHex" class="mut" style="font-family:monospace;font-size:12px">${esc(curColor)}</span></div>
-    </div>
-    <div style="text-align:center;background:#0b0c0f;padding:10px;border-radius:8px;border:1px solid var(--ln);min-width:0">
-      <div class="rgrow" style="justify-content:center;margin:0 0 6px;gap:4px;flex-wrap:wrap">
-        <button class="sm on" data-rcm="region" title="Заливка связной области">Заливка</button>
-        <button class="sm" data-rcm="px" title="Рисовать по 1 узлу (клик или протяжка)">1 узел</button>
-        <button class="sm" data-rcm="eraser" title="Ластик — стирает в цвет фона">Ластик</button>
-        <button class="sm" data-rcm="line" title="Линия между двумя точками">Линия</button>
-        <button class="sm" data-rcm="rect" id="rcRectBtn" title="Прямоугольник (повторный клик — залитый)">Прямоуг.</button>
-        <button class="sm" data-rcm="pick" title="Пипетка со схемы (также Alt+клик)">💧 Пипетка</button>
-        <button class="sm" id="rcUndoBtn" title="Отменить последний шаг">↶</button>
+      ${sameListHtml}
+    </aside>
+    <main class="rc-center">
+      <div id="rcToolcol">
+        ${IB('pen','Карандаш (1 узел)','B','data-rcm="px"',false)}
+        ${IB('eraser','Ластик (цвет фона)','E','data-rcm="eraser"',false)}
+        ${IB('fill','Заливка области','G','data-rcm="region"',true)}
+        ${IB('line','Линия','L','data-rcm="line"',false)}
+        ${IB('rect','Прямоугольник (ещё раз R — залитый)','R','data-rcm="rect" id="rcRectBtn"',false)}
+        ${IB('pick','Пипетка со схемы (Alt+клик)','I','data-rcm="pick"',false)}
+        <hr>
+        ${IB('symX','Зеркало по вертикальной оси (2× гор.)','','data-rcsym="h"',false)}
+        ${IB('symY','Зеркало по горизонтальной оси (2× верт.)','','data-rcsym="v"',false)}
+        ${IB('rot','Симметрия 4× по 4 осям','','data-rcsym="4"',false)}
+        <hr>
+        ${IB('undo','Отменить последний шаг','⌘Z','id="rcUndoBtn"',false)}
+        ${IB('grid','Сетка узлов (вкл/выкл)','','id="rcGridBtn"',true)}
       </div>
-      <div class="rgrow" style="justify-content:center;margin:0 0 6px;gap:4px;flex-wrap:wrap">
-        <small class="mut">Симметрия:</small>
-        <button class="sm" data-rcsym="h" title="Зеркало 2× по горизонтали (лево ↔ право)">↔ 2× гор.</button>
-        <button class="sm" data-rcsym="v" title="Зеркало 2× по вертикали (верх ↕ низ)">↕ 2× верт.</button>
-        <button class="sm" data-rcsym="4" title="Симметрия по 4 осям (4×)">✦ 4×</button>
-        <button class="sm" id="rcRot90" title="Повернуть схему на 90° по часовой">↻ 90°</button>
-        <button class="sm" id="rcFlipH" title="Отразить схему по горизонтали">⇄ Зерк.</button>
-        <button class="sm" id="rcAutoBtn" data-latif-ai="SchemeFit v3 + T-130 LOO-калибровка">✨ Авто ${aiMark('SchemeFit v3 + T-130 калибровка')}</button>
-        <button class="sm" id="rcPbrBtn" title="Живой 2.5D-ворс по normal-карте текущей раскраски">🧶 2.5D ворс</button>
-        <label class="mut" id="rcPbrAgeWrap" style="display:none;align-items:center;gap:4px;font-size:11px">износ <input type="range" id="rcPbrAge" min="0" max="1" step="0.05" value="0.12" style="width:72px"><span id="rcPbrAgeV">12%</span></label>
+      <div class="rc-vp" id="rcVp">
+        <div class="rc-stage" id="rcStage">
+          <canvas id="rcSchC"></canvas>
+          <img id="rcPbrImg" hidden alt="2.5D ворс">
+        </div>
       </div>
-      <div class="rgrow" style="justify-content:center;margin:0 0 8px;gap:6px;flex-wrap:wrap">
-        <button class="sm" id="rcPrevRecolorBtn" disabled title="Применить последнюю сохранённую раскраску этой схемы">⏮ Прошлая раскраска</button>
-        <select id="rcSchemeList" title="Выбрать готовую цветовую схему из сохранённых вариантов/эталонов" style="height:26px;font-size:11.5px;max-width:230px;background:#14161c;color:var(--tx);border:1px solid var(--ln);border-radius:5px;padding:0 6px"><option value="">🎨 Цветовые схемы (загрузка…)</option></select>
+      <div id="rcVpbar">
+        <button class="sm" id="rcZOut" title="Уменьшить">−</button>
+        <span id="rcZLbl">100%</span>
+        <button class="sm" id="rcZIn" title="Увеличить">+</button>
+        <button class="sm" id="rcZFit" title="Вписать в окно">вписать</button>
       </div>
-      <div id="rcColorMap" style="display:flex;flex-wrap:wrap;gap:5px;justify-content:center;align-items:center;margin:0 0 8px;padding:5px 8px;background:#14161c;border-radius:6px;border:1px solid #262a35"></div>
-      <canvas id="rcSchC" style="max-width:100%;max-height:340px;width:auto;height:auto;image-rendering:pixelated;cursor:pointer;border:1px solid var(--ln);border-radius:4px"></canvas>
-      <img id="rcPbrImg" hidden alt="2.5D ворс" style="max-width:100%;max-height:340px;border:1px solid var(--ln);border-radius:4px">
-      <div class="rgrow" style="justify-content:center;margin-top:10px;gap:6px;flex-wrap:wrap">
-        <button class="pri" id="rcSaveBtn">✓ Сохранить раскраску</button>
-        ${schIdx>=0&&schIdx<schMarks.length-1?`<button class="sm" id="rcSaveNextBtn" title="Сохранить и сразу перейти к следующему узору">✓ Сохранить и след. ›</button>`:''}
+    </main>
+    <aside class="rc-right">
+      <div class="rc-rscroll">
+        <section class="rc-sec">
+          <div class="rc-sec-h"><span>Заливка</span><span id="rcCurDye" class="rc-fig-dye"></span></div>
+          <div class="rc-fig-fill">
+            <input type="color" id="rcColorPick" value="${esc(curColor)}" title="Выбрать произвольный цвет">
+            <span id="rcPickedHex" class="rc-fig-hex">${esc(curColor)}</span>
+          </div>
+        </section>
+        <section class="rc-sec">
+          <div class="rc-sec-h"><span>Цвета узора</span><span class="mut" style="font-size:10px;text-transform:none;font-weight:400">клик — выбрать · → заменить</span></div>
+          <div id="rcColorMap" class="rc-selcols"></div>
+        </section>
+        <section class="rc-sec">
+          <div class="rc-sec-h"><span>Палитра и красители</span></div>
+          <div id="rcPalBar" class="rc-swgrid"></div>
+        </section>
+        <section class="rc-sec">
+          <div class="rc-sec-h"><span>Вид и подбор</span></div>
+          <div class="rgrow" style="gap:5px;flex-wrap:wrap;margin-bottom:6px">
+            <button class="sm" id="rcRot90" title="Повернуть схему на 90° по часовой">↻ 90°</button>
+            <button class="sm" id="rcFlipH" title="Отразить схему по горизонтали">⇄ Зерк.</button>
+            <button class="sm" id="rcPbrBtn" title="Живой 2.5D-ворс по normal-карте">🧶 2.5D</button>
+            <label class="mut" id="rcPbrAgeWrap" style="display:none;align-items:center;gap:4px;font-size:11px;width:100%">износ <input type="range" id="rcPbrAge" min="0" max="1" step="0.05" value="0.12" style="flex:1"><span id="rcPbrAgeV">12%</span></label>
+          </div>
+          <div class="rgrow" style="gap:5px;flex-wrap:wrap;margin-bottom:6px">
+            <button class="sm" id="rcAutoBtn" style="flex:1" data-latif-ai="SchemeFit v3 + T-130 LOO-калибровка">✨ Авто ${aiMark('SchemeFit v3')}</button>
+            <button class="sm" id="rcPrevRecolorBtn" disabled title="Применить последнюю сохранённую раскраску этой схемы">⏮ Прошлая</button>
+          </div>
+          <select id="rcSchemeList" title="Выбрать готовую цветовую схему" style="width:100%;height:28px;font-size:11.5px;background:#14161c;color:var(--tx);border:1px solid var(--ln);border-radius:5px;padding:0 6px"><option value="">🎨 Цветовые схемы…</option></select>
+        </section>
       </div>
-      <div class="rgrow" style="justify-content:center;margin-top:6px;gap:6px;flex-wrap:wrap">
-        <input id="rcVarName" type="text" placeholder="название варианта (если отличаются детали)…" style="flex:1;min-width:160px;max-width:240px;height:28px;font-size:12px">
-        <button class="sm" id="rcSaveVariantBtn" title="Сохранить как локальный вариант схемы, связанный с ${esc(m.scheme)}">⑂ Сохранить как вариант схемы</button>
+      <div class="rc-foot">
+        <button class="pri" id="rcSaveBtn" style="width:100%">✓ Сохранить раскраску</button>
+        ${schIdx>=0&&schIdx<schMarks.length-1?`<button class="sm" id="rcSaveNextBtn" style="width:100%" title="Сохранить и перейти к следующему узору">✓ Сохранить и след. ›</button>`:''}
+        <div class="rgrow" style="gap:4px">
+          <input id="rcVarName" type="text" placeholder="название варианта…" style="flex:1;min-width:0;height:26px;font-size:11.5px">
+          <button class="sm" id="rcSaveVariantBtn" title="Сохранить как локальный вариант схемы ${esc(m.scheme)}">⑂ Вариант</button>
+        </div>
+        <div id="rcStatusNote" class="mut" style="font-size:11px;min-height:14px"></div>
       </div>
-      <div id="rcStatusNote" class="mut" style="font-size:11.5px;margin-top:6px"></div>
-    </div></div>`;
+    </aside>
+  </div>`;
+
   const origC=$('rcOrigC'),schC=$('rcSchC'),octx=origC.getContext('2d'),sctx=schC.getContext('2d');
+  const vpEl=$('rcVp'),stageEl=$('rcStage');
+  const vp={s:1,tx:0,ty:0};
+  let spacePan=false,panDrag=null,needFit=true;
+
+  const applyVp=()=>{
+    stageEl.style.transform=`translate(${vp.tx}px,${vp.ty}px) scale(${vp.s})`;
+    if($('rcZLbl'))$('rcZLbl').textContent=Math.round(vp.s*100)+'%';
+  };
+  const activeStageDims=()=>pbrOn
+    ?{cw:($('rcPbrImg')&&$('rcPbrImg').naturalWidth)||320,ch:($('rcPbrImg')&&$('rcPbrImg').naturalHeight)||320}
+    :{cw:schC.width||100,ch:schC.height||100};
+  const fitVp=()=>{
+    if(!vpEl)return;
+    const vr=vpEl.getBoundingClientRect();if(!vr.width||!vr.height)return;
+    const{cw,ch:chh}=activeStageDims();
+    const pad=48;
+    const s=Math.max(0.25,Math.min(10,Math.min((vr.width-pad)/cw,(vr.height-pad)/chh)));
+    vp.s=s;vp.tx=(vr.width-cw*s)/2;vp.ty=(vr.height-chh*s)/2;
+    applyVp();
+  };
+  const zoomAt=(factor,cx,cy)=>{
+    const vr=vpEl.getBoundingClientRect();
+    const px=(cx!=null?cx-vr.left:vr.width/2),py=(cy!=null?cy-vr.top:vr.height/2);
+    const ns=Math.max(0.25,Math.min(12,vp.s*factor));
+    const k=ns/vp.s;
+    vp.tx=px-(px-vp.tx)*k;vp.ty=py-(py-vp.ty)*k;vp.s=ns;
+    applyVp();
+  };
+  vpEl.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.deltaY<0?1.14:1/1.14,e.clientX,e.clientY);},{passive:false});
+  vpEl.addEventListener('contextmenu',e=>e.preventDefault());
+  $('rcZIn').onclick=()=>zoomAt(1.25);
+  $('rcZOut').onclick=()=>zoomAt(1/1.25);
+  $('rcZFit').onclick=fitVp;
+
   let pbrOn=false,pbrBlob=null,pbrTm=null;
+  cleanups.push(()=>{if(pbrBlob)URL.revokeObjectURL(pbrBlob);});
   const renderPbrView=async()=>{
     if(!pbrOn)return;
     const outRows=grid.map(rw=>rw.map(i2c).join(''));
@@ -4395,7 +4550,7 @@ async function rugRecolorOpen(m){
       const bl=await resp.blob();
       if(pbrBlob)URL.revokeObjectURL(pbrBlob);
       pbrBlob=URL.createObjectURL(bl);
-      const im=$('rcPbrImg');if(im&&im.isConnected)im.src=pbrBlob;
+      const im=$('rcPbrImg');if(im&&im.isConnected){im.onload=()=>fitVp();im.src=pbrBlob;}
       stTask('pbr',null);
     }catch(e){stTask('pbr',null);fail(e);}
   };
@@ -4406,7 +4561,7 @@ async function rugRecolorOpen(m){
     if($('rcPbrAgeWrap'))$('rcPbrAgeWrap').style.display=pbrOn?'inline-flex':'none';
     schC.hidden=pbrOn;
     if($('rcPbrImg'))$('rcPbrImg').hidden=!pbrOn;
-    if(pbrOn)renderPbrView();
+    if(pbrOn)renderPbrView();else fitVp();
   });
   $('rcPbrAge')&&($('rcPbrAge').oninput=schedPbr);
   const undoStack=[];
@@ -4423,36 +4578,50 @@ async function rugRecolorOpen(m){
   const expandSym=pts=>{const out=[],seen=new Set();pts.forEach(([x,y])=>rcSymPts(x,y).forEach(([px,py])=>{const k=py+','+px;if(!seen.has(k)){seen.add(k);out.push([px,py]);}}));return out;};
   const colorIdx=hx=>{let i=pal.findIndex(p=>p.toLowerCase()===hx.toLowerCase());if(i<0){i=pal.length;pal.push(hx);}return i;};
   let dragMode=null,dragPt=null,lastPt=null,dragPrev=null;
+  const dyeNameFor=hx=>{
+    if(!S.dyes||!S.dyes.length||typeof hex2lab!=='function')return '';
+    const ref=hex2lab(hx);let best=null,bd=1e9;
+    for(const d of S.dyes){if(!d.hex)continue;const q=hex2lab(d.hex),e=Math.hypot(ref[0]-q[0],ref[1]-q[1],ref[2]-q[2]);if(e<bd){bd=e;best=d;}}
+    return best&&bd<22?best.az:'';
+  };
   const renderColorMap=()=>{
     const cm=$('rcColorMap');if(!cm)return;
     const cnt=new Map();
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const ci=grid[y]&&grid[y][x];if(ci!=null)cnt.set(ci,(cnt.get(ci)||0)+1);}
-    const used=[...cnt.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10);
-    const tot=Math.max(1,w*h);
-    cm.innerHTML=`<small class="mut" style="font-size:11px">Привязка цветов (клик → заменить на <i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${esc(curColor)};vertical-align:middle;border:1px solid #888"></i>):</small>`+used.map(([ci,n])=>{
-      const hx=pal[ci]||'#888888',pct=Math.round(100*n/tot);
-      return `<button type="button" class="sm" data-cmap="${ci}" title="Заменить все узлы цвета ${esc(hx)} (${pct}%) на выбранный цвет ${esc(curColor)}" style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;font-size:11px"><i style="width:12px;height:12px;border-radius:3px;background:${esc(hx)};border:1px solid #666;display:inline-block"></i>${pct}% →</button>`;
+    const used=[...cnt.entries()].sort((a,b)=>b[1]-a[1]).slice(0,12);
+    cm.innerHTML=used.map(([ci])=>{
+      const hx=pal[ci]||'#888888',dn=dyeNameFor(hx),isOn=hx.toLowerCase()===curColor.toLowerCase();
+      return `<div class="rc-selrow ${isOn?'on':''}">
+        <label class="rc-sw" style="background:${esc(hx)}" title="Изменить цвет на всей схеме (как в Figma)"><input type="color" data-ced="${ci}" value="${esc(hx)}"></label>
+        <span class="rc-lbl" data-cpick="${esc(hx)}" title="Выбрать ${esc(hx)}">${esc(dn?dn+' · '+hx:hx)}</span>
+        <button type="button" class="sm rc-rep" data-cmap="${ci}" title="Заменить на активный цвет ${esc(curColor)}">→</button>
+      </div>`;
     }).join('');
+    cm.querySelectorAll('[data-ced]').forEach(inp=>{
+      inp.onfocus=()=>{inp._u=false;};
+      inp.oninput=e=>{const ci=+inp.dataset.ced;if(!inp._u){pushUndo();inp._u=true;}pal[ci]=e.target.value;inp.parentElement.style.background=e.target.value;drawSch(null,null,true);};
+      inp.onchange=()=>{inp._u=false;renderColorMap();renderPal();};
+    });
+    cm.querySelectorAll('[data-cpick]').forEach(el=>el.onclick=()=>setCurHex(el.dataset.cpick));
     cm.querySelectorAll('[data-cmap]').forEach(b=>b.onclick=()=>{
-      const fromCi=+b.dataset.cmap;
-      const toCi=colorIdx(curColor);
+      const fromCi=+b.dataset.cmap,toCi=colorIdx(curColor);
       if(fromCi===toCi)return;
       pushUndo();
       for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(grid[y][x]===fromCi)grid[y][x]=toCi;}
       drawSch();renderPal();
-      if($('rcStatusNote'))$('rcStatusNote').textContent=`✓ Заменён цвет схемы на ${curColor}`;
+      if($('rcStatusNote'))$('rcStatusNote').textContent=`✓ Заменён цвет на ${curColor}`;
     });
   };
-  const drawSch=(previewPts,previewIdx)=>{
+  const drawSch=(previewPts,previewIdx,skipColorMap)=>{
     syncDims();
     if(!w||!h)return;
-    const cell=Math.max(4,Math.min(18,Math.floor(340/Math.max(w,h,1))));
-    schC.width=w*cell;schC.height=h*cell;
+    const cell=10;
+    if(schC.width!==w*cell||schC.height!==h*cell){schC.width=w*cell;schC.height=h*cell;}
     const pset=previewPts?new Set(previewPts.map(([a,b])=>b+','+a)):null,pni=(previewIdx!=null)?previewIdx:colorIdx(curColor);
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
       const ci=(pset&&pset.has(y+','+x))?pni:grid[y][x];
       sctx.fillStyle=pal[ci]||'#888';sctx.fillRect(x*cell,y*cell,cell,cell);
-      if(cell>=6){sctx.strokeStyle='rgba(0,0,0,0.12)';sctx.strokeRect(x*cell,y*cell,cell,cell);}
+      if(showGrid){sctx.strokeStyle='rgba(0,0,0,0.16)';sctx.strokeRect(x*cell,y*cell,cell,cell);}
     }
     if(symMode!=='none'){
       sctx.save();sctx.strokeStyle='rgba(255,224,102,0.85)';sctx.lineWidth=1.5;sctx.setLineDash([4,3]);
@@ -4460,21 +4629,28 @@ async function rugRecolorOpen(m){
       if(symMode==='v'||symMode==='4'){sctx.beginPath();sctx.moveTo(0,schC.height/2);sctx.lineTo(schC.width,schC.height/2);sctx.stroke();}
       sctx.restore();
     }
-    renderColorMap();
+    if(needFit){needFit=false;requestAnimationFrame(fitVp);}
+    if(!skipColorMap)renderColorMap();
     if(pbrOn)schedPbr();
   };
-  const setCurHex=hx=>{curColor=hx;$('rcColorPick').value=hx;$('rcPickedHex').textContent=hx;renderPal();renderColorMap();};
+  const setCurHex=hx=>{
+    curColor=hx;
+    if($('rcColorPick'))$('rcColorPick').value=hx;
+    if($('rcPickedHex'))$('rcPickedHex').textContent=hx;
+    if($('rcCurDye'))$('rcCurDye').textContent=dyeNameFor(hx);
+    renderPal();renderColorMap();
+  };
   const renderPal=()=>{
-    const all=[...new Set([...carpetPal,...pal])].slice(0,14);
-    $('rcPalBar').innerHTML=all.map(hx=>`<button type="button" data-hx="${esc(hx)}" style="width:24px;height:24px;min-height:24px;border-radius:5px;border:2px solid ${hx.toLowerCase()===curColor.toLowerCase()?'#ffe066':'#444'};background:${esc(hx)};cursor:pointer" title="${esc(hx)}"></button>`).join('');
+    const near=(S.dyes&&S.dyes.length&&typeof hex2lab==='function')
+      ?(()=>{const ref=hex2lab(curColor);return S.dyes.filter(d=>d.hex).map(d=>{const q=hex2lab(d.hex);return{d,e:Math.hypot(ref[0]-q[0],ref[1]-q[1],ref[2]-q[2])};}).sort((a,b)=>a.e-b.e).slice(0,8).map(x=>({hx:x.d.hex,tip:x.d.az+(x.d.ru?' ('+x.d.ru+')':'')}));})()
+      :[];
+    const seen=new Set(),chips=[];
+    const pushChip=(hx,tip)=>{const k=String(hx||'').toLowerCase();if(!k||seen.has(k))return;seen.add(k);chips.push({hx,tip:tip||hx});};
+    carpetPal.forEach(hx=>pushChip(hx,'Из палитры ковра: '+hx));
+    pal.forEach(hx=>pushChip(hx,dyeNameFor(hx)||hx));
+    near.forEach(x=>pushChip(x.hx,x.tip));
+    $('rcPalBar').innerHTML=chips.slice(0,24).map(({hx,tip})=>`<button type="button" class="rc-swchip ${hx.toLowerCase()===curColor.toLowerCase()?'on':''}" data-hx="${esc(hx)}" style="background:${esc(hx)}" title="${esc(tip)}"></button>`).join('');
     $('rcPalBar').querySelectorAll('[data-hx]').forEach(b=>b.onclick=()=>setCurHex(b.dataset.hx));
-    const db=$('rcDyeBar');
-    if(db&&S.dyes&&S.dyes.length&&typeof hex2lab==='function'){
-      const ref=hex2lab(curColor);
-      const near=S.dyes.filter(d=>d.hex).map(d=>{const q=hex2lab(d.hex);return{d,e:Math.hypot(ref[0]-q[0],ref[1]-q[1],ref[2]-q[2])};}).sort((a,b)=>a.e-b.e).slice(0,7);
-      db.innerHTML=`<small class="mut" style="width:100%;font-size:10.5px">Близкие из библиотеки красителей:</small>`+near.map(({d})=>`<button type="button" class="sm" data-rcdy="${esc(d.hex)}" style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;font-size:11px;border-color:${d.hex.toLowerCase()===curColor.toLowerCase()?'#ffe066':'var(--ln)'}" title="${esc(d.az)} (${esc(d.ru||'')})"><i style="width:11px;height:11px;border-radius:50%;background:${esc(d.hex)};display:inline-block"></i>${esc(d.az)}</button>`).join('');
-      db.querySelectorAll('[data-rcdy]').forEach(b=>b.onclick=()=>setCurHex(b.dataset.rcdy));
-    }
   };
   const oim=new Image();oim.crossOrigin='anonymous';oim.onload=()=>{origC.width=oim.naturalWidth;origC.height=oim.naturalHeight;octx.drawImage(oim,0,0);};
   const reloadOrig=()=>{oim.src=rugCropUrl(r,m.box,360)+'&_t='+Date.now();};
@@ -4484,7 +4660,6 @@ async function rugRecolorOpen(m){
     setCurHex('#'+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,'0')).join(''));};
   $('rcColorPick').oninput=e=>setCurHex(e.target.value);
 
-  // Правка рамки слева прямо из модалки
   $('rcBoxRefine').onclick=async()=>{
     stTask('refine','доводка рамки по схеме…','SchemeFit');
     try{const rb=getRbox(),res=await api('/api/rugs/'+encodeURIComponent(r.id)+'/refine_box',{box:rb,scheme:m.scheme,rect:ro?1:0});
@@ -4506,8 +4681,7 @@ async function rugRecolorOpen(m){
     m.box=b.map(v=>+v.toFixed(5));delete m.poly;rugSaveSoon();rugDraw();reloadOrig();
   });
 
-  // Массовый выбор и переключение меток одного типа на ковре
-  const updSaveBtn=()=>{const b=$('rcSaveBtn');if(!b)return;const cnt=sameMarks.filter(x=>selMarkIds.has(x.id)).length||1;b.textContent=cnt>1?`✓ Сохранить в ${cnt} отмеч. (и ML)`:'✓ Сохранить раскраску (в ковёр и ML)';};
+  const updSaveBtn=()=>{const b=$('rcSaveBtn');if(!b)return;const cnt=sameMarks.filter(x=>selMarkIds.has(x.id)).length||1;b.textContent=cnt>1?`✓ Сохранить в ${cnt} отмеч. (и ML)`:'✓ Сохранить раскраску';};
   updSaveBtn();
   $('rcSelAllSame')&&($('rcSelAllSame').onclick=()=>{sameMarks.forEach(x=>selMarkIds.add(x.id));$('rcBody').querySelectorAll('.rc-same-chk').forEach(c=>c.checked=true);updSaveBtn();});
   $('rcSelNoneSame')&&($('rcSelNoneSame').onclick=()=>{selMarkIds.clear();selMarkIds.add(m.id);$('rcBody').querySelectorAll('.rc-same-chk').forEach(c=>c.checked=(c.dataset.id===m.id));updSaveBtn();});
@@ -4516,53 +4690,65 @@ async function rugRecolorOpen(m){
     if(!targetM||targetM===m)return;
     const outRows=grid.map(rw=>rw.map(i2c).join(''));
     m.recolor={palette:pal.slice(),rows:outRows.slice()};rugSaveSoon();
-    R.sel=targetM;rugSide();rugDraw();rugRecolorOpen(targetM);
+    R.sel=targetM;if(R.on){rugSide();rugDraw();}
+    cleanups.forEach(fn=>{try{fn();}catch(_e){}});
+    rugRecolorOpen(targetM,opts);
   };
-  $('rcBody').querySelectorAll('[data-jump]').forEach(im=>im.onclick=()=>{const tm=sameMarks.find(x=>x.id===im.dataset.jump);if(tm)switchToMark(tm);});
+  $('rcBody').querySelectorAll('.rc-sm-row[data-jump]').forEach(row=>row.onclick=ev=>{
+    if(ev.target.closest('input'))return;
+    const tm=sameMarks.find(x=>x.id===row.dataset.jump);if(tm)switchToMark(tm);
+  });
   $('rcPrevMark')&&($('rcPrevMark').onclick=()=>{if(schIdx>0)switchToMark(schMarks[schIdx-1]);});
   $('rcNextMark')&&($('rcNextMark').onclick=()=>{if(schIdx>=0&&schIdx<schMarks.length-1)switchToMark(schMarks[schIdx+1]);});
 
-  // Поворот и зеркало схемы (с пересчётом размеров)
   $('rcRot90').onclick=()=>{
     pushUndo();
     const nh=w,nw=h;
     grid=Array.from({length:nh},(_,y)=>Array.from({length:nw},(_,x)=>grid[h-1-x][y]));
     m.angle=(((m.angle||0)+90)%360+360)%360;
-    drawSch();rugSaveSoon();rugDraw();
+    needFit=true;drawSch();rugSaveSoon();if(R.on)rugDraw();
   };
   $('rcFlipH').onclick=()=>{
     pushUndo();
     grid=grid.map(rw=>rw.slice().reverse());
     m.flip=m.flip?0:1;
-    drawSch();rugSaveSoon();rugDraw();
+    drawSch();rugSaveSoon();if(R.on)rugDraw();
   };
 
-  $('rcBody').querySelectorAll('[data-rcm]').forEach(b=>b.onclick=()=>{
-    const next=b.dataset.rcm;
+  const setRcTool=next=>{
     if(next==='rect'&&mode==='rect')mode='rectf';
     else if(next==='rect'&&mode==='rectf')mode='rect';
     else mode=next;
-    const rb=$('rcRectBtn');if(rb)rb.textContent=(mode==='rectf')?'Прямоуг. (залит)':'Прямоуг.';
+    const rb=$('rcRectBtn');
+    if(rb){rb.innerHTML=ICON[mode==='rectf'?'rectf':'rect'];rb.dataset.tip=mode==='rectf'?'Прямоугольник залитый':'Прямоугольник (ещё раз R — залитый)';}
     dragMode=null;dragPt=null;lastPt=null;dragPrev=null;
-    $('rcBody').querySelectorAll('[data-rcm]').forEach(x=>x.classList.toggle('on',(x.dataset.rcm===mode)||(x.dataset.rcm==='rect'&&mode==='rectf')));
+    $('rcToolcol').querySelectorAll('[data-rcm]').forEach(x=>x.classList.toggle('on',(x.dataset.rcm===mode)||(x.dataset.rcm==='rect'&&mode==='rectf')));
     schC.style.cursor=(mode==='pick')?'crosshair':'pointer';
-  });
-  $('rcBody').querySelectorAll('[data-rcsym]').forEach(b=>b.onclick=()=>{
+  };
+  $('rcToolcol').querySelectorAll('[data-rcm]').forEach(b=>b.onclick=()=>setRcTool(b.dataset.rcm));
+  $('rcToolcol').querySelectorAll('[data-rcsym]').forEach(b=>b.onclick=()=>{
     const s=b.dataset.rcsym;
     if(symMode===s)symMode='none';
     else if((symMode==='h'&&s==='v')||(symMode==='v'&&s==='h'))symMode='4';
     else symMode=s;
-    $('rcBody').querySelectorAll('[data-rcsym]').forEach(x=>x.classList.toggle('on',symMode==='4'?(x.dataset.rcsym==='4'):(x.dataset.rcsym===symMode)));
+    $('rcToolcol').querySelectorAll('[data-rcsym]').forEach(x=>x.classList.toggle('on',symMode==='4'?(x.dataset.rcsym==='4'):(x.dataset.rcsym===symMode)));
     drawSch();
   });
   $('rcUndoBtn').onclick=()=>{if(!undoStack.length)return;const u=undoStack.pop();grid=u.g;pal=u.p;drawSch();renderPal();};
+  $('rcGridBtn').onclick=()=>{showGrid=!showGrid;$('rcGridBtn').classList.toggle('on',showGrid);drawSch();};
   const cellAt=e=>{const b=schC.getBoundingClientRect(),x=Math.floor((e.clientX-b.left)*w/b.width),y=Math.floor((e.clientY-b.top)*h/b.height);return(x>=0&&y>=0&&x<w&&y<h)?[x,y]:null;};
   const rectPts=(a,b,filled)=>{const x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]),pts=[];
     for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(filled||x===x0||x===x1||y===y0||y===y1)pts.push([x,y]);
     return expandSym(pts);};
-  schC.onmousedown=e=>{const c=cellAt(e);if(!c)return;const[x,y]=c;
+
+  vpEl.onmousedown=e=>{
+    if(spacePan||e.button===1||e.button===2){e.preventDefault();panDrag={x:e.clientX,y:e.clientY,tx:vp.tx,ty:vp.ty};vpEl.style.cursor='grabbing';return;}
+  };
+  schC.onmousedown=e=>{
+    if(spacePan||e.button===1||e.button===2)return;
+    const c=cellAt(e);if(!c)return;const[x,y]=c;
     if(mode==='pick'||e.altKey){const hx=pal[grid[y][x]]||'#ffffff';setCurHex(hx);stat('пипетка: '+hx,'ok');return;}
-    if(mode==='line'||mode==='rect'||mode==='rectf'){dragMode=mode;dragPt=c;dragPrev=rcSymPts(x,y);drawSch(dragPrev,colorIdx(curColor));return;}
+    if(mode==='line'||mode==='rect'||mode==='rectf'){dragMode=mode;dragPt=c;dragPrev=rcSymPts(x,y);drawSch(dragPrev,colorIdx(curColor),true);return;}
     const ni=(mode==='eraser')?0:colorIdx(curColor),oi=grid[y][x];
     pushUndo();
     if(mode==='px'||mode==='eraser'){dragMode=mode;lastPt=c;rcSymPts(x,y).forEach(([px,py])=>{grid[py][px]=ni;});drawSch();return;}
@@ -4571,21 +4757,50 @@ async function rugRecolorOpen(m){
       [[cx-1,cy],[cx+1,cy],[cx,cy-1],[cx,cy+1]].forEach(([nx,ny])=>{const k=ny+','+nx;if(nx>=0&&nx<w&&ny>=0&&ny<h&&!vis.has(k)&&grid[ny][nx]===oi){vis.add(k);q.push([nx,ny]);}});}
     expandSym(filled).forEach(([px,py])=>{grid[py][px]=ni;});
     drawSch();};
-  schC.onmousemove=e=>{if(!dragMode)return;const c=cellAt(e);if(!c)return;
+  const onWinMove=e=>{
+    if(panDrag){vp.tx=panDrag.tx+(e.clientX-panDrag.x);vp.ty=panDrag.ty+(e.clientY-panDrag.y);applyVp();return;}
+    if(!dragMode)return;const c=cellAt(e);if(!c)return;
     if(dragMode==='px'||dragMode==='eraser'){const ni=(dragMode==='eraser')?0:colorIdx(curColor);
       expandSym(bresenham(lastPt[0],lastPt[1],c[0],c[1])).forEach(([px,py])=>{grid[py][px]=ni;});
-      lastPt=c;drawSch();return;}
-    if(dragMode==='line'){dragPrev=expandSym(bresenham(dragPt[0],dragPt[1],c[0],c[1]));drawSch(dragPrev,colorIdx(curColor));return;}
-    if(dragMode==='rect'||dragMode==='rectf'){dragPrev=rectPts(dragPt,c,dragMode==='rectf');drawSch(dragPrev,colorIdx(curColor));}};
-  const finishDrag=e=>{if(!dragMode)return;
+      lastPt=c;drawSch(null,null,true);return;}
+    if(dragMode==='line'){dragPrev=expandSym(bresenham(dragPt[0],dragPt[1],c[0],c[1]));drawSch(dragPrev,colorIdx(curColor),true);return;}
+    if(dragMode==='rect'||dragMode==='rectf'){dragPrev=rectPts(dragPt,c,dragMode==='rectf');drawSch(dragPrev,colorIdx(curColor),true);}};
+  const finishDrag=e=>{
+    if(panDrag){panDrag=null;vpEl.style.cursor=spacePan?'grab':'default';return;}
+    if(!dragMode)return;
     if(dragMode==='line'||dragMode==='rect'||dragMode==='rectf'){
       const c=(e&&cellAt(e))||dragPt;
       const pts=dragMode==='line'?expandSym(bresenham(dragPt[0],dragPt[1],c[0],c[1])):rectPts(dragPt,c,dragMode==='rectf');
       pushUndo();const ni=colorIdx(curColor);pts.forEach(([px,py])=>{if(grid[py]&&px>=0&&px<w)grid[py][px]=ni;});
     }
     dragMode=null;dragPt=null;lastPt=null;dragPrev=null;drawSch();};
-  schC.onmouseup=finishDrag;
-  schC.onmouseleave=()=>{if(dragMode==='px'||dragMode==='eraser')finishDrag();};
+  const onKeyDown=e=>{
+    if(e.key==='Escape'){e.preventDefault();close();return;}
+    if(/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName))return;
+    if(e.code==='Space'&&!spacePan){e.preventDefault();spacePan=true;vpEl.style.cursor='grab';return;}
+    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$('rcUndoBtn').click();return;}
+    const k=e.key.toLowerCase();
+    if(k==='b'||k==='p')setRcTool('px');
+    else if(k==='e')setRcTool('eraser');
+    else if(k==='g'||k==='f')setRcTool('region');
+    else if(k==='l')setRcTool('line');
+    else if(k==='r')setRcTool('rect');
+    else if(k==='i')setRcTool('pick');
+    else if(e.key==='0')fitVp();
+    else if(e.key==='='||e.key==='+')zoomAt(1.25);
+    else if(e.key==='-')zoomAt(1/1.25);
+  };
+  const onKeyUp=e=>{if(e.code==='Space'){spacePan=false;if(!panDrag)vpEl.style.cursor='default';}};
+  window.addEventListener('mousemove',onWinMove);
+  window.addEventListener('mouseup',finishDrag);
+  window.addEventListener('keydown',onKeyDown,true);
+  window.addEventListener('keyup',onKeyUp,true);
+  cleanups.push(()=>{
+    window.removeEventListener('mousemove',onWinMove);
+    window.removeEventListener('mouseup',finishDrag);
+    window.removeEventListener('keydown',onKeyDown,true);
+    window.removeEventListener('keyup',onKeyUp,true);
+  });
 
   const applyRecolorData=(src)=>{if(!src||!src.rows||!src.rows.length)return false;
     pushUndo();
@@ -4594,7 +4809,7 @@ async function rugRecolorOpen(m){
     if(rws.length&&rws[0]&&rws[0].length){
       pal=(src.palette||pal).slice();grid=rws.map(rw=>[...rw].map(c2i));
       while(pal.length<=Math.max(...grid.flat(),1))pal.push('#888888');
-      drawSch();renderPal();return true;
+      needFit=true;drawSch();renderPal();return true;
     }return false;};
 
   // Список цветовых схем + прошлая раскраска
@@ -4628,7 +4843,7 @@ async function rugRecolorOpen(m){
         const rws=orientRows(res.rows,res.rot_deg||0,res.flip_h?1:0,m.angle||0,m.flip||0);
         grid=rws.map(rw=>[...rw].map(c2i));
         while(pal.length<=Math.max(...grid.flat(),1))pal.push('#888888');
-        drawSch();renderPal();rugSaveSoon();rugDraw();
+        needFit=true;drawSch();renderPal();rugSaveSoon();if(R.on)rugDraw();
         stTaskDone('recolor','авто-раскраска (R²='+res.r2+')','ok');
       }else stTask('recolor',null);
     }catch(e){stTask('recolor',null);fail(e);}};
@@ -4636,7 +4851,7 @@ async function rugRecolorOpen(m){
     const outRows=grid.map(rw=>rw.map(i2c).join(''));
     const vname=($('rcVarName')&&$('rcVarName').value.trim())||'';
     try{const res=await api('/api/scheme_variants',{parent_id:m.scheme,name:vname,palette:pal,rows:outRows,rid:r.id,mark_id:m.id,who:(window.ME&&ME.name)||'studio'});
-      if(res&&res.variant){m.scheme_variant=res.variant.id;m.recolor={palette:pal.slice(),rows:outRows};rugSaveSoon();rugSide();
+      if(res&&res.variant){m.scheme_variant=res.variant.id;m.recolor={palette:pal.slice(),rows:outRows};rugSaveSoon();if(R.on)rugSide();
         if($('rcStatusNote'))$('rcStatusNote').textContent=`✓ Вариант «${res.variant.name}» (${res.variant.id}) сохранён и связан со схемой ${m.scheme}`;
         stat('вариант схемы сохранён: '+res.variant.id,'ok');}
     }catch(e){fail(e);}
@@ -4645,9 +4860,14 @@ async function rugRecolorOpen(m){
     const outRows=grid.map(rw=>rw.map(i2c).join(''));
     const targets=sameMarks.filter(x=>selMarkIds.has(x.id));
     if(!targets.includes(m))targets.unshift(m);
+    const normPal=p=>(p||[]).map(x=>String(x||'').toLowerCase()).join(',');
+    const curPalKey=normPal(pal);
+    const otherPalKeys=new Set((r.marks||[]).filter(om=>om.scheme===m.scheme&&om.recolor&&om.recolor.palette&&!targets.includes(om)).map(om=>normPal(om.recolor.palette)));
+    const hasDiffColor=otherPalKeys.size>0&&![...otherPalKeys].every(k=>k===curPalKey);
     targets.forEach(xm=>{
       const xr=(xm===m)?outRows.slice():orientRows(outRows,m.angle||0,m.flip||0,xm.angle||0,xm.flip||0);
       xm.recolor={palette:pal.slice(),rows:xr};
+      if(hasDiffColor&&!varHas(xm.variant,'color'))xm.variant=varToggle(xm.variant,'color');
     });
     rugSaveSoon();
     try{localStorage.setItem('cps.lastRecolor',JSON.stringify({...JSON.parse(localStorage.getItem('cps.lastRecolor')||'{}'),[m.scheme]:{palette:pal,rows:outRows,angle:m.angle||0,flip:m.flip||0,rid:r.id}}));}catch(_e){}
@@ -4655,12 +4875,12 @@ async function rugRecolorOpen(m){
       if(sv&&sv.etalon_count!=null)updMissionUI(sv.etalon_count,sv.target,true);
       await refreshMission(true);
       if($('rcStatusNote'))$('rcStatusNote').textContent=`✓ Сохранено в ${targets.length} узор(а) и эталоны ML${sv&&sv.etalon_count!=null?` (${sv.etalon_count} / ${sv.target||15})`:''}`;
-      stat(`✓ раскраска сохранена (${targets.length} узор.)`,'ok');rugSide();}catch(e){fail(e);}
+      stat(`✓ раскраска сохранена (${targets.length} узор.)`,'ok');if(R.on)rugSide();}catch(e){fail(e);}
   };
   $('rcSaveBtn').onclick=doSave;
   $('rcSaveNextBtn')&&($('rcSaveNextBtn').onclick=async()=>{await doSave();if(schIdx>=0&&schIdx<schMarks.length-1)switchToMark(schMarks[schIdx+1]);});
-  drawSch();renderPal();
-  if(!S.dyes||!S.dyes.length){api('/api/dyes').then(j=>{S.dyes=j.dyes||[];renderPal();}).catch(()=>{});}
+  drawSch();setCurHex(curColor);
+  if(!S.dyes||!S.dyes.length){api('/api/dyes').then(j=>{S.dyes=j.dyes||[];setCurHex(curColor);}).catch(()=>{});}
   R._carpetPal=R._carpetPal||{};
   if(R._carpetPal[r.id]){carpetPal=R._carpetPal[r.id];renderPal();}
   else{api('/api/rugs/'+encodeURIComponent(r.id)+'/recolor_preview',{box:getRbox(),scheme:m.scheme,rect:ro?1:0}).then(res=>{
@@ -4744,7 +4964,7 @@ function rugSideFill(E,side,r){
       const varSame=!varHas(m.variant,'color')&&!varHas(m.variant,'detail');
       body=`<div class="rgform">
         <div class="rgsec rghead2"><div class="pair"><figure><img src="${rugCropUrl(r,m.box,200)}" alt=""><figcaption>на фото</figcaption></figure>
-            <figure>${m.scheme?`<img src="/out/${encodeURIComponent(m.scheme)}_x12.png" style="transform:rotate(${m.angle||0}deg) scaleX(${m.flip?-1:1})" alt=""><figcaption>схема ${esc(m.scheme)}${m.scheme_variant?' · '+esc(m.scheme_variant):''}${rro()?'':' <a href="#" id="rgSchX" aria-label="убрать схему">✕</a>'}</figcaption><div class="rgrow" style="margin-top:4px;gap:4px">${rro()?'':`<button class="sm" id="rgRecolorBtn" style="flex:1" data-tip="Слева оригинал с ковра, справа эта схема: раскрасить и сохранить эталон в ML">🎨 Раскрасить${m.recolor?' ✓':''}</button>`}<button class="sm" id="rgMarkPbrBtn" data-tip="Посмотреть схему в объёмном 2.5D-ворсе (PBR Wool Pile)">🧶 2.5D</button></div>`:'<div class="nosch">схема<br>не выбрана</div><figcaption>&nbsp;</figcaption>'}</figure></div>
+            <figure>${m.scheme?(()=>{const rcUrl=m.recolor?recolorPreviewDataUrl(m.recolor):'';const imgSrc=rcUrl||`/out/${encodeURIComponent(m.scheme)}_x12.png`;const imgTf=rcUrl?'':`transform:rotate(${m.angle||0}deg) scaleX(${m.flip?-1:1})`;return `<img src="${imgSrc}" style="${imgTf}" alt=""><figcaption>схема ${esc(m.scheme)}${m.scheme_variant?' · '+esc(m.scheme_variant):''}${rro()?'':' <a href="#" id="rgSchX" aria-label="убрать схему">✕</a>'}</figcaption><div class="rgrow" style="margin-top:4px;gap:4px;justify-content:center">${rro()?'':`<button class="sm" id="rgRecolorBtn" style="min-width:34px;justify-content:center" data-tip="Раскрасить схему${m.recolor?' (сохранено ✓)':''}">🎨${m.recolor?' ✓':''}</button>`}<button class="sm" id="rgMarkPbrBtn" style="min-width:34px;justify-content:center" data-tip="Посмотреть схему в объёмном 2.5D-ворсе (PBR Wool Pile)">🧶</button></div>`;})():'<div class="nosch">схема<br>не выбрана</div><figcaption>&nbsp;</figcaption>'}</figure></div>
           <div class="rgnmrow">
             <div class="nm" style="border-left:3px solid ${rugMarkColor(m)};padding-left:7px">${m.motif&&m._motif?esc(m._motif.az)+` <small class="mut">${esc(m._motif.ru||'')}</small>`:(m.motif_text?esc(m.motif_text)+' <small class="mut">(нет в словаре)</small>':'<i class="mut">без названия</i>')}${(m.motif||m.motif_text)&&!rro()?' <a href="#" id="rgMotX" aria-label="убрать название">✕</a>':''}</div>
             <select id="rgZone" class="rgzonesel" aria-label="Зона" title="Зона элемента" ${dis}>${RZK.map((k2,i)=>`<option value="${k2}" ${m.zone===k2?'selected':''}>${i+1} · ${RZ[k2][0]}</option>`).join('')}</select>
@@ -4909,18 +5129,31 @@ async function rugBandsBox(r){const E=$('rgBands');if(!E)return;
   let P;try{P=await api('/api/rugs/'+encodeURIComponent(r.id)+'/parts');}catch(e){if($('rgBands'))$('rgBands').innerHTML=`<small style="color:var(--warn)">${esc(e.message||String(e))}</small>`;return;}
   if(!$('rgBands')||!R.rug||R.rug.id!==r.id)return;
   const L=r.layout||(r.layout={}),B=L.bands=L.bands&&Array.isArray(L.bands.cuts)?L.bands:{cuts:[],rings:['border']};
-  const NM={top:'верх',bot:'низ',left:'левая',right:'правая'},sel=R.bandSel==null?-1:R.bandSel;
+  const NM={top:'верх',bot:'низ',left:'левая',right:'правая'},sel=R.bandSel==null?-1:R.bandSel,bz=R.bandZoom||1;
   const sides=['top','bot','left','right'].filter(k=>P.img[k]);
   const lane=k=>{const [w,h]=(P.size||{})[k]||[1,1];return `<div class="rgband" data-side="${k}" data-wh="${w}x${h}"><img src="${P.img[k]}?t=${P.ft||0}" alt="" draggable="false"><svg viewBox="0 0 1 1" preserveAspectRatio="none">${B.cuts.map((c,i)=>`<line x1="0" x2="1" y1="${c}" y2="${c}" stroke="${i===sel?'#fff':'#6cb6ff'}" stroke-width="${i===sel?3:2}" vector-effect="non-scaling-stroke"/>`).join('')}</svg><small>${NM[k]}</small></div>`;};
   const edges=[0,...B.cuts,1];
-  E.innerHTML=`<small class="mut">Ленты повернуты: внешний край ковра сверху, поле — снизу. Линия слоя — стык двух полос; одна линия режет все четыре ленты на одной доле глубины.</small>
-    <div class="rgbands">${sides.map(lane).join('')}</div>
+  E.innerHTML=`<div class="rgrow" style="gap:4px;margin-bottom:4px;align-items:center">
+      <small class="mut" style="flex:1">Внешний край ковра сверху, поле — снизу.</small>
+      <button class="sm" id="rgBandGuideBtn" title="Краткий справочник: как отличать главную, малую кайму и разделительные полоски">📖 Гайд</button>
+    </div>
+    <div class="rgrow" style="gap:4px;margin-bottom:6px;align-items:center">
+      <small class="mut">Масштаб:</small>
+      ${[1,1.5,2,3].map(z=>`<button class="sm ${bz===z?'on':''}" data-bz="${z}">${z}×</button>`).join('')}
+      ${sel>=0?`<span class="sp"></span><small class="mut">линия ${sel+1}: ${Math.round(B.cuts[sel]*1000)/10}%</small><button class="sm" id="rgBandUp" title="Сдвинуть вверх на 0.5%">▲</button><button class="sm" id="rgBandDn" title="Сдвинуть вниз на 0.5%">▼</button>`:''}
+    </div>
+    <div class="rgband-wrap"><div class="rgbands" style="width:${Math.round(bz*100)}%">${sides.map(lane).join('')}</div></div>
     <div class="rgrings">${B.rings.map((z,i)=>`<span class="rgring" data-bring="${i}" style="border-color:${(RZ[z]||RZ.other)[1]}" data-tip="${Math.round(100*edges[i])}–${Math.round(100*edges[i+1])}% глубины; клик — сменить тип">${i+1}. ${(RZ[z]||RZ.other)[0]}</span>`).join('')}</div>
     ${rro()?'':`<div class="rgrow"><button class="sm" id="rgBandAdd" data-tip="добавить линию слоя (потом тяните её на любой ленте)">＋ линия слоя</button>${sel>=0?'<button class="sm" id="rgBandRm" style="color:var(--bad)">✕ выбранную линию</button>':''}<button class="sm" id="rgBandOk">✓ слои верны</button>${B.status==='confirmed'?' <small style="color:var(--ok)">✓ проверено'+(B.by?' · '+esc(B.by):'')+'</small>':''}</div>`}
     <div class="rgrow"><a class="sm btnlink" target="_blank" href="/rugparts/${encodeURIComponent(r.id)}">✂ поле и ленты отдельными картинками</a></div>`;
+  E.querySelectorAll('[data-bz]').forEach(b=>b.onclick=()=>{R.bandZoom=+b.dataset.bz;rugBandsBox(r);});
+  $('rgBandGuideBtn')&&($('rgBandGuideBtn').onclick=()=>openBorderGuide());
   if(rro())return;
   const save=()=>{B.t=Math.floor(Date.now()/1000);B.status=B.status==='confirmed'?'edited':(B.status||'edited');rugSaveSoon();};
   const redraw=()=>rugBandsBox(r);
+  const nudge=d=>{if(sel<0)return;const lo=sel?B.cuts[sel-1]+.005:.01,hi=sel<B.cuts.length-1?B.cuts[sel+1]-.005:.99;B.cuts[sel]=+Math.min(hi,Math.max(lo,B.cuts[sel]+d)).toFixed(4);save();redraw();};
+  $('rgBandUp')&&($('rgBandUp').onclick=()=>nudge(-0.005));
+  $('rgBandDn')&&($('rgBandDn').onclick=()=>nudge(0.005));
   $('rgBandAdd').onclick=()=>{const gaps=edges.slice(1).map((e,i)=>[e-edges[i],i]).sort((a,b)=>b[0]-a[0])[0],i=gaps[1],c=+((edges[i]+edges[i+1])/2).toFixed(4);
     B.cuts.splice(i,0,c);B.rings.splice(i+1,0,B.rings[i]==='border'?'minor':'border');R.bandSel=i;save();redraw();};
   $('rgBandRm')&&($('rgBandRm').onclick=()=>{B.cuts.splice(sel,1);B.rings.splice(sel+1,1);R.bandSel=null;save();redraw();});
@@ -4933,6 +5166,42 @@ async function rugBandsBox(r){const E=$('rgBands');if(!E)return;
     sv.onpointermove=e=>{if(k<0)return;const lo=k?B.cuts[k-1]+.01:.02,hi=k<B.cuts.length-1?B.cuts[k+1]-.01:.98;B.cuts[k]=+Math.min(hi,Math.max(lo,yOf(e))).toFixed(4);
       E.querySelectorAll('.rgband svg').forEach(s2=>{const ln=s2.querySelectorAll('line')[k];if(ln){ln.setAttribute('y1',B.cuts[k]);ln.setAttribute('y2',B.cuts[k]);}});};
     sv.onpointerup=()=>{if(k<0)return;k=-1;save();redraw();};});
+}
+function openBorderGuide(){
+  const W=$('modal');if(!W)return;
+  W.hidden=false;
+  W.innerHTML=`<div class="mbox" style="width:min(760px,95vw);max-height:88vh;overflow:auto" role="dialog" aria-modal="true" aria-labelledby="bgH">
+    <div class="flex" style="margin-bottom:10px"><b id="bgH" style="font-size:15px">📖 Как определять каймы и полосы (Керимов)</b><span class="sp"></span><button class="sm" id="mClose">Закрыть</button></div>
+    <p class="mut" style="font-size:12.5px;margin:0 0 10px">В азербайджанском ковре полосы идут от внешнего края к центральному полю. В разметке лента показана <b>снаружи (сверху) → внутрь к полю (снизу)</b>.</p>
+    <div style="display:grid;gap:8px;font-size:12.5px">
+      <div style="padding:8px 10px;border-radius:7px;border-left:4px solid #f59e0b;background:#14161c">
+        <b>4 · Главная кайма (Ana haşiyə / Orta haşiyə)</b>
+        <div class="mut" style="margin-top:3px">Самая широкая полоса бордюра с крупным самостоятельным раппортом. Обычно одна на ковёр (редко две в сложных композициях). Примеры: <i>zülfələm, qarmaqlı, sərkəndə, kəpənək, gül-çiçək</i>.</div>
+      </div>
+      <div style="padding:8px 10px;border-radius:7px;border-left:4px solid #eab308;background:#14161c">
+        <b>5 · Малая кайма (Balaca haşiyə / Kənar haşiyə)</b>
+        <div class="mut" style="margin-top:3px">Узкие орнаментальные полосы, обрамляющие главную кайму снаружи и изнутри (часто парные: внешняя и внутренняя). Имеют собственный повторяющийся узор, но заметно у́же главной каймы. Примеры: <i>qıvrım, doqquz-don, səkkizguşə, xərçəng</i>.</div>
+      </div>
+      <div style="padding:8px 10px;border-radius:7px;border-left:4px solid #4dd0e1;background:#14161c">
+        <b>6 · Разделительная полоска (Mədaxil · Zəncirə · Su)</b>
+        <div class="mut" style="margin-top:3px">Очень узкие (1–5 узлов) технические или ритмические полоски между каймами и полем:
+        <br>• <b>Su</b> — гладкая одноцветная полоска-прожилка;
+        <br>• <b>Daraq / Dişli</b> — зубчики / «шашечки» («косичка» из чередующихся красных и белых узлов);
+        <br>• <b>Mədaxil / Zəncirə</b> — тонкая цепочка, волна, зигзаг, S-образная нить.</div>
+      </div>
+      <div style="padding:8px 10px;border-radius:7px;border-left:4px solid #a78bfa;background:#14161c">
+        <b>7 · Торцевая полоса (Baş-ayaq / Qıraq)</b>
+        <div class="mut" style="margin-top:3px">Дополнительная полоса только на <b>верхнем и/или нижнем</b> торце ковра (не идёт по боковым сторонам), часто с надписью-датой, гребешком (<i>daraq</i>) или охранным бордюром.</div>
+      </div>
+      <div style="padding:8px 10px;border-radius:7px;border-left:4px solid #6cb6ff;background:#14161c">
+        <b>1 · Поле (Ara sahə) · 2 · Медальон (Göl) · 3 · Уголки (Künc / Ləçək)</b>
+        <div class="mut" style="margin-top:3px">Центральная часть внутри всех кайм. <b>Медальон</b> — крупный центральный элемент на оси поля; <b>Уголки</b> — четверти медальона в 4 углах поля.</div>
+      </div>
+    </div>
+    <p class="mut" style="font-size:12px;margin:10px 0 0">💡 <b>Совет по разметке:</b> сначала включите масштаб <b>2×–3×</b>, кликните по слоям и подгоните линии кнопками <b>▲/▼</b> по 0.5%. Тонкие одноцветные разделители (<i>su / dişli</i>) удобнее объединять с соседней малой каймой, если на них нет отдельного узора.</p>
+  </div>`;
+  const close=()=>{W.hidden=true;W.innerHTML='';W.onclick=null;};
+  $('mClose').onclick=close;W.onclick=e=>{if(e.target===W)close();};
 }
 // ---- поле и каймы: отдельный редактор (автопоиск пока ошибается, поэтому не мешает основной разметке) ----
 // v12.80: углы крупно (×6), как на карточке /m: фон — исходное фото, крест — угол из layout.quad
@@ -5224,7 +5493,8 @@ async function rugFindRepeats0(m0,auto,loose){
     const g=m.group||m.id;if(!m.group&&j.cands.length)m.group=m.id;
     // v11.16: повтор ищем в той же зоне ковра, что и образец (поле ↔ бордюр — разные узоры); в другой зоне — только если зон нет
     const zOf=c=>layZoneAt(R.rug.layout,c.box[0]+c.box[2]/2,c.box[1]+c.box[3]/2),zr=c=>((c.ref&&R.rug.marks.find(x=>x.id===c.ref))||m).zone||'';
-    let zskip=0;if(R.rug.layout){const k0=j.cands.length;j.cands=j.cands.filter(c=>{const z=zOf(c),r0=zr(c);return !z||!r0||z===r0;});zskip=k0-j.cands.length;}
+    const isFld=z=>z==='field'||z==='medallion'||z==='corner';
+    let zskip=0;if(R.rug.layout){const k0=j.cands.length;j.cands=j.cands.filter(c=>{const z=zOf(c),r0=zr(c);return !z||!r0||isFld(z)===isFld(r0);});zskip=k0-j.cands.length;}
     j.cands.forEach((c,i)=>{const rm=(c.ref&&R.rug.marks.find(x=>x.id===c.ref))||m,[a,f]=rugCompose(rm.angle||0,rm.flip||0,c.angle,c.flip);
       R.rug.marks.push({id:'m'+Date.now().toString(36)+i,box:c.box,zone:layZoneAt(R.rug.layout,c.box[0]+c.box[2]/2,c.box[1]+c.box[3]/2)||m.zone,motif:m.motif,motif_text:m.motif_text,scheme:m.scheme,_motif:m._motif,group:g,
         certainty:c.sure?'sure':'maybe',status:'proposed',note:'',machine:1,score:c.score,angle:a,flip:f,by:'машина'});});
@@ -6306,12 +6576,9 @@ function rcnRender(){
     const m=R.rug&&R.rug.marks&&R.rug.marks.find(x=>x.id===mid);
     if(m){rugSetStep('patterns');R.sel=m;R.side='mark';rugSide();rugDraw();}
   });
-  M.querySelectorAll('[data-rcn-col]').forEach(b=>b.onclick=async()=>{
+  M.querySelectorAll('[data-rcn-col]').forEach(b=>b.onclick=()=>{
     const [rid,mid]=b.dataset.rcnCol.split('|');const sch=b.dataset.sch||'';
-    rcnClose();rugsOpen();await rugOpen(rid);
-    const m=R.rug&&R.rug.marks&&R.rug.marks.find(x=>x.id===mid);
-    if(m){rugSetStep('patterns');R.sel=m;R.side='mark';if(!m.scheme&&sch)m.scheme=sch;rugSide();rugDraw();rugRecolorOpen(m);}
-    else{stat('рамка узора не найдена в ковре','err');}
+    rcnOpenRecolor(rid,mid,sch);
   });
   M.querySelectorAll('[data-cflt]').forEach(b=>b.onclick=()=>{RCN.cflt=b.dataset.cflt;rcnRender();});
   $('rcnStrictChk')&&($('rcnStrictChk').onchange=e=>{RCN.strictLayout=!!e.target.checked;rcnRender();});
@@ -6332,6 +6599,21 @@ function rcnRender(){
   };
   $('rcnBulkConfirm')&&($('rcnBulkConfirm').onclick=()=>runBulk('confirm'));
   $('rcnBulkDetach')&&($('rcnBulkDetach').onclick=()=>runBulk('detach'));
+}
+async function rcnOpenRecolor(rid,mid,fallbackScheme){
+  try{
+    if(R.saveT)await rugSaveNow();
+    if(!R.rug||R.rug.id!==rid){
+      R.rug=await api('/api/rugs/'+encodeURIComponent(rid));
+    }
+    R.step='patterns';R.tool='box';R.side='mark';
+    const m=R.rug&&R.rug.marks&&R.rug.marks.find(x=>x.id===mid);
+    if(!m){stat('рамка узора не найдена в ковре','err');return;}
+    if(!m.scheme&&fallbackScheme)m.scheme=fallbackScheme;
+    if(!m.scheme){stat('у рамки не выбрана схема','err');return;}
+    R.sel=m;
+    await rugRecolorOpen(m,{fromReconcile:true});
+  }catch(e){fail(e);}
 }
 function rcnRenderTwins(M,ro){
   const c=RCN.twCounts||{all:0,pending:0,resolved:0};
@@ -6534,11 +6816,9 @@ function rcnRenderRecolors(M,ro){
     const it=items[+b.dataset.rcPbr];if(!it)return;
     openPbrPreview(it.scheme,{title:`${it.scheme_name||it.scheme} · ${it.rug_title||it.rid}`,rows:(it.preview&&it.preview.rows)||null,palette:(it.preview&&it.preview.palette)||null});
   });
-  M.querySelectorAll('[data-rc-edit]').forEach(b=>b.onclick=async()=>{
+  M.querySelectorAll('[data-rc-edit]').forEach(b=>b.onclick=()=>{
     const it=items[+b.dataset.rcEdit];if(!it)return;
-    rcnClose();rugsOpen();await rugOpen(it.rid);
-    const m=R.rug&&R.rug.marks&&R.rug.marks.find(x=>x.id===it.mark_id);
-    if(m){R.sel=m;R.step='patterns';R.side='mark';rugSide();rugDraw();rugRecolorOpen(m);}
+    rcnOpenRecolor(it.rid,it.mark_id,it.scheme||'');
   });
 }
 function rcnRenderShowcase(M,ro){
@@ -6553,7 +6833,7 @@ function rcnRenderShowcase(M,ro){
         <div class="mut" style="font-size:12.5px">В пуле: <b style="color:var(--tx)">${P.total||0}</b> · Готово к витрине: <b style="color:var(--ok)">${P.ready_count||0}</b> · Средняя готовность: <b style="color:var(--tx)">${P.avg_readiness_pct||0}%</b></div>
       </div>
       ${ro?'':`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-        <input id="rcnShAddId" placeholder="ID ковра (например met_123)…" style="width:210px">
+        <input id="rcnShAddId" placeholder="ID или код (#QAR-80E1, met_123)…" style="width:230px">
         <button class="sm pri2" id="rcnShAddBtn">+ В витрину</button>
       </div>`}
     </div>
@@ -6610,8 +6890,11 @@ function rcnRenderShowcase(M,ro){
     if(step==='rectify'||step==='structure'||step==='patterns'){
       if(typeof rugSetStep==='function')rugSetStep(step);
     }else if(step==='recolor'){
+      const mid=mk||(R.rug&&R.rug.id===rid&&R.rug.marks&&((R.rug.marks.find(x=>x.scheme&&x.status!=='rejected')||{}).id))||'';
+      if(mid){rcnOpenRecolor(rid,mid,'');return;}
+      rcnClose();rugsOpen();await rugOpen(rid);
       if(typeof rugSetStep==='function')rugSetStep('patterns');
-      const m=R.rug&&R.rug.marks&&((mk&&R.rug.marks.find(x=>x.id===mk))||R.rug.marks.find(x=>x.scheme&&x.status!=='rejected'));
+      const m=R.rug&&R.rug.marks&&R.rug.marks.find(x=>x.scheme&&x.status!=='rejected');
       if(m){R.sel=m;R.side='mark';rugSide();rugDraw();if(typeof rugRecolorOpen==='function')rugRecolorOpen(m);}
     }else if(step==='passport'){
       if(typeof rugPassOpen==='function')rugPassOpen();
