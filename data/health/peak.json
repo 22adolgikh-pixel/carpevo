@@ -1,10 +1,10 @@
 {
- "at": "2026-12-16 08:49:11",
- "rss_mb": 1567,
- "avail_mb": 4273,
- "heavy": "соседи DINOv3",
+ "at": "2026-12-16 18:25:01",
+ "rss_mb": 1602,
+ "avail_mb": 4136,
+ "heavy": "отпечатки DINOv3",
  "ui_heavy": "",
- "up_s": 1962,
+ "up_s": 1952,
  "threads": [
   "MainThread",
   "rect-periodic",
@@ -23,33 +23,34 @@
   "Thread-8 (_loop)",
   "vlm-frame",
   "text-facts",
+  "AnyIO worker thread",
+  "AnyIO worker thread",
   "AnyIO worker thread"
  ],
  "mem_tail": [
-  "2026-12-16 08:47:10 rss=1144MB avail=4666/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-16 08:47:20 rss=1144MB avail=4674/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-16 08:47:30 rss=1143MB avail=4657/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-16 08:47:40 rss=1145MB avail=4651/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-16 08:47:50 rss=1144MB avail=4655/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-16 08:48:00 rss=1144MB avail=4677/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-16 08:48:10 rss=1144MB avail=4651/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-16 08:48:20 rss=1144MB avail=4633/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-16 08:48:30 rss=1155MB avail=4677/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-16 08:48:40 rss=1155MB avail=4672/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-16 08:48:50 rss=1505MB avail=4320/11925MB limit=0MB heavy=отпечатки DINOv3 wait=0",
-  "2026-12-16 08:48:50 malloc_trim: rss 1505MB -> 1481MB",
-  "2026-12-16 08:49:00 rss=1485MB avail=4350/11925MB limit=0MB heavy=отпечатки DINOv3 wait=0",
-  "2026-12-16 08:49:11 rss=1571MB avail=4273/11925MB limit=0MB heavy=соседи DINOv3 wait=0",
-  "2026-12-16 08:49:11 malloc_trim: rss 1571MB -> 1567MB"
+  "2026-12-16 18:22:50 rss=1305MB avail=4477/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-16 18:23:00 rss=1307MB avail=4454/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-16 18:23:10 rss=1306MB avail=4447/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-16 18:23:20 rss=1306MB avail=4485/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-16 18:23:30 rss=1307MB avail=4454/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-16 18:23:40 rss=1307MB avail=4491/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-16 18:23:50 rss=1309MB avail=4494/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-16 18:24:00 rss=1312MB avail=4498/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-16 18:24:10 rss=1321MB avail=4469/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-16 18:24:20 rss=1337MB avail=4430/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-16 18:24:31 rss=1322MB avail=4450/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-16 18:24:41 rss=1331MB avail=4475/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-16 18:24:51 rss=1326MB avail=4513/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-16 18:25:01 rss=1674MB avail=4136/11925MB limit=0MB heavy=отпечатки DINOv3 wait=0",
+  "2026-12-16 18:25:01 malloc_trim: rss 1673MB -> 1602MB"
  ],
  "stacks": {
   "AnyIO worker thread": [
-   "_api.py:244 _run_sync_endpoint",
-   "events.py:230 api_events_count",
-   "events.py:74 decisions",
-   "backend.py:1677 _ev_main",
-   "backend.py:1285 _dash_scan",
-   "backend.py:89 jload"
+   "threading.py:1002 _bootstrap",
+   "threading.py:1045 _bootstrap_inner",
+   "_asyncio.py:1113 run",
+   "queue.py:171 get",
+   "threading.py:327 wait"
   ],
   "text-facts": [
    "threading.py:1002 _bootstrap",
@@ -68,12 +69,10 @@
    "threading.py:327 wait"
   ],
   "Thread-8 (_loop)": [
+   "threading.py:1002 _bootstrap",
+   "threading.py:1045 _bootstrap_inner",
    "threading.py:982 run",
-   "events.py:141 _loop",
-   "events.py:74 decisions",
-   "backend.py:1677 _ev_main",
-   "backend.py:1293 _dash_scan",
-   "backend.py:89 jload"
+   "events.py:148 _loop"
   ],
   "cps-backup": [
    "threading.py:1002 _bootstrap",
@@ -101,12 +100,12 @@
    "rugs.py:6951 _periodic_sdino"
   ],
   "dv3": [
-   "rugs.py:6897 dv3_all",
-   "rugs.py:111 heavy",
-   "rugs.py:6895 fin",
-   "rugs.py:6855 _dv3_nn",
-   "fromnumeric.py:932 argpartition",
-   "fromnumeric.py:54 _wrapfunc"
+   "module.py:1787 _wrapped_call_impl",
+   "module.py:1798 _call_impl",
+   "mlp.py:48 forward",
+   "module.py:1787 _wrapped_call_impl",
+   "module.py:1798 _call_impl",
+   "linear.py:134 forward"
   ],
   "comp-nn": [
    "threading.py:1002 _bootstrap",
