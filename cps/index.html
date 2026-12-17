@@ -916,10 +916,10 @@ select{--chv:var(--mut)}
 
 /* v12.96 + T-134: стек уведомлений и фоновых задач в левом нижнем углу */
 #alertBox{position:fixed;left:80px;bottom:16px;z-index:60;display:flex;flex-direction:column;gap:8px;pointer-events:none;max-height:calc(100vh - 80px)}
-.cpsAlert{pointer-events:auto;display:flex;gap:10px;align-items:flex-start;max-width:380px;min-width:240px;padding:12px 14px;border-radius:16px;background:rgba(23,23,23,.84);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 8px 28px rgba(0,0,0,.45);color:var(--tx);font-size:12.5px}
+.cpsAlert{pointer-events:none;display:flex;gap:10px;align-items:flex-start;max-width:380px;min-width:240px;padding:12px 14px;border-radius:16px;background:rgba(23,23,23,.84);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 8px 28px rgba(0,0,0,.45);color:var(--tx);font-size:12.5px}
 .cpsAlert b{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;margin-bottom:2px}.cpsAlert.err b{color:var(--bad)}.cpsAlert.ok b{color:var(--ok)}.cpsAlert.busy b{color:var(--blue)}
 .cpsAlert .tm{margin-left:auto;font-weight:500;font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}
-.cpsAlert .tx{flex:1;min-width:0;line-height:1.35;word-break:break-word}.cpsAlert .x{min-height:22px;width:22px;padding:0;border:0;background:none;color:var(--mut);font-size:16px;line-height:1;cursor:pointer}
+.cpsAlert .tx{flex:1;min-width:0;line-height:1.35;word-break:break-word}.cpsAlert .x{pointer-events:auto;min-height:22px;width:22px;padding:0;border:0;background:none;color:var(--mut);font-size:16px;line-height:1;cursor:pointer}
 .cpsAlert .spin{vertical-align:-2px;margin-right:2px}
 .ai-b{display:inline-flex;align-items:center;justify-content:center;font-size:11px;line-height:1;padding:1px 4px;margin-left:4px;border-radius:5px;background:rgba(108,182,255,.14);border:1px solid rgba(108,182,255,.35);color:var(--blue);vertical-align:middle;cursor:help}
 .rgtb .ib{position:relative}
@@ -2963,10 +2963,14 @@ setInterval(pollAct,3000);$('logBtn').onclick=logToggle;
 (async()=>{
   resize();
   try{
-    [S.sheets,S.figures,S.siteIndex,S.legend]=await Promise.all([api('/api/sheets'),api('/api/figures'),api('/api/site_index'),api('/api/legend')]);
+    const [sh,fg,si,lg]=await Promise.allSettled([api('/api/sheets'),api('/api/figures'),api('/api/site_index'),api('/api/legend')]);
+    S.sheets=sh.status==='fulfilled'?sh.value:[];
+    S.figures=fg.status==='fulfilled'?fg.value:[];
+    S.siteIndex=si.status==='fulfilled'?si.value:[];
+    S.legend=lg.status==='fulfilled'?lg.value:[];
     try{S.dyes=(await api('/api/dyes')).dyes||[];}catch(_){S.dyes=[];}
     stat('бэкенд на связи · листов '+S.sheets.length+' · рисунков '+S.figures.length,'ok');
-  }catch(e){stat('⚠ бэкенд не отвечает — запустите uvicorn backend:app --port 8000','err');}
+  }catch(e){console.error(e);stat('⚠ бэкенд не отвечает — запустите uvicorn backend:app --port 8000','err');}
   // deep-link с сайта: ?fid=t14_f02 — открыть конкретный рисунок; ?site_id=elem_адам — показать все рисунки, привязанные к странице сайта; ?rug=RID&mark=MID&recolor=1 — открыть ковёр и рамку
   const qp=new URLSearchParams(location.search),qFid=qp.get('fid')||qp.get('id'),qSite=qp.get('site_id')||qp.get('elem'),qRug=qp.get('rug');
   if(qRug){

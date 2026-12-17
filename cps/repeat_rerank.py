@@ -1131,8 +1131,8 @@ def find_hybrid_repeats(
     eff_dw = det_weight
     eff_ew = emb_weight
     if embed_backend == "cpu_hog_lab":
-        eff_dw = max(det_weight, 0.64)
-        eff_ew = min(emb_weight, 0.36)
+        eff_dw = max(det_weight, 0.68)
+        eff_ew = min(emb_weight, 0.32)
 
     eff_mut_thr = float(mutation_thr) if not loose else min(float(mutation_thr), 0.52)
     reranked = rerank_multi_exemplar(
@@ -1144,7 +1144,7 @@ def find_hybrid_repeats(
         emb_weight=eff_ew,
         vote_bonus=vote_bonus,
         confident_thr=confident_thr,
-        mutation_thr=eff_mut_thr,
+        mutation_thr=0.0,
     )
 
     # For CPU descriptor, allow shape-only match (color mutations) and enforce adaptive noise gate
