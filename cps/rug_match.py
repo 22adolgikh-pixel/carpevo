@@ -86,8 +86,11 @@ def _tf_ori(c, s, ang, fl):
 
 
 def find_repeats(img, box, exclude=(), limit=60, min_score=None, boxes=None, loose=False, algo=None):
-    """v12.31: algo — "v2" (быстрый, find_repeats_v2) или "v1" (прежний перебор). По умолчанию — ALGO["repeats"]."""
-    if (algo or ALGO["repeats"]) == "v2":
+    """v12.31 / T-144: algo — "hires" (тайловый Hi-Res), "v2" (быстрый с авто-Hi-Res для мелких) или "v1"."""
+    chosen = algo or ALGO["repeats"]
+    if chosen == "hires":
+        return find_repeats_hires(img, box, exclude, limit, min_score, boxes, loose)
+    if chosen == "v2":
         return find_repeats_v2(img, box, exclude, limit, min_score, boxes, loose)
     return find_repeats_v1(img, box, exclude, limit, min_score, boxes, loose)
 
@@ -205,7 +208,11 @@ def find_repeats_v2(img, box, exclude=(), limit=60, min_score=None, boxes=None, 
     if box not in T: T = [box] + T
     T = T[:8]
     bw = float(np.median([b[2] for b in T])) * W0; bh = float(np.median([b[3] for b in T])) * H0
-    s = min(1.0, 56.0 / max(bw, bh), 900.0 / max(H0, W0))
+    s_900 = min(1.0, 56.0 / max(1.0, max(bw, bh)), 900.0 / max(1, max(H0, W0)))
+    # T-144: убираем жёсткое сжатие до 900 px для мелких элементов — переключаемся на Hi-Res тайлинг
+    if max(H0, W0) > 950 and max(bw, bh) * s_900 < 36.0:
+        return find_repeats_hires(img, box, exclude=exclude, limit=limit, min_score=min_score, boxes=boxes, loose=loose)
+    s = s_900
     a = cv2.resize(img, None, fx=s, fy=s, interpolation=cv2.INTER_AREA) if s < 1 else img
     H, W = a.shape[:2]
     G, E, C, S = _maps(a) + _ori(a); EN = C * C + S * S
@@ -349,6 +356,484 @@ def _pick_orient(c, T, maps, s, W, H):
             if (pick[0] in (90, 270)) != odd: c["px"] = (x, y, h, w) if sq else c["px"]
     except Exception:
         return
+
+
+def _extract_hires_templates(img, boxes, s, *, dedup_thr=0.94, loose=False):
+    """T-144: Извлечь карты шаблонов (G, E, C, S) для каждого образца на масштабе `s` с отступом без искажений краёв."""
+    H0, W0 = img.shape[:2]
+    raw_tpls = []
+    for ti, b in enumerate(boxes):
+        bx, by, bw_n, bh_n = [float(v) for v in b[:4]]
+        if bw_n <= 0 or bh_n <= 0:
+            continue
+        tx0_f = bx * W0 * s
+        ty0_f = by * H0 * s
+        tw_i = max(6, int(round(bw_n * W0 * s)))
+        th_i = max(6, int(round(bh_n * H0 * s)))
+        pad_s = 8.0
+        ix0 = max(0, int(math.floor((tx0_f - pad_s) / s)))
+        iy0 = max(0, int(math.floor((ty0_f - pad_s) / s)))
+        ix1 = min(W0, int(math.ceil((tx0_f + tw_i + pad_s) / s)))
+        iy1 = min(H0, int(math.ceil((ty0_f + th_i + pad_s) / s)))
+        if ix1 - ix0 < 5 or iy1 - iy0 < 5:
+            continue
+        crop = img[iy0:iy1, ix0:ix1]
+        if s < 0.999:
+            cw = max(tw_i + 2, int(round((ix1 - ix0) * s)))
+            ch = max(th_i + 2, int(round((iy1 - iy0) * s)))
+            crop = cv2.resize(crop, (cw, ch), interpolation=cv2.INTER_AREA)
+        ch_s, cw_s = crop.shape[:2]
+        if ch_s < 6 or cw_s < 6:
+            continue
+        tw_c = min(tw_i, cw_s)
+        th_c = min(th_i, ch_s)
+        ox0 = max(0, min(cw_s - tw_c, int(round(tx0_f - ix0 * s))))
+        oy0 = max(0, min(ch_s - th_c, int(round(ty0_f - iy0 * s))))
+        Gm, Em = _maps(crop)
+        Cm, Sm = _ori(crop)
+        t_maps = tuple(M[oy0:oy0 + th_c, ox0:ox0 + tw_c] for M in (Gm, Em, Cm, Sm))
+        if t_maps[0].shape[0] < 5 or t_maps[0].shape[1] < 5:
+            continue
+        raw_tpls.append((ti, t_maps))
+
+    keep = []
+    for ti, t in raw_tpls:
+        dup = False
+        for _, k in keep:
+            kEN = k[2] * k[2] + k[3] * k[3]
+            for ang, fl in TF:
+                v = _variant(t, ang, fl, 1.0)
+                if v[0].shape != k[0].shape:
+                    continue
+                if float(_score(k[0], k[1], k[2], k[3], kEN, *v, loose).max()) >= dedup_thr:
+                    dup = True
+                    break
+            if dup:
+                break
+        if not dup:
+            keep.append((ti, t))
+    return keep
+
+
+def _score_components(G, E, C, S, EN, g, e, c, ss):
+    """Вернуть пару карт сходства `(r_full, r_shape)`: полная (с яркостью) и инвариантная к смене красок (контуры + ориентация)."""
+    hh, ww = g.shape[:2]
+    Hh, Ww = G.shape[:2]
+    num = cv2.matchTemplate(C, c, cv2.TM_CCORR) + cv2.matchTemplate(S, ss, cv2.TM_CCORR)
+    en = cv2.boxFilter(EN, -1, (ww, hh), normalize=False, anchor=(0, 0))[:Hh - hh + 1, :Ww - ww + 1]
+    ro = num / np.sqrt(np.maximum(en, 1e-6) * (float((c * c + ss * ss).sum()) + 1e-6))
+    re = cv2.matchTemplate(E, e, cv2.TM_CCOEFF_NORMED)
+    rg = cv2.matchTemplate(G, g, cv2.TM_CCOEFF_NORMED)
+    r_shape = 0.40 * re + 0.60 * ro
+    r_full = 0.20 * rg + 0.35 * re + 0.45 * ro
+    return r_full, r_shape
+
+
+def refine_box_local(
+    img,
+    tpl_list,
+    cand_box,
+    *,
+    s=None,
+    angles_flips=TF,
+    scales=(0.92, 1.0, 1.08),
+    margin_frac=0.22,
+    loose=False,
+):
+    """T-144: Локальное уточнение рамки `cand_box` [x,y,w,h] по набору шаблонов `tpl_list` в окне на полном масштабе `s`.
+    Возвращает dict `{box, score, shape_score, angle, flip, tpl}` или None."""
+    if not tpl_list or img is None or img.size == 0:
+        return None
+    H0, W0 = img.shape[:2]
+    cx, cy, cw, ch = [float(v) for v in cand_box[:4]]
+    if cw <= 0 or ch <= 0:
+        return None
+    if s is None:
+        s = min(1.0, 56.0 / max(1.0, max(cw * W0, ch * H0)))
+    max_tw = max(t[0].shape[1] for _, t in tpl_list)
+    max_th = max(t[0].shape[0] for _, t in tpl_list)
+    mg_s = max(6.0, margin_frac * max(max_tw, max_th) * max(scales))
+    bx_s = cx * W0 * s
+    by_s = cy * H0 * s
+    bw_s = cw * W0 * s
+    bh_s = ch * H0 * s
+    ux0 = max(0.0, bx_s - mg_s)
+    uy0 = max(0.0, by_s - mg_s)
+    ux1 = min(W0 * s, bx_s + bw_s + mg_s)
+    uy1 = min(H0 * s, by_s + bh_s + mg_s)
+    ix0 = max(0, int(math.floor(ux0 / s)))
+    iy0 = max(0, int(math.floor(uy0 / s)))
+    ix1 = min(W0, int(math.ceil(ux1 / s)))
+    iy1 = min(H0, int(math.ceil(uy1 / s)))
+    if ix1 - ix0 < 6 or iy1 - iy0 < 6:
+        return None
+    win = img[iy0:iy1, ix0:ix1]
+    if s < 0.999:
+        ww_s = max(6, int(round((ix1 - ix0) * s)))
+        hh_s = max(6, int(round((iy1 - iy0) * s)))
+        win = cv2.resize(win, (ww_s, hh_s), interpolation=cv2.INTER_AREA)
+    H_w, W_w = win.shape[:2]
+    G, E = _maps(win)
+    C, S = _ori(win)
+    EN = C * C + S * S
+
+    best = None
+    best_tpl_idx = tpl_list[0][0]
+    best_tpl = tpl_list[0][1]
+    for ti, t in tpl_list:
+        for ang, fl in angles_flips:
+            v = _variant(t, ang, fl, 1.0)
+            hh, ww = v[0].shape[:2]
+            if hh >= H_w or ww >= W_w or hh < 4 or ww < 4:
+                continue
+            r_full, r_shape = _score_components(G, E, C, S, EN, *v)
+            r = r_shape if loose else np.maximum(r_full, 0.92 * r_shape)
+            _, mv, _, ml = cv2.minMaxLoc(r)
+            sh_val = float(r_shape[ml[1], ml[0]])
+            if best is None or float(mv) > best[0]:
+                best = (float(mv), sh_val, ml[0], ml[1], ww, hh, ti, ang, fl)
+                best_tpl_idx = ti
+                best_tpl = t
+
+    if best is None:
+        return None
+
+    for sc in scales:
+        if abs(sc - 1.0) < 1e-4:
+            continue
+        v = _variant(best_tpl, best[7], best[8], sc)
+        hh, ww = v[0].shape[:2]
+        if hh >= H_w or ww >= W_w or hh < 4 or ww < 4:
+            continue
+        r_full, r_shape = _score_components(G, E, C, S, EN, *v)
+        r = r_shape if loose else np.maximum(r_full, 0.92 * r_shape)
+        _, mv, _, ml = cv2.minMaxLoc(r)
+        sh_val = float(r_shape[ml[1], ml[0]])
+        if float(mv) > best[0]:
+            best = (float(mv), sh_val, ml[0], ml[1], ww, hh, best_tpl_idx, best[7], best[8])
+
+    px_x = ix0 + best[2] / s
+    px_y = iy0 + best[3] / s
+    px_w = best[4] / s
+    px_h = best[5] / s
+    return {
+        "box": [round(px_x / W0, 5), round(px_y / H0, 5), round(px_w / W0, 5), round(px_h / H0, 5)],
+        "score": round(best[0], 4),
+        "shape_score": round(best[1], 4),
+        "angle": int(best[7]),
+        "flip": int(best[8]),
+        "tpl_idx": int(best[6]),
+    }
+
+
+def _tile_coords(total_len, tile_sz, overlap):
+    """Сформировать перекрывающиеся интервалы [start, end) с полным покрытием `[0, total_len)`."""
+    if total_len <= tile_sz:
+        return [(0, total_len)]
+    stride = max(64, tile_sz - overlap)
+    starts = list(range(0, max(1, total_len - tile_sz + 1), stride))
+    last = max(0, total_len - tile_sz)
+    if not starts or starts[-1] < last:
+        starts.append(last)
+    return [(st, min(total_len, st + tile_sz)) for st in starts]
+
+
+def find_repeats_hires(
+    img,
+    box,
+    exclude=(),
+    limit=60,
+    min_score=None,
+    boxes=None,
+    loose=False,
+    tile_px=768,
+    max_templates=12,
+    max_work_side=3200,
+    region=None,
+):
+    """T-144: Hi-Res тайловый поиск повторов без сжатия всего ковра до 900 px.
+    Сохраняет мелкие элементы в нативном разрешении (до ~56 px шаблон / 1:1 для мелких),
+    обрабатывает перекрывающиеся тайлы, учитывает смену цветов (r_shape) и возвращает [{box, score, shape_score, angle, flip, above, tpl, source}]."""
+    if img is None or img.size == 0:
+        return []
+    H0, W0 = img.shape[:2]
+    T = [b for b in (boxes or []) if isinstance(b, (list, tuple)) and len(b) >= 4] or [box]
+    if box and box not in T:
+        T = [box] + T
+    T = T[:max(1, int(max_templates))]
+
+    bw = float(np.median([b[2] for b in T])) * W0
+    bh = float(np.median([b[3] for b in T])) * H0
+    if bw < 2 or bh < 2:
+        return []
+
+    s = min(1.0, 56.0 / max(1.0, max(bw, bh)))
+    if max(H0, W0) * s > float(max_work_side):
+        s = min(s, float(max_work_side) / max(1, max(H0, W0)))
+
+    W_s = max(16, int(round(W0 * s)))
+    H_s = max(16, int(round(H0 * s)))
+    keep = _extract_hires_templates(img, T, s, dedup_thr=0.94, loose=loose)
+    if not keep:
+        return []
+
+    max_tw = max(t[0].shape[1] for _, t in keep)
+    max_th = max(t[0].shape[0] for _, t in keep)
+    if max_tw >= W_s or max_th >= H_s:
+        return []
+
+    max_tpl_sc = int(math.ceil(max(max_tw, max_th) * (1.20 if loose else 1.08)))
+    overlap = max(64, max_tpl_sc + 16)
+    eff_tile = max(int(tile_px), overlap * 2 + 64)
+
+    xs_tiles = _tile_coords(W_s, eff_tile, overlap)
+    ys_tiles = _tile_coords(H_s, eff_tile, overlap)
+
+    # Optional region ROI filter [rx, ry, rw, rh]
+    reg_s = None
+    if region and len(region) == 4:
+        reg_s = (region[0] * W_s, region[1] * H_s, (region[0] + region[2]) * W_s, (region[1] + region[3]) * H_s)
+
+    raw_cands = []
+    use_coarse = max(max_tw, max_th) > 38
+    SC_REFINE = (0.84, 0.92, 1.0, 1.08, 1.18) if loose else (0.92, 1.0, 1.08)
+    var_cache = {}
+    tpl_dict = dict(keep)
+
+    for ty0, ty1 in ys_tiles:
+        if reg_s and (ty1 < reg_s[1] or ty0 > reg_s[3]):
+            continue
+        for tx0, tx1 in xs_tiles:
+            if reg_s and (tx1 < reg_s[0] or tx0 > reg_s[2]):
+                continue
+            ix0 = max(0, int(math.floor(tx0 / s)))
+            iy0 = max(0, int(math.floor(ty0 / s)))
+            ix1 = min(W0, int(math.ceil(tx1 / s)))
+            iy1 = min(H0, int(math.ceil(ty1 / s)))
+            if ix1 - ix0 < 8 or iy1 - iy0 < 8:
+                continue
+            tile_bgr = img[iy0:iy1, ix0:ix1]
+            tw_s = max(8, tx1 - tx0)
+            th_s = max(8, ty1 - ty0)
+            if s < 0.999:
+                tile_s = cv2.resize(tile_bgr, (tw_s, th_s), interpolation=cv2.INTER_AREA)
+            else:
+                tile_s = tile_bgr
+            Ht, Wt = tile_s.shape[:2]
+            Gt, Et = _maps(tile_s)
+            Ct, St = _ori(tile_s)
+            ENt = Ct * Ct + St * St
+
+            tile_cands = []
+            if use_coarse:
+                kc = min(1.0, 28.0 / max(max_tw, max_th))
+                ac = cv2.resize(tile_s, None, fx=kc, fy=kc, interpolation=cv2.INTER_AREA)
+                Gc, Ec = _maps(ac)
+                Cc, Sc = _ori(ac)
+                ENc = Cc * Cc + Sc * Sc
+                Hc, Wc = ac.shape[:2]
+                inv_k = 1.0 / kc
+                for ti, t in keep:
+                    th_i, tw_i = t[0].shape[:2]
+                    twc, thc = max(5, int(round(tw_i * kc))), max(5, int(round(th_i * kc)))
+                    tc = tuple(cv2.resize(M, (twc, thc), interpolation=cv2.INTER_AREA) for M in t)
+                    for sc in ((0.86, 1.0, 1.15) if loose else (1.0,)):
+                        for ang, fl in TF:
+                            v = _variant(tc, ang, fl, sc)
+                            hh, ww = v[0].shape[:2]
+                            if hh >= Hc or ww >= Wc or hh < 4 or ww < 4:
+                                continue
+                            r_full, r_shape = _score_components(Gc, Ec, Cc, Sc, ENc, *v)
+                            r = r_shape if loose else np.maximum(r_full, 0.90 * r_shape)
+                            kk = max(3, int(min(hh, ww) * 0.5) | 1)
+                            mx = cv2.dilate(r, np.ones((kk, kk), np.uint8))
+                            ys, xs = np.where((r >= mx - 1e-6) & (r > 0.22))
+                            if len(ys) > 250:
+                                top = np.argpartition(-r[ys, xs], 250)[:250]
+                                ys, xs = ys[top], xs[top]
+                            for yy, xx in zip(ys, xs):
+                                tile_cands.append({
+                                    "px": (xx * inv_k, yy * inv_k, ww * inv_k, hh * inv_k),
+                                    "score": float(r[yy, xx]),
+                                    "angle": ang,
+                                    "flip": fl,
+                                    "tpl": ti,
+                                })
+                tile_cands = _nms(sorted(tile_cands, key=lambda d: -d["score"])[:2000], cap=220)
+                mg = int(round(inv_k)) + max(3, int(0.28 * max(max_tw, max_th)))
+                for c in tile_cands:
+                    best = None
+                    cx_c = c["px"][0] + c["px"][2] / 2.0
+                    cy_c = c["px"][1] + c["px"][3] / 2.0
+                    for ti, t in keep:
+                        key = (ti, c["angle"], c["flip"], 1.0)
+                        v = var_cache.get(key)
+                        if v is None:
+                            v = var_cache[key] = _variant(t, c["angle"], c["flip"], 1.0)
+                        hh, ww = v[0].shape[:2]
+                        if hh >= Ht or ww >= Wt:
+                            continue
+                        X0 = max(0, int(cx_c - ww / 2.0 - mg))
+                        Y0 = max(0, int(cy_c - hh / 2.0 - mg))
+                        X1 = min(Wt, int(cx_c + ww / 2.0 + mg + 1))
+                        Y1 = min(Ht, int(cy_c + hh / 2.0 + mg + 1))
+                        if X1 - X0 < ww or Y1 - Y0 < hh:
+                            continue
+                        rf, rs = _score_components(Gt[Y0:Y1, X0:X1], Et[Y0:Y1, X0:X1], Ct[Y0:Y1, X0:X1], St[Y0:Y1, X0:X1], ENt[Y0:Y1, X0:X1], *v)
+                        rr = rs if loose else np.maximum(rf, 0.90 * rs)
+                        _, mv, _, ml = cv2.minMaxLoc(rr)
+                        shv = float(rs[ml[1], ml[0]])
+                        if best is None or float(mv) > best[0]:
+                            best = (float(mv), shv, X0 + ml[0], Y0 + ml[1], ww, hh, ti, c["angle"], c["flip"])
+                    if best is None:
+                        continue
+                    t_pick = tpl_dict[best[6]]
+                    for sc in SC_REFINE:
+                        if abs(sc - 1.0) < 1e-4:
+                            continue
+                        key = (best[6], best[7], best[8], sc)
+                        v = var_cache.get(key)
+                        if v is None:
+                            v = var_cache[key] = _variant(t_pick, best[7], best[8], sc)
+                        hh, ww = v[0].shape[:2]
+                        if hh >= Ht or ww >= Wt or hh < 4 or ww < 4:
+                            continue
+                        X0 = max(0, int(cx_c - ww / 2.0 - mg))
+                        Y0 = max(0, int(cy_c - hh / 2.0 - mg))
+                        X1 = min(Wt, int(cx_c + ww / 2.0 + mg + 1))
+                        Y1 = min(Ht, int(cy_c + hh / 2.0 + mg + 1))
+                        if X1 - X0 < ww or Y1 - Y0 < hh:
+                            continue
+                        rf, rs = _score_components(Gt[Y0:Y1, X0:X1], Et[Y0:Y1, X0:X1], Ct[Y0:Y1, X0:X1], St[Y0:Y1, X0:X1], ENt[Y0:Y1, X0:X1], *v)
+                        rr = rs if loose else np.maximum(rf, 0.90 * rs)
+                        _, mv, _, ml = cv2.minMaxLoc(rr)
+                        shv = float(rs[ml[1], ml[0]])
+                        if float(mv) > best[0]:
+                            best = (float(mv), shv, X0 + ml[0], Y0 + ml[1], ww, hh, best[6], best[7], best[8])
+                    raw_cands.append({
+                        "px": (ix0 + best[2] / s, iy0 + best[3] / s, best[4] / s, best[5] / s),
+                        "score": best[0],
+                        "shape_score": best[1],
+                        "angle": best[7],
+                        "flip": best[8],
+                        "tpl": best[6],
+                    })
+            else:
+                # Direct Hi-Res matching (small elements <= 38 px) — zero coarse blur
+                for ti, t in keep:
+                    for ang, fl in TF:
+                        key = (ti, ang, fl, 1.0)
+                        v = var_cache.get(key)
+                        if v is None:
+                            v = var_cache[key] = _variant(t, ang, fl, 1.0)
+                        hh, ww = v[0].shape[:2]
+                        if hh >= Ht or ww >= Wt or hh < 4 or ww < 4:
+                            continue
+                        rf, rs = _score_components(Gt, Et, Ct, St, ENt, *v)
+                        r = rs if loose else np.maximum(rf, 0.90 * rs)
+                        kk = max(3, int(min(hh, ww) * 0.5) | 1)
+                        mx = cv2.dilate(r, np.ones((kk, kk), np.uint8))
+                        ys, xs = np.where((r >= mx - 1e-6) & (r > 0.25))
+                        if len(ys) > 200:
+                            top = np.argpartition(-r[ys, xs], 200)[:200]
+                            ys, xs = ys[top], xs[top]
+                        for yy, xx in zip(ys, xs):
+                            tile_cands.append({
+                                "px": (xx, yy, ww, hh),
+                                "score": float(r[yy, xx]),
+                                "shape_score": float(rs[yy, xx]),
+                                "angle": ang,
+                                "flip": fl,
+                                "tpl": ti,
+                            })
+                tile_cands = _nms(sorted(tile_cands, key=lambda d: -d["score"])[:1500], cap=160)
+                mg = max(4, int(0.25 * max(max_tw, max_th)))
+                for c in tile_cands:
+                    best_sc = (c["score"], c["shape_score"], c["px"][0], c["px"][1], c["px"][2], c["px"][3])
+                    if c["score"] >= 0.34:
+                        cx_c = c["px"][0] + c["px"][2] / 2.0
+                        cy_c = c["px"][1] + c["px"][3] / 2.0
+                        t_pick = tpl_dict[c["tpl"]]
+                        for sc in SC_REFINE:
+                            if abs(sc - 1.0) < 1e-4:
+                                continue
+                            key = (c["tpl"], c["angle"], c["flip"], sc)
+                            v = var_cache.get(key)
+                            if v is None:
+                                v = var_cache[key] = _variant(t_pick, c["angle"], c["flip"], sc)
+                            hh, ww = v[0].shape[:2]
+                            if hh >= Ht or ww >= Wt or hh < 4 or ww < 4:
+                                continue
+                            X0 = max(0, int(cx_c - ww / 2.0 - mg))
+                            Y0 = max(0, int(cy_c - hh / 2.0 - mg))
+                            X1 = min(Wt, int(cx_c + ww / 2.0 + mg + 1))
+                            Y1 = min(Ht, int(cy_c + hh / 2.0 + mg + 1))
+                            if X1 - X0 < ww or Y1 - Y0 < hh:
+                                continue
+                            rf, rs = _score_components(Gt[Y0:Y1, X0:X1], Et[Y0:Y1, X0:X1], Ct[Y0:Y1, X0:X1], St[Y0:Y1, X0:X1], ENt[Y0:Y1, X0:X1], *v)
+                            rr = rs if loose else np.maximum(rf, 0.90 * rs)
+                            _, mv, _, ml = cv2.minMaxLoc(rr)
+                            if float(mv) > best_sc[0]:
+                                best_sc = (float(mv), float(rs[ml[1], ml[0]]), X0 + ml[0], Y0 + ml[1], ww, hh)
+                    raw_cands.append({
+                        "px": (ix0 + best_sc[2] / s, iy0 + best_sc[3] / s, best_sc[4] / s, best_sc[5] / s),
+                        "score": best_sc[0],
+                        "shape_score": best_sc[1],
+                        "angle": c["angle"],
+                        "flip": c["flip"],
+                        "tpl": c["tpl"],
+                    })
+
+    if not raw_cands:
+        return []
+    raw_cands = _nms(sorted(raw_cands, key=lambda d: -d["score"])[:6000], iou=0.35, cap=1500)
+    ex = list(exclude) + list(T)
+    free = [c for c in raw_cands if not _overlaps(c["px"], ex, W0, H0)]
+    if not free:
+        return []
+
+    scores = [c["score"] for c in free]
+    k0 = max(8, sum(1 for v in scores if v >= 0.62))
+    noise = float(np.median(scores[k0:])) if len(scores) > k0 + 2 else 0.30
+    thr = min_score if min_score is not None else max(0.36, noise + 0.08)
+    sure_thr = max(thr, 0.55)
+    if loose:
+        thr = min_score if min_score is not None else max(0.28, noise + 0.03)
+
+    res = []
+    for c in free:
+        if c["score"] < thr:
+            break
+        x, y, w, h = c["px"]
+        box_norm = [round(x / W0, 5), round(y / H0, 5), round(w / W0, 5), round(h / H0, 5)]
+        ang, fl = c["angle"], c["flip"]
+        if (ang, fl) != (0, 0):
+            loc0 = refine_box_local(
+                img,
+                [(c["tpl"], dict(keep)[c["tpl"]])],
+                box_norm,
+                s=s,
+                angles_flips=[(0, 0)],
+                scales=(1.0,),
+                margin_frac=0.10,
+                loose=loose,
+            )
+            if loc0 and loc0["score"] >= float(c["score"]) - 0.035:
+                ang, fl = 0, 0
+        res.append({
+            "box": box_norm,
+            "score": round(float(c["score"]), 4),
+            "shape_score": round(float(c.get("shape_score") or c["score"]), 4),
+            "angle": ang,
+            "flip": fl,
+            "above": c["score"] >= sure_thr,
+            "tpl": T[c["tpl"]],
+            "source": "hires_cv",
+            "scale_s": round(s, 4),
+        })
+        if len(res) >= limit:
+            break
+    return res
 
 
 def _scheme_edges(png):

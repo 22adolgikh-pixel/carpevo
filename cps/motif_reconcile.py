@@ -102,6 +102,7 @@ def build_reconcile_groups(
     kinship_data: Optional[Dict[str, Any]] = None,
     dict_path: Optional[Path] = None,
     bundle_path: Optional[Path] = None,
+    variants_data: Optional[Dict[str, Dict[str, Any]]] = None,
     zone: str = "",
     q: str = "",
     limit: int = 200,
@@ -113,6 +114,40 @@ def build_reconcile_groups(
     families = fam_built.get("families") or {}
     family_of = fam_built.get("family_of") or {}
     tags_by_id = (kinship_data or {}).get("tags_by_id") or {}
+
+    variants_by_parent: Dict[str, List[Dict[str, Any]]] = {}
+    standalone_variants: List[Dict[str, Any]] = []
+    for vid_k, vrec in (variants_data or {}).items():
+        if not isinstance(vrec, dict):
+            continue
+        vid = str(vrec.get("id") or vid_k).strip()
+        if not vid:
+            continue
+        pid = str(vrec.get("parent_id") or "").strip() or None
+        vrows = vrec.get("rows") or []
+        vpal = vrec.get("palette") or []
+        v_item = {
+            "id": vid,
+            "parent_id": pid,
+            "name": str(vrec.get("name") or vid),
+            "w": int(vrec.get("w") or (len(vrows[0]) if vrows else 0)),
+            "h": int(vrec.get("h") or len(vrows)),
+            "palette": list(vpal),
+            "rows": list(vrows),
+            "mutation_tags": list(vrec.get("mutation_tags") or ([] if pid else ["custom"])),
+            "diff_pct": vrec.get("diff_pct"),
+            "pbr_img": f"/api/patterns/{vid}/pbr_preview.png?long_side=160",
+            "matrix_url": f"/api/schemes/{vid}/matrix",
+            "who": str(vrec.get("who") or ""),
+            "ts": int(vrec.get("ts") or 0),
+        }
+        if pid:
+            variants_by_parent.setdefault(pid, []).append(v_item)
+        else:
+            standalone_variants.append(v_item)
+    for lst in variants_by_parent.values():
+        lst.sort(key=lambda x: -int(x.get("ts") or 0))
+    standalone_variants.sort(key=lambda x: -int(x.get("ts") or 0))
 
     groups_map: Dict[str, Dict[str, Any]] = {}
 
@@ -142,6 +177,7 @@ def build_reconcile_groups(
             "is_border_scheme": bool(sm.get("border") or ("border" in tags)),
             "scheme_img": f"/out/{scheme_id}_x12.png" if scheme_id else None,
             "pbr_img": f"/api/patterns/{scheme_id}/pbr_preview.png?long_side=320" if scheme_id else None,
+            "variants": list(variants_by_parent.get(scheme_id, [])) if scheme_id else [],
             "crops": [],
         }
         return groups_map[gkey]
@@ -228,6 +264,8 @@ def build_reconcile_groups(
                     "motif_text": motif_text,
                     "motif_label": mlabel,
                     "scheme": sid,
+                    "scheme_variant": str(m.get("scheme_variant") or ""),
+                    "variant": str(m.get("variant") or ""),
                     "candidate_scheme": eff_sid if scheme_proposed else "",
                     "scheme_proposed": scheme_proposed,
                     "recolor": bool(m.get("recolor")),
@@ -342,6 +380,7 @@ def build_reconcile_groups(
         "total_groups": len(filtered),
         "counts": counts,
         "groups": filtered[:lim],
+        "standalone_variants": standalone_variants,
     }
 
 
@@ -352,6 +391,8 @@ def apply_reconcile_action(
     mark_id: str,
     action: str,
     scheme: str = "",
+    scheme_variant: str = "",
+    variants_data: Optional[Dict[str, Dict[str, Any]]] = None,
     who: str = "studio",
     load_rug_fn: Optional[Callable[[str], Optional[Dict[str, Any]]]] = None,
     save_rug_fn: Optional[Callable[[Dict[str, Any]], None]] = None,
@@ -390,6 +431,18 @@ def apply_reconcile_action(
                     eff = str(cands[0].get("id") or cands[0].get("scheme") or "").strip()
             if eff:
                 target["scheme"] = eff
+        sv = str(scheme_variant or "").strip()
+        if sv:
+            target["scheme_variant"] = sv
+            vrec = (variants_data or {}).get(sv)
+            if isinstance(vrec, dict):
+                vtags = [str(t).strip() for t in (vrec.get("mutation_tags") or []) if str(t).strip()]
+                if vtags:
+                    target["variant"] = ",".join(vtags)
+                vrows = vrec.get("rows")
+                vpal = vrec.get("palette")
+                if isinstance(vrows, list) and vrows and isinstance(vpal, list) and vpal:
+                    target["recolor"] = {"palette": [str(c) for c in vpal], "rows": [str(rw) for rw in vrows]}
         target["status"] = "confirmed"
         target["certainty"] = "sure"
         target["confirmed_by"] = who

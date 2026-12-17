@@ -1385,7 +1385,7 @@ def install(app, DATA, D_WORK):
                     keep["partial"] = 1 if m.get("partial") else 0      # v13.01: узор виден не полностью (обрезан краем кадра, часто в каймах)
                     _v_raw = keep["variant"]
                     _v_toks = {str(x).strip() for x in _v_raw} if isinstance(_v_raw, (list, tuple, set)) else {t.strip() for t in re.split(r"[,+\s;]+", str(_v_raw or "")) if t.strip()}
-                    keep["variant"] = ",".join(k for k in ("color", "detail") if k in _v_toks)
+                    keep["variant"] = ",".join(k for k in ("color", "outline", "detail", "proportion", "custom") if k in _v_toks)
                     if keep["motif"] and keep["motif"] not in BYID: keep["motif_text"] = keep["motif_text"] or keep["motif"]; keep["motif"] = ""
                     o = old.get(mid, {})
                     try: poly = [[round(max(0.0, min(1.0, float(p[0]))), 5), round(max(0.0, min(1.0, float(p[1]))), 5)] for p in (m.get("poly") or [])[:600]]
@@ -1396,7 +1396,7 @@ def install(app, DATA, D_WORK):
                         keep["recolor"] = {"palette": [str(c) for c in rc_in["palette"]], "rows": [str(rw) for rw in rc_in["rows"]]}
                     elif isinstance(o.get("recolor"), dict):
                         keep["recolor"] = o["recolor"]
-                    sv_in = str(m.get("scheme_variant") or o.get("scheme_variant") or "").strip()
+                    sv_in = str(m["scheme_variant"] if "scheme_variant" in m else (o.get("scheme_variant") or "")).strip()
                     if sv_in:
                         keep["scheme_variant"] = sv_in
                     nm = {"id": mid, "box": [round(v, 5) for v in box], **keep,
@@ -1404,7 +1404,7 @@ def install(app, DATA, D_WORK):
                           "confirmed_by": o.get("confirmed_by", ""), "confirmed_at": o.get("confirmed_at", 0)}
                     for f in ("box0", "refined", "sam"):       # служебные поля машины — студия их не присылает
                         if f in o: nm[f] = o[f]
-                    changed = not o or any(o.get(k) != nm.get(k) for k in ("box", "zone", "motif", "motif_text", "scheme", "group", "variant"))
+                    changed = not o or any(o.get(k) != nm.get(k) for k in ("box", "zone", "motif", "motif_text", "scheme", "scheme_variant", "group", "variant"))
                     if changed and o: nm["edited_by"], nm["edited_at"] = who, now
                     if nm["status"] in ("confirmed", "rejected") and (o.get("status") != nm["status"] or changed):
                         nm["confirmed_by"], nm["confirmed_at"] = who, now
@@ -2618,30 +2618,110 @@ def install(app, DATA, D_WORK):
 
     def _repeats_run(rid, r, a, box, boxes, tpl, rejected, loose, b, dbg=None):
         import rug_match
+        import repeat_rerank as RR
+        use_hybrid = b.get("hybrid", True) and os.environ.get("CPS_HYBRID_REPEATS", "1") != "0"
         rq = rect_quad(r); rp = rect_path(rid, r) if rq else None; ra = cv2.imread(rp) if rp else None
         _d = {}
+        me_mark = tpl[0] if tpl else None
+        ex_zone = (me_mark.get("zone") if me_mark else None) or b.get("zone")
+        me_scheme = str((me_mark or {}).get("scheme") or "").strip()
+        me_group = str((me_mark or {}).get("group") or (me_mark or {}).get("id") or "")
+        # Мутации/варианты узора: рамки той же группы или схемы с отметкой variant / scheme_variant
+        variant_marks = [
+            m for m in (r.get("marks") or [])
+            if m.get("status") != "rejected"
+            and isinstance(m.get("box"), (list, tuple)) and len(m["box"]) >= 4
+            and (
+                ((m.get("group") or m["id"]) == me_group and (m.get("variant") or m.get("scheme_variant") or m.get("status") == "confirmed"))
+                or (me_scheme and m.get("scheme") == me_scheme and m.get("status") == "confirmed" and (m.get("variant") or m.get("scheme_variant")))
+            )
+        ]
+        variant_boxes_raw = [list(m["box"][:4]) for m in variant_marks if list(m["box"][:4]) not in boxes][:8]
+        ref_ids_raw = [m["id"] for m in tpl] + [m["id"] for m in variant_marks if list(m["box"][:4]) not in boxes]
+
         if ra is not None:                                   # v11.72: ищем на выпрямленном ковре (повторы одного размера и наклона), ответ — в долях фото
             fw, bk = rect_boxmap(_mark_quad(r, rq), rid=rid, r=r); tb = {}
-            def F(b): x = fw(b); tb[tuple(x)] = b; return x
-            c = rug_match.find_repeats(ra, F(box), [fw(b) for b in marks_boxes(r) + rejected], boxes=[F(b) for b in boxes], loose=loose, limit=30 if loose else 60)
+            def F(bx): x = fw(bx); tb[tuple(x)] = bx; return x
             fb = _field_box(rid, r)                                  # v12.56: образец в поле — повторы только в поле; в кайме — только в кайме
-            _d = {"rect": [int(ra.shape[1]), int(ra.shape[0])], "algo": rug_match.ALGO["repeats"], "excl": len(marks_boxes(r) + rejected), "rej": len(rejected),
-                  "found": len(c), "fb": fb, "sample": [round(v, 3) for v in F(box)], "tpl": len(boxes), "raw": [[round(v, 3) for v in x["box"]] + [round(x["score"], 3)] for x in c[:40]]}
-            if fb and fb[4] and not b.get("anyzone"):
-                tb0 = F(box); inn = lambda q: fb[0] - 0.02 <= q[0] + q[2] / 2 <= fb[2] + 0.02 and fb[1] - 0.02 <= q[1] + q[3] / 2 <= fb[3] + 0.02
-                t_in = inn(tb0); n0 = len(c)
-                c = [x for x in c if inn(x["box"]) == t_in]
-                drop = n0 - len(c)
-            else: drop = 0
-            for x in c: x["box"] = bk(x["box"]); x["tpl"] = tb.get(tuple(x["tpl"]), x["tpl"])
+            if use_hybrid:
+                card_eff = r
+                if fb and fb[4] and not ((r.get("layout") or {}).get("field")):
+                    card_eff = {**r, "layout": {**(r.get("layout") or {}), "field": {"x": fb[0], "y": fb[1], "w": max(0.05, fb[2] - fb[0]), "h": max(0.05, fb[3] - fb[1])}}}
+                hyb = RR.find_hybrid_repeats(
+                    ra,
+                    F(box),
+                    boxes=[F(bx) for bx in boxes],
+                    variant_boxes=[F(bx) for bx in variant_boxes_raw],
+                    ref_ids=ref_ids_raw,
+                    exclude=[F(bx) for bx in marks_boxes(r) + rejected],
+                    card=card_eff,
+                    exemplar_zone=ex_zone,
+                    anyzone=bool(b.get("anyzone")),
+                    loose=loose,
+                    limit=40 if loose else 80,
+                )
+                c = hyb["cands"]
+                stats = hyb["stats"]
+                drop = int(stats.get("zone_dropped") or 0)
+                _d = {"rect": [int(ra.shape[1]), int(ra.shape[0])], "algo": "hybrid_t144", "excl": len(marks_boxes(r) + rejected), "rej": len(rejected),
+                      "found": len(c), "fb": fb, "sample": [round(v, 3) for v in F(box)], "tpl": len(boxes), "stats": stats,
+                      "raw": [[round(v, 3) for v in x["box"]] + [round(x["score"], 3)] for x in c[:40]]}
+                for x in c:
+                    x["box"] = bk(x["box"])
+                    if "tpl" in x:
+                        x["tpl"] = tb.get(tuple(x["tpl"]), x["tpl"])
+            else:
+                c = rug_match.find_repeats(ra, F(box), [fw(bx) for bx in marks_boxes(r) + rejected], boxes=[F(bx) for bx in boxes], loose=loose, limit=30 if loose else 60)
+                _d = {"rect": [int(ra.shape[1]), int(ra.shape[0])], "algo": rug_match.ALGO["repeats"], "excl": len(marks_boxes(r) + rejected), "rej": len(rejected),
+                      "found": len(c), "fb": fb, "sample": [round(v, 3) for v in F(box)], "tpl": len(boxes), "raw": [[round(v, 3) for v in x["box"]] + [round(x["score"], 3)] for x in c[:40]]}
+                if fb and fb[4] and not b.get("anyzone"):
+                    tb0 = F(box); inn = lambda q: fb[0] - 0.02 <= q[0] + q[2] / 2 <= fb[2] + 0.02 and fb[1] - 0.02 <= q[1] + q[3] / 2 <= fb[3] + 0.02
+                    t_in = inn(tb0); n0 = len(c)
+                    c = [x for x in c if inn(x["box"]) == t_in]
+                    drop = n0 - len(c)
+                else: drop = 0
+                for x in c: x["box"] = bk(x["box"]); x["tpl"] = tb.get(tuple(x["tpl"]), x["tpl"])
+                stats = {"zone_dropped": drop}
         else:
-            c = rug_match.find_repeats(a, box, marks_boxes(r) + rejected, boxes=boxes, loose=loose, limit=30 if loose else 60)
+            if use_hybrid:
+                hyb = RR.find_hybrid_repeats(
+                    a,
+                    box,
+                    boxes=boxes,
+                    variant_boxes=variant_boxes_raw,
+                    ref_ids=ref_ids_raw,
+                    exclude=marks_boxes(r) + rejected,
+                    card=r,
+                    exemplar_zone=ex_zone,
+                    anyzone=bool(b.get("anyzone")),
+                    loose=loose,
+                    limit=40 if loose else 80,
+                    use_quad=True,
+                )
+                c = hyb["cands"]
+                stats = hyb["stats"]
+            else:
+                c = rug_match.find_repeats(a, box, marks_boxes(r) + rejected, boxes=boxes, loose=loose, limit=30 if loose else 60)
+                stats = {}
+            drop = int(stats.get("zone_dropped") or 0)
         best = max([x["score"] for x in c] or [0])
         byb = {tuple(m["box"]): m["id"] for m in tpl}
         for x in c:
-            x["sure"] = x["above"] and x["score"] >= max(0.62, best * 0.8)     # «точно такой же» / «похоже (другой цвет или близкий узор)»
-            x["ref"] = byb.get(tuple(x.pop("tpl")), "")                         # по какой рамке-образцу найдено (её поворот — отсчёт)
-        return {"cands": c, "templates": len(boxes), "zone_dropped": drop if ra is not None else 0, "dbg": _d if ra is not None else {"rect": None}}
+            if "tier" not in x:
+                x["sure"] = x.get("above", True) and x["score"] >= max(0.62, best * 0.8)     # «точно такой же» / «похоже (другой цвет или близкий узор)»
+                x["tier"] = "confident" if x["sure"] else "mutation"
+                x["certainty"] = "sure" if x["sure"] else "maybe"
+            if not x.get("ref") and "tpl" in x:
+                x["ref"] = byb.get(tuple(x.pop("tpl")), "")                         # по какой рамке-образцу найдено (её поворот — отсчёт)
+            else:
+                x.pop("tpl", None)
+                x.setdefault("ref", ref_ids_raw[0] if ref_ids_raw else "")
+        confident = [x for x in c if x.get("sure")]
+        mutations = [x for x in c if not x.get("sure")]
+        return {"cands": c, "confident": confident, "mutations": mutations,
+                "confident_count": len(confident), "mutation_count": len(mutations),
+                "templates": len(boxes), "zone_dropped": drop, "hybrid": bool(use_hybrid),
+                "stats": stats, "dbg": _d if ra is not None else {"rect": None}}
 
 
     @app.get("/api/open/repeats_dbg")
@@ -2655,7 +2735,7 @@ def install(app, DATA, D_WORK):
         g = me.get("group") or me["id"]
         tpl = [m for m in r.get("marks", []) if (m.get("group") or m["id"]) == g and m.get("status") != "rejected"]
         tpl.sort(key=lambda m: (m["id"] != me["id"], m.get("status") != "confirmed", m.get("machine") and m.get("status") != "confirmed"))
-        boxes = [m["box"] for m in tpl[:8]] or [me["box"]]
+        boxes = [m["box"] for m in tpl[:12]] or [me["box"]]
         out = _repeats_run(rid, r, a, me["box"], boxes, tpl, rejected, bool(loose), {})
         out["rot"] = rug_rot(r); out["marks"] = [[m["id"][-5:], m.get("status"), [round(v, 3) for v in m["box"]]] for m in r.get("marks", [])]
         return out
@@ -2679,7 +2759,7 @@ def install(app, DATA, D_WORK):
             g = me.get("group") or me["id"]
             tpl = [m for m in r.get("marks", []) if (m.get("group") or m["id"]) == g and m.get("status") != "rejected"]
             tpl.sort(key=lambda m: (m["id"] != me["id"], m.get("status") != "confirmed", m.get("machine") and m.get("status") != "confirmed"))
-        boxes = [m["box"] for m in tpl[:8]] or [box]
+        boxes = [m["box"] for m in tpl[:12]] or [box]
         loose = bool(b.get("loose"))
         # тяжёлый расчёт — в отдельном потоке: иначе, пока он идёт, сервер не отвечает никому (пропадают миниатюры и т. п.)
         def work(): return _repeats_run(rid, r, a, box, boxes, tpl, rejected, loose, b)

@@ -80,16 +80,18 @@ class TestShowcaseSelectionT140(unittest.TestCase):
 
         pool = json.loads(pool_path.read_text(encoding="utf-8"))
         items = pool.get("items") or []
-        self.assertGreaterEqual(len(items), 14)
-        self.assertLessEqual(len(items), 20)
+        auto_items = [it for it in items if it.get("added_by") != "studio"]
+        self.assertGreaterEqual(len(auto_items), 14)
+        self.assertLessEqual(len(auto_items), 20)
+        self.assertGreaterEqual(len(items), len(auto_items))
         self.assertEqual(len(pool.get("pilot_ids") or []), 4)
 
-        pilot_schools = {it["school"] for it in items if it.get("pilot")}
+        pilot_schools = {it["school"] for it in auto_items if it.get("pilot")}
         self.assertEqual(len(pilot_schools), 4, "Top-4 pilots must represent 4 distinct schools")
 
         by_school: dict[str, int] = {}
-        ids_set = {it["id"] for it in items}
-        for it in items:
+        ids_set = {it["id"] for it in auto_items}
+        for it in auto_items:
             by_school[it["school"]] = by_school.get(it["school"], 0) + 1
             self.assertGreaterEqual(it["min_side"], 1000)
             self.assertEqual(it["frame"], "whole")
@@ -296,9 +298,10 @@ class TestGeminiShowcaseEnrichT141(unittest.TestCase):
             text=True,
             check=True,
         )
+        pool_count = len(json.loads((REPO_ROOT / "data" / "showcase_pool.json").read_text(encoding="utf-8")).get("items") or [])
         out = json.loads(proc.stdout)
         self.assertTrue(out["dry_run"])
-        self.assertEqual(out["pool_rugs"], 20)
+        self.assertEqual(out["pool_rugs"], pool_count)
         self.assertTrue(out["all_desc_draft"])
         self.assertLess(out["projected_20_rugs"]["cost_usd_standard"], 2.0)
 
@@ -358,11 +361,12 @@ class TestColabShowcaseT142(unittest.TestCase):
             text=True,
             check=True,
         )
+        pool_count = len(json.loads((REPO_ROOT / "data" / "showcase_pool.json").read_text(encoding="utf-8")).get("items") or [])
         out = json.loads(proc.stdout)
         self.assertTrue(out["dry_run"])
         self.assertTrue(out["showcase"])
         self.assertEqual(out["test_groups"], 99)
-        self.assertEqual(out["showcase_rugs"], 20)
+        self.assertEqual(out["showcase_rugs"], pool_count)
         self.assertGreater(out["showcase_groups"], 0)
         self.assertGreater(out["showcase_proposals"], 0)
 
@@ -375,12 +379,141 @@ class TestColabShowcaseT142(unittest.TestCase):
             text=True,
             check=True,
         )
+        pool_count = len(json.loads((REPO_ROOT / "data" / "showcase_pool.json").read_text(encoding="utf-8")).get("items") or [])
         out = json.loads(proc.stdout)
         self.assertTrue(out["dry_run"])
         self.assertTrue(out["showcase"])
         self.assertEqual(out["t5_test"]["n"], 30)
-        self.assertEqual(out["showcase_rugs"], 20)
-        self.assertEqual(out["showcase_checked"], 20)
+        self.assertEqual(out["showcase_rugs"], pool_count)
+        self.assertGreaterEqual(out["showcase_checked"], 20)
+        self.assertLessEqual(out["showcase_checked"], pool_count)
+
+
+class TestSmartVlmShowcaseT146(unittest.TestCase):
+    def test_borderline_school_arbitration_t013_draft_and_flash_comparison(self) -> None:
+        from cps.tools import smart_vlm_showcase as SVS
+
+        card_baku = _make_card("r_baku", "baku")
+        card_guba = _make_card("r_guba", "guba")
+        self.assertTrue(SVS.is_borderline_school_case(card_baku, {"school": "baku"}))
+        self.assertTrue(SVS.is_borderline_school_case(card_guba, {"school": "ganja", "raw_school": "ganja-gazakh"}))
+        self.assertFalse(SVS.is_borderline_school_case(card_guba, {"school": "guba", "raw_school": "guba"}))
+
+        raw_reply = json.dumps({
+            "school_arbitration": {
+                "vlm_school": "shirvan",
+                "alternative_school": "baku",
+                "verdict": "reclassify_suggested",
+                "confidence": 0.88,
+                "diagnostic_features": ["Crisp diagonal field lattice", "Maraza-style stepped medallions", "Kufic main border"],
+                "reasoning_ru": "Чёткая диагональная решётка поля и куфическая кайма ближе к Ширвану.",
+                "reasoning_en": "Diagonal field lattice and Kufic border point to Shirvan кириллица.",
+            },
+            "showcase_desc": {
+                "status": "verified",
+                "az": {"field_type": "Şəbəkəli ara sahə", "summary": "Şirvan üslubunda xalça."},
+                "en": {"field_type": "Lattice field", "summary": "Crisp Shirvan lattice текст."},
+                "ru": {"field_type": "Решётчатое поле", "summary": "Ковёр ширванской школы."},
+            },
+            "missing_motifs": [
+                {"label": "matched_gol", "zone": "field", "size_tier": "large", "complexity": "medium", "box_2d": [400, 400, 560, 560], "confidence": 0.90},
+                {"label": "complex_peacock", "zone": "field", "size_tier": "small", "complexity": "complex", "box_2d": [220, 620, 310, 710], "confidence": 0.86},
+            ],
+        })
+        parsed = SVS.parse_smart_vlm_response(
+            raw_reply,
+            model_id="gemini-3.8-pro",
+            assigned_school="baku",
+            raw_school="baku",
+            existing_marks=[],
+            img_w=1200,
+            img_h=1600,
+        )
+        arb = parsed["school_arbitration"]
+        self.assertEqual(arb["vlm_school"], "shirvan")
+        self.assertTrue(arb["disagrees"])
+        self.assertTrue(arb["is_contested_pair"])
+        self.assertNotRegex(arb["reasoning_en"], r"[Ѐ-ӿ]")
+
+        desc = parsed["showcase_desc"]
+        self.assertEqual(desc["status"], "draft")
+        self.assertFalse(desc["verified"])
+        self.assertNotRegex(desc["en"], r"[Ѐ-ӿ]")
+
+        flash_item = {
+            "rid": "r_baku",
+            "candidates": [
+                {"label": "flash_gol", "box": [0.40, 0.40, 0.16, 0.16]},
+                {"label": "flash_only_border", "box": [0.05, 0.05, 0.08, 0.08]},
+            ],
+        }
+        cmp_res = SVS.compare_with_t141_flash(parsed["candidates"], flash_item, iou_thr=0.40)
+        self.assertEqual(cmp_res["matched_flash"], 1)
+        self.assertEqual(cmp_res["new_vs_flash"], 1)
+        self.assertEqual(cmp_res["complex_new"], 1)
+        self.assertEqual(cmp_res["flash_only"], 1)
+
+    def test_smart_vlm_dry_run_and_mocked_pipeline(self) -> None:
+        from cps.tools import smart_vlm_showcase as SVS
+        from PIL import Image
+
+        proc = subprocess.run(
+            [sys.executable, str(REPO_ROOT / "cps" / "tools" / "smart_vlm_showcase.py"), "--dry-run"],
+            cwd=str(REPO_ROOT),
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        out = json.loads(proc.stdout)
+        pool_count = len(json.loads((REPO_ROOT / "data" / "showcase_pool.json").read_text(encoding="utf-8")).get("items") or [])
+        self.assertTrue(out["dry_run"])
+        self.assertEqual(out["pool_rugs"], pool_count)
+        self.assertTrue(out["all_desc_draft"])
+        self.assertGreater(out["arbitration_summary"]["contested_pairs"], 0)
+
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            rugs_dir = td_p / "rugs"
+            rect_dir = td_p / "rug_rect"
+            img_dir = td_p / "rug_img"
+            rugs_dir.mkdir()
+            rect_dir.mkdir()
+            img_dir.mkdir()
+            Image.new("RGB", (600, 900), (120, 40, 40)).save(rect_dir / "r_baku.jpg")
+            (rugs_dir / "r_baku.json").write_text(json.dumps(_make_card("r_baku", "baku")), encoding="utf-8")
+            pool_p = td_p / "pool.json"
+            pool_p.write_text(json.dumps({"items": [{"id": "r_baku", "school": "baku", "pilot": True}]}), encoding="utf-8")
+            t141_p = td_p / "t141.json"
+            t141_p.write_text(json.dumps({"items": [{"rid": "r_baku", "candidates": [{"label": "flash_box", "box": [0.05, 0.05, 0.10, 0.10]}]}]}), encoding="utf-8")
+
+            def _mock_infer(_bytes, _prompt):
+                return SVS._mock_smart_vlm_response({"id": "r_baku", "school": "baku"}, {"school": "baku"}), {"input": 1200, "output": 500, "thinking": 400, "provider": "gemini", "model": "gemini-3.8-pro"}
+
+            out_json = td_p / "t146.json"
+            out_cands = td_p / "t146_cands.json"
+            out_rep = td_p / "t146.md"
+            payload = SVS.run_smart_vlm_showcase(
+                pool_path=pool_p,
+                rugs_dir=rugs_dir,
+                rect_dir=rect_dir,
+                img_dir=img_dir,
+                bundle_path=td_p / "missing_bundle.json",
+                t141_json_path=t141_p,
+                provider="gemini",
+                model_id="gemini-3.8-pro",
+                out_json=out_json,
+                out_candidates=out_cands,
+                out_report=out_rep,
+                infer_fn=_mock_infer,
+            )
+            self.assertEqual(payload["processed_rugs"], 1)
+            self.assertTrue(payload["all_desc_draft"])
+            self.assertTrue(out_rep.exists())
+            rep_txt = out_rep.read_text(encoding="utf-8")
+            self.assertIn("Арбитраж спорных школ", rep_txt)
+            self.assertIn("r_baku", rep_txt)
+            self.assertTrue(out_json.exists())
+            self.assertTrue(out_cands.exists())
 
 
 if __name__ == "__main__":

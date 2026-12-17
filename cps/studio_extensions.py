@@ -16,11 +16,12 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import secrets
 import threading
 import time
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from fastapi import APIRouter, Body, Request
 from fastapi.responses import JSONResponse, Response
@@ -1315,14 +1316,19 @@ def install_extensions(
             seen.add(sig)
             items.append({
                 "id": "var:" + str(v.get("id") or ""),
+                "variant_id": str(v.get("id") or ""),
                 "label": f"Вариант: {v.get('name') or v.get('id')}",
                 "kind": "variant",
                 "rid": str(v.get("rid") or ""),
                 "angle": 0,
                 "flip": 0,
+                "w": int(v.get("w") or len(rows[0])),
+                "h": int(v.get("h") or len(rows)),
+                "mutation_tags": list(v.get("mutation_tags") or []),
+                "diff_pct": v.get("diff_pct"),
                 "palette": pal,
                 "rows": rows,
-                "ts": int(v.get("created_ts") or 0),
+                "ts": int(v.get("ts") or v.get("created_ts") or 0),
             })
 
         # 2. Saved etalons from recolor_etalons.jsonl (newest first)
@@ -1377,54 +1383,291 @@ def install_extensions(
         items.sort(key=lambda x: x.get("ts") or 0, reverse=True)
         return {"items": items[:limit]}
 
+    _MUTATION_TAGS = ("color", "outline", "detail", "proportion", "custom")
+    _IDX_CHARS = "0123456789abcdefghijklmnopqrstuvwxyz"
+
+    def _norm_hex(hx: str) -> str:
+        s = str(hx or "").strip().lower()
+        if not s:
+            return ""
+        if not s.startswith("#"):
+            s = "#" + s
+        if len(s) == 4:
+            s = "#" + s[1] * 2 + s[2] * 2 + s[3] * 2
+        return s
+
+    def _norm_mutation_tags(raw: Any) -> List[str]:
+        if raw is None:
+            return []
+        if isinstance(raw, str):
+            toks = {t.strip().lower() for t in re.split(r"[,+\s;]+", raw) if t.strip()}
+        elif isinstance(raw, (list, tuple, set)):
+            toks = {str(x).strip().lower() for x in raw if str(x).strip()}
+        else:
+            toks = set()
+        return [t for t in _MUTATION_TAGS if t in toks]
+
+    def _load_parent_scheme_meta(pid: str) -> Dict[str, Any]:
+        out: Dict[str, Any] = {"parent_name": "", "motif": "", "family_id": None}
+        if not pid:
+            return out
+        wp = os.path.join(D_WORK, f"{pid}.json")
+        if os.path.exists(wp):
+            try:
+                wd = json.loads(Path(wp).read_text(encoding="utf-8"))
+                m = wd.get("meta") or {}
+                out["parent_name"] = str(m.get("name_az") or m.get("name") or "").strip()
+                out["motif"] = str(m.get("concept_id") or m.get("motif") or "").strip()
+            except Exception:
+                pass
+        if not out["parent_name"] or not out["motif"]:
+            bp = _bundle_path()
+            if bp and bp.exists():
+                try:
+                    raw = json.loads(bp.read_text(encoding="utf-8"))
+                    schemes = raw.get("items") if isinstance(raw, dict) and "items" in raw else (
+                        raw.get("schemes", raw) if isinstance(raw, dict) else raw
+                    )
+                    s = schemes.get(pid) if isinstance(schemes, dict) else next(
+                        (x for x in (schemes if isinstance(schemes, list) else []) if isinstance(x, dict) and str(x.get("id")) == pid),
+                        None,
+                    )
+                    if isinstance(s, dict):
+                        out["parent_name"] = out["parent_name"] or str(s.get("name_az") or s.get("name") or "").strip()
+                        out["motif"] = out["motif"] or str(s.get("motif") or "").strip()
+                except Exception:
+                    pass
+        try:
+            fams = api_scheme_families()
+            out["family_id"] = (fams.get("family_of") or {}).get(pid)
+        except Exception:
+            pass
+        return out
+
+    def _compute_variant_diff_and_tags(
+        vrows: List[str],
+        vpal: List[str],
+        parent_sch: Optional[Dict[str, Any]],
+    ) -> Tuple[Optional[float], List[str]]:
+        if not parent_sch or not parent_sch.get("rows"):
+            return None, ["custom"]
+        prows = [str(r) for r in (parent_sch.get("rows") or [])]
+        ppal = [_norm_hex(c) for c in (parent_sch.get("palette") or parent_sch.get("pal") or ["#ffffff", "#1a1a1a"])]
+        nvpal = [_norm_hex(c) for c in (vpal or [])]
+        ph = len(prows)
+        pw = max((len(r) for r in prows), default=0)
+        vh = len(vrows)
+        vw = max((len(r) for r in vrows), default=0)
+        H = max(ph, vh)
+        W = max(pw, vw)
+        if H == 0 or W == 0:
+            return 0.0, []
+
+        def _cidx(rows_lst: List[str], yy: int, xx: int) -> int:
+            rw = rows_lst[yy]
+            if xx >= len(rw):
+                return 0
+            idx = _IDX_CHARS.find(rw[xx].lower())
+            return idx if idx >= 0 else 0
+
+        diff_cells = 0
+        outline_diff = False
+        prop_diff = (vw != pw) or (vh != ph)
+        p_to_v_fg: Dict[int, set] = {}
+        color_remap = False
+
+        for yy in range(H):
+            for xx in range(W):
+                in_p = yy < ph and xx < pw
+                in_v = yy < vh and xx < vw
+                if not (in_p and in_v):
+                    diff_cells += 1
+                    outline_diff = True
+                    continue
+                pi = _cidx(prows, yy, xx)
+                vi = _cidx(vrows, yy, xx)
+                p_fg = pi != 0
+                v_fg = vi != 0
+                if p_fg != v_fg:
+                    outline_diff = True
+                pc = ppal[pi] if pi < len(ppal) else ""
+                vc = nvpal[vi] if vi < len(nvpal) else ""
+                if pc != vc:
+                    diff_cells += 1
+                if p_fg and v_fg:
+                    p_to_v_fg.setdefault(pi, set()).add(vc)
+                    if pi == vi and pc != vc:
+                        color_remap = True
+                elif (not p_fg) and (not v_fg) and pc != vc:
+                    color_remap = True
+
+        detail_diff = any(len(cols) > 1 for cols in p_to_v_fg.values())
+        if not color_remap:
+            for pi, cols in p_to_v_fg.items():
+                if len(cols) == 1:
+                    pc = ppal[pi] if pi < len(ppal) else ""
+                    if next(iter(cols)) != pc:
+                        color_remap = True
+                        break
+
+        tags: List[str] = []
+        if color_remap:
+            tags.append("color")
+        if outline_diff and not prop_diff:
+            tags.append("outline")
+        elif outline_diff and prop_diff:
+            # Check if overlapping region also changed foreground mask
+            ov_h, ov_w = min(ph, vh), min(pw, vw)
+            if any((_cidx(prows, yy, xx) != 0) != (_cidx(vrows, yy, xx) != 0) for yy in range(ov_h) for xx in range(ov_w)):
+                tags.append("outline")
+        if detail_diff:
+            tags.append("detail")
+        if prop_diff:
+            tags.append("proportion")
+
+        diff_pct = round(100.0 * diff_cells / (W * H), 2)
+        return diff_pct, [t for t in _MUTATION_TAGS if t in tags]
+
+    def _enrich_variant_record(v: Dict[str, Any]) -> Dict[str, Any]:
+        rec = dict(v)
+        pid = str(rec.get("parent_id") or "").strip() or None
+        rec["parent_id"] = pid
+        rows = [str(r) for r in (rec.get("rows") or [])]
+        pal = [str(c) for c in (rec.get("palette") or [])]
+        rec["w"] = int(rec.get("w") or (len(rows[0]) if rows else 0))
+        rec["h"] = int(rec.get("h") or len(rows))
+        tags = _norm_mutation_tags(rec.get("mutation_tags"))
+        if pid is None and not tags:
+            tags = ["custom"]
+        rec["mutation_tags"] = tags
+        if pid is None:
+            rec["diff_pct"] = None if rec.get("diff_pct") is None else float(rec["diff_pct"])
+        else:
+            if rec.get("diff_pct") is None and rows:
+                psch = _load_scheme_matrix(pid)
+                dp, auto_tags = _compute_variant_diff_and_tags(rows, pal, psch)
+                rec["diff_pct"] = dp
+                if not rec["mutation_tags"] and auto_tags:
+                    rec["mutation_tags"] = auto_tags
+        return rec
+
+    def _save_scheme_variants(variants: Dict[str, Dict[str, Any]]) -> None:
+        Path(scheme_variants_path).parent.mkdir(parents=True, exist_ok=True)
+        tmp = scheme_variants_path + ".part"
+        Path(tmp).write_text(json.dumps(variants, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(tmp, scheme_variants_path)
+
     @router.get("/api/scheme_variants")
-    def api_scheme_variants_list(parent_id: str = ""):
-        """T-127: List local scheme variants linked to parent schemes."""
+    def api_scheme_variants_list(parent_id: str = "", standalone: int = 0):
+        """T-127 + T-143: List local scheme variants & mutations (including standalone parent_id=null)."""
         variants = _load_scheme_variants()
-        items = list(variants.values())
-        if parent_id:
+        items = [_enrich_variant_record(v) for v in variants.values() if isinstance(v, dict)]
+        if standalone or parent_id in ("null", "__null__"):
+            items = [v for v in items if v.get("parent_id") is None]
+        elif parent_id:
             items = [v for v in items if str(v.get("parent_id") or "") == parent_id]
         items.sort(key=lambda v: -int(v.get("ts") or 0))
         return {"variants": items, "count": len(items)}
 
     @router.post("/api/scheme_variants")
     def api_scheme_variants_create(request: Request, body: dict = Body(default={})):
-        """T-127: Save edited recolor matrix as a local scheme variant linked to parent scheme."""
-        parent_id = str(body.get("parent_id") or body.get("scheme_id") or body.get("scheme") or "").strip()
+        """T-127 + T-143: Save edited matrix or standalone filler pattern as variant/mutation."""
+        raw_pid = body.get("parent_id")
+        if raw_pid is None and "scheme_id" in body:
+            raw_pid = body.get("scheme_id")
+        if raw_pid is None and "scheme" in body:
+            raw_pid = body.get("scheme")
+        parent_id: Optional[str] = str(raw_pid).strip() if raw_pid not in (None, "", "null") else None
+
         rows = body.get("rows")
         pal = body.get("palette")
-        if not parent_id or not isinstance(rows, list) or not rows or not isinstance(pal, list):
-            return JSONResponse({"ok": False, "error": "parent_id_rows_palette_required"}, status_code=400)
+        if not isinstance(rows, list) or not rows or not all(isinstance(r, str) and r for r in rows) or not isinstance(pal, list) or not pal:
+            return JSONResponse({"ok": False, "error": "rows_and_palette_required"}, status_code=400)
+
+        norm_rows = [str(r) for r in rows]
+        w = max(len(r) for r in norm_rows)
+        norm_rows = [r.ljust(w, "0") for r in norm_rows]
+        h = len(norm_rows)
+        norm_pal = [str(c) for c in pal]
+
         who = str(body.get("who") or getattr(request.state, "user", None) or "studio").strip()
         name = str(body.get("name") or "").strip()
-        h = len(rows)
-        w = len(str(rows[0])) if rows else 0
+
+        parent_sch = _load_scheme_matrix(parent_id) if parent_id else None
+        pmeta = _load_parent_scheme_meta(parent_id) if parent_id else {"parent_name": "", "motif": "", "family_id": None}
+        calc_diff, auto_tags = _compute_variant_diff_and_tags(norm_rows, norm_pal, parent_sch)
+
+        explicit_tags = _norm_mutation_tags(body.get("mutation_tags"))
+        if explicit_tags:
+            mutation_tags = explicit_tags
+        else:
+            mutation_tags = auto_tags if parent_id else ["custom"]
+
+        diff_pct = body.get("diff_pct")
+        if diff_pct is not None:
+            try:
+                diff_pct = round(float(diff_pct), 2)
+            except Exception:
+                diff_pct = calc_diff
+        else:
+            diff_pct = calc_diff
+
+        family_id = body.get("family_id") if "family_id" in body else pmeta.get("family_id")
+        motif = str(body.get("motif") or pmeta.get("motif") or "").strip()
+        parent_name = str(body.get("parent_name") or pmeta.get("parent_name") or "").strip()
+
         with _var_lock:
             variants = _load_scheme_variants()
-            idx = 1 + sum(1 for v in variants.values() if str(v.get("parent_id") or "") == parent_id)
-            vid = f"{parent_id}_v{idx}"
-            while vid in variants:
-                idx += 1
+            if parent_id:
+                idx = 1 + sum(1 for v in variants.values() if str(v.get("parent_id") or "") == parent_id)
                 vid = f"{parent_id}_v{idx}"
+                while vid in variants:
+                    idx += 1
+                    vid = f"{parent_id}_v{idx}"
+                default_name = f"{parent_name or parent_id} · вариант {idx}"
+            else:
+                idx = 1 + sum(1 for v in variants.values() if not v.get("parent_id"))
+                vid = f"custom_v{idx}"
+                while vid in variants:
+                    idx += 1
+                    vid = f"custom_v{idx}"
+                default_name = f"Новый узор {idx}"
+
             rec = {
                 "id": vid,
                 "parent_id": parent_id,
-                "name": name or f"{parent_id} · вариант {idx}",
+                "parent_name": parent_name or None,
+                "family_id": family_id,
+                "motif": motif,
+                "name": name or default_name,
                 "w": w,
                 "h": h,
-                "palette": [str(c) for c in pal],
-                "rows": [str(r) for r in rows],
+                "palette": norm_pal,
+                "rows": norm_rows,
+                "mutation_tags": mutation_tags,
+                "diff_pct": diff_pct,
+                "zone": str(body.get("zone") or "").strip(),
                 "rid": str(body.get("rid") or ""),
                 "mark_id": str(body.get("mark_id") or ""),
                 "who": who,
                 "ts": int(time.time()),
             }
             variants[vid] = rec
-            Path(scheme_variants_path).parent.mkdir(parents=True, exist_ok=True)
-            tmp = scheme_variants_path + ".part"
-            Path(tmp).write_text(json.dumps(variants, ensure_ascii=False, indent=2), encoding="utf-8")
-            os.replace(tmp, scheme_variants_path)
+            _save_scheme_variants(variants)
+        _invalidate_rcn_cache()
         return {"ok": True, "variant": rec}
+
+    @router.delete("/api/scheme_variants/{vid}")
+    def api_scheme_variants_delete(vid: str):
+        vid = str(vid or "").strip()
+        with _var_lock:
+            variants = _load_scheme_variants()
+            if vid not in variants:
+                return JSONResponse({"ok": False, "error": "variant_not_found"}, status_code=404)
+            removed = variants.pop(vid)
+            _save_scheme_variants(variants)
+        _invalidate_rcn_cache()
+        return {"ok": True, "deleted": vid, "variant": removed}
 
     # ---- T-101: One-Click Latif Auto-Decompose ----
     @router.post("/api/rugs/{rid}/auto_decompose")
@@ -1530,6 +1773,7 @@ def install_extensions(
             kinship_data=_load_kinship(),
             dict_path=Path(dict_path),
             bundle_path=bundle_p if bundle_p.exists() else None,
+            variants_data=_load_scheme_variants(),
             zone=zone,
             q=q,
             limit=limit,
@@ -1548,6 +1792,8 @@ def install_extensions(
             mark_id=str(body.get("mark_id") or body.get("mid") or ""),
             action=str(body.get("action") or ""),
             scheme=str(body.get("scheme") or ""),
+            scheme_variant=str(body.get("scheme_variant") or ""),
+            variants_data=_load_scheme_variants(),
             who=who,
             load_rug_fn=_load_rug_safe,
             save_rug_fn=save_fn,
@@ -1576,6 +1822,8 @@ def install_extensions(
                 mark_id=str(it.get("mark_id") or it.get("mid") or ""),
                 action=action,
                 scheme=str(it.get("scheme") or ""),
+                scheme_variant=str(it.get("scheme_variant") or ""),
+                variants_data=_load_scheme_variants(),
                 who=who,
                 load_rug_fn=_load_rug_safe,
                 save_rug_fn=save_fn,
