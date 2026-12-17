@@ -3396,9 +3396,9 @@ function rugShapeAll(key,tag){document.querySelectorAll('.shapeall').forEach(e=>
     o.querySelectorAll('.saT').forEach(el=>el.onclick=()=>{const x=j.items[+el.dataset.i];close();rugOpen(x.rid);});
   }).catch(e=>{o.innerHTML='<span class="mut">не вышло: '+esc(e.message||e)+'</span><button class="sm" id="saX">закрыть</button>';o.querySelector('#saX').onclick=close;});}
 const RG_STEP_T={
-  az:{back:'← Bütün xalçalar',pass:'Pasport',s1:'1. Düzləndirmə',s2:'2. Ara sahə və haşiyələr',s3:'3. Naxışlar',needQuad:'Əvvəlcə 1-ci addımda xalçanın 4 küncünü qoyun',goS1:'← 1. Düzləndirməyə keç',saved:'yadda saxlanıldı',toS2:'✓ Düzləndirmə hazırdır → Ara sahə və haşiyələr',toS3:'✓ Hazırdır → Naxışlara keç',refine:'🎯 Çərçivəni sxemə uyğunlaşdır'},
-  en:{back:'← All carpets',pass:'Passport',s1:'1. Rectify',s2:'2. Field & Borders',s3:'3. Patterns',needQuad:'Place 4 carpet corners on Step 1 first',goS1:'← Go to Step 1: Rectify',saved:'saved',toS2:'✓ Ready → Field & Borders',toS3:'✓ Ready → Go to Patterns',refine:'🎯 Snap box to scheme'},
-  ru:{back:'← Все ковры',pass:'Паспорт',s1:'1. Выпрямление',s2:'2. Поля и каймы',s3:'3. Узоры',needQuad:'Сначала поставьте 4 угла ковра на шаге 1',goS1:'← К шагу 1: Выпрямление',saved:'сохранено',toS2:'✓ Готово → Поля и каймы',toS3:'✓ Готово → К узорам',refine:'🎯 Довести рамку по схеме'}
+  az:{back:'← Bütün xalçalar',pass:'Pasport',s1:'1. Həndəsə (xalça + ara sahə)',s2:'2. Haşiyə qatları',s3:'3. Naxışlar',needQuad:'Əvvəlcə 1-ci addımda xalçanın 4 küncünü qoyun',goS1:'← 1. Həndəsəyə keç',saved:'yadda saxlanıldı',toS2:'✓ Həndəsə hazırdır → Haşiyə qatları',toS3:'✓ Hazırdır → Naxışlara keç',refine:'🎯 Çərçivəni sxemə uyğunlaşdır'},
+  en:{back:'← All carpets',pass:'Passport',s1:'1. Geometry (rug + field)',s2:'2. Border layers',s3:'3. Patterns',needQuad:'Place 4 carpet corners on Step 1 first',goS1:'← Go to Step 1: Geometry',saved:'saved',toS2:'✓ Geometry ready → Border layers',toS3:'✓ Ready → Go to Patterns',refine:'🎯 Snap box to scheme'},
+  ru:{back:'← Все ковры',pass:'Паспорт',s1:'1. Геометрия (ковёр + поле)',s2:'2. Слои каймы',s3:'3. Узоры',needQuad:'Сначала поставьте 4 угла ковра на шаге 1',goS1:'← К шагу 1: Геометрия',saved:'сохранено',toS2:'✓ Геометрия готова → Слои каймы',toS3:'✓ Готово → К узорам',refine:'🎯 Довести рамку по схеме'}
 };
 function rgSt(k){const l=(window.CPS_I18N&&window.CPS_I18N.getLang?window.CPS_I18N.getLang():(localStorage.getItem('cps_lang')||'az'))||'az';return (RG_STEP_T[l]||RG_STEP_T.az)[k]||RG_STEP_T.ru[k]||k;}
 function rugStepRectDone(r){const L=r&&r.layout;return !!(L&&layH(L)&&['confirmed','accepted'].includes(L.quad_status));}
@@ -4025,16 +4025,7 @@ function rugViewEvents(){
     if(tg.dataset&&tg.dataset.sh&&R.tool==='split'&&R.spSel!=null){R.drag={t:'sresize',h:tg.dataset.sh,i:R.spSel,b0:[...R.split[R.spSel]],p0:p};e.preventDefault();return;}
     if(tg.dataset&&tg.dataset.sp!=null&&R.tool==='split'){const i=+tg.dataset.sp,was=R.spSel===i;R.spSel=i;if(was)R.drag={t:'smove',i,b0:[...R.split[i]],p0:p};rugDraw();rugSide();e.preventDefault();return;}
     if(R.tool==='split'&&rro())return;
-    if(R.step==='rectify'){const L=R.rug.layout;if(!L||rro())return;
-      if(tg.dataset&&tg.dataset.efk&&tg.dataset.efi!=null){R.drag={t:'efn',k:tg.dataset.efk,i:+tg.dataset.efi,L};e.preventDefault();return;}
-      if(tg.dataset&&tg.dataset.efs&&R.edgeCurveEdit&&layH(L)){const ef=R.rug.edge_fix||(R.rug.edge_fix={v:2,c:[[0,0],[1,0],[1,1],[0,1]],top:[],bot:[],left:[],right:[],mode:'smooth'});
-        const k=tg.dataset.efs,[qx,qy]=layToUV(L,p.x,p.y),c2=v=>+Math.max(-0.25,Math.min(1.25,v)).toFixed(4);
-        ef[k]=ef[k]||[];if(ef[k].length<8){ef[k].push([c2(qx),c2(qy)]);ef[k].sort((a,b)=>(k==='top'||k==='bot'?a[0]-b[0]:a[1]-b[1]));
-          const idx=ef[k].findIndex(pt=>pt[0]===c2(qx)&&pt[1]===c2(qy));R.drag={t:'efn',k,i:Math.max(0,idx),L,moved:true};rugDraw();rugSide();}
-        e.preventDefault();return;}
-      if(tg.dataset&&tg.dataset.q!=null&&L.quad){R.drag={t:'quad',i:+tg.dataset.q,L};e.preventDefault();return;}
-      return;}
-    if(R.step==='structure'){if(R.fldEd&&!rro()){
+    if(R.step==='rectify'||R.step==='structure'){if(R.fldEd&&rugRectOn()&&!rro()){
         if(tg.dataset&&tg.dataset.fnk&&tg.dataset.fni!=null){R.drag={t:'fldn',k:tg.dataset.fnk,i:+tg.dataset.fni,ed:R.fldEd};fldLoupe(true,p.u,p.v,e.clientX,e.clientY);e.preventDefault();return;}
         let fi=tg.dataset&&tg.dataset.fc!=null?+tg.dataset.fc:-1;
         if(fi<0){   // угол у самого края холста: попадаем по близости (до 18 px), а не только по кружку
@@ -4046,6 +4037,15 @@ function rugViewEvents(){
             const idx=ed[k].findIndex(pt=>pt[0]===u&&pt[1]===v);
             R.drag={t:'fldn',k,i:Math.max(0,idx),ed,moved:true};fldLoupe(true,u,v,e.clientX,e.clientY);rugDraw();rugFieldBox(R.rug,R.fld);}
           e.preventDefault();return;}}
+      if(R.step==='structure')return;}
+    if(R.step==='rectify'){const L=R.rug.layout;if(!L||rro())return;
+      if(tg.dataset&&tg.dataset.efk&&tg.dataset.efi!=null){R.drag={t:'efn',k:tg.dataset.efk,i:+tg.dataset.efi,L};e.preventDefault();return;}
+      if(tg.dataset&&tg.dataset.efs&&R.edgeCurveEdit&&layH(L)){const ef=R.rug.edge_fix||(R.rug.edge_fix={v:2,c:[[0,0],[1,0],[1,1],[0,1]],top:[],bot:[],left:[],right:[],mode:'smooth'});
+        const k=tg.dataset.efs,[qx,qy]=layToUV(L,p.x,p.y),c2=v=>+Math.max(-0.25,Math.min(1.25,v)).toFixed(4);
+        ef[k]=ef[k]||[];if(ef[k].length<8){ef[k].push([c2(qx),c2(qy)]);ef[k].sort((a,b)=>(k==='top'||k==='bot'?a[0]-b[0]:a[1]-b[1]));
+          const idx=ef[k].findIndex(pt=>pt[0]===c2(qx)&&pt[1]===c2(qy));R.drag={t:'efn',k,i:Math.max(0,idx),L,moved:true};rugDraw();rugSide();}
+        e.preventDefault();return;}
+      if(tg.dataset&&tg.dataset.q!=null&&L.quad){R.drag={t:'quad',i:+tg.dataset.q,L};e.preventDefault();return;}
       return;}
     if(tg.dataset&&tg.dataset.h&&R.sel&&!rro()){R.drag={t:'resize',h:tg.dataset.h,m:R.sel,b0:[...R.sel.box],p0:p};e.preventDefault();return;}
     // рамку двигаем, только если она уже выбрана; первый клик по чужой рамке — выбрать. В режиме «обведите элемент …» рамки не мешают рисовать
@@ -4057,7 +4057,7 @@ function rugViewEvents(){
   V.oncontextmenu=e=>e.preventDefault();
   V.ondblclick=e=>{const tg=e.target;if(R.step==='rectify'&&R.edgeCurveEdit&&!rro()&&tg.dataset&&tg.dataset.efk&&tg.dataset.efi!=null&&R.rug.edge_fix){
     R.rug.edge_fix[tg.dataset.efk].splice(+tg.dataset.efi,1);rugDraw();rugSide();rugEdgeSave(false);e.preventDefault();}
-    if(R.step==='structure'&&R.fldEd&&!rro()&&tg.dataset&&tg.dataset.fnk&&tg.dataset.fni!=null){
+    if((R.step==='structure'||R.step==='rectify')&&R.fldEd&&!rro()&&tg.dataset&&tg.dataset.fnk&&tg.dataset.fni!=null){
       R.fldEd[tg.dataset.fnk].splice(+tg.dataset.fni,1);rugDraw();rugFieldBox(R.rug,R.fld);e.preventDefault();}};
   V.ondragover=e=>{if(R.dragScheme&&!rro()){e.preventDefault();V.classList.add('drop');}};V.ondragleave=()=>V.classList.remove('drop');
   V.ondrop=e=>{V.classList.remove('drop');const ds=R.dragScheme;R.dragScheme=null;if(!ds||rro())return;e.preventDefault();rugDropScheme(ds,rugPt(e));};
@@ -4194,7 +4194,7 @@ function rugDraw(){
   const sw=1.6/R.z,fs=12/R.z,sel=R.sel,grp=sel?(sel.group||sel.id):null;let h='';
   const L=R.rug.layout;
   // Шаг 1: выпрямление — 4 угла ковра и опционально кривые краёв через узлы (T-102)
-  if(R.step==='rectify'&&L&&layH(L)){
+  if(R.step==='rectify'&&L&&layH(L)&&!rugRectOn()){
     const pts=L.quad.map(q=>`${(q[0]*R.iw).toFixed(1)},${(q[1]*R.ih).toFixed(1)}`).join(' '),qok=L.quad_status==='confirmed';
     const ef=efOf(R.rug);
     h+=`<polygon points="${pts}" fill="none" stroke="#ffe066" stroke-width="${2.2/R.z}" ${qok?'':`stroke-dasharray="${8/R.z} ${5/R.z}"`} style="pointer-events:none" opacity=".95"/>`;
@@ -4210,8 +4210,8 @@ function rugDraw(){
     if(!rro()&&R.tool!=='split'){const rr=9/R.z;L.quad.forEach((q,i)=>{const x=q[0]*R.iw,y=q[1]*R.ih;
       h+=`<circle data-q="${i}" cx="${x}" cy="${y}" r="${rr}" fill="#ffe066" fill-opacity=".85" stroke="#000" stroke-width="${1.5/R.z}" style="cursor:move"><title>угол ковра — тяните</title></circle><circle cx="${x}" cy="${y}" r="${1.8/R.z}" fill="#000" style="pointer-events:none"/>`;});}
   }
-  // Шаг 2: поля и каймы на большом выпрямленном холсте
-  if(R.step==='structure'&&rugRectOn()){
+  // Шаг 1 (в режиме выпрямленного ковра) и Шаг 2: граница поля и слои кайм на большом выпрямленном холсте
+  if((R.step==='structure'||R.step==='rectify')&&rugRectOn()){
     const j=R.fld&&R.fld._k===fldKey(R.rug)?R.fld:null,ed=R.fldEd&&R.fldEd.rid===R.rug.id?R.fldEd:null;
     const F=(j&&j.field)||(L&&L.field);
     if(j&&j.cands&&!ed&&!F){
@@ -5511,16 +5511,16 @@ async function rugFieldBox(r,j){const E=$('rgFld');if(!E)return;
       <div class="rgrow"><button class="sm" id="rgFldMode">линия: ${ed.mode==='line'?'прямые отрезки':'плавная кривая'}</button>${nFldNodes?'<button class="sm" id="rgFldClrNodes" style="color:var(--bad)">✕ сбросить узлы</button>':''}</div>
       <div class="rgrow"><button class="sm pri2" id="rgFldSave">✓ сохранить границу</button><button class="sm" id="rgFldCancel">отмена</button></div>
       <div class="rgrow">${no}${F?'<button class="sm" id="rgFldClr" style="color:var(--bad)">убрать</button>':''}</div>`
-    :F?`${rro()?'':'<div class="rgrow"><button class="sm" id="rgFldDraw" style="flex:1;text-align:center">✎ Редактировать поле и узлы</button><button class="sm" id="rgToRectStep" title="Если край ковра волнистый — поправить углы и края на шаге 1">↶ Края</button></div>'}${link}`
+    :F?`${rro()?'':`<div class="rgrow"><button class="sm" id="rgFldDraw" style="flex:1;text-align:center">✎ Редактировать поле и узлы</button>${R.step==='structure'?'<button class="sm" id="rgToRectStep" title="Поправить углы, края или геометрию поля на Шаге 1">↶ Геометрия</button>':''}</div>`}${link}`
     :`<small class="mut">${j.cands.length?'Выберите линию машины (цветные на ковре) или поставьте рамку сами.':'Машина линию поля не нашла — поставьте рамку поля сами.'}</small>
       ${rro()?'':`<div class="rgrow">${j.cands.map((c,i)=>`<button class="sm" data-fcand="${i}" style="background:${FLC[i]};color:#111" data-tip="линия ${i+1}: глубина ${c.pct}%">${i+1}</button>`).join('')}<button class="sm" id="rgFldDraw">✎ поставить самому</button></div>
       <div class="rgrow">${no}</div>`}`;
   E.innerHTML=`<div class="rgrow">${st}</div>${body}`;
-  rugDockShow(!!(F&&F.curves));if(!(F&&F.curves)&&$('rgLayers'))$('rgLayers').innerHTML='';
+  rugDockShow(R.step==='structure'&&!!(F&&F.curves));if(!(F&&F.curves)&&$('rgLayers'))$('rgLayers').innerHTML='';
   rugDraw();
   if(rro())return;
   const send=async b=>{try{const n=await api('/api/rugs/'+encodeURIComponent(r.id)+'/field',b);R.fldEd=null;R.bandBust=Date.now();fldSync(r,n.layout);R.fld=n.w?n:null;if(R.fld)R.fld._k=fldKey(r);const x=R.list.find(y=>y.id===r.id);if(x)x.fld=!!(n.layout&&n.layout.field);rugSide();rugDraw();stat('граница поля сохранена','ok');}catch(e){fail(e);}};
-  E.querySelectorAll('[data-fcand]').forEach(b=>b.onclick=()=>send({a:b.dataset.fcand}));
+  E.querySelectorAll('[data-fcand]').forEach(b=>b.onclick=()=>{if(R.step==='rectify'&&!R.rect&&layH(r.layout)){R.rect=true;R.fitNext=true;}send({a:b.dataset.fcand});});
   $('rgFldNo')&&($('rgFldNo').onclick=()=>send({a:'nofield'}));$('rgFldEdges')&&($('rgFldEdges').onclick=()=>send({a:'edges'}));
   $('rgFldClr')&&($('rgFldClr').onclick=()=>{if(confirm('Убрать границу поля?'))send({a:'clear'});});
   $('rgToRectStep')&&($('rgToRectStep').onclick=()=>rugSetStep('rectify'));
@@ -5530,6 +5530,7 @@ async function rugFieldBox(r,j){const E=$('rgFld');if(!E)return;
       if(C){const md=k=>C[k][Math.floor(C[k].length/2)],l=md('left')/W,rr=1-md('right')/W,t=md('top')/H,b=1-md('bot')/H;c=[[l,t],[rr,t],[rr,b],[l,b]];}
       else{const dx=.15*Math.min(W,H)/W,dy=.15*Math.min(W,H)/H;c=[[dx,dy],[1-dx,dy],[1-dx,1-dy],[dx,1-dy]];}
       R.fldEd={rid:r.id,mode:'smooth',c:c.map(p=>p.map(v=>+v.toFixed(4))),top:[],bot:[],left:[],right:[]};}
+    if(R.step==='rectify'&&!R.rect&&layH(r.layout)){R.rect=true;R.fitNext=true;rugRender();return;}
     rugFieldBox(r,j);});
   $('rgFldMode')&&($('rgFldMode').onclick=()=>{if(!R.fldEd)return;R.fldEd.mode=R.fldEd.mode==='line'?'smooth':'line';rugDraw();rugFieldBox(r,j);});
   $('rgFldClrNodes')&&($('rgFldClrNodes').onclick=()=>{if(!R.fldEd)return;EF_SD.forEach(k=>R.fldEd[k]=[]);rugDraw();rugFieldBox(r,j);});
@@ -5667,8 +5668,8 @@ async function rugEdgeSave(rebuild=true){
 }
 function rugRectifyPanel(E,r){const L=r.layout,Q=L&&L.quad,qs=L&&L.quad_status,ef=efOf(r),nNodes=ef?EF_SD.reduce((s,k)=>s+((ef[k]||[]).length),0):0;
   const qst=!Q?'<i class="mut">не поставлены</i>':(qs==='confirmed'?'<span style="color:var(--ok)">✓ проверены</span>':(qs==='edited'?'поправлены, не подтверждены':'найдены автоматически, проверьте'));
-  E.innerHTML=`<div class="rgform"><div class="rgwarn"><b>① Выпрямление ковра</b><br><small>Поставьте 4 угла ковра (жёлтые точки на фото, без бахромы) и нажмите «✓ углы верны». Если края волнистые — включите узлы по краям ниже.</small></div>
-    <h4 style="margin:8px 0 4px">4 угла ковра</h4>
+  E.innerHTML=`<div class="rgform"><div class="rgwarn"><b>① Геометрия ковра и поля</b><br><small>1) Выровняйте ковёр по 4 углам (без бахромы) и краям. 2) Поставьте границу поля и узлы — дальше можно сразу размечать слои каймы и узоры.</small></div>
+    <div class="rgsech"><h4>4 угла ковра</h4>${Q&&layH(L)?`<button class="sm ${R.rect?'':'on'}" id="rgViewRawBtn" title="Исходное фото — правка углов и краёв">🖼 Углы</button><button class="sm ${R.rect?'on':''}" id="rgViewRectBtn" title="Выпрямленный ковёр — правка границы поля">▦ Поле</button>`:''}</div>
     <div class="rgrow"><span>${qst}</span></div>
     ${rro()?'':`<div class="rgrow"><button class="sm" id="rgQAuto" data-latif-ai="CornerRefine v4 + T-114 BiRefNet">⚙ ${Q?'найти углы заново':'найти 4 угла'} ${aiMark('CornerRefine v4 + T-114 BiRefNet')}</button>${!Q&&L&&L.carpet?'<button class="sm" id="rgQRect">углы = рамка ковра</button>':''}${Q&&qs!=='confirmed'?'<button class="sm pri2" id="rgQOk">✓ углы верны</button>':''}</div>`}
     ${Q?`<div class="rgcz" id="rgCz" aria-label="углы крупно">${[0,1,3,2].map(k=>`<button class="rgczt" data-k="${k}" data-tip="угол крупно (×6); клик — приблизить этот угол на фото">${['↖','↗','↘','↙'][k]}</button>`).join('')}</div><small class="mut">крест должен стоять на углу ковра — бахрома не в счёт</small>
@@ -5679,10 +5680,15 @@ function rugRectifyPanel(E,r){const L=r.layout,Q=L&&L.quad,qs=L&&L.quad_status,e
     </div>
     ${R.edgeCurveEdit&&!rro()?`<div class="rgrow"><button class="sm" id="rgEdgeMode">линия: ${(ef&&ef.mode==='line')?'прямые отрезки':'плавная кривая'}</button></div><small class="mut">Кликните по оранжевой стороне на фото — добавить узел; тяните узел на край ворса; двойной клик по узлу — убрать.</small>`:''}
     <div class="rgedge">${Object.entries(EDGERU).map(([k,l])=>`<label><input type="checkbox" data-edge="${k}" ${rro()?'disabled':''} ${((r.edge||{})[k]||[]).length?'checked':''}> ${l}</label>`).join('')}</div>
-    <div class="rgrect"><img id="rgRectImg" alt="выпрямленный ковёр" src="/rugrect/${encodeURIComponent(r.id)}.jpg?t=${R.rectT||0}" style="width:100%;border-radius:6px;background:#0002;min-height:40px"><small class="mut">превью выпрямленного ковра — если края кривые, поправьте углы или узлы</small></div>`:''}
+    <h4 style="margin:12px 0 4px">Граница поля</h4>
+    <div id="rgFld">${['confirmed','accepted','edited'].includes(qs)?'<small class="mut"><span class="spin"></span> строю ровные края и линии поля…</small>':'<small class="mut">Нажмите «✓ углы верны» выше, чтобы поставить границу поля прямо здесь.</small>'}</div>
+    <div class="rgrect" style="margin-top:8px"><img id="rgRectImg" alt="выпрямленный ковёр" src="/rugrect/${encodeURIComponent(r.id)}.jpg?t=${R.rectT||0}" style="width:100%;border-radius:6px;background:#0002;min-height:40px"><small class="mut">превью выпрямленного ковра</small></div>`:''}
     ${rro()||r.split_from||(r.split_into||[]).length?'':`<div class="rgrow" style="margin-top:8px"><button class="sm" id="rgSplitPhoto">✂ Несколько ковров на фото — разделить <kbd>K</kbd></button></div>`}
     <div class="rfoot"><button class="pri" id="rgNextStep2" ${Q?'':'disabled'}>${esc(rgSt('toS2'))}</button></div></div>`;
   rugCornerPaint();
+  $('rgViewRawBtn')&&($('rgViewRawBtn').onclick=()=>{if(!R.rect)return;R.rect=false;R.fldEd=null;R.fitNext=true;rugRender();});
+  $('rgViewRectBtn')&&($('rgViewRectBtn').onclick=()=>{if(R.rect||!layH(L))return;R.rect=true;R.fitNext=true;rugRender();});
+  if(Q&&['confirmed','accepted','edited'].includes(qs))rugFieldBox(r);
   E.querySelectorAll('.rgczt').forEach(b=>b.onclick=()=>{const q=(R.rug.layout||{}).quad;if(!q)return;const p=q[+b.dataset.k],d=0.04;rugFocus({box:[Math.max(0,p[0]-d),Math.max(0,p[1]-d),2*d,2*d]});});
   E.querySelectorAll('[data-edge]').forEach(c=>c.onchange=async()=>{const k=c.dataset.edge;try{const j=await api('/api/rugs/'+encodeURIComponent(r.id),{edge_flags:{[k]:c.checked}});r.edge=j.edge||{};stat((c.checked?'отмечено: ':'снято: ')+EDGERU[k],'ok');}catch(e){c.checked=!c.checked;fail(e);}});
   $('rgEdgeCurveBtn')&&($('rgEdgeCurveBtn').onclick=async()=>{R.edgeCurveEdit=!R.edgeCurveEdit;if(R.edgeCurveEdit&&!r.edge_fix)r.edge_fix={v:2,c:[[0,0],[1,0],[1,1],[0,1]],top:[],bot:[],left:[],right:[],mode:'smooth'};if(!R.edgeCurveEdit&&efOf(r))await rugEdgeSave(true);rugDraw();rugSide();});
