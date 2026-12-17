@@ -286,13 +286,13 @@ def t04b_rug_quad(pg, ctx):
     assert e.get('wavy'), f'галочка «края кривые» не сохранилась: {e}'
     pg.uncheck('#rgSide [data-edge="wavy"]'); pg.wait_for_timeout(800)
     assert not (get(ctx['url'] + 'api/rugs/' + urllib.parse.quote(rid0)).get('edge') or {}).get('wavy'), 'галочка не снимается'
-    # шаг 2: Поля и каймы по выпрямленному ковру; контрольный набор
+    # шаг 2: Поля и каймы по выпрямленному ковру
     pg.click('#rgNextStep2'); pg.wait_for_timeout(1200)
     assert pg.evaluate("R.step") == 'structure' and pg.evaluate("rugRectOn()"), 'шаг 2 не переключил на выпрямленный ковёр'
     pg.wait_for_selector('#rgFld', timeout=10000)
-    pg.check('#rgCtl'); pg.wait_for_timeout(1500)
+    assert not pg.query_selector('#rgCtl'), 'контрольный набор упразднён'
+    pg.wait_for_timeout(1500)
     r = json.load(urllib.request.urlopen(ctx['url'] + 'api/rugs/persp_1'))
-    assert r.get('control') is True, 'отметка «контрольный набор» не сохранилась'
     assert (r.get('layout') or {}).get('quad_status') == 'confirmed' and len(r['layout']['quad']) == 4, 'углы не сохранились на сервере'
     errors_ok(ctx, '4 угла'); pg.screenshot(path=f'{OUT}/04b_rug_quad.png')
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
@@ -2779,15 +2779,17 @@ def t64_studio_field_bands_v1278(pg, ctx):
     assert ((get(u + 'api/rugs/fieldrug3').get('layout') or {}).get('field') or {}).get('curves'), 'сохранение ковра стёрло границу поля'
     # ленты кайм: 4 ленты, линия слоя, «✓ слои верны»
     pg.wait_for_selector('#rgBands .rgband', timeout=15000)
-    assert pg.evaluate("document.querySelectorAll('#rgBands .rgband').length") == 4, 'должно быть четыре ленты каймы'
+    assert pg.evaluate("document.querySelectorAll('#rgBands .rgband').length") == 1 and pg.evaluate("document.querySelectorAll('#rgBands [data-bside]').length") == 4, 'должна быть одна лента и переключатель четырёх сторон'
     pg.click('#rgBandAdd'); pg.wait_for_timeout(400); pg.click('#rgBandOk'); pg.wait_for_timeout(300)
     pg.query_selector('#rgBands').scroll_into_view_if_needed(); pg.screenshot(path=os.path.join(OUT, 't64_bands.png'))
     pg.evaluate("rugSaveNow()"); pg.wait_for_timeout(1200)
     B = (get(u + 'api/rugs/fieldrug3').get('layout') or {}).get('bands') or {}
     assert len(B.get('cuts') or []) == 1 and len(B.get('rings') or []) == 2 and B.get('status') == 'confirmed', f'слои кайм не сохранились: {B}'
-    assert pg.evaluate("document.querySelectorAll('#rgBands .rgring').length") == 2, 'подписи слоёв не нарисованы'
+    assert pg.evaluate("document.querySelectorAll('#rgLayers .rgring').length") == 2, 'подписи слоёв не нарисованы'
     # ручная граница: 4 угла прямо на большом выпрямленном холсте (#rgSvg), тянем левый верхний
+    assert not pg.query_selector('#rgFld [data-fcand]') and not pg.query_selector('#rgFldNo'), 'граница поставлена — остаётся только «редактировать поле»'
     pg.click('#rgFldDraw'); pg.wait_for_selector('#rgSvg circle[data-fc]', timeout=3000)
+    assert pg.query_selector('#rgFldNo') and pg.query_selector('#rgFldEdges'), 'при правке рамки должны быть «нет каймы» и «края испорчены»'
     pg.wait_for_timeout(200)
     c0 = pg.query_selector('#rgSvg circle[data-fc="0"]').bounding_box(); im = pg.query_selector('#rgImg').bounding_box()
     pg.mouse.move(c0['x'] + c0['width'] / 2, c0['y'] + c0['height'] / 2); pg.mouse.down()

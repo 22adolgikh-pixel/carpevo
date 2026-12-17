@@ -467,16 +467,24 @@ aside{min-height:0}
 #rgPeek .pim{width:100%;aspect-ratio:3/4;object-fit:contain;background:var(--canvas);border-radius:8px}#rgPeek .pt{font-size:15px;font-weight:600;margin:10px 0 2px}#rgPeek .pm{color:var(--mut);font-size:12px}
 #rgPeek .tw{display:flex;gap:8px;align-items:center;padding:6px;border-radius:6px;background:var(--pan2);margin-top:6px;font-size:12px;cursor:pointer;border:0;width:100%;text-align:left;color:var(--tx)}#rgPeek .tw img{width:40px;height:52px;object-fit:cover;border-radius:3px}
 #rgEditV{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 300px}
-#rgEditV.step-structure{grid-template-columns:minmax(0,1fr) clamp(440px,46vw,720px)}
 #rgLeft{display:none;overflow:auto;border-right:1px solid var(--ln);background:var(--pan);padding:8px 10px}
 #rgEditV.step-patterns{grid-template-columns:480px minmax(0,1fr) 300px}
 #rgEditV.step-patterns #rgSide{order:-1;border-left:0;border-right:1px solid var(--ln)}#rgEditV.step-patterns #rgLeft{order:1;border-right:0;border-left:1px solid var(--ln)}   /* v12.94: как в Figma 9:723 — узоры слева, выбранная рамка справа */
 #rgEditV.step-patterns #rgLeft{display:block}
 @media(max-width:1280px){#rgEditV.step-patterns{grid-template-columns:460px minmax(0,1fr) 280px}}
-@media(max-width:1100px){#rgEditV{grid-template-columns:minmax(0,1fr) 280px}#rgEditV.step-structure{grid-template-columns:minmax(0,1fr) clamp(340px,46vw,520px)}}
-#rgEditV.step-structure .rgband-wrap{overflow:auto;max-height:54vh;border:1px solid var(--ln);border-radius:8px;padding:6px;background:#0b0c0f}
-#rgEditV.step-structure .rgbands{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:start;transform-origin:0 0}
-#rgEditV.step-structure .rgband img{height:auto;max-height:none}
+@media(max-width:1100px){#rgEditV{grid-template-columns:minmax(0,1fr) 280px}}
+#rgDock{flex:none;height:clamp(230px,33vh,320px);margin:0 12px 10px;display:flex;flex-direction:column;gap:8px;padding:8px 12px 10px;background:var(--pan);border:1px solid var(--ln);border-radius:13px;min-width:0}
+#rgDock[hidden]{display:none}
+/* пейджер ковров не должен лежать на доке с лентой */
+body.rugmode:not(.nosbar):has(#rgEditV[style*="grid"] #rgDock:not([hidden])) #sbar{bottom:calc(clamp(230px,33vh,320px) + 22px)}
+#rgBands{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.rgdkrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.rgdkrow>.sp{flex:1}
+.rgdkh{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.rgband-wrap{flex:1;min-height:60px;overflow:auto;border-radius:6px;background:var(--canvas)}
+.rglayers{display:flex;flex-direction:column;gap:6px}
+.rglayers .rgring{display:flex;align-items:center;gap:8px;width:100%;padding:7px 8px;border:1px solid transparent;border-radius:6px;background:var(--pan2);color:var(--tx);font-size:12px;cursor:pointer;margin:0}
+.rglayers .rgring:hover{background:var(--sel)}.rglayers .rgring i{width:4px;height:16px;border-radius:2px;flex:none}.rglayers .rgring span{flex:1;text-align:left}.rglayers .rgring small{color:var(--mut)}
+.rgsech{display:flex;align-items:center;gap:6px;margin:6px 0 2px}.rgsech h4{margin:0;flex:1}
 #rgPatLib .rgschs{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
 #rgPatLib .rgsch{padding:4px;border-radius:6px}
 #rgPatLib .rgsch img{width:100%;height:84px}
@@ -559,7 +567,7 @@ label.btn{display:inline-block;border:1px solid var(--ln);border-radius:6px;padd
 .rgcrop{text-align:center;background:#0b0c0f;border-radius:6px;padding:4px}.rgcrop img{max-width:100%;max-height:220px}
 .rgschs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin-top:6px}.rgsch{cursor:pointer;border:2px solid transparent;border-radius:4px;text-align:center;background:#fff1;padding:2px}.rgsch.on{border-color:var(--on)}
 .rgsch{position:relative}.rgfld{position:relative;margin:4px 0;background:#0003;border-radius:6px;overflow:hidden}.rgfld img{display:block;width:100%;user-select:none}.rgfld svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-.rgbands{display:flex;flex-direction:column;gap:6px;margin:6px 0}.rgband{position:relative;width:100%;height:64px;background:#0003;border-radius:4px;overflow:hidden}.rgband img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;user-select:none}.rgband svg{position:absolute;inset:0;width:100%;height:100%;cursor:ns-resize;touch-action:none}.rgband small{position:absolute;left:4px;bottom:2px;font-size:10px;background:#000a;color:#fff;padding:0 4px;border-radius:3px}
+.rgband{position:relative;height:100%;min-height:60px;overflow:hidden}.rgband img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;user-select:none}.rgband svg{position:absolute;inset:0;width:100%;height:100%;cursor:ns-resize;touch-action:none}.rgband small{position:absolute;left:4px;bottom:2px;font-size:10px;background:#000a;color:#fff;padding:0 4px;border-radius:3px}
 .rgsimb{position:absolute;top:2px;right:2px;width:20px;height:20px;padding:0;border-radius:4px;border:1px solid #0006;background:rgba(16,18,22,.78);color:#fff;font-size:13px;line-height:18px;opacity:.55;cursor:pointer}.rgsch:hover .rgsimb,.rgsimb:focus{opacity:1}
 .rgsimh{display:flex;gap:8px;align-items:center;padding:6px;margin-bottom:4px;border-radius:6px;background:var(--sel)}.rgsimh img{width:48px;height:48px;object-fit:contain;image-rendering:pixelated;background:#fff;border-radius:4px}.rgsimh span{flex:1;font-size:12px}
 .rgsch img{width:72px;height:72px;object-fit:contain;image-rendering:pixelated;background:#fff}.rgsch small{display:block;font-size:10px;color:var(--mut);overflow:hidden;white-space:nowrap}
@@ -963,7 +971,7 @@ body.red .rgstep-grp .rgstep.on{background:var(--sel);color:var(--tx);font-weigh
 <script>(function(){const el=document.getElementById("cpsPre"),t0=Date.now();const done=()=>{clearInterval(w);el.classList.add("off");setTimeout(()=>el.remove(),300);};const w=setInterval(()=>{if((typeof S!=='undefined'&&S.figures&&S.figures.length&&Date.now()-t0>500)||Date.now()-t0>8000)done();},200);})();</script>
 
 <header>
-  <div class="hl"><span class="cps-badge" aria-label="Carpet Pattern Studio" data-tip="Carpet Pattern Studio"><svg class="cps-glyph" viewBox="0 0 11 10" width="12" height="11" aria-hidden="true"><path d="M9 0h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1z" fill="currentColor"/></svg>CPS</span><small id="appVer" data-tip="версия студии (кода на сервере)">v13.07</small><small id="appBuild" class="mut" style="font-size:11px"></small><span id="hdCtx"></span><span id="srvBusy" class="srv-busy" hidden aria-live="polite"></span></div>
+  <div class="hl"><span class="cps-badge" aria-label="Carpet Pattern Studio" data-tip="Carpet Pattern Studio"><svg class="cps-glyph" viewBox="0 0 11 10" width="12" height="11" aria-hidden="true"><path d="M9 0h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1z" fill="currentColor"/></svg>CPS</span><small id="appVer" data-tip="версия студии (кода на сервере)">v13.08</small><small id="appBuild" class="mut" style="font-size:11px"></small><span id="hdCtx"></span><span id="srvBusy" class="srv-busy" hidden aria-live="polite"></span></div>
   <div id="hdMid"><nav id="crumbs" aria-label="Где вы сейчас"></nav><span class="seg hseg" id="edSeg" role="tablist" aria-label="Режим редактора"></span></div>
   <span id="ovbar"><button id="rgPassBtn" class="hdpass" hidden data-tip="Паспорт ковра: название, школа, тип, источник, двойники (I)">Паспорт ковра</button><button id="tab-edit" data-tip="Вернуться к рисунку, который вы правили последним">К рисунку</button><button id="tab-grid" data-i18n="studio.nav.grid" data-tip="Геометрия и сетка (Tab — переключить с пикселями)">▦ Şəbəkə</button><button id="tab-pix" data-i18n="studio.nav.pix" data-tip="Пиксели (Tab — переключить с геометрией)">▪ Piksel</button><button id="tab-close" data-tip="Закрыть редактор и вернуться к списку (Esc)">✕ К списку</button></span>
 </header>
@@ -3383,12 +3391,15 @@ function rugRender(){
   const tbHtml=step==='patterns'
     ?`${tb('rgTBox','box','Рамка: обведите элемент мышью (B). Повтор выбранного элемента — R')}${tb('rgTHand','hand','Двигать фото (H, или держите пробел)')}${ro?'':tb('rgTMagic','magic','Контур по клику (M): кликните по элементу — машина (SAM) обведёт его форму целиком. V — вариант побольше/поменьше','','SAM сегментация контура (MobileSAM/SAM)')}
       ${ro?'':`<div class="g" data-need-sel><hr>${tb('rgSamFix','contour','Обвести точно (A): рамка выбранного элемента → контур элемента целиком (SAM). Shift — всю группу повторов','','SAM уточнение контура по рамке')}${tb('rgFindRep','findrep','Найти этот элемент на фото — повторы, в других красках тоже (E)','','RepeatFinder (OpenCV + T-131 DINOv3 T-109)')}${tb('rgMotSearch','glob','Найти на других коврах каталога — точные и похожие по форме (G)','','DINOv2/v3 + ShapeIndex')}</div>`}`
-    :`${tb('rgTHand','hand','Двигать фото (H, или держите пробел)')}${tb('rgTFit','fit','Вписать ковёр в экран (F)')}`;
+    :`${tb('rgTHand','hand','Двигать фото (H, или держите пробел)')}${tb('rgTFit','fit','Вписать ковёр в экран (F)')}${step==='structure'&&!ro?`<hr><button class="ib" id="rgTField" data-tip="Редактировать границу поля" aria-label="Редактировать границу поля">${ICON.pen}</button><button class="ib" id="rgTLayAdd" data-tip="Добавить линию слоя каймы" aria-label="Добавить линию слоя"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button><button class="ib" id="rgTLayDel" data-tip="Убрать выбранную линию слоя" aria-label="Убрать выбранную линию слоя">${ICON.eraser}</button>`:''}`;
   const EV=$('rgEditV');if(EV)EV.classList.toggle('step-patterns',step==='patterns'&&R.tool!=='split');
   C.innerHTML=`${stepsHtml}<div id="rgView"><div id="rgStage"><img id="rgImg" src="${rugImgSrc(r)}" draggable="false"><svg id="rgSvg"></svg></div>
     <div class="rgtb" role="toolbar" aria-label="Инструменты разметки" aria-orientation="vertical">${tbHtml}</div>
     ${step!=='rectify'&&!hasQ?`<div id="rgNeedQuad" class="rgpill" style="display:flex;gap:8px;align-items:center"><span>${esc(rgSt('needQuad'))}</span><button class="sm pri2" id="rgGoStep1">${esc(rgSt('goS1'))}</button></div>`:''}
-    <div id="rgHint" class="rgpill" hidden></div></div>`;
+    <div id="rgHint" class="rgpill" hidden></div></div>${step==='structure'?'<div id="rgDock" hidden><div id="rgBands"></div></div>':''}`;
+  $('rgTField')&&($('rgTField').onclick=()=>{const b=$('rgFldDraw');if(b)b.click();else stat(R.fldEd?'граница уже редактируется':'сначала поставьте 4 угла на шаге 1','warn');});
+  $('rgTLayAdd')&&($('rgTLayAdd').onclick=()=>{const b=$('rgBandAdd');if(b)b.click();else stat('сначала поставьте границу поля','warn');});
+  $('rgTLayDel')&&($('rgTLayDel').onclick=()=>{const b=$('rgBandRm');if(b)b.click();else stat('выберите линию слоя на ленте','warn');});
   $('rgBack').onclick=rugBack;
   $('rgPassBtnTop').onclick=rugPassOpen;
   C.querySelectorAll('.rgfav2').forEach(b=>b.onclick=()=>favSet(b.dataset.fav,!b.classList.contains('on')));
@@ -4000,7 +4011,7 @@ function rugDraw(){
   if(R.step==='structure'&&rugRectOn()){
     const j=R.fld&&R.fld._k===fldKey(R.rug)?R.fld:null,ed=R.fldEd&&R.fldEd.rid===R.rug.id?R.fldEd:null;
     const F=(j&&j.field)||(L&&L.field);
-    if(j&&j.cands&&!ed){
+    if(j&&j.cands&&!ed&&!F){
       j.cands.forEach((c,i)=>{fldPath(c.curves,R.iw,R.ih).forEach(p=>{h+=`<polyline points="${p}" fill="none" stroke="${FLC[i]}" stroke-width="${2/R.z}" opacity=".85" style="pointer-events:none"/>`;});});
     }
     if(F&&F.curves&&!ed){
@@ -5182,11 +5193,18 @@ async function rugFieldBox(r,j){const E=$('rgFld');if(!E)return;
   fldSync(r,j.layout);
   const W=j.w,H=j.h,F=j.field,ed=R.fldEd&&R.fldEd.rid===r.id?R.fldEd:null;
   const st=!F?'<i class="mut">не поставлена</i>':F.none?`<span>${F.none==='nofield'?'нет каймы / поля':F.none==='edges'?'края испорчены':'нет верной линии'} <small class="mut">· ${esc(F.by||'')}</small></span>`:`<span style="color:var(--ok)">✓ поставлена</span> <small class="mut">${F.src==='hand2'||F.src==='hand'?'вручную':'линия машины '+(+String(F.src||'').replace('cand','')+1)} · ${esc(F.by||'')} · глубина ${F.depth_pct}%</small>`;
-  E.innerHTML=`<div class="rgrow">${st}</div>
-    <small class="mut">${ed?'Тяните 4 жёлтых угла прямо на большом выпрямленном ковре слева на границу поля и каймы (Shift — свободный угол).':(j.cands.length?'Цветные линии показаны на большом ковре слева; синяя — принятая граница. Выберите линию или поставьте углы поля вручную.':'Машина линию поля не нашла — поставьте углы поля вручную на ковре слева.')}</small>
-    ${rro()?'':ed?`<div class="rgrow"><button class="sm pri2" id="rgFldSave">✓ сохранить границу</button><button class="sm" id="rgFldCancel">отмена</button></div>`
-      :`<div class="rgrow">${j.cands.map((c,i)=>`<button class="sm" data-fcand="${i}" style="background:${FLC[i]};color:#111" data-tip="линия ${i+1}: глубина ${c.pct}%">${i+1}</button>`).join('')}<button class="sm" id="rgFldDraw">✎ поставить самому</button><button class="sm" id="rgFldNo" data-tip="у этого ковра нет каймы (или поля)">нет каймы</button><button class="sm" id="rgFldEdges" data-tip="края ковра испорчены">края испорчены</button>${F?'<button class="sm" id="rgFldClr" style="color:var(--bad)">убрать</button>':''}</div>`}
-    ${F&&F.curves&&!ed?`<div class="rgrow"><a class="sm btnlink" target="_blank" href="/rugmesh/${encodeURIComponent(r.id)}.jpg?f=1&s=2000">▦ ковёр с выровненным полем</a></div>`:''}`;
+  const no=`<button class="sm" id="rgFldNo" data-tip="у этого ковра нет каймы (или поля)">нет каймы</button><button class="sm" id="rgFldEdges" data-tip="края ковра испорчены">края испорчены</button>`;
+  const link=F&&F.curves?`<div class="rgrow"><a class="sm btnlink" target="_blank" href="/rugmesh/${encodeURIComponent(r.id)}.jpg?f=1&s=2000">▦ ковёр с выровненным полем</a></div>`:'';
+  // v13.08: А — не поставлена (линии машины), Б — поставлена (только «редактировать»), В — правка рамки
+  const body=ed?`<small class="mut">Тяните 4 жёлтых угла прямо на большом выпрямленном ковре слева на границу поля и каймы (Shift — свободный угол).</small>
+      <div class="rgrow"><button class="sm pri2" id="rgFldSave">✓ сохранить границу</button><button class="sm" id="rgFldCancel">отмена</button></div>
+      <div class="rgrow">${no}${F?'<button class="sm" id="rgFldClr" style="color:var(--bad)">убрать</button>':''}</div>`
+    :F?`${rro()?'':'<div class="rgrow"><button class="sm" id="rgFldDraw" style="flex:1;text-align:center">✎ Редактировать поле</button></div>'}${link}`
+    :`<small class="mut">${j.cands.length?'Выберите линию машины (цветные на ковре) или поставьте рамку сами.':'Машина линию поля не нашла — поставьте рамку поля сами.'}</small>
+      ${rro()?'':`<div class="rgrow">${j.cands.map((c,i)=>`<button class="sm" data-fcand="${i}" style="background:${FLC[i]};color:#111" data-tip="линия ${i+1}: глубина ${c.pct}%">${i+1}</button>`).join('')}<button class="sm" id="rgFldDraw">✎ поставить самому</button></div>
+      <div class="rgrow">${no}</div>`}`;
+  E.innerHTML=`<div class="rgrow">${st}</div>${body}`;
+  rugDockShow(!!(F&&F.curves));if(!(F&&F.curves)&&$('rgLayers'))$('rgLayers').innerHTML='';
   rugDraw();
   if(rro())return;
   const send=async b=>{try{const n=await api('/api/rugs/'+encodeURIComponent(r.id)+'/field',b);R.fldEd=null;fldSync(r,n.layout);R.fld=n.w?n:null;if(R.fld)R.fld._k=fldKey(r);const x=R.list.find(y=>y.id===r.id);if(x)x.fld=!!(n.layout&&n.layout.field);rugSide();rugDraw();stat('граница поля сохранена','ok');}catch(e){fail(e);}};
@@ -5207,22 +5225,26 @@ async function rugBandsBox(r){const E=$('rgBands');if(!E)return;
   if(!$('rgBands')||!R.rug||R.rug.id!==r.id)return;
   const L=r.layout||(r.layout={}),B=L.bands=L.bands&&Array.isArray(L.bands.cuts)?L.bands:{cuts:[],rings:['border']};
   const NM={top:'верх',bot:'низ',left:'левая',right:'правая'},sel=R.bandSel==null?-1:R.bandSel,bz=R.bandZoom||1;
-  const sides=['top','bot','left','right'].filter(k=>P.img[k]);
-  const lane=k=>{const [w,h]=(P.size||{})[k]||[1,1];return `<div class="rgband" data-side="${k}" data-wh="${w}x${h}"><img src="${P.img[k]}?t=${P.ft||0}" alt="" draggable="false"><svg viewBox="0 0 1 1" preserveAspectRatio="none">${B.cuts.map((c,i)=>`<line x1="0" x2="1" y1="${c}" y2="${c}" stroke="${i===sel?'#fff':'#6cb6ff'}" stroke-width="${i===sel?3:2}" vector-effect="non-scaling-stroke"/>`).join('')}</svg><small>${NM[k]}</small></div>`;};
+  const sides=['top','bot','left','right'].filter(k=>P.img[k]),side=sides.includes(R.bandSide)?R.bandSide:sides[0],S=$('rgLayers');
+  const lane=k=>{const [w,h]=(P.size||{})[k]||[1,1];return `<div class="rgband" data-side="${k}" data-wh="${w}x${h}" style="width:${Math.round(bz*100)}%;height:${Math.round(bz*100)}%"><img src="${P.img[k]}?t=${P.ft||0}" alt="" draggable="false"><svg viewBox="0 0 1 1" preserveAspectRatio="none">${B.cuts.map((c,i)=>`<line x1="0" x2="1" y1="${c}" y2="${c}" stroke="${i===sel?'#fff':'#6cb6ff'}" stroke-width="${i===sel?3:2}" vector-effect="non-scaling-stroke"/>`).join('')}</svg></div>`;};
   const edges=[0,...B.cuts,1];
-  E.innerHTML=`<div class="rgrow" style="gap:4px;margin-bottom:4px;align-items:center">
-      <small class="mut" style="flex:1">Внешний край ковра сверху, поле — снизу.</small>
-      <button class="sm" id="rgBandGuideBtn" title="Краткий справочник: как отличать главную, малую кайму и разделительные полоски">📖 Гайд</button>
-    </div>
-    <div class="rgrow" style="gap:4px;margin-bottom:6px;align-items:center">
-      <small class="mut">Масштаб:</small>
+  E.innerHTML=`<div class="rgdkrow"><span class="rgdkh">Ленты кайм</span>
+      ${sides.map(k=>`<button class="sm ${k===side?'on':''}" data-bside="${k}">${NM[k]}</button>`).join('')}
+      <span class="sp"></span>
       ${[1,1.5,2,3].map(z=>`<button class="sm ${bz===z?'on':''}" data-bz="${z}">${z}×</button>`).join('')}
-      ${sel>=0?`<span class="sp"></span><small class="mut">линия ${sel+1}: ${Math.round(B.cuts[sel]*1000)/10}%</small><button class="sm" id="rgBandUp" title="Сдвинуть вверх на 0.5%">▲</button><button class="sm" id="rgBandDn" title="Сдвинуть вниз на 0.5%">▼</button>`:''}
+      <button class="ib" id="rgBandGuideBtn" data-tip="Гайд: главная, малая кайма и разделительные полоски" aria-label="гайд по каймам">${LUI('info',16)}</button>
     </div>
-    <div class="rgband-wrap"><div class="rgbands" style="width:${Math.round(bz*100)}%">${sides.map(lane).join('')}</div></div>
-    <div class="rgrings">${B.rings.map((z,i)=>`<span class="rgring" data-bring="${i}" style="border-color:${(RZ[z]||RZ.other)[1]}" data-tip="${Math.round(100*edges[i])}–${Math.round(100*edges[i+1])}% глубины; клик — сменить тип">${i+1}. ${(RZ[z]||RZ.other)[0]}</span>`).join('')}</div>
-    ${rro()?'':`<div class="rgrow"><button class="sm" id="rgBandAdd" data-tip="добавить линию слоя (потом тяните её на любой ленте)">＋ линия слоя</button>${sel>=0?'<button class="sm" id="rgBandRm" style="color:var(--bad)">✕ выбранную линию</button>':''}<button class="sm" id="rgBandOk">✓ слои верны</button>${B.status==='confirmed'?' <small style="color:var(--ok)">✓ проверено'+(B.by?' · '+esc(B.by):'')+'</small>':''}</div>`}
+    <div class="rgband-wrap">${side?lane(side):''}</div>
+    <div class="rgdkrow">
+      ${rro()?'':`<button class="sm" id="rgBandAdd" data-tip="добавить линию слоя (потом тяните её на ленте)">＋ линия слоя</button>${sel>=0?'<button class="sm" id="rgBandRm" style="color:var(--bad)">✕ выбранную линию</button>':''}`}
+      <span class="sp"></span><small class="mut">внешний край сверху, поле снизу${sel>=0?` · линия ${sel+1}: ${Math.round(B.cuts[sel]*1000)/10}%`:''}</small>
+      ${sel>=0&&!rro()?'<button class="sm" id="rgBandUp" title="Сдвинуть вверх на 0.5%">▲</button><button class="sm" id="rgBandDn" title="Сдвинуть вниз на 0.5%">▼</button>':''}
+    </div>`;
+  if(S)S.innerHTML=`<div class="rgsech"><h4>Слои каймы · ${B.rings.length}</h4></div>
+    <div class="rglayers">${B.rings.map((z,i)=>`<button type="button" class="rgring" data-bring="${i}" data-tip="${Math.round(100*edges[i])}–${Math.round(100*edges[i+1])}% глубины; клик — сменить тип"><i style="background:${(RZ[z]||RZ.other)[1]}"></i><span>${i+1}. ${(RZ[z]||RZ.other)[0]}</span><small>${Math.round(100*(edges[i+1]-edges[i]))}%</small></button>`).join('')}</div>
+    ${rro()?'':`<div class="rgrow" style="margin-top:6px"><button class="sm" id="rgBandOk" style="flex:1;text-align:center">✓ слои верны</button></div>${B.status==='confirmed'?`<small style="color:var(--ok)">✓ проверено${B.by?' · '+esc(B.by):''}</small>`:''}`}
     <div class="rgrow"><a class="sm btnlink" target="_blank" href="/rugparts/${encodeURIComponent(r.id)}">✂ поле и ленты отдельными картинками</a></div>`;
+  E.querySelectorAll('[data-bside]').forEach(b=>b.onclick=()=>{R.bandSide=b.dataset.bside;rugBandsBox(r);});
   E.querySelectorAll('[data-bz]').forEach(b=>b.onclick=()=>{R.bandZoom=+b.dataset.bz;rugBandsBox(r);});
   $('rgBandGuideBtn')&&($('rgBandGuideBtn').onclick=()=>openBorderGuide());
   if(rro())return;
@@ -5234,8 +5256,8 @@ async function rugBandsBox(r){const E=$('rgBands');if(!E)return;
   $('rgBandAdd').onclick=()=>{const gaps=edges.slice(1).map((e,i)=>[e-edges[i],i]).sort((a,b)=>b[0]-a[0])[0],i=gaps[1],c=+((edges[i]+edges[i+1])/2).toFixed(4);
     B.cuts.splice(i,0,c);B.rings.splice(i+1,0,B.rings[i]==='border'?'minor':'border');R.bandSel=i;save();redraw();};
   $('rgBandRm')&&($('rgBandRm').onclick=()=>{B.cuts.splice(sel,1);B.rings.splice(sel+1,1);R.bandSel=null;save();redraw();});
-  $('rgBandOk').onclick=()=>{B.status='confirmed';B.by=(window.ME&&ME.name)||'';B.t=Math.floor(Date.now()/1000);rugSaveSoon();redraw();};
-  E.querySelectorAll('[data-bring]').forEach(b=>b.onclick=()=>{const i=+b.dataset.bring,K=['border','minor','guard','end','other'];B.rings[i]=K[(K.indexOf(B.rings[i])+1)%K.length];save();redraw();});
+  $('rgBandOk')&&($('rgBandOk').onclick=()=>{B.status='confirmed';B.by=(window.ME&&ME.name)||'';B.t=Math.floor(Date.now()/1000);rugSaveSoon();redraw();});
+  S&&S.querySelectorAll('[data-bring]').forEach(b=>b.onclick=()=>{const i=+b.dataset.bring,K=['border','minor','guard','end','other'];B.rings[i]=K[(K.indexOf(B.rings[i])+1)%K.length];save();redraw();});
   E.querySelectorAll('.rgband svg').forEach(sv=>{let k=-1;
     const yOf=e=>{const b=sv.getBoundingClientRect();return Math.min(.98,Math.max(.02,(e.clientY-b.top)/b.height));};
     sv.onpointerdown=e=>{const y=yOf(e),near=B.cuts.map((c,i)=>[Math.abs(c-y),i]).sort((a,b)=>a[0]-b[0])[0];
@@ -5329,18 +5351,20 @@ function rugRectifyPanel(E,r){const L=r.layout,Q=L&&L.quad,qs=L&&L.quad_status,e
   $('rgQRect')&&($('rgQRect').onclick=async()=>{const[x,y,w,h]=L.carpet;L.quad=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];L.quad_status='edited';rugTools();rugDraw();rugSaveSoon();await rugRectify();rugSide();});
   $('rgQOk')&&($('rgQOk').onclick=()=>{L.quad_status='confirmed';L.quad_by=(window.ME&&ME.name)||'';const x=R.list.find(y=>y.id===r.id);if(x)x.quad='confirmed';rugSaveSoon();rugSide();rugDraw();});
 }
-function rugStructurePanel(E,r){const L=r.layout,Q=L&&L.quad,qs=L&&L.quad_status;
-  E.innerHTML=`<div class="rgform"><div class="rgwarn"><b>② Поля и каймы</b><br><small>Работа идёт по выпрямленному ковру. Выберите границу центрального поля прямо на ковре слева, затем разметьте слои на 4 лентах кайм. Эти зоны автоматически уйдут на экран ③ «Узоры».</small></div>
-    <h4 style="margin:8px 0 4px">Граница поля</h4><div id="rgFld">${Q&&['confirmed','accepted','edited'].includes(qs)?'<small class="mut"><span class="spin"></span> строю ровные края и линии поля…</small>':'<small class="mut">Сначала поставьте 4 угла и нажмите «✓ углы верны» на шаге 1.</small>'}</div>
-    <h4 style="margin:12px 0 4px">Ленты кайм</h4><div id="rgBands"><small class="mut">${(L&&L.field&&L.field.curves)?'<span class="spin"></span> режу ленты…':'Появятся, когда будет граница поля: четыре ленты каймы, на них — линии слоёв (главная кайма, малые, полоски).'}</small></div>
-    <label class="rgline" style="margin-top:10px"><input type="checkbox" id="rgCtl" ${rro()?'disabled':''} ${r.control?'checked':''}> ★ в контрольном наборе <small class="mut">— ковёр размечается полностью</small></label>
+function rugStructurePanel(E,r){const L=r.layout,Q=L&&L.quad,qs=L&&L.quad_status,hasF=!!(L&&L.field&&L.field.curves);
+  E.innerHTML=`<div class="rgform"><div class="rgsech"><h4>Граница поля</h4><button class="ib" id="rgStructInfo" data-tip="Работа идёт по выпрямленному ковру. Поставьте границу центрального поля, затем разметьте слои на ленте каймы под ковром. Эти зоны уйдут на экран ③ «Узоры»." aria-label="как размечать">${LUI('info',16)}</button></div>
+    <div id="rgFld">${Q&&['confirmed','accepted','edited'].includes(qs)?'<small class="mut"><span class="spin"></span> строю ровные края и линии поля…</small>':'<small class="mut">Сначала поставьте 4 угла и нажмите «✓ углы верны» на шаге 1.</small>'}</div>
+    <div id="rgLayers"></div>
     <div class="rfoot"><button class="pri" id="rgZonesX">${esc(rgSt('toS3'))}</button></div></div>`;
   $('rgZonesX').onclick=()=>rugSetStep('patterns');
+  rugDockShow(hasF);
   if(Q&&['confirmed','accepted','edited'].includes(qs))rugFieldBox(r);
-  if(L&&L.field&&L.field.curves)rugBandsBox(r);
-  if(rro())return;
-  $('rgCtl').onchange=e=>{r.control=e.target.checked;const x=R.list.find(y=>y.id===r.id);if(x)x.control=r.control;rugSaveSoon();};
+  if(hasF)rugBandsBox(r);
 }
+// v13.08: лента кайм живёт в доке под ковром; высота дока меняет холст — вписываем ковёр заново
+function rugDockShow(on){const D=$('rgDock');if(!D||D.hidden===!on)return;D.hidden=!on;if(!on&&$('rgBands'))$('rgBands').innerHTML='';
+  else if(on&&!$('rgBands').children.length)$('rgBands').innerHTML='<small class="mut"><span class="spin"></span> режу ленты…</small>';
+  if(R.iw)requestAnimationFrame(()=>{if(R.step==='structure')rugFit();});}
 // удалить выбранную границу: две соседние полосы сливаются в одну (тип — внешней)
 function layRemove(L){const i=R.layBound;if(i==null||i<0||i>=L.bounds.length)return;L.bounds.splice(i,1);L.rings.splice(i+1,1);R.layBound=null;layFix(L);L.status='edited';rugSaveSoon();rugDraw();rugSide();}
 // v11.30: выпрямленный по углам ковёр (картинка на сервере) — после каждой правки углов
@@ -5745,7 +5769,7 @@ window.addEventListener('blur',()=>{if(R.on){R.space=false;$('rgSvg')&&$('rgSvg'
       <details class="fg" open><summary>Фото и разметка</summary>
         <label class="fl">Размер фото (по большей стороне)<select id="rgFSize"><option value="">любой</option><option value="2500">от 2500 px</option><option value="1500">от 1500 px</option><option value="800">от 800 px</option><option value="small">мелкие, до 800 px</option></select></label>
         <label class="fl">Статус разметки<select id="rgFStatus" aria-label="статус разметки"><option value="">любой</option>${Object.entries(RST).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
-        <label class="fl">Показать только<select id="rgFShow" aria-label="показать только"><option value="">все фото</option><option value="none">не размечены</option><option value="dup">есть двойники</option><option value="big">двойник с более крупным фото</option><option value="frag">фрагменты</option><option value="nofrag">без фрагментов</option><option value="noquad">без углов (4 угла не поставлены)</option><option value="trirev">углы: проверить вручную</option><option value="edge">кривые / перспектива / повреждены</option><option value="ctl">контрольный набор ★</option><option value="elt">тест сетей элементов</option></select></label>
+        <label class="fl">Показать только<select id="rgFShow" aria-label="показать только"><option value="">все фото</option><option value="none">не размечены</option><option value="dup">есть двойники</option><option value="big">двойник с более крупным фото</option><option value="frag">фрагменты</option><option value="nofrag">без фрагментов</option><option value="noquad">без углов (4 угла не поставлены)</option><option value="trirev">углы: проверить вручную</option><option value="edge">кривые / перспектива / повреждены</option><option value="elt">тест сетей элементов</option></select></label>
       </details>
       <div id="rgTreeB"></div>
       <details class="fg" open><summary>Найдено машиной</summary>
