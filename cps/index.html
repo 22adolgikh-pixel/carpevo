@@ -1008,7 +1008,7 @@ body.red .rgstep-grp .rgstep.on{background:var(--sel);color:var(--tx);font-weigh
 <script>(function(){const el=document.getElementById("cpsPre"),t0=Date.now();const done=()=>{clearInterval(w);el.classList.add("off");if(typeof cpsLogoPreloaderSync==='function')cpsLogoPreloaderSync();setTimeout(()=>{el.remove();if(typeof cpsLogoPreloaderSync==='function')cpsLogoPreloaderSync();},300);};const w=setInterval(()=>{if((typeof S!=='undefined'&&S.figures&&S.figures.length&&Date.now()-t0>500)||Date.now()-t0>8000)done();},200);})();</script>
 
 <header>
-  <div class="hl"><div id="cpsLogoBox" class="cps-logo" role="img" aria-label="Carpet Pattern Studio" data-tip="Carpet Pattern Studio"><svg id="cpsLogoSvg" class="cps-glyph" viewBox="0 0 11 10" width="27" height="24" shape-rendering="crispEdges" aria-hidden="true"><path d="M9 0h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1z" fill="currentColor"/></svg><span class="cps-verline"><span>CPS</span><small id="appVer" data-tip="версия студии (кода на сервере)">v13.08</small></span></div><small id="appBuild" class="mut" style="font-size:11px"></small><span id="hdCtx"></span><span id="srvBusy" class="srv-busy" hidden aria-live="polite"></span></div>
+  <div class="hl"><div id="cpsLogoBox" class="cps-logo" role="img" aria-label="Carpet Pattern Studio" data-tip="Carpet Pattern Studio"><svg id="cpsLogoSvg" class="cps-glyph" viewBox="0 0 11 10" width="27" height="24" shape-rendering="crispEdges" aria-hidden="true"><path d="M9 0h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1z" fill="currentColor"/></svg><span class="cps-verline"><span>CPS</span><small id="appVer" data-tip="версия студии (кода на сервере)">v13.09</small></span></div><small id="appBuild" class="mut" style="font-size:11px"></small><span id="hdCtx"></span><span id="srvBusy" class="srv-busy" hidden aria-live="polite"></span></div>
   <div id="hdMid"><nav id="crumbs" aria-label="Где вы сейчас"></nav><span class="seg hseg" id="edSeg" role="tablist" aria-label="Режим редактора"></span></div>
   <span id="ovbar"><button id="rgPassBtn" class="hdpass" hidden data-tip="Паспорт ковра: название, школа, тип, источник, двойники (I)">Паспорт ковра</button><button id="tab-edit" data-tip="Вернуться к рисунку, который вы правили последним">К рисунку</button><button id="tab-grid" data-i18n="studio.nav.grid" data-tip="Геометрия и сетка (Tab — переключить с пикселями)">▦ Şəbəkə</button><button id="tab-pix" data-i18n="studio.nav.pix" data-tip="Пиксели (Tab — переключить с геометрией)">▪ Piksel</button><button id="tab-close" data-tip="Закрыть редактор и вернуться к списку (Esc)">✕ К списку</button></span>
 </header>
@@ -1092,8 +1092,9 @@ function _cpsLogoRenderFrame(idx){
 }
 function cpsLogoPreloaderSync(){
   const box=$('cpsLogoBox');if(!box)return;
-  const hasTasks=(typeof _AL_TASKS!=='undefined'&&_AL_TASKS.size>0);
-  const hasActiveJobs=activeJobs.size>0||(typeof R!=='undefined'&&!!R.busyHeavy);
+  let hasTasks=false,hasActiveJobs=activeJobs.size>0;
+  try{hasTasks=typeof _AL_TASKS!=='undefined'&&_AL_TASKS.size>0;}catch(_){}
+  try{if(typeof R!=='undefined'&&R&&R.busyHeavy)hasActiveJobs=true;}catch(_){}
   const pre=$('cpsPre');const hasPre=!!(pre&&!pre.classList.contains('off'));
   const isBusy=BUSY.n>0||hasTasks||hasActiveJobs||hasPre;
   box.classList.toggle('busy',isBusy);
