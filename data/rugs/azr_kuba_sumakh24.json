@@ -49,7 +49,7 @@
      "motif": "",
      "family_id": "t193_f05",
      "score": 0.8459,
-     "raw_sim": 0.866,
+     "raw_sim": 0.8661,
      "kw": 56,
      "kh": 84,
      "size_f": 1.0,
@@ -60,7 +60,7 @@
      "id": "t174_f03",
      "motif": "",
      "family_id": "t174_f03",
-     "score": 0.8304,
+     "score": 0.8305,
      "raw_sim": 0.8452,
      "kw": 57,
      "kh": 92,
@@ -86,8 +86,24 @@
      "motif": "gol",
      "name": "gol",
      "scheme": "t126_f03",
-     "score": 1.0,
-     "votes": 15,
+     "score": 0.4041,
+     "votes": 6,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "qeychi",
+     "name": "qeychi",
+     "scheme": "t104_f04",
+     "score": 0.3323,
+     "votes": 5,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.2636,
+     "votes": 4,
      "engine": "motif_names_t109"
     }
    ]
@@ -262,31 +278,31 @@
  ],
  "batch_school_suggest": {
   "school": "guba",
-  "confidence": 0.90122,
+  "confidence": 0.90876,
   "top3": [
    {
     "school": "guba",
-    "p": 0.90122
+    "p": 0.90876
    },
    {
     "school": "baku",
-    "p": 0.03695
+    "p": 0.03154
    },
    {
-    "school": "gazakh",
-    "p": 0.02256
+    "school": "tabriz",
+    "p": 0.02214
    }
   ],
   "probs": {
-   "baku": 0.03695,
-   "ganja": 0.01119,
-   "gazakh": 0.02256,
-   "guba": 0.90122,
-   "karabakh": 0.00305,
-   "shirvan": 0.00264,
-   "tabriz": 0.02238
+   "baku": 0.03154,
+   "ganja": 0.01105,
+   "gazakh": 0.02097,
+   "guba": 0.90876,
+   "karabakh": 0.00292,
+   "shirvan": 0.00263,
+   "tabriz": 0.02214
   },
-  "why": "T-115 DINOv3 + структура (90%)",
+  "why": "T-115 DINOv3 + структура (91%)",
   "source": "t115_batch_dinov3"
  },
  "batch_marks": {
@@ -297,7 +313,7 @@
      "motif": "",
      "family_id": "t193_f05",
      "score": 0.8459,
-     "raw_sim": 0.866,
+     "raw_sim": 0.8661,
      "kw": 56,
      "kh": 84,
      "size_f": 1.0,
@@ -308,7 +324,7 @@
      "id": "t174_f03",
      "motif": "",
      "family_id": "t174_f03",
-     "score": 0.8304,
+     "score": 0.8305,
      "raw_sim": 0.8452,
      "kw": 57,
      "kh": 92,
@@ -334,8 +350,24 @@
      "motif": "gol",
      "name": "gol",
      "scheme": "t126_f03",
-     "score": 1.0,
-     "votes": 15,
+     "score": 0.4041,
+     "votes": 6,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "qeychi",
+     "name": "qeychi",
+     "scheme": "t104_f04",
+     "score": 0.3323,
+     "votes": 5,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.2636,
+     "votes": 4,
      "engine": "motif_names_t109"
     }
    ]

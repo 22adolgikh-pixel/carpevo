@@ -1106,8 +1106,8 @@
      "id": "t177_f01",
      "motif": "",
      "family_id": "t177_f01",
-     "score": 0.7513,
-     "raw_sim": 0.7534,
+     "score": 0.7514,
+     "raw_sim": 0.7535,
      "kw": 159,
      "kh": 158,
      "size_f": 1.0,
@@ -1131,7 +1131,7 @@
      "motif": "",
      "family_id": "t192_f07",
      "score": 0.7272,
-     "raw_sim": 0.7383,
+     "raw_sim": 0.7384,
      "kw": 77,
      "kh": 62,
      "size_f": 1.0,
@@ -1141,19 +1141,27 @@
    ],
    "motif_cands": [
     {
-     "motif": "kilim-gulu",
-     "name": "kilim-gulu",
-     "scheme": "t60_f04",
-     "score": 0.9348,
-     "votes": 14,
-     "engine": "motif_names_t109"
-    },
-    {
      "motif": "bulud-carpet",
      "name": "bulud-carpet",
      "scheme": "t32_f04",
-     "score": 0.0652,
-     "votes": 1,
+     "score": 0.6928,
+     "votes": 9,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "gol",
+     "name": "gol",
+     "scheme": "t113_f01",
+     "score": 0.154,
+     "votes": 2,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "kohne-naxish",
+     "name": "kohne-naxish",
+     "scheme": "t50_f09",
+     "score": 0.1531,
+     "votes": 2,
      "engine": "motif_names_t109"
     }
    ]
@@ -1601,29 +1609,29 @@
  ],
  "batch_school_suggest": {
   "school": "karabakh",
-  "confidence": 0.73384,
+  "confidence": 0.72927,
   "top3": [
    {
     "school": "karabakh",
-    "p": 0.73384
+    "p": 0.72927
    },
    {
     "school": "gazakh",
-    "p": 0.1339
+    "p": 0.12983
    },
    {
-    "school": "ganja",
-    "p": 0.04346
+    "school": "shirvan",
+    "p": 0.04951
    }
   ],
   "probs": {
-   "baku": 0.01457,
-   "ganja": 0.04346,
-   "gazakh": 0.1339,
-   "guba": 0.02784,
-   "karabakh": 0.73384,
-   "shirvan": 0.03987,
-   "tabriz": 0.00652
+   "baku": 0.01431,
+   "ganja": 0.04318,
+   "gazakh": 0.12983,
+   "guba": 0.02727,
+   "karabakh": 0.72927,
+   "shirvan": 0.04951,
+   "tabriz": 0.00662
   },
   "why": "T-115 DINOv3 + структура (73%)",
   "source": "t115_batch_dinov3"
@@ -1635,8 +1643,8 @@
      "id": "t177_f01",
      "motif": "",
      "family_id": "t177_f01",
-     "score": 0.7513,
-     "raw_sim": 0.7534,
+     "score": 0.7514,
+     "raw_sim": 0.7535,
      "kw": 159,
      "kh": 158,
      "size_f": 1.0,
@@ -1660,7 +1668,7 @@
      "motif": "",
      "family_id": "t192_f07",
      "score": 0.7272,
-     "raw_sim": 0.7383,
+     "raw_sim": 0.7384,
      "kw": 77,
      "kh": 62,
      "size_f": 1.0,
@@ -1670,19 +1678,27 @@
    ],
    "motif_cands": [
     {
-     "motif": "kilim-gulu",
-     "name": "kilim-gulu",
-     "scheme": "t60_f04",
-     "score": 0.9348,
-     "votes": 14,
-     "engine": "motif_names_t109"
-    },
-    {
      "motif": "bulud-carpet",
      "name": "bulud-carpet",
      "scheme": "t32_f04",
-     "score": 0.0652,
-     "votes": 1,
+     "score": 0.6928,
+     "votes": 9,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "gol",
+     "name": "gol",
+     "scheme": "t113_f01",
+     "score": 0.154,
+     "votes": 2,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "kohne-naxish",
+     "name": "kohne-naxish",
+     "scheme": "t50_f09",
+     "score": 0.1531,
+     "votes": 2,
      "engine": "motif_names_t109"
     }
    ]

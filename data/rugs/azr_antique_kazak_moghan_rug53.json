@@ -60,7 +60,7 @@
      "id": "t177_f01",
      "motif": "",
      "family_id": "t177_f01",
-     "score": 0.8286,
+     "score": 0.8287,
      "raw_sim": 0.8372,
      "kw": 159,
      "kh": 158,
@@ -86,8 +86,24 @@
      "motif": "kohne-naxish",
      "name": "kohne-naxish",
      "scheme": "t50_f09",
-     "score": 1.0,
-     "votes": 15,
+     "score": 0.6012,
+     "votes": 9,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "gol",
+     "name": "gol",
+     "scheme": "t125_f02",
+     "score": 0.3323,
+     "votes": 5,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "cincilim",
+     "name": "cincilim",
+     "scheme": "t53_f04",
+     "score": 0.0665,
+     "votes": 1,
      "engine": "motif_names_t109"
     }
    ]
@@ -354,29 +370,29 @@
  ],
  "batch_school_suggest": {
   "school": "gazakh",
-  "confidence": 0.90313,
+  "confidence": 0.9038,
   "top3": [
    {
     "school": "gazakh",
-    "p": 0.90313
+    "p": 0.9038
    },
    {
     "school": "ganja",
-    "p": 0.0456
+    "p": 0.04547
    },
    {
     "school": "guba",
-    "p": 0.01919
+    "p": 0.0193
    }
   ],
   "probs": {
-   "baku": 0.0076,
-   "ganja": 0.0456,
-   "gazakh": 0.90313,
-   "guba": 0.01919,
-   "karabakh": 0.00539,
-   "shirvan": 0.01625,
-   "tabriz": 0.00283
+   "baku": 0.00761,
+   "ganja": 0.04547,
+   "gazakh": 0.9038,
+   "guba": 0.0193,
+   "karabakh": 0.00487,
+   "shirvan": 0.01613,
+   "tabriz": 0.00282
   },
   "why": "T-115 DINOv3 + структура (90%)",
   "source": "t115_batch_dinov3"
@@ -400,7 +416,7 @@
      "id": "t177_f01",
      "motif": "",
      "family_id": "t177_f01",
-     "score": 0.8286,
+     "score": 0.8287,
      "raw_sim": 0.8372,
      "kw": 159,
      "kh": 158,
@@ -426,8 +442,24 @@
      "motif": "kohne-naxish",
      "name": "kohne-naxish",
      "scheme": "t50_f09",
-     "score": 1.0,
-     "votes": 15,
+     "score": 0.6012,
+     "votes": 9,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "gol",
+     "name": "gol",
+     "scheme": "t125_f02",
+     "score": 0.3323,
+     "votes": 5,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "cincilim",
+     "name": "cincilim",
+     "scheme": "t53_f04",
+     "score": 0.0665,
+     "votes": 1,
      "engine": "motif_names_t109"
     }
    ]

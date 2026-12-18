@@ -60,8 +60,8 @@
      "id": "t125_f01",
      "motif": "",
      "family_id": "t125_f01",
-     "score": 0.7622,
-     "raw_sim": 0.7623,
+     "score": 0.7623,
+     "raw_sim": 0.7624,
      "kw": 79,
      "kh": 71,
      "size_f": 1.0,
@@ -72,8 +72,8 @@
      "id": "t177_f01",
      "motif": "",
      "family_id": "t177_f01",
-     "score": 0.7618,
-     "raw_sim": 0.7683,
+     "score": 0.7619,
+     "raw_sim": 0.7684,
      "kw": 159,
      "kh": 158,
      "size_f": 1.0,
@@ -86,15 +86,15 @@
      "motif": "yarpaq",
      "name": "yarpaq",
      "scheme": "t106_f04",
-     "score": 0.5942,
-     "votes": 9,
+     "score": 0.539,
+     "votes": 7,
      "engine": "motif_names_t109"
     },
     {
      "motif": "gul",
      "name": "gul",
      "scheme": "t106_f01",
-     "score": 0.27,
+     "score": 0.3061,
      "votes": 4,
      "engine": "motif_names_t109"
     },
@@ -102,7 +102,7 @@
      "motif": "develeperi",
      "name": "develeperi",
      "scheme": "t120_f02",
-     "score": 0.1358,
+     "score": 0.1549,
      "votes": 2,
      "engine": "motif_names_t109"
     }
@@ -151,8 +151,8 @@
      "id": "t177_f01",
      "motif": "",
      "family_id": "t177_f01",
-     "score": 0.7926,
-     "raw_sim": 0.7994,
+     "score": 0.7927,
+     "raw_sim": 0.7995,
      "kw": 159,
      "kh": 158,
      "size_f": 1.0,
@@ -163,8 +163,8 @@
      "id": "t125_f01",
      "motif": "",
      "family_id": "t125_f01",
-     "score": 0.7828,
-     "raw_sim": 0.7829,
+     "score": 0.7829,
+     "raw_sim": 0.783,
      "kw": 79,
      "kh": 71,
      "size_f": 1.0,
@@ -174,26 +174,26 @@
    ],
    "motif_cands": [
     {
-     "motif": "yarpaq",
-     "name": "yarpaq",
-     "scheme": "t106_f04",
-     "score": 0.4938,
-     "votes": 7,
-     "engine": "motif_names_t109"
-    },
-    {
-     "motif": "gul",
-     "name": "gul",
-     "scheme": "t106_f01",
-     "score": 0.2812,
-     "votes": 4,
+     "motif": "gol",
+     "name": "gol",
+     "scheme": "t125_f02",
+     "score": 0.4276,
+     "votes": 6,
      "engine": "motif_names_t109"
     },
     {
      "motif": "develeperi",
      "name": "develeperi",
      "scheme": "t120_f02",
-     "score": 0.2251,
+     "score": 0.357,
+     "votes": 5,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "yarpaq",
+     "name": "yarpaq",
+     "scheme": "t106_f04",
+     "score": 0.2154,
      "votes": 3,
      "engine": "motif_names_t109"
     }
@@ -384,31 +384,31 @@
  "sch_unk": true,
  "batch_school_suggest": {
   "school": "baku",
-  "confidence": 0.70323,
+  "confidence": 0.7299,
   "top3": [
    {
     "school": "baku",
-    "p": 0.70323
-   },
-   {
-    "school": "guba",
-    "p": 0.1128
+    "p": 0.7299
    },
    {
     "school": "ganja",
-    "p": 0.08722
+    "p": 0.0872
+   },
+   {
+    "school": "guba",
+    "p": 0.06479
    }
   ],
   "probs": {
-   "baku": 0.70323,
-   "ganja": 0.08722,
-   "gazakh": 0.03863,
-   "guba": 0.1128,
-   "karabakh": 0.00972,
-   "shirvan": 0.02573,
-   "tabriz": 0.02267
+   "baku": 0.7299,
+   "ganja": 0.0872,
+   "gazakh": 0.04616,
+   "guba": 0.06479,
+   "karabakh": 0.00954,
+   "shirvan": 0.03765,
+   "tabriz": 0.02476
   },
-  "why": "T-115 DINOv3 + структура (70%)",
+  "why": "T-115 DINOv3 + структура (73%)",
   "source": "t115_batch_dinov3"
  },
  "batch_marks": {
@@ -430,8 +430,8 @@
      "id": "t125_f01",
      "motif": "",
      "family_id": "t125_f01",
-     "score": 0.7622,
-     "raw_sim": 0.7623,
+     "score": 0.7623,
+     "raw_sim": 0.7624,
      "kw": 79,
      "kh": 71,
      "size_f": 1.0,
@@ -442,8 +442,8 @@
      "id": "t177_f01",
      "motif": "",
      "family_id": "t177_f01",
-     "score": 0.7618,
-     "raw_sim": 0.7683,
+     "score": 0.7619,
+     "raw_sim": 0.7684,
      "kw": 159,
      "kh": 158,
      "size_f": 1.0,
@@ -456,15 +456,15 @@
      "motif": "yarpaq",
      "name": "yarpaq",
      "scheme": "t106_f04",
-     "score": 0.5942,
-     "votes": 9,
+     "score": 0.539,
+     "votes": 7,
      "engine": "motif_names_t109"
     },
     {
      "motif": "gul",
      "name": "gul",
      "scheme": "t106_f01",
-     "score": 0.27,
+     "score": 0.3061,
      "votes": 4,
      "engine": "motif_names_t109"
     },
@@ -472,7 +472,7 @@
      "motif": "develeperi",
      "name": "develeperi",
      "scheme": "t120_f02",
-     "score": 0.1358,
+     "score": 0.1549,
      "votes": 2,
      "engine": "motif_names_t109"
     }
@@ -496,8 +496,8 @@
      "id": "t177_f01",
      "motif": "",
      "family_id": "t177_f01",
-     "score": 0.7926,
-     "raw_sim": 0.7994,
+     "score": 0.7927,
+     "raw_sim": 0.7995,
      "kw": 159,
      "kh": 158,
      "size_f": 1.0,
@@ -508,8 +508,8 @@
      "id": "t125_f01",
      "motif": "",
      "family_id": "t125_f01",
-     "score": 0.7828,
-     "raw_sim": 0.7829,
+     "score": 0.7829,
+     "raw_sim": 0.783,
      "kw": 79,
      "kh": 71,
      "size_f": 1.0,
@@ -519,26 +519,26 @@
    ],
    "motif_cands": [
     {
-     "motif": "yarpaq",
-     "name": "yarpaq",
-     "scheme": "t106_f04",
-     "score": 0.4938,
-     "votes": 7,
-     "engine": "motif_names_t109"
-    },
-    {
-     "motif": "gul",
-     "name": "gul",
-     "scheme": "t106_f01",
-     "score": 0.2812,
-     "votes": 4,
+     "motif": "gol",
+     "name": "gol",
+     "scheme": "t125_f02",
+     "score": 0.4276,
+     "votes": 6,
      "engine": "motif_names_t109"
     },
     {
      "motif": "develeperi",
      "name": "develeperi",
      "scheme": "t120_f02",
-     "score": 0.2251,
+     "score": 0.357,
+     "votes": 5,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "yarpaq",
+     "name": "yarpaq",
+     "scheme": "t106_f04",
+     "score": 0.2154,
      "votes": 3,
      "engine": "motif_names_t109"
     }

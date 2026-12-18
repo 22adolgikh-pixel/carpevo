@@ -3808,7 +3808,45 @@
    "by": "dolgikh",
    "at": 1797316457,
    "confirmed_by": "dolgikh",
-   "confirmed_at": 1797317958
+   "confirmed_at": 1797317958,
+   "scheme_cands": [
+    {
+     "id": "t166_f03",
+     "motif": "",
+     "family_id": "t166_f03",
+     "score": 0.8769,
+     "raw_sim": 0.7635,
+     "kw": 69,
+     "kh": 65,
+     "size_f": 1.15,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t166_f09",
+     "motif": "",
+     "family_id": "t166_f09",
+     "score": 0.8762,
+     "raw_sim": 0.763,
+     "kw": 67,
+     "kh": 69,
+     "size_f": 1.15,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t125_f01",
+     "motif": "",
+     "family_id": "t125_f01",
+     "score": 0.8692,
+     "raw_sim": 0.7599,
+     "kw": 79,
+     "kh": 71,
+     "size_f": 1.15,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    }
+   ]
   },
   {
    "id": "mmxobtdw60",
@@ -3836,7 +3874,45 @@
    "by": "машина → dolgikh",
    "at": 1797316462,
    "confirmed_by": "dolgikh",
-   "confirmed_at": 1797317961
+   "confirmed_at": 1797317961,
+   "scheme_cands": [
+    {
+     "id": "t166_f09",
+     "motif": "",
+     "family_id": "t166_f09",
+     "score": 0.8742,
+     "raw_sim": 0.7615,
+     "kw": 67,
+     "kh": 69,
+     "size_f": 1.15,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t125_f01",
+     "motif": "",
+     "family_id": "t125_f01",
+     "score": 0.8737,
+     "raw_sim": 0.7661,
+     "kw": 79,
+     "kh": 71,
+     "size_f": 1.15,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t166_f03",
+     "motif": "",
+     "family_id": "t166_f03",
+     "score": 0.8711,
+     "raw_sim": 0.7608,
+     "kw": 69,
+     "kh": 65,
+     "size_f": 1.15,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    }
+   ]
   }
  ],
  "created": 1791736137,
@@ -4333,29 +4409,29 @@
  "composition_by": "dolgikh",
  "batch_school_suggest": {
   "school": "guba",
-  "confidence": 0.78947,
+  "confidence": 0.79414,
   "top3": [
    {
     "school": "guba",
-    "p": 0.78947
+    "p": 0.79414
    },
    {
     "school": "tabriz",
-    "p": 0.03614
+    "p": 0.03696
    },
    {
     "school": "gazakh",
-    "p": 0.03539
+    "p": 0.03497
    }
   ],
   "probs": {
-   "baku": 0.03527,
-   "ganja": 0.03464,
-   "gazakh": 0.03539,
-   "guba": 0.78947,
-   "karabakh": 0.03474,
-   "shirvan": 0.03435,
-   "tabriz": 0.03614
+   "baku": 0.03476,
+   "ganja": 0.03263,
+   "gazakh": 0.03497,
+   "guba": 0.79414,
+   "karabakh": 0.03376,
+   "shirvan": 0.03278,
+   "tabriz": 0.03696
   },
   "why": "T-115 DINOv3 + структура (79%)",
   "source": "t115_batch_dinov3"
@@ -4372,6 +4448,88 @@
    "v": "diff",
    "at": 1797469240,
    "ver": 2
+  }
+ },
+ "batch_marks": {
+  "mmxobta0y": {
+   "scheme_cands": [
+    {
+     "id": "t166_f03",
+     "motif": "",
+     "family_id": "t166_f03",
+     "score": 0.8769,
+     "raw_sim": 0.7635,
+     "kw": 69,
+     "kh": 65,
+     "size_f": 1.15,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t166_f09",
+     "motif": "",
+     "family_id": "t166_f09",
+     "score": 0.8762,
+     "raw_sim": 0.763,
+     "kw": 67,
+     "kh": 69,
+     "size_f": 1.15,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t125_f01",
+     "motif": "",
+     "family_id": "t125_f01",
+     "score": 0.8692,
+     "raw_sim": 0.7599,
+     "kw": 79,
+     "kh": 71,
+     "size_f": 1.15,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    }
+   ]
+  },
+  "mmxobtdw60": {
+   "scheme_cands": [
+    {
+     "id": "t166_f09",
+     "motif": "",
+     "family_id": "t166_f09",
+     "score": 0.8742,
+     "raw_sim": 0.7615,
+     "kw": 67,
+     "kh": 69,
+     "size_f": 1.15,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t125_f01",
+     "motif": "",
+     "family_id": "t125_f01",
+     "score": 0.8737,
+     "raw_sim": 0.7661,
+     "kw": 79,
+     "kh": 71,
+     "size_f": 1.15,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t166_f03",
+     "motif": "",
+     "family_id": "t166_f03",
+     "score": 0.8711,
+     "raw_sim": 0.7608,
+     "kw": 69,
+     "kh": 65,
+     "size_f": 1.15,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    }
+   ]
   }
  }
 }

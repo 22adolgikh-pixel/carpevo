@@ -301,31 +301,31 @@
  "fragment": true,
  "batch_school_suggest": {
   "school": "shirvan",
-  "confidence": 0.84168,
+  "confidence": 0.82124,
   "top3": [
    {
     "school": "shirvan",
-    "p": 0.84168
+    "p": 0.82124
    },
    {
     "school": "ganja",
-    "p": 0.06277
+    "p": 0.06525
    },
    {
-    "school": "baku",
-    "p": 0.03341
+    "school": "guba",
+    "p": 0.04027
    }
   ],
   "probs": {
-   "baku": 0.03341,
-   "ganja": 0.06277,
-   "gazakh": 0.02751,
-   "guba": 0.02277,
-   "karabakh": 0.00763,
-   "shirvan": 0.84168,
-   "tabriz": 0.00424
+   "baku": 0.03384,
+   "ganja": 0.06525,
+   "gazakh": 0.0279,
+   "guba": 0.04027,
+   "karabakh": 0.00743,
+   "shirvan": 0.82124,
+   "tabriz": 0.00407
   },
-  "why": "T-115 DINOv3 + структура (84%)",
+  "why": "T-115 DINOv3 + структура (82%)",
   "source": "t115_batch_dinov3"
  }
 }

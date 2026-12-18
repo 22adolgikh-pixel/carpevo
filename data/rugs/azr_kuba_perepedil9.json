@@ -4207,23 +4207,11 @@
    "confirmed_at": 1796237256,
    "scheme_cands": [
     {
-     "id": "t174_f03",
-     "motif": "",
-     "family_id": "t174_f03",
-     "score": 0.8785,
-     "raw_sim": 0.8237,
-     "kw": 57,
-     "kh": 92,
-     "size_f": 1.08,
-     "zone": "field",
-     "engine": "scheme_bridge_t108"
-    },
-    {
      "id": "t47_f04",
      "motif": "",
      "family_id": "t47_f04",
-     "score": 0.8704,
-     "raw_sim": 0.7594,
+     "score": 0.8705,
+     "raw_sim": 0.7595,
      "kw": 51,
      "kh": 38,
      "size_f": 1.15,
@@ -4231,33 +4219,53 @@
      "engine": "scheme_bridge_t108"
     },
     {
-     "id": "t192_f07",
+     "id": "t166_f02",
      "motif": "",
-     "family_id": "t192_f07",
-     "score": 0.8525,
-     "raw_sim": 0.7973,
-     "kw": 77,
-     "kh": 62,
-     "size_f": 1.08,
+     "family_id": "t166_f02",
+     "score": 0.8444,
+     "raw_sim": 0.7549,
+     "kw": 43,
+     "kh": 43,
+     "size_f": 1.15,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t111_f03",
+     "motif": "",
+     "family_id": "t111_f03",
+     "score": 0.84,
+     "raw_sim": 0.7314,
+     "kw": 58,
+     "kh": 41,
+     "size_f": 1.15,
      "zone": "field",
      "engine": "scheme_bridge_t108"
     }
    ],
    "motif_cands": [
     {
+     "motif": "kilim-gulu",
+     "name": "kilim-gulu",
+     "scheme": "t106_f03",
+     "score": 0.4544,
+     "votes": 5,
+     "engine": "motif_names_t109"
+    },
+    {
      "motif": "deve",
      "name": "deve",
      "scheme": "t22_f03",
-     "score": 0.5981,
-     "votes": 9,
+     "score": 0.2742,
+     "votes": 3,
      "engine": "motif_names_t109"
     },
     {
      "motif": "qeychi",
      "name": "qeychi",
      "scheme": "t104_f01",
-     "score": 0.4019,
-     "votes": 6,
+     "score": 0.2714,
+     "votes": 3,
      "engine": "motif_names_t109"
     }
    ]
@@ -4289,64 +4297,64 @@
    "confirmed_at": 1796237256,
    "scheme_cands": [
     {
-     "id": "t174_f03",
+     "id": "t47_f04",
      "motif": "",
-     "family_id": "t174_f03",
-     "score": 0.8781,
-     "raw_sim": 0.8236,
-     "kw": 57,
-     "kh": 92,
-     "size_f": 1.08,
+     "family_id": "t47_f04",
+     "score": 0.8505,
+     "raw_sim": 0.7418,
+     "kw": 51,
+     "kh": 38,
+     "size_f": 1.15,
      "zone": "field",
      "engine": "scheme_bridge_t108"
     },
     {
-     "id": "t192_f07",
+     "id": "t166_f02",
      "motif": "",
-     "family_id": "t192_f07",
-     "score": 0.8574,
-     "raw_sim": 0.8016,
-     "kw": 77,
-     "kh": 62,
-     "size_f": 1.08,
+     "family_id": "t166_f02",
+     "score": 0.8263,
+     "raw_sim": 0.7386,
+     "kw": 43,
+     "kh": 43,
+     "size_f": 1.15,
      "zone": "field",
      "engine": "scheme_bridge_t108"
     },
     {
-     "id": "t193_f05",
+     "id": "t53_f05",
      "motif": "",
-     "family_id": "t193_f05",
-     "score": 0.8569,
-     "raw_sim": 0.7987,
-     "kw": 56,
-     "kh": 84,
-     "size_f": 1.08,
+     "family_id": "t53_f05",
+     "score": 0.8246,
+     "raw_sim": 0.7322,
+     "kw": 51,
+     "kh": 47,
+     "size_f": 1.15,
      "zone": "field",
      "engine": "scheme_bridge_t108"
     }
    ],
    "motif_cands": [
     {
-     "motif": "deve",
-     "name": "deve",
-     "scheme": "t22_f03",
-     "score": 0.6414,
-     "votes": 9,
-     "engine": "motif_names_t109"
-    },
-    {
      "motif": "qeychi",
      "name": "qeychi",
      "scheme": "t104_f01",
-     "score": 0.286,
-     "votes": 4,
+     "score": 0.8558,
+     "votes": 12,
      "engine": "motif_names_t109"
     },
     {
      "motif": "gul",
      "name": "gul",
      "scheme": "t106_f01",
-     "score": 0.0726,
+     "score": 0.0724,
+     "votes": 1,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.0717,
      "votes": 1,
      "engine": "motif_names_t109"
     }
@@ -5781,278 +5789,42 @@
  "frame_by": "micro",
  "batch_school_suggest": {
   "school": "guba",
-  "confidence": 0.95816,
+  "confidence": 0.95933,
   "top3": [
    {
     "school": "guba",
-    "p": 0.95816
+    "p": 0.95933
    },
    {
     "school": "tabriz",
-    "p": 0.02076
+    "p": 0.02085
    },
    {
     "school": "ganja",
-    "p": 0.00786
+    "p": 0.00743
    }
   ],
   "probs": {
-   "baku": 0.00371,
-   "ganja": 0.00786,
-   "gazakh": 0.00402,
-   "guba": 0.95816,
-   "karabakh": 0.00272,
-   "shirvan": 0.00277,
-   "tabriz": 0.02076
+   "baku": 0.0035,
+   "ganja": 0.00743,
+   "gazakh": 0.00374,
+   "guba": 0.95933,
+   "karabakh": 0.00252,
+   "shirvan": 0.00262,
+   "tabriz": 0.02085
   },
   "why": "T-115 DINOv3 + структура (96%)",
   "source": "t115_batch_dinov3"
  },
  "batch_marks": {
-  "m1796222262865c0": {
-   "scheme_cands": [
-    {
-     "id": "t193_f05",
-     "motif": "",
-     "family_id": "t193_f05",
-     "score": 0.9636,
-     "raw_sim": 0.8421,
-     "kw": 56,
-     "kh": 84,
-     "size_f": 1.15,
-     "zone": "field",
-     "engine": "scheme_bridge_t108"
-    },
-    {
-     "id": "t174_f03",
-     "motif": "",
-     "family_id": "t174_f03",
-     "score": 0.9434,
-     "raw_sim": 0.8297,
-     "kw": 57,
-     "kh": 92,
-     "size_f": 1.15,
-     "zone": "field",
-     "engine": "scheme_bridge_t108"
-    },
-    {
-     "id": "t192_f07",
-     "motif": "",
-     "family_id": "t192_f07",
-     "score": 0.9409,
-     "raw_sim": 0.8275,
-     "kw": 77,
-     "kh": 62,
-     "size_f": 1.15,
-     "zone": "field",
-     "engine": "scheme_bridge_t108"
-    }
-   ],
-   "motif_cands": [
-    {
-     "motif": "qeychi",
-     "name": "qeychi",
-     "scheme": "t172_f01",
-     "score": 1.0,
-     "votes": 15,
-     "engine": "motif_names_t109"
-    }
-   ]
-  },
-  "m1796222262878c1": {
-   "scheme_cands": [
-    {
-     "id": "t174_f03",
-     "motif": "",
-     "family_id": "t174_f03",
-     "score": 0.9431,
-     "raw_sim": 0.8278,
-     "kw": 57,
-     "kh": 92,
-     "size_f": 1.15,
-     "zone": "field",
-     "engine": "scheme_bridge_t108"
-    },
-    {
-     "id": "t192_f07",
-     "motif": "",
-     "family_id": "t192_f07",
-     "score": 0.9264,
-     "raw_sim": 0.8163,
-     "kw": 77,
-     "kh": 62,
-     "size_f": 1.15,
-     "zone": "field",
-     "engine": "scheme_bridge_t108"
-    },
-    {
-     "id": "t198_f01",
-     "motif": "",
-     "family_id": "t198_f01",
-     "score": 0.9155,
-     "raw_sim": 0.8511,
-     "kw": 162,
-     "kh": 224,
-     "size_f": 1.08,
-     "zone": "field",
-     "engine": "scheme_bridge_t108"
-    }
-   ],
-   "motif_cands": [
-    {
-     "motif": "qeychi",
-     "name": "qeychi",
-     "scheme": "t172_f01",
-     "score": 1.0,
-     "votes": 15,
-     "engine": "motif_names_t109"
-    }
-   ]
-  },
-  "m1796223585507c4": {
-   "scheme_cands": [
-    {
-     "id": "t193_f05",
-     "motif": "",
-     "family_id": "t193_f05",
-     "score": 0.8782,
-     "raw_sim": 0.7845,
-     "kw": 56,
-     "kh": 84,
-     "size_f": 1.15,
-     "zone": "field",
-     "engine": "scheme_bridge_t108"
-    },
-    {
-     "id": "t117_f01",
-     "motif": "",
-     "family_id": "t117_f01",
-     "score": 0.8734,
-     "raw_sim": 0.7621,
-     "kw": 69,
-     "kh": 66,
-     "size_f": 1.15,
-     "zone": "field",
-     "engine": "scheme_bridge_t108"
-    },
-    {
-     "id": "t49_f04",
-     "motif": "",
-     "family_id": "t49_f04",
-     "score": 0.8715,
-     "raw_sim": 0.7613,
-     "kw": 61,
-     "kh": 63,
-     "size_f": 1.15,
-     "zone": "field",
-     "engine": "scheme_bridge_t108"
-    }
-   ],
-   "motif_cands": [
-    {
-     "motif": "deve",
-     "name": "deve",
-     "scheme": "t22_f03",
-     "score": 0.5341,
-     "votes": 8,
-     "engine": "motif_names_t109"
-    },
-    {
-     "motif": "qeychi",
-     "name": "qeychi",
-     "scheme": "t104_f04",
-     "score": 0.3961,
-     "votes": 6,
-     "engine": "motif_names_t109"
-    },
-    {
-     "motif": "gul",
-     "name": "gul",
-     "scheme": "t106_f01",
-     "score": 0.0698,
-     "votes": 1,
-     "engine": "motif_names_t109"
-    }
-   ]
-  },
-  "m1796223585527c5": {
-   "scheme_cands": [
-    {
-     "id": "t117_f01",
-     "motif": "",
-     "family_id": "t117_f01",
-     "score": 0.8533,
-     "raw_sim": 0.7446,
-     "kw": 69,
-     "kh": 66,
-     "size_f": 1.15,
-     "zone": "field",
-     "engine": "scheme_bridge_t108"
-    },
-    {
-     "id": "t193_f05",
-     "motif": "",
-     "family_id": "t193_f05",
-     "score": 0.8444,
-     "raw_sim": 0.7543,
-     "kw": 56,
-     "kh": 84,
-     "size_f": 1.15,
-     "zone": "field",
-     "engine": "scheme_bridge_t108"
-    },
-    {
-     "id": "t49_f04",
-     "motif": "",
-     "family_id": "t49_f04",
-     "score": 0.8431,
-     "raw_sim": 0.7365,
-     "kw": 61,
-     "kh": 63,
-     "size_f": 1.15,
-     "zone": "field",
-     "engine": "scheme_bridge_t108"
-    }
-   ],
-   "motif_cands": [
-    {
-     "motif": "deve",
-     "name": "deve",
-     "scheme": "t22_f03",
-     "score": 0.9319,
-     "votes": 14,
-     "engine": "motif_names_t109"
-    },
-    {
-     "motif": "gul",
-     "name": "gul",
-     "scheme": "t106_f01",
-     "score": 0.0681,
-     "votes": 1,
-     "engine": "motif_names_t109"
-    }
-   ]
-  },
   "m1796237256401c4": {
    "scheme_cands": [
-    {
-     "id": "t174_f03",
-     "motif": "",
-     "family_id": "t174_f03",
-     "score": 0.8785,
-     "raw_sim": 0.8237,
-     "kw": 57,
-     "kh": 92,
-     "size_f": 1.08,
-     "zone": "field",
-     "engine": "scheme_bridge_t108"
-    },
     {
      "id": "t47_f04",
      "motif": "",
      "family_id": "t47_f04",
-     "score": 0.8704,
-     "raw_sim": 0.7594,
+     "score": 0.8705,
+     "raw_sim": 0.7595,
      "kw": 51,
      "kh": 38,
      "size_f": 1.15,
@@ -6060,33 +5832,53 @@
      "engine": "scheme_bridge_t108"
     },
     {
-     "id": "t192_f07",
+     "id": "t166_f02",
      "motif": "",
-     "family_id": "t192_f07",
-     "score": 0.8525,
-     "raw_sim": 0.7973,
-     "kw": 77,
-     "kh": 62,
-     "size_f": 1.08,
+     "family_id": "t166_f02",
+     "score": 0.8444,
+     "raw_sim": 0.7549,
+     "kw": 43,
+     "kh": 43,
+     "size_f": 1.15,
+     "zone": "field",
+     "engine": "scheme_bridge_t108"
+    },
+    {
+     "id": "t111_f03",
+     "motif": "",
+     "family_id": "t111_f03",
+     "score": 0.84,
+     "raw_sim": 0.7314,
+     "kw": 58,
+     "kh": 41,
+     "size_f": 1.15,
      "zone": "field",
      "engine": "scheme_bridge_t108"
     }
    ],
    "motif_cands": [
     {
+     "motif": "kilim-gulu",
+     "name": "kilim-gulu",
+     "scheme": "t106_f03",
+     "score": 0.4544,
+     "votes": 5,
+     "engine": "motif_names_t109"
+    },
+    {
      "motif": "deve",
      "name": "deve",
      "scheme": "t22_f03",
-     "score": 0.5981,
-     "votes": 9,
+     "score": 0.2742,
+     "votes": 3,
      "engine": "motif_names_t109"
     },
     {
      "motif": "qeychi",
      "name": "qeychi",
      "scheme": "t104_f01",
-     "score": 0.4019,
-     "votes": 6,
+     "score": 0.2714,
+     "votes": 3,
      "engine": "motif_names_t109"
     }
    ]
@@ -6094,151 +5886,65 @@
   "m1796237256415c5": {
    "scheme_cands": [
     {
-     "id": "t174_f03",
+     "id": "t47_f04",
      "motif": "",
-     "family_id": "t174_f03",
-     "score": 0.8781,
-     "raw_sim": 0.8236,
-     "kw": 57,
-     "kh": 92,
-     "size_f": 1.08,
+     "family_id": "t47_f04",
+     "score": 0.8505,
+     "raw_sim": 0.7418,
+     "kw": 51,
+     "kh": 38,
+     "size_f": 1.15,
      "zone": "field",
      "engine": "scheme_bridge_t108"
     },
     {
-     "id": "t192_f07",
+     "id": "t166_f02",
      "motif": "",
-     "family_id": "t192_f07",
-     "score": 0.8574,
-     "raw_sim": 0.8016,
-     "kw": 77,
-     "kh": 62,
-     "size_f": 1.08,
+     "family_id": "t166_f02",
+     "score": 0.8263,
+     "raw_sim": 0.7386,
+     "kw": 43,
+     "kh": 43,
+     "size_f": 1.15,
      "zone": "field",
      "engine": "scheme_bridge_t108"
     },
     {
-     "id": "t193_f05",
+     "id": "t53_f05",
      "motif": "",
-     "family_id": "t193_f05",
-     "score": 0.8569,
-     "raw_sim": 0.7987,
-     "kw": 56,
-     "kh": 84,
-     "size_f": 1.08,
+     "family_id": "t53_f05",
+     "score": 0.8246,
+     "raw_sim": 0.7322,
+     "kw": 51,
+     "kh": 47,
+     "size_f": 1.15,
      "zone": "field",
      "engine": "scheme_bridge_t108"
     }
    ],
    "motif_cands": [
-    {
-     "motif": "deve",
-     "name": "deve",
-     "scheme": "t22_f03",
-     "score": 0.6414,
-     "votes": 9,
-     "engine": "motif_names_t109"
-    },
     {
      "motif": "qeychi",
      "name": "qeychi",
      "scheme": "t104_f01",
-     "score": 0.286,
-     "votes": 4,
+     "score": 0.8558,
+     "votes": 12,
      "engine": "motif_names_t109"
     },
     {
      "motif": "gul",
      "name": "gul",
      "scheme": "t106_f01",
-     "score": 0.0726,
+     "score": 0.0724,
      "votes": 1,
-     "engine": "motif_names_t109"
-    }
-   ]
-  },
-  "m1796308038082c6": {
-   "scheme_cands": [
-    {
-     "id": "t192_f07",
-     "motif": "",
-     "family_id": "t192_f07",
-     "score": 0.8602,
-     "raw_sim": 0.797,
-     "kw": 77,
-     "kh": 62,
-     "size_f": 1.08,
-     "zone": "field",
-     "engine": "scheme_bridge_t108"
-    },
-    {
-     "id": "t174_f03",
-     "motif": "",
-     "family_id": "t174_f03",
-     "score": 0.8472,
-     "raw_sim": 0.8025,
-     "kw": 57,
-     "kh": 92,
-     "size_f": 1.08,
-     "zone": "field",
-     "engine": "scheme_bridge_t108"
-    },
-    {
-     "id": "t193_f05",
-     "motif": "",
-     "family_id": "t193_f05",
-     "score": 0.8469,
-     "raw_sim": 0.7974,
-     "kw": 56,
-     "kh": 84,
-     "size_f": 1.08,
-     "zone": "field",
-     "engine": "scheme_bridge_t108"
-    }
-   ],
-   "motif_cands": [
-    {
-     "motif": "deve",
-     "name": "deve",
-     "scheme": "t22_f03",
-     "score": 0.9343,
-     "votes": 14,
-     "engine": "motif_names_t109"
-    },
-    {
-     "motif": "gul",
-     "name": "gul",
-     "scheme": "t106_f01",
-     "score": 0.0657,
-     "votes": 1,
-     "engine": "motif_names_t109"
-    }
-   ]
-  },
-  "m6b15e445e966995_0": {
-   "motif_cands": [
-    {
-     "motif": "taya",
-     "name": "taya",
-     "scheme": "t61_f01",
-     "score": 0.3909,
-     "votes": 5,
      "engine": "motif_names_t109"
     },
     {
      "motif": "deve",
      "name": "deve",
      "scheme": "t22_f03",
-     "score": 0.3802,
-     "votes": 5,
-     "engine": "motif_names_t109"
-    },
-    {
-     "motif": "alma",
-     "name": "alma",
-     "scheme": "t65_f06",
-     "score": 0.2289,
-     "votes": 3,
+     "score": 0.0717,
+     "votes": 1,
      "engine": "motif_names_t109"
     }
    ]

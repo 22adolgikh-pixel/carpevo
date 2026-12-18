@@ -1810,7 +1810,17 @@
      0.28516
     ]
    ],
-   "sam": 0.94
+   "sam": 0.94,
+   "motif_cands": [
+    {
+     "motif": "shabalidbuta",
+     "name": "shabalidbuta",
+     "scheme": "t99_f02",
+     "score": 1.0,
+     "votes": 15,
+     "engine": "motif_names_t109"
+    }
+   ]
   },
   {
    "id": "m6b247f4be419159_1",
@@ -1942,7 +1952,25 @@
      0.11816
     ]
    ],
-   "sam": 0.87
+   "sam": 0.87,
+   "motif_cands": [
+    {
+     "motif": "shabalidbuta",
+     "name": "shabalidbuta",
+     "scheme": "t99_f02",
+     "score": 0.8665,
+     "votes": 13,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "qeychi",
+     "name": "qeychi",
+     "scheme": "t104_f04",
+     "score": 0.1335,
+     "votes": 2,
+     "engine": "motif_names_t109"
+    }
+   ]
   },
   {
    "id": "m6b247f4be419159_9",
@@ -2102,7 +2130,17 @@
      0.37305
     ]
    ],
-   "sam": 0.925
+   "sam": 0.925,
+   "motif_cands": [
+    {
+     "motif": "shabalidbuta",
+     "name": "shabalidbuta",
+     "scheme": "t99_f02",
+     "score": 1.0,
+     "votes": 15,
+     "engine": "motif_names_t109"
+    }
+   ]
   }
  ],
  "created": 1791736124,
@@ -2269,31 +2307,77 @@
  "updated_by": "dolgikh",
  "batch_school_suggest": {
   "school": "karabakh",
-  "confidence": 0.78358,
+  "confidence": 0.78425,
   "top3": [
    {
     "school": "karabakh",
-    "p": 0.78358
+    "p": 0.78425
    },
    {
     "school": "tabriz",
-    "p": 0.05689
+    "p": 0.05737
    },
    {
     "school": "ganja",
-    "p": 0.03768
+    "p": 0.03761
    }
   ],
   "probs": {
-   "baku": 0.03725,
-   "ganja": 0.03768,
-   "gazakh": 0.02639,
-   "guba": 0.03338,
-   "karabakh": 0.78358,
-   "shirvan": 0.02483,
-   "tabriz": 0.05689
+   "baku": 0.03726,
+   "ganja": 0.03761,
+   "gazakh": 0.02619,
+   "guba": 0.03256,
+   "karabakh": 0.78425,
+   "shirvan": 0.02476,
+   "tabriz": 0.05737
   },
   "why": "T-115 DINOv3 + структура (78%)",
   "source": "t115_batch_dinov3"
+ },
+ "batch_marks": {
+  "m6b247f4be419159_0": {
+   "motif_cands": [
+    {
+     "motif": "shabalidbuta",
+     "name": "shabalidbuta",
+     "scheme": "t99_f02",
+     "score": 1.0,
+     "votes": 15,
+     "engine": "motif_names_t109"
+    }
+   ]
+  },
+  "m6b247f4be419159_1": {
+   "motif_cands": [
+    {
+     "motif": "shabalidbuta",
+     "name": "shabalidbuta",
+     "scheme": "t99_f02",
+     "score": 0.8665,
+     "votes": 13,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "qeychi",
+     "name": "qeychi",
+     "scheme": "t104_f04",
+     "score": 0.1335,
+     "votes": 2,
+     "engine": "motif_names_t109"
+    }
+   ]
+  },
+  "m6b247f4be419159_9": {
+   "motif_cands": [
+    {
+     "motif": "shabalidbuta",
+     "name": "shabalidbuta",
+     "scheme": "t99_f02",
+     "score": 1.0,
+     "votes": 15,
+     "engine": "motif_names_t109"
+    }
+   ]
+  }
  }
 }

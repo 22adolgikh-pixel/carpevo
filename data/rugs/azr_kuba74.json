@@ -60,8 +60,8 @@
      "id": "t193_f05",
      "motif": "",
      "family_id": "t193_f05",
-     "score": 0.7462,
-     "raw_sim": 0.7606,
+     "score": 0.7461,
+     "raw_sim": 0.7605,
      "kw": 56,
      "kh": 84,
      "size_f": 1.0,
@@ -72,7 +72,7 @@
      "id": "t193_f07",
      "motif": "",
      "family_id": "t193_f07",
-     "score": 0.7377,
+     "score": 0.7376,
      "raw_sim": 0.7606,
      "kw": 48,
      "kh": 83,
@@ -83,27 +83,27 @@
    ],
    "motif_cands": [
     {
-     "motif": "mismar",
-     "name": "mismar",
-     "scheme": "t46_f09",
-     "score": 0.3907,
-     "votes": 4,
+     "motif": "gul",
+     "name": "gul",
+     "scheme": "t106_f01",
+     "score": 0.5524,
+     "votes": 5,
      "engine": "motif_names_t109"
     },
     {
      "motif": "sumaxgulu",
      "name": "sumaxgulu",
-     "scheme": "t166_f02",
-     "score": 0.3068,
-     "votes": 3,
+     "scheme": "t166_f04",
+     "score": 0.2248,
+     "votes": 2,
      "engine": "motif_names_t109"
     },
     {
-     "motif": "kilim-gulu",
-     "name": "kilim-gulu",
-     "scheme": "t46_f03",
-     "score": 0.3025,
-     "votes": 3,
+     "motif": "qapi-naxishi",
+     "name": "qapi-naxishi",
+     "scheme": "t40_f03",
+     "score": 0.2228,
+     "votes": 2,
      "engine": "motif_names_t109"
     }
    ]
@@ -139,8 +139,8 @@
      "id": "t111_f01",
      "motif": "",
      "family_id": "t111_f01",
-     "score": 0.7392,
-     "raw_sim": 0.7421,
+     "score": 0.7394,
+     "raw_sim": 0.7423,
      "kw": 55,
      "kh": 43,
      "size_f": 1.0,
@@ -151,8 +151,8 @@
      "id": "t127_f01",
      "motif": "",
      "family_id": "t127_f01",
-     "score": 0.7387,
-     "raw_sim": 0.7416,
+     "score": 0.7388,
+     "raw_sim": 0.7417,
      "kw": 83,
      "kh": 71,
      "size_f": 1.0,
@@ -164,7 +164,7 @@
      "motif": "",
      "family_id": "t77_f10",
      "score": 0.7361,
-     "raw_sim": 0.7474,
+     "raw_sim": 0.7473,
      "kw": 43,
      "kh": 42,
      "size_f": 1.0,
@@ -174,26 +174,26 @@
    ],
    "motif_cands": [
     {
-     "motif": "mismar",
-     "name": "mismar",
-     "scheme": "t46_f09",
-     "score": 0.3942,
-     "votes": 4,
+     "motif": "qapi-naxishi",
+     "name": "qapi-naxishi",
+     "scheme": "t40_f03",
+     "score": 0.4573,
+     "votes": 5,
      "engine": "motif_names_t109"
     },
     {
-     "motif": "sumaxgulu",
-     "name": "sumaxgulu",
-     "scheme": "t166_f02",
-     "score": 0.3089,
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t166_f04",
+     "score": 0.2717,
      "votes": 3,
      "engine": "motif_names_t109"
     },
     {
-     "motif": "kilim-gulu",
-     "name": "kilim-gulu",
-     "scheme": "t46_f03",
-     "score": 0.2969,
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.271,
      "votes": 3,
      "engine": "motif_names_t109"
     }
@@ -657,29 +657,29 @@
  ],
  "batch_school_suggest": {
   "school": "guba",
-  "confidence": 0.8322,
+  "confidence": 0.83125,
   "top3": [
    {
     "school": "guba",
-    "p": 0.8322
+    "p": 0.83125
    },
    {
     "school": "gazakh",
-    "p": 0.09395
+    "p": 0.0941
    },
    {
     "school": "ganja",
-    "p": 0.0315
+    "p": 0.03138
    }
   ],
   "probs": {
-   "baku": 0.00512,
-   "ganja": 0.0315,
-   "gazakh": 0.09395,
-   "guba": 0.8322,
-   "karabakh": 0.0096,
-   "shirvan": 0.01171,
-   "tabriz": 0.01591
+   "baku": 0.00519,
+   "ganja": 0.03138,
+   "gazakh": 0.0941,
+   "guba": 0.83125,
+   "karabakh": 0.00956,
+   "shirvan": 0.0123,
+   "tabriz": 0.01622
   },
   "why": "T-115 DINOv3 + структура (83%)",
   "source": "t115_batch_dinov3"
@@ -703,8 +703,8 @@
      "id": "t193_f05",
      "motif": "",
      "family_id": "t193_f05",
-     "score": 0.7462,
-     "raw_sim": 0.7606,
+     "score": 0.7461,
+     "raw_sim": 0.7605,
      "kw": 56,
      "kh": 84,
      "size_f": 1.0,
@@ -715,7 +715,7 @@
      "id": "t193_f07",
      "motif": "",
      "family_id": "t193_f07",
-     "score": 0.7377,
+     "score": 0.7376,
      "raw_sim": 0.7606,
      "kw": 48,
      "kh": 83,
@@ -726,27 +726,27 @@
    ],
    "motif_cands": [
     {
-     "motif": "mismar",
-     "name": "mismar",
-     "scheme": "t46_f09",
-     "score": 0.3907,
-     "votes": 4,
+     "motif": "gul",
+     "name": "gul",
+     "scheme": "t106_f01",
+     "score": 0.5524,
+     "votes": 5,
      "engine": "motif_names_t109"
     },
     {
      "motif": "sumaxgulu",
      "name": "sumaxgulu",
-     "scheme": "t166_f02",
-     "score": 0.3068,
-     "votes": 3,
+     "scheme": "t166_f04",
+     "score": 0.2248,
+     "votes": 2,
      "engine": "motif_names_t109"
     },
     {
-     "motif": "kilim-gulu",
-     "name": "kilim-gulu",
-     "scheme": "t46_f03",
-     "score": 0.3025,
-     "votes": 3,
+     "motif": "qapi-naxishi",
+     "name": "qapi-naxishi",
+     "scheme": "t40_f03",
+     "score": 0.2228,
+     "votes": 2,
      "engine": "motif_names_t109"
     }
    ]
@@ -757,8 +757,8 @@
      "id": "t111_f01",
      "motif": "",
      "family_id": "t111_f01",
-     "score": 0.7392,
-     "raw_sim": 0.7421,
+     "score": 0.7394,
+     "raw_sim": 0.7423,
      "kw": 55,
      "kh": 43,
      "size_f": 1.0,
@@ -769,8 +769,8 @@
      "id": "t127_f01",
      "motif": "",
      "family_id": "t127_f01",
-     "score": 0.7387,
-     "raw_sim": 0.7416,
+     "score": 0.7388,
+     "raw_sim": 0.7417,
      "kw": 83,
      "kh": 71,
      "size_f": 1.0,
@@ -782,7 +782,7 @@
      "motif": "",
      "family_id": "t77_f10",
      "score": 0.7361,
-     "raw_sim": 0.7474,
+     "raw_sim": 0.7473,
      "kw": 43,
      "kh": 42,
      "size_f": 1.0,
@@ -792,26 +792,26 @@
    ],
    "motif_cands": [
     {
-     "motif": "mismar",
-     "name": "mismar",
-     "scheme": "t46_f09",
-     "score": 0.3942,
-     "votes": 4,
+     "motif": "qapi-naxishi",
+     "name": "qapi-naxishi",
+     "scheme": "t40_f03",
+     "score": 0.4573,
+     "votes": 5,
      "engine": "motif_names_t109"
     },
     {
-     "motif": "sumaxgulu",
-     "name": "sumaxgulu",
-     "scheme": "t166_f02",
-     "score": 0.3089,
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t166_f04",
+     "score": 0.2717,
      "votes": 3,
      "engine": "motif_names_t109"
     },
     {
-     "motif": "kilim-gulu",
-     "name": "kilim-gulu",
-     "scheme": "t46_f03",
-     "score": 0.2969,
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.271,
      "votes": 3,
      "engine": "motif_names_t109"
     }

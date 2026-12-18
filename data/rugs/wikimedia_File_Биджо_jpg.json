@@ -785,7 +785,33 @@
      0.42285
     ]
    ],
-   "sam": 0.732
+   "sam": 0.732,
+   "motif_cands": [
+    {
+     "motif": "shabalidbuta",
+     "name": "shabalidbuta",
+     "scheme": "t99_f02",
+     "score": 0.501,
+     "votes": 5,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "gul",
+     "name": "gul",
+     "scheme": "",
+     "score": 0.2994,
+     "votes": 3,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "alaqapi",
+     "name": "alaqapi",
+     "scheme": "t107_f03",
+     "score": 0.1996,
+     "votes": 2,
+     "engine": "motif_names_t109"
+    }
+   ]
   },
   {
    "id": "m6b247dbbe407136_0",
@@ -1339,31 +1365,61 @@
  },
  "batch_school_suggest": {
   "school": "shirvan",
-  "confidence": 0.7122,
+  "confidence": 0.79338,
   "top3": [
    {
     "school": "shirvan",
-    "p": 0.7122
+    "p": 0.79338
    },
    {
     "school": "guba",
-    "p": 0.11998
+    "p": 0.06077
    },
    {
     "school": "tabriz",
-    "p": 0.0559
+    "p": 0.04718
    }
   ],
   "probs": {
-   "baku": 0.02069,
-   "ganja": 0.01943,
-   "gazakh": 0.04733,
-   "guba": 0.11998,
-   "karabakh": 0.02447,
-   "shirvan": 0.7122,
-   "tabriz": 0.0559
+   "baku": 0.02715,
+   "ganja": 0.02463,
+   "gazakh": 0.02489,
+   "guba": 0.06077,
+   "karabakh": 0.02199,
+   "shirvan": 0.79338,
+   "tabriz": 0.04718
   },
-  "why": "T-115 DINOv3 + структура (71%)",
+  "why": "T-115 DINOv3 + структура (79%)",
   "source": "t115_batch_dinov3"
+ },
+ "batch_marks": {
+  "m6b2461bbe52219_0": {
+   "motif_cands": [
+    {
+     "motif": "shabalidbuta",
+     "name": "shabalidbuta",
+     "scheme": "t99_f02",
+     "score": 0.501,
+     "votes": 5,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "gul",
+     "name": "gul",
+     "scheme": "",
+     "score": 0.2994,
+     "votes": 3,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "alaqapi",
+     "name": "alaqapi",
+     "scheme": "t107_f03",
+     "score": 0.1996,
+     "votes": 2,
+     "engine": "motif_names_t109"
+    }
+   ]
+  }
  }
 }

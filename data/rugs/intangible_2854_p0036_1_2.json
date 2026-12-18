@@ -48,7 +48,7 @@
      "id": "t198_f01",
      "motif": "",
      "family_id": "t198_f01",
-     "score": 0.829,
+     "score": 0.8291,
      "raw_sim": 0.8337,
      "kw": 162,
      "kh": 224,
@@ -72,7 +72,7 @@
      "id": "t179_f01",
      "motif": "",
      "family_id": "t179_f01",
-     "score": 0.8063,
+     "score": 0.8062,
      "raw_sim": 0.8175,
      "kw": 184,
      "kh": 203,
@@ -86,8 +86,24 @@
      "motif": "kohne-naxish",
      "name": "kohne-naxish",
      "scheme": "t50_f09",
-     "score": 1.0,
-     "votes": 15,
+     "score": 0.6665,
+     "votes": 10,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "cincilim",
+     "name": "cincilim",
+     "scheme": "t53_f04",
+     "score": 0.2003,
+     "votes": 3,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "gol",
+     "name": "gol",
+     "scheme": "t125_f02",
+     "score": 0.1332,
+     "votes": 2,
      "engine": "motif_names_t109"
     }
    ]
@@ -393,28 +409,28 @@
  ],
  "batch_school_suggest": {
   "school": "gazakh",
-  "confidence": 0.86536,
+  "confidence": 0.86759,
   "top3": [
    {
     "school": "gazakh",
-    "p": 0.86536
+    "p": 0.86759
    },
    {
     "school": "ganja",
-    "p": 0.04635
+    "p": 0.04651
    },
    {
     "school": "guba",
-    "p": 0.02666
+    "p": 0.02761
    }
   ],
   "probs": {
-   "baku": 0.00872,
-   "ganja": 0.04635,
-   "gazakh": 0.86536,
-   "guba": 0.02666,
-   "karabakh": 0.02648,
-   "shirvan": 0.02387,
+   "baku": 0.00875,
+   "ganja": 0.04651,
+   "gazakh": 0.86759,
+   "guba": 0.02761,
+   "karabakh": 0.02333,
+   "shirvan": 0.02365,
    "tabriz": 0.00257
   },
   "why": "T-115 DINOv3 + структура (87%)",
@@ -427,7 +443,7 @@
      "id": "t198_f01",
      "motif": "",
      "family_id": "t198_f01",
-     "score": 0.829,
+     "score": 0.8291,
      "raw_sim": 0.8337,
      "kw": 162,
      "kh": 224,
@@ -451,7 +467,7 @@
      "id": "t179_f01",
      "motif": "",
      "family_id": "t179_f01",
-     "score": 0.8063,
+     "score": 0.8062,
      "raw_sim": 0.8175,
      "kw": 184,
      "kh": 203,
@@ -465,8 +481,24 @@
      "motif": "kohne-naxish",
      "name": "kohne-naxish",
      "scheme": "t50_f09",
-     "score": 1.0,
-     "votes": 15,
+     "score": 0.6665,
+     "votes": 10,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "cincilim",
+     "name": "cincilim",
+     "scheme": "t53_f04",
+     "score": 0.2003,
+     "votes": 3,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "gol",
+     "name": "gol",
+     "scheme": "t125_f02",
+     "score": 0.1332,
+     "votes": 2,
      "engine": "motif_names_t109"
     }
    ]

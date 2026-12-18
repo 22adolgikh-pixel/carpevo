@@ -19847,7 +19847,33 @@
      0.84375
     ]
    ],
-   "sam": 0.951
+   "sam": 0.951,
+   "motif_cands": [
+    {
+     "motif": "deve",
+     "name": "deve",
+     "scheme": "t22_f03",
+     "score": 0.4651,
+     "votes": 7,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "qapi-naxishi",
+     "name": "qapi-naxishi",
+     "scheme": "t40_f03",
+     "score": 0.4005,
+     "votes": 6,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t65_f06",
+     "score": 0.1343,
+     "votes": 2,
+     "engine": "motif_names_t109"
+    }
+   ]
   }
  ],
  "created": 1794547278,
@@ -22639,50 +22665,58 @@
  "frame_by": "micro",
  "batch_school_suggest": {
   "school": "guba",
-  "confidence": 0.80858,
+  "confidence": 0.80695,
   "top3": [
    {
     "school": "guba",
-    "p": 0.80858
+    "p": 0.80695
    },
    {
     "school": "tabriz",
-    "p": 0.07554
+    "p": 0.07572
    },
    {
-    "school": "karabakh",
-    "p": 0.04259
+    "school": "baku",
+    "p": 0.04266
    }
   ],
   "probs": {
-   "baku": 0.04132,
-   "ganja": 0.00629,
-   "gazakh": 0.01403,
-   "guba": 0.80858,
-   "karabakh": 0.04259,
-   "shirvan": 0.01165,
-   "tabriz": 0.07554
+   "baku": 0.04266,
+   "ganja": 0.00652,
+   "gazakh": 0.01429,
+   "guba": 0.80695,
+   "karabakh": 0.04255,
+   "shirvan": 0.01132,
+   "tabriz": 0.07572
   },
   "why": "T-115 DINOv3 + структура (81%)",
   "source": "t115_batch_dinov3"
  },
  "batch_marks": {
-  "m6b15e3fbe869516_10": {
+  "m6b247e20e892598_10": {
    "motif_cands": [
     {
      "motif": "deve",
      "name": "deve",
      "scheme": "t22_f03",
-     "score": 0.9347,
-     "votes": 14,
+     "score": 0.4651,
+     "votes": 7,
      "engine": "motif_names_t109"
     },
     {
      "motif": "qapi-naxishi",
      "name": "qapi-naxishi",
      "scheme": "t40_f03",
-     "score": 0.0653,
-     "votes": 1,
+     "score": 0.4005,
+     "votes": 6,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "alma",
+     "name": "alma",
+     "scheme": "t65_f06",
+     "score": 0.1343,
+     "votes": 2,
      "engine": "motif_names_t109"
     }
    ]

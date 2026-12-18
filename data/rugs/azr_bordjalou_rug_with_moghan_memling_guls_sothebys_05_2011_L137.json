@@ -48,7 +48,7 @@
      "id": "t177_f01",
      "motif": "",
      "family_id": "t177_f01",
-     "score": 0.8063,
+     "score": 0.8064,
      "raw_sim": 0.8064,
      "kw": 159,
      "kh": 158,
@@ -73,7 +73,7 @@
      "motif": "",
      "family_id": "t166_f03",
      "score": 0.7691,
-     "raw_sim": 0.7728,
+     "raw_sim": 0.7727,
      "kw": 69,
      "kh": 65,
      "size_f": 1.0,
@@ -86,8 +86,24 @@
      "motif": "kohne-naxish",
      "name": "kohne-naxish",
      "scheme": "t50_f09",
-     "score": 1.0,
-     "votes": 15,
+     "score": 0.4641,
+     "votes": 6,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "gol",
+     "name": "gol",
+     "scheme": "t125_f02",
+     "score": 0.4591,
+     "votes": 6,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "yarpaq",
+     "name": "yarpaq",
+     "scheme": "",
+     "score": 0.0768,
+     "votes": 1,
      "engine": "motif_names_t109"
     }
    ]
@@ -326,29 +342,29 @@
  ],
  "batch_school_suggest": {
   "school": "gazakh",
-  "confidence": 0.94227,
+  "confidence": 0.94286,
   "top3": [
    {
     "school": "gazakh",
-    "p": 0.94227
+    "p": 0.94286
    },
    {
     "school": "shirvan",
-    "p": 0.02254
+    "p": 0.02207
    },
    {
     "school": "ganja",
-    "p": 0.01673
+    "p": 0.01672
    }
   ],
   "probs": {
-   "baku": 0.00444,
-   "ganja": 0.01673,
-   "gazakh": 0.94227,
-   "guba": 0.00788,
-   "karabakh": 0.00477,
-   "shirvan": 0.02254,
-   "tabriz": 0.00137
+   "baku": 0.00446,
+   "ganja": 0.01672,
+   "gazakh": 0.94286,
+   "guba": 0.0078,
+   "karabakh": 0.00474,
+   "shirvan": 0.02207,
+   "tabriz": 0.00136
   },
   "why": "T-115 DINOv3 + структура (94%)",
   "source": "t115_batch_dinov3"
@@ -360,7 +376,7 @@
      "id": "t177_f01",
      "motif": "",
      "family_id": "t177_f01",
-     "score": 0.8063,
+     "score": 0.8064,
      "raw_sim": 0.8064,
      "kw": 159,
      "kh": 158,
@@ -385,7 +401,7 @@
      "motif": "",
      "family_id": "t166_f03",
      "score": 0.7691,
-     "raw_sim": 0.7728,
+     "raw_sim": 0.7727,
      "kw": 69,
      "kh": 65,
      "size_f": 1.0,
@@ -398,8 +414,24 @@
      "motif": "kohne-naxish",
      "name": "kohne-naxish",
      "scheme": "t50_f09",
-     "score": 1.0,
-     "votes": 15,
+     "score": 0.4641,
+     "votes": 6,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "gol",
+     "name": "gol",
+     "scheme": "t125_f02",
+     "score": 0.4591,
+     "votes": 6,
+     "engine": "motif_names_t109"
+    },
+    {
+     "motif": "yarpaq",
+     "name": "yarpaq",
+     "scheme": "",
+     "score": 0.0768,
+     "votes": 1,
      "engine": "motif_names_t109"
     }
    ]
