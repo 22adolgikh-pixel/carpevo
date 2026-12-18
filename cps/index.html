@@ -347,6 +347,11 @@ button.bigrev{background:transparent;border-color:#8a3c44;color:#f0b3b9}button.b
 .rc-swgrid{display:flex;flex-wrap:wrap;gap:6px}
 .rc-swchip{width:21px;height:21px;min-height:21px;padding:0;border-radius:4px;border:1px solid var(--ln2);cursor:pointer}
 .rc-swchip.on{box-shadow:0 0 0 2px var(--pan),0 0 0 3.5px var(--tx)}
+.rc-sch-chips{display:flex;flex-wrap:wrap;gap:5px}
+.rc-sch-chip{display:inline-flex;align-items:center;gap:3px;padding:4px 6px;min-height:24px;border-radius:6px;border:1px solid var(--ln2);background:var(--pan2);cursor:pointer}
+.rc-sch-chip:hover{border-color:var(--mut);background:var(--sel)}
+.rc-sch-chip.on{border-color:var(--tx);background:var(--sel)}
+.rc-sch-chip i{width:10px;height:10px;border-radius:50%;border:1px solid rgba(255,255,255,.28);display:inline-block;flex:none}
 .rc-foot{padding:10px 16px 14px;background:var(--pan);flex:none;display:flex;flex-direction:column;gap:8px}
 .rc-foot button{width:100%;min-height:32px}
 @media (max-width:980px){.rc-grid{grid-template-columns:120px minmax(0,1fr) 260px}.rc-same-list{grid-template-columns:1fr}.rc-hd .rc-mbar{display:none}}
@@ -4793,7 +4798,8 @@ async function rugRecolorOpen(m,opts){
             <button class="sm" id="rcAutoBtn" data-latif-ai="SchemeFit v3 + T-130 LOO-калибровка">✨ Авто ${aiMark('SchemeFit v3')}</button>
             <button class="sm" id="rcPrevRecolorBtn" disabled title="Применить последнюю сохранённую раскраску этой схемы">⏮ Прошлая</button>
           </div>
-          <select id="rcSchemeList" title="Выбрать готовую цветовую схему" style="width:100%"><option value="">Цветовые схемы…</option></select>
+          <div id="rcSchemeChips" class="rc-sch-chips"><span class="mut" style="font-size:11px">Ищу сохранённые цвета…</span></div>
+          <select id="rcSchemeList" title="Выбрать готовую цветовую схему" style="display:none"><option value="">Цветовые схемы…</option></select>
         </section>
         <section class="rc-sec">
           <div class="rc-sec-h"><span>Вид</span></div>
@@ -5244,16 +5250,46 @@ async function rugRecolorOpen(m,opts){
   // Список цветовых схем + прошлая раскраска
   let prevRecolor=null;
   const schemeChoices=[];
+  const topColorsOf=(item)=>{
+    const ip=item&&item.palette||[],ir=item&&item.rows||[],cnt=new Map();
+    for(const rw of ir)for(const c of String(rw)){const i=c2i(c),hx=_normHx(ip[i]||'');if(hx)cnt.set(hx,(cnt.get(hx)||0)+1);}
+    const sorted=[...cnt.entries()].sort((a,b)=>b[1]-a[1]).map(e=>e[0]);
+    return (sorted.length?sorted:ip.map(_normHx).filter(Boolean)).slice(0,4);
+  };
+  const palSigOf=cols=>cols.join(',');
+  const curTopSig=()=>palSigOf(topColorsOf({palette:pal,rows:grid.map(rw=>rw.map(i2c).join(''))}));
+  const seenPalSigs=new Set();
   const addChoice=(item)=>{if(!item||!Array.isArray(item.rows)||!item.rows.length)return;
+    const cols=topColorsOf(item),sig=palSigOf(cols);
+    if(sig&&seenPalSigs.has(sig))return;
+    if(sig)seenPalSigs.add(sig);
+    item._topCols=cols;item._sig=sig;
     schemeChoices.push(item);
     if(!prevRecolor){prevRecolor=item;const pb=$('rcPrevRecolorBtn');if(pb){pb.disabled=false;pb.title='Применить прошлую раскраску схемы '+m.scheme+(item.rid?' (ковёр '+item.rid+')':'');}}};
   (r.marks||[]).forEach((om,idx)=>{if(om!==m&&om.scheme===m.scheme&&om.recolor&&om.recolor.rows&&om.recolor.rows.length){
-    addChoice({label:`Этот ковёр · метка #${idx+1}`,palette:om.recolor.palette,rows:om.recolor.rows,angle:om.angle||0,flip:om.flip||0,rid:r.id});}});
+    addChoice({label:`Этот ковёр · #${idx+1}`,palette:om.recolor.palette,rows:om.recolor.rows,angle:om.angle||0,flip:om.flip||0,rid:r.id});}});
   try{const lc=JSON.parse(localStorage.getItem('cps.lastRecolor')||'{}')[m.scheme];if(lc)addChoice({label:'Последняя локальная', ...lc});}catch(_e){}
   const renderSchemeList=()=>{
-    const sel=$('rcSchemeList');if(!sel)return;
-    if(!schemeChoices.length){sel.innerHTML='<option value="">Нет сохранённых цветовых схем</option>';return;}
-    sel.innerHTML='<option value="">Цветовая схема ('+schemeChoices.length+')…</option>'+schemeChoices.map((c,i)=>`<option value="${i}">${esc(c.label||('Схема #'+(i+1)))}</option>`).join('');
+    const sel=$('rcSchemeList'),chips=$('rcSchemeChips');
+    if(sel){
+      sel.innerHTML=schemeChoices.length?'<option value="">Цветовая схема ('+schemeChoices.length+')…</option>'+schemeChoices.map((c,i)=>`<option value="${i}">${esc(c.label||('Схема #'+(i+1)))}</option>`).join(''):'<option value="">Нет сохранённых цветовых схем</option>';
+    }
+    if(!chips)return;
+    if(!schemeChoices.length){chips.innerHTML='<span class="mut" style="font-size:11px">Нет сохранённых цветовых схем</span>';return;}
+    const cs=curTopSig();
+    chips.innerHTML=schemeChoices.map((c,i)=>{
+      const dots=(c._topCols||[]).map(hx=>`<i style="background:${esc(hx)}"></i>`).join('');
+      const tip=(c.label||('Схема #'+(i+1)))+' · '+(c._topCols||[]).join(', ');
+      return `<button type="button" class="rc-sch-chip ${c._sig&&c._sig===cs?'on':''}" data-schi="${i}" title="${esc(tip)}">${dots}</button>`;
+    }).join('');
+    chips.querySelectorAll('[data-schi]').forEach(b=>b.onclick=()=>{
+      const chItem=schemeChoices[+b.dataset.schi];
+      if(chItem&&applyRecolorData(chItem)){
+        renderSchemeList();
+        if($('rcStatusNote'))$('rcStatusNote').textContent='✓ Применена цветовая схема';
+        stat('применена цветовая схема','ok');
+      }
+    });
   };
   renderSchemeList();
   $('rcSchemeList').onchange=e=>{const idx=e.target.value;if(idx==='')return;const chItem=schemeChoices[+idx];
