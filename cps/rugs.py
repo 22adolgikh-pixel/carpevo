@@ -6464,7 +6464,19 @@ def install(app, DATA, D_WORK):
         rid_b = os.path.basename(rid)
         if rect:
             rp = rect_path(rid_b)
-            a = _img_rect_cached(rp) if rp else _img_full(rid_b)
+            if rp:
+                a = _img_rect_cached(rp)
+            else:
+                a = _img_full(rid_b)
+                if a is not None:
+                    try:
+                        rcard = load(rid_b)
+                        q = (rcard.get("layout") or {}).get("quad") if rcard else None
+                        if isinstance(q, list) and len(q) == 4:
+                            import rug_rect
+                            a = rug_rect.rectify(a, q, 1600)
+                    except Exception:
+                        pass
         else:
             a = _img_full(rid_b)
         if a is None: return Response(status_code=404)

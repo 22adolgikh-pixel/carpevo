@@ -4726,6 +4726,7 @@ async function rugRecolorOpen(m,opts){
         ${IB('fill','Заливка области','G','data-rcm="region"',true)}
         ${IB('line','Линия','L','data-rcm="line"',false)}
         ${IB('rect','Прямоугольник (ещё раз R — залитый)','R','data-rcm="rect" id="rcRectBtn"',false)}
+        <button class="ib" data-rcm="crop" data-tip="Обрезать схему (C — выделить фрагмент и создать мутацию)">${`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 1v11h11M1 4h11v11"/></svg>`}</button>
         ${IB('pick','Пипетка со схемы (Alt+клик)','I','data-rcm="pick"',false)}
         <hr>
         ${IB('symX','Симметрия: лево ↔ право','','data-rcsym="h"',false)}
@@ -4796,8 +4797,8 @@ async function rugRecolorOpen(m,opts){
         <section class="rc-sec">
           <div class="rc-sec-h"><span>Вариант схемы</span></div>
           <div style="display:flex;gap:6px">
-            <input id="rcVarName" type="text" placeholder="название…" style="flex:1;min-width:0">
-            <button class="sm" id="rcSaveVariantBtn" title="Сохранить как локальный вариант схемы ${esc(m.scheme)}">⑂ Вариант</button>
+            <input id="rcVarName" type="text" placeholder="${curParentId?'название варианта…':'название нового узора…'}" style="flex:1;min-width:0">
+            <button class="sm" id="rcSaveVariantBtn" title="Сохранить в единую библиотеку вариантов / мутаций">⑂ Вариант</button>
           </div>
         </section>
         <section class="rc-sec">
@@ -4814,10 +4815,6 @@ async function rugRecolorOpen(m,opts){
         <div id="rcStatusNote" class="mut" style="font-size:11px;min-height:14px"></div>
         ${schIdx>=0&&schIdx<schMarks.length-1?`<button class="pri" id="rcSaveNextBtn" title="Сохранить и перейти к следующему узору (⌘Enter)">✓ Сохранить и следующий</button>
         <button id="rcSaveBtn" ${m&&r?'':'disabled'}>✓ Сохранить раскраску</button>`:`<button class="pri" id="rcSaveBtn" title="⌘Enter" ${m&&r?'':'disabled'}>✓ Сохранить раскраску</button>`}
-        <div class="rgrow" style="gap:4px">
-          <input id="rcVarName" type="text" placeholder="${curParentId?'название варианта…':'название нового узора…'}" style="flex:1;min-width:0;height:26px;font-size:11.5px">
-          <button class="sm" id="rcSaveVariantBtn" title="Сохранить в единую библиотеку вариантов / мутаций">⑂ Вариант</button>
-        </div>
       </div>
     </aside>
   </div>`;
@@ -4996,6 +4993,18 @@ async function rugRecolorOpen(m,opts){
       if(symMode==='v'||symMode==='4'){sctx.beginPath();sctx.moveTo(0,schC.height/2);sctx.lineTo(schC.width,schC.height/2);sctx.stroke();}
       sctx.restore();
     }
+    if(dragMode==='crop'&&cropBox){
+      const[cx0,cy0,cx1,cy1]=cropBox;
+      sctx.save();
+      sctx.fillStyle='rgba(0,0,0,0.45)';
+      sctx.fillRect(0,0,schC.width,cy0*cell);
+      sctx.fillRect(0,(cy1+1)*cell,schC.width,schC.height-(cy1+1)*cell);
+      sctx.fillRect(0,cy0*cell,cx0*cell,(cy1-cy0+1)*cell);
+      sctx.fillRect((cx1+1)*cell,cy0*cell,schC.width-(cx1+1)*cell,(cy1-cy0+1)*cell);
+      sctx.strokeStyle='#e78a4e';sctx.lineWidth=2;sctx.setLineDash([4,3]);
+      sctx.strokeRect(cx0*cell+1,cy0*cell+1,(cx1-cx0+1)*cell-2,(cy1-cy0+1)*cell-2);
+      sctx.restore();
+    }
     if(needFit){needFit=false;requestAnimationFrame(fitVp);}
     if(!skipColorMap)renderColorMap();
     if(pbrOn)schedPbr();
@@ -5053,7 +5062,7 @@ async function rugRecolorOpen(m,opts){
     if($('rcStatusNote'))$('rcStatusNote').textContent='Режим с нуля (parent_id=null) — нарисуйте узор и нажмите «⑂ Вариант»';
   });
 
-  $('rcBoxRefine').onclick=async()=>{
+  $('rcBoxRefine')&&($('rcBoxRefine').onclick=async()=>{
     if(!r||!m||!curParentId)return;
     stTask('refine','доводка рамки по схеме…','SchemeFit');
     try{const rb=getRbox(),res=await api('/api/rugs/'+encodeURIComponent(r.id)+'/refine_box',{box:rb,scheme:curParentId,rect:ro?1:0});
@@ -5063,7 +5072,7 @@ async function rugRecolorOpen(m,opts){
         stTaskDone('refine','рамка уточнена','ok');
       }else stTask('refine',null);
     }catch(e){stTask('refine',null);fail(e);}
-  };
+  });
   $('rcBody').querySelectorAll('[data-bx]').forEach(btn=>btn.onclick=()=>{
     if(!m)return;
     const dir=btn.dataset.bx,b=m.box.slice(),dx=b[2]*0.04,dy=b[3]*0.04;
@@ -5139,10 +5148,12 @@ async function rugRecolorOpen(m,opts){
   vpEl.onmousedown=e=>{
     if(spacePan||e.button===1||e.button===2){e.preventDefault();panDrag={x:e.clientX,y:e.clientY,tx:vp.tx,ty:vp.ty};vpEl.style.cursor='grabbing';return;}
   };
+  let cropBox=null;
   schC.onmousedown=e=>{
     if(spacePan||e.button===1||e.button===2)return;
     const c=cellAt(e);if(!c)return;const[x,y]=c;
     if(mode==='pick'||e.altKey){const hx=pal[grid[y][x]]||'#ffffff';setCurHex(hx);stat('пипетка: '+hx,'ok');return;}
+    if(mode==='crop'){dragMode='crop';dragPt=c;cropBox=[x,y,x,y];drawSch(null,null,true);return;}
     if(mode==='line'||mode==='rect'||mode==='rectf'){dragMode=mode;dragPt=c;dragPrev=rcSymPts(x,y);drawSch(dragPrev,colorIdx(curColor),true);return;}
     const ni=(mode==='eraser')?0:colorIdx(curColor),oi=grid[y][x];
     pushUndo();
@@ -5155,6 +5166,7 @@ async function rugRecolorOpen(m,opts){
   const onWinMove=e=>{
     if(panDrag){vp.tx=panDrag.tx+(e.clientX-panDrag.x);vp.ty=panDrag.ty+(e.clientY-panDrag.y);applyVp();return;}
     if(!dragMode)return;const c=cellAt(e);if(!c)return;
+    if(dragMode==='crop'){cropBox=[Math.min(dragPt[0],c[0]),Math.min(dragPt[1],c[1]),Math.max(dragPt[0],c[0]),Math.max(dragPt[1],c[1])];drawSch(null,null,true);return;}
     if(dragMode==='px'||dragMode==='eraser'){const ni=(dragMode==='eraser')?0:colorIdx(curColor);
       expandSym(bresenham(lastPt[0],lastPt[1],c[0],c[1])).forEach(([px,py])=>{grid[py][px]=ni;});
       lastPt=c;drawSch(null,null,true);return;}
@@ -5163,6 +5175,19 @@ async function rugRecolorOpen(m,opts){
   const finishDrag=e=>{
     if(panDrag){panDrag=null;vpEl.style.cursor=spacePan?'grab':'default';return;}
     if(!dragMode)return;
+    if(dragMode==='crop'){
+      const cb=cropBox;cropBox=null;dragMode=null;dragPt=null;
+      if(cb){
+        const[cx0,cy0,cx1,cy1]=cb,nw=cx1-cx0+1,nh=cy1-cy0+1;
+        if(nw>=2&&nh>=2&&(nw<w||nh<h)){
+          pushUndo();
+          grid=grid.slice(cy0,cy1+1).map(rw=>rw.slice(cx0,cx1+1));
+          needFit=true;drawSch();stat(`схема обрезана до ${nw}×${nh}`,'ok');
+          return;
+        }
+      }
+      drawSch();return;
+    }
     if(dragMode==='line'||dragMode==='rect'||dragMode==='rectf'){
       const c=(e&&cellAt(e))||dragPt;
       const pts=dragMode==='line'?expandSym(bresenham(dragPt[0],dragPt[1],c[0],c[1])):rectPts(dragPt,c,dragMode==='rectf');
@@ -5182,6 +5207,7 @@ async function rugRecolorOpen(m,opts){
     else if(k==='g'||k==='f')setRcTool('region');
     else if(k==='l')setRcTool('line');
     else if(k==='r')setRcTool('rect');
+    else if(k==='c')setRcTool('crop');
     else if(k==='i')setRcTool('pick');
     else if(e.key==='0')fitVp();
     else if(e.key==='='||e.key==='+')zoomAt(1.25);
@@ -5285,7 +5311,7 @@ async function rugRecolorOpen(m,opts){
       if($('rcStatusNote'))$('rcStatusNote').textContent=`✓ Сохранено в ${targets.length} узор(а) и эталоны ML${sv&&sv.etalon_count!=null?` (${sv.etalon_count} / ${sv.target||15})`:''}`;
       stat(`✓ раскраска сохранена (${targets.length} узор.)`,'ok');if(R.on)rugSide();}catch(e){fail(e);}
   };
-  $('rcSaveBtn').onclick=doSave;
+  $('rcSaveBtn')&&($('rcSaveBtn').onclick=doSave);
   $('rcSaveNextBtn')&&($('rcSaveNextBtn').onclick=async()=>{await doSave();if(schIdx>=0&&schIdx<schMarks.length-1)switchToMark(schMarks[schIdx+1]);});
   drawSch();setRcTool(mode);setCurHex(curColor);
   if(!S.dyes||!S.dyes.length){api('/api/dyes').then(j=>{S.dyes=j.dyes||[];setCurHex(curColor);}).catch(()=>{});}
