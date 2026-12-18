@@ -7972,6 +7972,144 @@
     ]
    ],
    "sam": 0.948
+  },
+  {
+   "id": "t141_azr_kuba_perepedil26_1",
+   "box": [
+    0.054,
+    0.297,
+    0.095,
+    0.235
+   ],
+   "zone": "border",
+   "motif": "",
+   "motif_text": "main border segment (left ochre)",
+   "scheme": "",
+   "group": "t141_azr_kuba_perepedil26_1",
+   "certainty": "maybe",
+   "status": "proposed",
+   "note": "Golden-ochre main border band displaying characteristic geometric bird/scroll motifs",
+   "angle": 0,
+   "flip": 0,
+   "machine": 1,
+   "score": 0.92,
+   "by": "gemini_t141",
+   "at": 1797579152
+  },
+  {
+   "id": "t146_azr_kuba_perepedil26_1",
+   "box": [
+    0.197,
+    0.147,
+    0.115,
+    0.107
+   ],
+   "zone": "field",
+   "motif": "",
+   "motif_text": "qeychi motif",
+   "scheme": "",
+   "group": "t146_azr_kuba_perepedil26_1",
+   "certainty": "maybe",
+   "status": "proposed",
+   "note": "Stylized 'qeychi' (scissors) motif on the left side.",
+   "angle": 0,
+   "flip": 0,
+   "machine": 1,
+   "score": 0.95,
+   "by": "smart_vlm_t146",
+   "at": 1797579152
+  },
+  {
+   "id": "t146_azr_kuba_perepedil26_2",
+   "box": [
+    0.683,
+    0.147,
+    0.115,
+    0.107
+   ],
+   "zone": "field",
+   "motif": "",
+   "motif_text": "qeychi motif",
+   "scheme": "",
+   "group": "t146_azr_kuba_perepedil26_2",
+   "certainty": "maybe",
+   "status": "proposed",
+   "note": "Stylized 'qeychi' (scissors) motif on the right side.",
+   "angle": 0,
+   "flip": 0,
+   "machine": 1,
+   "score": 0.95,
+   "by": "smart_vlm_t146",
+   "at": 1797579152
+  },
+  {
+   "id": "t146_azr_kuba_perepedil26_3",
+   "box": [
+    0.197,
+    0.452,
+    0.115,
+    0.107
+   ],
+   "zone": "field",
+   "motif": "",
+   "motif_text": "qeychi motif",
+   "scheme": "",
+   "group": "t146_azr_kuba_perepedil26_3",
+   "certainty": "maybe",
+   "status": "proposed",
+   "note": "Stylized 'qeychi' (scissors) motif on the left side.",
+   "angle": 0,
+   "flip": 0,
+   "machine": 1,
+   "score": 0.95,
+   "by": "smart_vlm_t146",
+   "at": 1797579152
+  },
+  {
+   "id": "t146_azr_kuba_perepedil26_4",
+   "box": [
+    0.683,
+    0.452,
+    0.115,
+    0.107
+   ],
+   "zone": "field",
+   "motif": "",
+   "motif_text": "qeychi motif",
+   "scheme": "",
+   "group": "t146_azr_kuba_perepedil26_4",
+   "certainty": "maybe",
+   "status": "proposed",
+   "note": "Stylized 'qeychi' (scissors) motif on the right side.",
+   "angle": 0,
+   "flip": 0,
+   "machine": 1,
+   "score": 0.95,
+   "by": "smart_vlm_t146",
+   "at": 1797579152
+  },
+  {
+   "id": "t146_azr_kuba_perepedil26_5",
+   "box": [
+    0.683,
+    0.757,
+    0.115,
+    0.107
+   ],
+   "zone": "field",
+   "motif": "",
+   "motif_text": "qeychi motif",
+   "scheme": "",
+   "group": "t146_azr_kuba_perepedil26_5",
+   "certainty": "maybe",
+   "status": "proposed",
+   "note": "Stylized 'qeychi' (scissors) motif on the right side.",
+   "angle": 0,
+   "flip": 0,
+   "machine": 1,
+   "score": 0.95,
+   "by": "smart_vlm_t146",
+   "at": 1797579152
   }
  ],
  "created": 1791736134,
@@ -9809,40 +9947,41 @@
   }
  },
  "showcase_desc": {
-  "az": "Quba qrupunun Pirəbədil xalçası; tünd kontrastlı fonu, ritmik şaquli ox üzrə düzülmüş ulduz medalyonları və simmetrik 'qayçı' naxışları ilə səciyyələnir.",
-  "en": "A classic Guba Pirebedil carpet showcasing bold horned 'scissor' appendages, stepped radiant rosettes, and zoomorphic silhouettes on a rich obsidian ground.",
-  "ru": "Традиционный кубинский ковер «Пиребедиль», отличающийся выразительным черным фоном, роговидными фигурами «гейчи» и ритмичным рядом звездных розеток.",
+  "az": "Klassik 'Pirəbədil' kompozisiyasına malik, zəngin naxışlı və tünd fonlu ənənəvi Quba xalçası.",
+  "en": "A traditional Guba carpet featuring a classic 'Pirabadil' composition with a dark field and rich, symbolic ornamentation.",
+  "ru": "Традиционный губинский ковер с классической композицией 'Пирабедиль', отличающийся темным фоном и богатой символической орнаментикой.",
   "structured": {
    "az": {
-    "field_type": "Düzbucaqlı, tünd qara (sürməyi-qara) yerlikli, klassik Pirəbədil kompozisiyalı ara sahə.",
-    "medallions": "Mərkəzi şaquli ox boyu növbələşən şüalı ulduzvari medalyonlar (qırmızı və oxra-qızılı çalarlarda) və stilizə edilmiş qapı/tağ kompozisiyaları.",
-    "borders": "Geniş sarı-oxra fonlu əsas haşiyə qurşağı, daxili və xarici tərəflərdə mavi və qırmızı fonlu məxaxil və meandr zolaqları.",
-    "palette": "Tünd qara, terrakot-qırmızı, oxra-sarı, göy, sürməyi, krem-ağ, qəhvəyi.",
-    "features": "Ənənəvi 'qayçı' (qoçbuynuzu/qarmaqvari budaqlar), həndəsiləşdirilmiş quş/dəvə siluetləri və ulduzcuq doldurucuları.",
-    "summary": "Quba qrupunun Pirəbədil xalçası; tünd kontrastlı fonu, ritmik şaquli ox üzrə düzülmüş ulduz medalyonları və simmetrik 'qayçı' naxışları ilə səciyyələnir."
+    "field_type": "Tünd göy/qara fonlu, mərkəzi ox boyunca düzülmüş medalyonlar və simmetrik yerləşən iri elementlərdən ibarət sahə.",
+    "medallions": "Mərkəzi ox boyunca yerləşən, daxilində həndəsi naxışlar olan səkkizguşəli ulduz formalı medalyonlar.",
+    "borders": "Oxra rəngli fonda kufi xəttindən törəmə 'qapı-naxışı' elementi olan əsas haşiyə və onu əhatə edən 'mədaxil' tipli kiçik haşiyələr.",
+    "palette": "Tünd göy/qara (sahə), oxra (əsas haşiyə), qırmızı, mavi, ağ və qəhvəyi tonlar.",
+    "features": "İri 'buynuz' və 'qayçı' elementləri, çoxlu sayda stilizə edilmiş quş və heyvan fiqurları, səkkizguşəli ulduzlar.",
+    "summary": "Klassik 'Pirəbədil' kompozisiyasına malik, zəngin naxışlı və tünd fonlu ənənəvi Quba xalçası."
    },
    "en": {
-    "field_type": "Rectangular dark black/charcoal field featuring an orthodox Pirebedil design layout.",
-    "medallions": "Alternating stepped star/sunburst medallions along the vertical central axis in terracotta-red and golden-ochre tones, accompanied by stylized bracket/portal elements.",
-    "borders": "Multi-band border system centered on an ochre-yellow main band with geometric bird-like motifs, flanked by blue and red meander guard stripes.",
-    "palette": "Deep black, terracotta red, yellow-ochre, azure blue, ivory white, chocolate brown.",
-    "features": "Prominent 'qeychi' (scissor/ram-horn) horizontal bar motifs, stylized camel/bird ('deve') figures, and geometric stellar filler rosettes.",
-    "summary": "A classic Guba Pirebedil carpet showcasing bold horned 'scissor' appendages, stepped radiant rosettes, and zoomorphic silhouettes on a rich obsidian ground."
+    "field_type": "Dark indigo/black field with a central axis of medallions and symmetrically arranged large motifs.",
+    "medallions": "Eight-pointed star medallions with internal geometric patterns arranged along the central vertical axis.",
+    "borders": "Main border with Kufic-derived 'qapi-naxishi' motifs on an ochre ground, flanked by minor borders with 'madakhil' patterns.",
+    "palette": "Dark indigo/black (field), ochre (main border), red, blue, white, and brown tones.",
+    "features": "Prominent 'buynuz' (horn) and 'qeychi' (scissors) motifs, numerous stylized bird and animal figures, eight-pointed stars.",
+    "summary": "A traditional Guba carpet featuring a classic 'Pirabadil' composition with a dark field and rich, symbolic ornamentation."
    },
    "ru": {
-    "field_type": "Прямоугольное центральное поле глубокого черного цвета с канонической композицией типа «Пиребедиль».",
-    "medallions": "Чередующиеся вдоль центральной оси зубчатые звездчатые розетки терракотово-красного и охристо-золотого оттенков, дополненные фигурными арочными элементами.",
-    "borders": "Многополосное обрамление с широкой охристо-желтой главной каймой с геометрическим орнаментом, дополненной синими и красными меандровыми защитными дорожками.",
-    "palette": "Глубокий черный, терракотово-красный, охристо-желтый, лазурно-голубой, кремово-белый, коричневый.",
-    "features": "Характерные горизонтальные мотивы «гейчи» (ножницы / роговидные отростки), стилизованные верблюды/птицы («деве») и мелкие звездчатые заполняющие элементы.",
-    "summary": "Традиционный кубинский ковер «Пиребедиль», отличающийся выразительным черным фоном, роговидными фигурами «гейчи» и ритмичным рядом звездных розеток."
+    "field_type": "Темно-синее/черное поле с центральной осью медальонов и симметрично расположенными крупными элементами.",
+    "medallions": "Восьмиконечные звездчатые медальоны с внутренними геометрическими узорами, расположенные вдоль центральной вертикальной оси.",
+    "borders": "Главная кайма с куфическим орнаментом на охристом фоне, обрамленная малыми каймами с узором 'медахиль'.",
+    "palette": "Темно-синий/черный (поле), охра (главная кайма), красный, синий, белый и коричневые тона.",
+    "features": "Крупные элементы 'буйнуз' (рога) и 'гейчи' (ножницы), множество стилизованных фигур птиц и животных, восьмиконечные звезды.",
+    "summary": "Традиционный губинский ковер с классической композицией 'Пирабедиль', отличающийся темным фоном и богатой символической орнаментикой."
    }
   },
   "status": "draft",
   "verified": false,
   "needs_human_review": true,
-  "source": "gemini_vlm",
-  "model": "gemini-3.8-flash",
-  "generated_at": "2026-12-16T07:45:28+00:00"
+  "source": "smart_vlm_t146",
+  "provider": "gemini",
+  "model": "gemini-3.1-pro-preview",
+  "generated_at": "2026-12-16T19:12:29+00:00"
  }
 }
