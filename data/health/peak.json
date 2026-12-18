@@ -1,10 +1,10 @@
 {
- "at": "2026-12-17 22:11:58",
- "rss_mb": 1503,
- "avail_mb": 3989,
- "heavy": "",
+ "at": "2026-12-18 13:03:43",
+ "rss_mb": 1890,
+ "avail_mb": 3977,
+ "heavy": "отпечатки DINOv3",
  "ui_heavy": "",
- "up_s": 41557,
+ "up_s": 1994,
  "threads": [
   "MainThread",
   "rect-periodic",
@@ -23,50 +23,32 @@
   "Thread-8 (_loop)",
   "vlm-frame",
   "text-facts",
-  "vlm-corners",
-  "Thread-13 (go)",
   "AnyIO worker thread",
   "AnyIO worker thread",
   "AnyIO worker thread"
  ],
  "mem_tail": [
-  "2026-12-17 22:09:58 rss=1393MB avail=4310/11925MB limit=0MB heavy=эталоны: самопроверка wait=0",
-  "2026-12-17 22:10:08 rss=1395MB avail=4291/11925MB limit=0MB heavy=эталоны: самопроверка wait=0",
-  "2026-12-17 22:10:18 rss=1394MB avail=4299/11925MB limit=0MB heavy=эталоны: самопроверка wait=0",
-  "2026-12-17 22:10:28 rss=1394MB avail=4314/11925MB limit=0MB heavy=эталоны: самопроверка wait=0",
-  "2026-12-17 22:10:38 rss=1637MB avail=4061/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-17 22:10:38 malloc_trim: rss 1637MB -> 1499MB",
-  "2026-12-17 22:10:48 rss=1393MB avail=4308/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-17 22:10:58 rss=1409MB avail=4083/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-17 22:11:08 rss=1410MB avail=4067/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-17 22:11:18 rss=1429MB avail=4066/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-17 22:11:28 rss=1441MB avail=4118/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-17 22:11:38 rss=1436MB avail=4094/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-17 22:11:48 rss=1437MB avail=4044/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-17 22:11:58 rss=1503MB avail=3989/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-17 22:11:58 malloc_trim: rss 1504MB -> 1503MB"
+  "2026-12-18 13:01:33 rss=1471MB avail=4229/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-18 13:01:43 rss=1473MB avail=4208/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-18 13:01:53 rss=1472MB avail=4216/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-18 13:02:03 rss=1475MB avail=4298/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-18 13:02:13 rss=1481MB avail=4285/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-18 13:02:23 rss=1481MB avail=4346/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-18 13:02:33 rss=1484MB avail=4315/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-18 13:02:43 rss=1482MB avail=4307/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-18 13:02:53 rss=1479MB avail=4286/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-18 13:03:03 rss=1482MB avail=4337/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-18 13:03:13 rss=1482MB avail=4335/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-18 13:03:23 rss=1492MB avail=4361/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-18 13:03:33 rss=1492MB avail=4355/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-18 13:03:43 rss=1984MB avail=3977/11925MB limit=0MB heavy=отпечатки DINOv3 wait=0",
+  "2026-12-18 13:03:43 malloc_trim: rss 1984MB -> 1889MB"
  ],
  "stacks": {
   "AnyIO worker thread": [
    "threading.py:1002 _bootstrap",
    "threading.py:1045 _bootstrap_inner",
    "_asyncio.py:1113 run",
-   "queue.py:171 get",
-   "threading.py:327 wait"
-  ],
-  "Thread-13 (go)": [
-   "module.py:1787 _wrapped_call_impl",
-   "module.py:1798 _call_impl",
-   "tiny_vit_sam.py:294 forward",
-   "module.py:1787 _wrapped_call_impl",
-   "module.py:1798 _call_impl",
-   "linear.py:134 forward"
-  ],
-  "vlm-corners": [
-   "threading.py:1002 _bootstrap",
-   "threading.py:1045 _bootstrap_inner",
-   "threading.py:982 run",
-   "rugs.py:3526 _vlm_worker",
    "queue.py:171 get",
    "threading.py:327 wait"
   ],
@@ -118,10 +100,12 @@
    "rugs.py:7031 _periodic_sdino"
   ],
   "dv3": [
-   "threading.py:1002 _bootstrap",
-   "threading.py:1045 _bootstrap_inner",
-   "threading.py:982 run",
-   "rugs.py:6988 _periodic_dv3"
+   "module.py:2614 load",
+   "module.py:2614 load",
+   "module.py:2614 load",
+   "module.py:2614 load",
+   "module.py:2618 load",
+   "module.py:2529 _load_from_state_dict"
   ],
   "comp-nn": [
    "threading.py:1002 _bootstrap",
@@ -145,7 +129,8 @@
    "threading.py:1002 _bootstrap",
    "threading.py:1045 _bootstrap_inner",
    "threading.py:982 run",
-   "rugs.py:4206 _periodic_tone"
+   "rugs.py:4204 _periodic_tone",
+   "health.py:168 run"
   ],
   "text-facts-sched": [
    "threading.py:1002 _bootstrap",
