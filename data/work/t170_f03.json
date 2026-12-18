@@ -39,21 +39,25 @@
   "carpet": "Ширван",
   "type": "К.—Ш",
   "note": "",
+  "site_id": "",
   "source": "Табл. 168, рис. 3"
  },
  "grid": {
-  "pw": 4.8714,
+  "pw": 4.6814,
   "ph": 4.8602,
-  "ox": 0,
-  "oy": 0,
+  "ox": 4.42,
+  "oy": -1.06,
   "cols": 70,
   "rows": 93,
-  "square": true
+  "square": false
  },
  "classify": {
   "tones": 5,
   "inner": 45,
-  "mode": "color"
+  "thr": [
+   200,
+   110
+  ]
  },
  "matrix": {
   "w": 70,
@@ -234,7 +238,8 @@
    "n_suspects": 0
   },
   "risk": 0.83,
-  "difficulty_est": "complex"
+  "difficulty_est": "complex",
+  "edited": true
  },
  "done": false,
  "adjust": {
@@ -244,7 +249,7 @@
   "invert": false
  },
  "rapport": null,
- "saved_at": "2026-10-07 06:49:03",
+ "saved_at": "2026-12-18 07:24:58",
  "palette_v": 1,
  "palette_scan": [
   "#904540",
@@ -264,5 +269,8 @@
  ],
  "book_table": 168,
  "book_fig": 3,
- "kerimov_fix": "2026-10-31"
+ "kerimov_fix": "2026-10-31",
+ "review": false,
+ "transparent_bg": true,
+ "difficulty": null
 }
