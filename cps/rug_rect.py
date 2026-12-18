@@ -148,3 +148,56 @@ def triage(img):
     elif max(touch) > 0.45 or quad_out: frame = "cropped"
     else: frame = "whole"
     return {"frame": frame, "quad": q["quad"], "conf": q["conf"], "area": round(qa, 3), "touch": [round(t, 3) for t in touch]}
+
+
+def homography_norm(quad):
+    """T-147: normalized [0..1] homographies (H_raw_to_rect, H_rect_to_raw) for quad (TL, TR, BR, BL)."""
+    src = np.asarray(quad, dtype=np.float32).reshape(4, 2)
+    dst = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]], dtype=np.float32)
+    return cv2.getPerspectiveTransform(src, dst), cv2.getPerspectiveTransform(dst, src)
+
+
+def _warp_box_norm(box, H):
+    x, y, w, h = [float(v) for v in box]
+    pts = np.array([[[x, y], [x + w, y], [x + w, y + h], [x, y + h]]], dtype=np.float32)
+    warped = cv2.perspectiveTransform(pts, H)[0]
+    x0 = float(np.clip(warped[:, 0].min(), 0.0, 1.0))
+    y0 = float(np.clip(warped[:, 1].min(), 0.0, 1.0))
+    x1 = float(np.clip(warped[:, 0].max(), 0.0, 1.0))
+    y1 = float(np.clip(warped[:, 1].max(), 0.0, 1.0))
+    return [round(x0, 5), round(y0, 5), round(max(1e-4, x1 - x0), 5), round(max(1e-4, y1 - y0), 5)]
+
+
+def raw_box_to_rect_box(box, quad):
+    """T-147: project normalized [x, y, w, h] from raw photo space into rectified [0..1] space."""
+    H_r2rect, _ = homography_norm(quad)
+    return _warp_box_norm(box, H_r2rect)
+
+
+def rect_box_to_raw_box(box, quad):
+    """T-147: project normalized [x, y, w, h] from rectified [0..1] space back into raw photo space."""
+    _, H_rect2r = homography_norm(quad)
+    return _warp_box_norm(box, H_rect2r)
+
+
+def remap_rect_box_on_quad_edit(rect_box, old_quad, new_quad):
+    """T-147: preserve motif position on the rug when Step 1 quad is adjusted (old_quad -> new_quad)."""
+    raw_box = rect_box_to_raw_box(rect_box, old_quad)
+    return raw_box_to_rect_box(raw_box, new_quad)
+
+
+def crop_from_rect(rect_img, box, quad=None, coord_space="raw", margin=0.15, size=224):
+    """T-147: extract a square padded crop from an already-rectified image (BGR or RGB)."""
+    rbox = raw_box_to_rect_box(box, quad) if (coord_space == "raw" and quad is not None) else box
+    H, W = rect_img.shape[:2]
+    x, y, w, h = [float(v) for v in rbox]
+    x0 = int(max(0, (x - margin * w) * W))
+    y0 = int(max(0, (y - margin * h) * H))
+    x1 = int(min(W, (x + w * (1.0 + margin)) * W))
+    y1 = int(min(H, (y + h * (1.0 + margin)) * H))
+    c = rect_img[y0:max(y1, y0 + 2), x0:max(x1, x0 + 2)]
+    s = max(c.shape[:2])
+    can = np.full((s, s, 3), 255, np.uint8)
+    can[(s - c.shape[0]) // 2:(s - c.shape[0]) // 2 + c.shape[0],
+        (s - c.shape[1]) // 2:(s - c.shape[1]) // 2 + c.shape[1]] = c
+    return cv2.resize(can, (size, size), interpolation=cv2.INTER_AREA)

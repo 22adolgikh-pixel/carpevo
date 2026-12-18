@@ -34,6 +34,7 @@ IMAGE = (
         "numpy",
         "pillow",
         "scipy",
+        "scikit-learn",
         "requests",
     )
 )
@@ -64,10 +65,10 @@ if modal.is_local():
 app = modal.App("carpevo-gpu-runner")
 
 
-def _read_cps_key_local() -> str:
-    key = os.environ.get("CPS_KEY", "").strip()
-    if key:
-        return key
+def _read_env_var(name: str) -> str:
+    val = os.environ.get(name, "").strip()
+    if val:
+        return val
     env_path = REPO_ROOT / ".env"
     if env_path.exists():
         for raw in env_path.read_text(encoding="utf-8").splitlines():
@@ -75,12 +76,15 @@ def _read_cps_key_local() -> str:
             if not line or line.startswith("#") or "=" not in line:
                 continue
             k, v = line.split("=", 1)
-            k = k.strip()
-            if k in ("CPS_KEY", "CPS_UP_KEY"):
-                val = v.strip().strip('"').strip("'")
-                if val:
-                    return val
+            if k.strip() == name:
+                v = v.strip().strip('"').strip("'")
+                if v:
+                    return v
     return ""
+
+
+def _read_cps_key_local() -> str:
+    return _read_env_var("CPS_KEY") or _read_env_var("CPS_UP_KEY")
 
 
 def _ensure_cps_data(cd_dir: Path) -> None:
@@ -139,13 +143,21 @@ def run_colab_script(
     if extra_env:
         env.update({str(k): str(v) for k, v in extra_env.items()})
 
+    # Persist downloaded raw carpet images across runs in OUT_VOL
+    vol_img_cache = Path("/vol/out/img_cache")
+    vol_img_cache.mkdir(parents=True, exist_ok=True)
+    eval_img_cache = Path("/app/eval_out/wave5_batch/img_cache")
+    eval_img_cache.parent.mkdir(parents=True, exist_ok=True)
+    if not eval_img_cache.exists():
+        eval_img_cache.symlink_to(vol_img_cache)
+
     # Snapshot mtimes before run so we only return files touched/created by this run
-    watch_dirs = [Path("/app/eval_out"), Path("/app/cps/tools/bench/preds")]
+    watch_dirs = [Path("/app/eval_out"), Path("/app/cps/tools/bench/preds"), Path("/app/cps/models")]
     before: Dict[Path, float] = {}
     for d in watch_dirs:
         if d.exists():
             for p in d.rglob("*"):
-                if p.is_file():
+                if p.is_file() and "img_cache" not in p.parts:
                     before[p] = p.stat().st_mtime
 
     cmd = ["python3", script_rel] + list(extra_args or [])
@@ -160,11 +172,11 @@ def run_colab_script(
         if not d.exists():
             continue
         for p in d.rglob("*"):
-            if not p.is_file():
+            if not p.is_file() or "img_cache" in p.parts:
                 continue
             mt = p.stat().st_mtime
             if p not in before or mt > before[p] or p.suffix in (".md", ".json", ".jsonl"):
-                if p.stat().st_size <= 8 * 1024 * 1024:
+                if p.stat().st_size <= 32 * 1024 * 1024:
                     rel = p.relative_to("/app").as_posix()
                     artifacts[rel] = p.read_bytes()
     return artifacts
@@ -180,7 +192,11 @@ def main(
     if not key:
         raise SystemExit("CPS_KEY not found in env or .env; pass --cps-key ...")
     extra_args = args.split() if args.strip() else []
-    artifacts = run_colab_script.remote(script, key, extra_args=extra_args)
+    extra_env = {}
+    up_key = _read_env_var("CPS_UP_KEY")
+    if up_key:
+        extra_env["CPS_UP_KEY"] = up_key
+    artifacts = run_colab_script.remote(script, key, extra_args=extra_args, extra_env=extra_env or None)
     for rel, data in sorted(artifacts.items()):
         dst = REPO_ROOT / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
