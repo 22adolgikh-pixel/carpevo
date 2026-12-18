@@ -279,7 +279,7 @@ button.bigrev{background:transparent;border-color:#8a3c44;color:#f0b3b9}button.b
 #modal[hidden]{display:none}
 #modal .mbox{width:520px;max-width:94vw;max-height:84vh;overflow:auto;background:var(--pan);border:1px solid var(--ln);border-radius:10px;padding:14px 16px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 #modal .mbox.rcbox{width:100vw;max-width:100vw;height:100vh;max-height:100vh;height:100dvh;max-height:100dvh;padding:0;border:0;border-radius:0;overflow:hidden;display:flex;flex-direction:column}
-.rc-hd{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;min-height:48px;padding:0 16px;border-bottom:1px solid var(--ln);background:var(--pan);flex:none}
+.rc-hd{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;min-height:48px;padding:0 16px 0 0;border-bottom:1px solid var(--ln);background:var(--pan);flex:none}
 .rc-hd-l,.rc-hd-c,.rc-hd-r{display:flex;align-items:center;gap:8px;min-width:0}
 .rc-hd-r{justify-content:flex-end}
 .rc-hd-l b{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1083,32 +1083,36 @@ const CPS_LOGO_MOTIFS=[
   return d;
 });
 let _cpsLogoTimer=null,_cpsLogoIdx=0;
+function _cpsLogoBoxes(){return [...document.querySelectorAll('#cpsLogoBox, .cps-logo[data-cps-logo-sync]')];}
 function _cpsLogoRenderFrame(idx){
-  const box=$('cpsLogoBox'),svg=$('cpsLogoSvg');if(!box||!svg)return;
+  const boxes=_cpsLogoBoxes();if(!boxes.length)return;
   const pal=CPS_LOGO_PALETTES[idx%CPS_LOGO_PALETTES.length];
   const d=CPS_LOGO_MOTIFS[idx%CPS_LOGO_MOTIFS.length];
-  box.style.background=pal[0];
-  box.style.color=pal[1];
-  svg.setAttribute('shape-rendering','crispEdges');
-  svg.innerHTML=`<path d="${d}" fill="currentColor"/>`;
+  for(const box of boxes){
+    const svg=box.querySelector('.cps-glyph');
+    box.style.background=pal[0];
+    box.style.color=pal[1];
+    if(svg){svg.setAttribute('shape-rendering','crispEdges');svg.innerHTML=`<path d="${d}" fill="currentColor"/>`;}
+  }
 }
 function cpsLogoPreloaderSync(){
-  const box=$('cpsLogoBox');if(!box)return;
+  const boxes=_cpsLogoBoxes();if(!boxes.length)return;
   let hasTasks=false,hasActiveJobs=activeJobs.size>0;
   try{hasTasks=typeof _AL_TASKS!=='undefined'&&_AL_TASKS.size>0;}catch(_){}
   try{if(typeof R!=='undefined'&&R&&R.busyHeavy)hasActiveJobs=true;}catch(_){}
   const hasPre=!!window.__cpsBoot;
   const isBusy=BUSY.n>0||hasTasks||hasActiveJobs||hasPre;
-  box.classList.toggle('busy',isBusy);
+  for(const box of boxes){
+    box.classList.toggle('busy',isBusy);
+    if(isBusy)box.dataset.busy='1';else delete box.dataset.busy;
+  }
   if(isBusy){
-    box.dataset.busy='1';
     if(!_cpsLogoTimer){
       _cpsLogoIdx=(_cpsLogoIdx+1)%CPS_LOGO_MOTIFS.length;
       _cpsLogoRenderFrame(_cpsLogoIdx);
       _cpsLogoTimer=setInterval(()=>{_cpsLogoIdx=(_cpsLogoIdx+1)%CPS_LOGO_MOTIFS.length;_cpsLogoRenderFrame(_cpsLogoIdx);},380);
     }
   }else{
-    delete box.dataset.busy;
     if(_cpsLogoTimer){clearInterval(_cpsLogoTimer);_cpsLogoTimer=null;}
     _cpsLogoIdx=0;
     _cpsLogoRenderFrame(0);
@@ -4582,9 +4586,11 @@ async function rugRecolorOpen(m,opts){
   let curParentId=isNewCustomInit?null:m.scheme;
   const sameMarks=(r&&curParentId)?(r.marks||[]).filter(x=>x.scheme===curParentId&&x.status!=='rejected'):[];
   const closeLabel=opts.fromReconcile?'← К списку':'Закрыть';
+  const mainLogo=$('cpsLogoBox');
+  const logoHtml=mainLogo?`<div class="cps-logo" data-cps-logo-sync="1" role="img" aria-label="Carpet Pattern Studio">${mainLogo.innerHTML}</div>`:'<span class="cps-badge">CPS</span>';
   W.innerHTML=`<div class="mbox rcbox" role="dialog" aria-modal="true" aria-labelledby="rcH">
     <div class="rc-hd">
-      <div class="rc-hd-l"><span class="cps-badge">CPS</span><b id="rcH" title="Раскраска узора">${isNewCustomInit?'✨ Новый простой узор с нуля':esc(m.scheme)+' · Раскраска узора'}</b></div>
+      <div class="rc-hd-l">${logoHtml}<b id="rcH" title="Раскраска узора">${isNewCustomInit?'✨ Новый простой узор с нуля':esc(m.scheme)+' · Раскраска узора'}</b></div>
       <div class="rc-hd-c">
         <button class="sm" id="rcPrevMark" ${schIdx>0?'':'disabled'} title="Предыдущий узор со схемой на этом ковре">‹ Пред.</button>
         <span class="mut" style="font-size:12px;white-space:nowrap">${schIdx>=0?(schIdx+1)+' / '+schMarks.length:'1 / 1'}</span>
@@ -4598,6 +4604,7 @@ async function rugRecolorOpen(m,opts){
     <div id="rcBody" style="flex:1;min-height:0;display:flex;flex-direction:column"><p class="mut" style="padding:16px"><span class="spin"></span> загружаю матрицу и палитру…</p></div>
   </div>`;
   const cleanups=[];
+  _cpsLogoRenderFrame(_cpsLogoIdx);
   const close=()=>{
     cleanups.forEach(fn=>{try{fn();}catch(_e){}});
     W.hidden=true;W.innerHTML='';W.onclick=null;
