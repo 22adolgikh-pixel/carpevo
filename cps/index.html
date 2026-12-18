@@ -4077,7 +4077,7 @@ function rugMove(e){
   if(d.t==='new'||d.t==='sweep'){d.p1={x:cl(p.x),y:cl(p.y),u:p.u,v:p.v};rugDraw();return;}
   if(d.t==='lay'){if(d.L.quad)layDrag(d,p.x,p.y);else layDrag(d,cl(p.x),cl(p.y));d.moved=true;rugDraw();return;}
   if(d.t==='fldc'){const u=Math.min(.995,Math.max(.005,p.u)),v=Math.min(.995,Math.max(.005,p.v)),c=d.ed.c;
-    c[d.i]=[+u.toFixed(4),+v.toFixed(4)];if(!e.shiftKey){const o=[[3,1],[2,0],[1,3],[0,2]][d.i];c[o[0]][0]=c[d.i][0];c[o[1]][1]=c[d.i][1];}
+    c[d.i]=[+u.toFixed(4),+v.toFixed(4)];if(e.shiftKey){const o=[[3,1],[2,0],[1,3],[0,2]][d.i];c[o[0]][0]=c[d.i][0];c[o[1]][1]=c[d.i][1];}
     d.moved=true;fldLoupe(true,u,v,e.clientX,e.clientY);rugDraw();return;}
   if(d.t==='fldn'){const u=Math.min(.995,Math.max(.005,p.u)),v=Math.min(.995,Math.max(.005,p.v)),ed=d.ed;
     ed[d.k][d.i]=[+u.toFixed(4),+v.toFixed(4)];d.moved=true;fldLoupe(true,u,v,e.clientX,e.clientY);rugDraw();return;}
