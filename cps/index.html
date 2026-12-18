@@ -6925,9 +6925,9 @@ function railIcon(k){return `<svg viewBox="0 0 24 24" fill="none" stroke="curren
 const RCN={
   on:false,tab:'motifs',rectHires:true,
   zone:'all',q:'',sel:null,selVariant:'',groups:[],counts:{all:0,field:0,border:0,dispute:0},loading:false,age:0.15,cflt:'pending',strictLayout:true,
-  twStatus:'pending',twQ:'',twPairs:[],twCounts:{all:0,pending:0,resolved:0},
-  schFlt:'pending',schQ:'',schItems:[],schCounts:{all:0,pending:0,baku_shirvan:0,confirmed:0},
-  rcStatus:'pending',rcQ:'',rcItems:[],rcCounts:{all:0,pending:0,etalon:0,bad:0},
+  twStatus:'pending',twQ:'',twPairs:[],twCounts:{all:0,pending:0,resolved:0},twOff:0,twTotal:0,twLim:120,
+  schFlt:'pending',schQ:'',schItems:[],schCounts:{all:0,pending:0,baku_shirvan:0,confirmed:0},schOff:0,schTotal:0,schLim:120,
+  rcStatus:'pending',rcQ:'',rcItems:[],rcCounts:{all:0,pending:0,etalon:0,bad:0},rcOff:0,rcTotal:0,rcLim:80,
   shSchool:'',shPool:null,
   _seq:0,error:null,
   lastIdx:null
@@ -6968,26 +6968,29 @@ async function rcnLoad(){
       RCN.counts=d.counts||{all:RCN.groups.length,field:0,border:0,dispute:0};
       if(!RCN.sel||!RCN.groups.find(g=>g.key===RCN.sel))RCN.sel=(RCN.groups[0]||{}).key||null;
     }else if(RCN.tab==='twins'){
-      const qs=new URLSearchParams({rect_hires:String(rh),status:RCN.twStatus||'pending'});
+      const qs=new URLSearchParams({rect_hires:String(rh),status:RCN.twStatus||'pending',limit:String(RCN.twLim||120),offset:String(RCN.twOff||0)});
       if(RCN.twQ&&RCN.twQ.trim())qs.set('q',RCN.twQ.trim());
       const d=await api('/api/revision/twins?'+qs.toString());
       if(seq!==RCN._seq)return;
       RCN.twPairs=d.pairs||[];
       RCN.twCounts=d.counts||{all:RCN.twPairs.length,pending:0,resolved:0};
+      RCN.twTotal=d.total!=null?d.total:RCN.twPairs.length;
     }else if(RCN.tab==='schools'){
-      const qs=new URLSearchParams({rect_hires:String(rh),filter:RCN.schFlt||'pending'});
+      const qs=new URLSearchParams({rect_hires:String(rh),filter:RCN.schFlt||'pending',limit:String(RCN.schLim||120),offset:String(RCN.schOff||0)});
       if(RCN.schQ&&RCN.schQ.trim())qs.set('q',RCN.schQ.trim());
       const d=await api('/api/revision/schools?'+qs.toString());
       if(seq!==RCN._seq)return;
       RCN.schItems=d.items||[];
       RCN.schCounts=d.counts||{all:RCN.schItems.length,pending:0,baku_shirvan:0,confirmed:0};
+      RCN.schTotal=d.total!=null?d.total:RCN.schItems.length;
     }else if(RCN.tab==='recolors'){
-      const qs=new URLSearchParams({rect_hires:String(rh),status:RCN.rcStatus||'pending'});
+      const qs=new URLSearchParams({rect_hires:String(rh),status:RCN.rcStatus||'pending',limit:String(RCN.rcLim||80),offset:String(RCN.rcOff||0)});
       if(RCN.rcQ&&RCN.rcQ.trim())qs.set('q',RCN.rcQ.trim());
       const d=await api('/api/revision/recolors?'+qs.toString());
       if(seq!==RCN._seq)return;
       RCN.rcItems=d.items||[];
       RCN.rcCounts=d.counts||{all:RCN.rcItems.length,pending:0,etalon:0,bad:0};
+      RCN.rcTotal=d.total!=null?d.total:RCN.rcItems.length;
     }else if(RCN.tab==='showcase'){
       const qs=new URLSearchParams();
       if(RCN.shSchool)qs.set('school',RCN.shSchool);
@@ -7271,6 +7274,22 @@ async function rcnOpenRecolor(rid,mid,fallbackScheme){
     await rugRecolorOpen(m,{fromReconcile:true});
   }catch(e){fail(e);}
 }
+function rcnPagerHtml(off,lim,total){
+  if(!total||total<=lim)return '';
+  const pg=Math.floor(off/lim)+1,pages=Math.max(1,Math.ceil(total/lim)),a=off+1,b=Math.min(total,off+lim);
+  return `<div class="rcnpager" style="display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 0 6px">
+    <button class="sm" data-rcnpg="prev" ${off<=0?'disabled':''}>‹ Пред.</button>
+    <span class="mut" style="font-size:12px">Стр. <b>${pg}</b> / ${pages} · показано ${a}–${b} из ${total}</span>
+    <button class="sm" data-rcnpg="next" ${off+lim>=total?'disabled':''}>След. ›</button>
+  </div>`;
+}
+function rcnBindPager(M,offKey,lim,total){
+  M.querySelectorAll('[data-rcnpg]').forEach(b=>b.onclick=()=>{
+    const cur=RCN[offKey]||0;
+    RCN[offKey]=b.dataset.rcnpg==='prev'?Math.max(0,cur-lim):((cur+lim<total)?cur+lim:cur);
+    M.scrollTop=0;rcnLoad();
+  });
+}
 function rcnRenderTwins(M,ro){
   const c=RCN.twCounts||{all:0,pending:0,resolved:0};
   const pairs=RCN.twPairs||[];
@@ -7314,9 +7333,10 @@ function rcnRenderTwins(M,ro){
           <button class="sm" data-rcn-open="${esc(p.a)}">↗ А</button>
           <button class="sm" data-rcn-open="${esc(p.b)}">↗ Б</button>
         </div>
-      </div>`).join('')||'<p class="mut">Пар двойников по текущим фильтрам нет.</p>'}</div>`;
-  M.querySelectorAll('[data-tws]').forEach(b=>b.onclick=()=>{RCN.twStatus=b.dataset.tws;rcnLoad();});
-  const qi=$('rcnTwQ');if(qi){let t=null;qi.oninput=()=>{RCN.twQ=qi.value;clearTimeout(t);t=setTimeout(rcnLoad,220);};}
+      </div>`).join('')||'<p class="mut">Пар двойников по текущим фильтрам нет.</p>'}</div>${rcnPagerHtml(RCN.twOff||0,RCN.twLim||120,RCN.twTotal||0)}`;
+  rcnBindPager(M,'twOff',RCN.twLim||120,RCN.twTotal||0);
+  M.querySelectorAll('[data-tws]').forEach(b=>b.onclick=()=>{RCN.twStatus=b.dataset.tws;RCN.twOff=0;rcnLoad();});
+  const qi=$('rcnTwQ');if(qi){let t=null;qi.oninput=()=>{RCN.twQ=qi.value;RCN.twOff=0;clearTimeout(t);t=setTimeout(rcnLoad,220);};}
   const upd=rcnBindShiftSelect(M,ro,sel=>{
     ['rcnTwSame','rcnTwSim','rcnTwDiff'].forEach(id=>{if($(id))$(id).disabled=!sel.length;});
   });
@@ -7372,9 +7392,10 @@ function rcnRenderSchools(M,ro){
             <button class="sm" data-rcn-open="${esc(it.rid)}">↗ открыть</button>
           </div>
         </div>`;
-      }).join('')||'<p class="mut">Ковров с подсказкой T-115 по этому фильтру нет.</p>'}</div>`;
-  M.querySelectorAll('[data-schf]').forEach(b=>b.onclick=()=>{RCN.schFlt=b.dataset.schf;rcnLoad();});
-  const qi=$('rcnSchQ');if(qi){let t=null;qi.oninput=()=>{RCN.schQ=qi.value;clearTimeout(t);t=setTimeout(rcnLoad,220);};}
+      }).join('')||'<p class="mut">Ковров с подсказкой T-115 по этому фильтру нет.</p>'}</div>${rcnPagerHtml(RCN.schOff||0,RCN.schLim||120,RCN.schTotal||0)}`;
+  rcnBindPager(M,'schOff',RCN.schLim||120,RCN.schTotal||0);
+  M.querySelectorAll('[data-schf]').forEach(b=>b.onclick=()=>{RCN.schFlt=b.dataset.schf;RCN.schOff=0;rcnLoad();});
+  const qi=$('rcnSchQ');if(qi){let t=null;qi.oninput=()=>{RCN.schQ=qi.value;RCN.schOff=0;clearTimeout(t);t=setTimeout(rcnLoad,220);};}
   const upd=rcnBindShiftSelect(M,ro,sel=>{
     if($('rcnSchConfirm'))$('rcnSchConfirm').disabled=!sel.length;
   });
@@ -7447,10 +7468,11 @@ function rcnRenderRecolors(M,ro){
           <button class="sm" data-rc-pbr="${idx}" title="Открыть живой 2.5D-ворс этой раскраски">🧶 2.5D ворс</button>
           <button class="sm" data-rc-edit="${idx}" title="Открыть редактор раскраски">🎨</button>
         </div>
-      </div>`).join('')||'<p class="mut">Пар для ревизии раскрасок по текущим фильтрам нет.</p>'}</div>`;
+      </div>`).join('')||'<p class="mut">Пар для ревизии раскрасок по текущим фильтрам нет.</p>'}</div>${rcnPagerHtml(RCN.rcOff||0,RCN.rcLim||80,RCN.rcTotal||0)}`;
+  rcnBindPager(M,'rcOff',RCN.rcLim||80,RCN.rcTotal||0);
   M.querySelectorAll('[data-rcv]').forEach(cv=>{const it=items[+cv.dataset.rcv];if(it&&it.preview)rcnDrawPreviewCanvas(cv,it.preview);});
-  M.querySelectorAll('[data-rcs]').forEach(b=>b.onclick=()=>{RCN.rcStatus=b.dataset.rcs;rcnLoad();});
-  const qi=$('rcnRcQ');if(qi){let t=null;qi.oninput=()=>{RCN.rcQ=qi.value;clearTimeout(t);t=setTimeout(rcnLoad,220);};}
+  M.querySelectorAll('[data-rcs]').forEach(b=>b.onclick=()=>{RCN.rcStatus=b.dataset.rcs;RCN.rcOff=0;rcnLoad();});
+  const qi=$('rcnRcQ');if(qi){let t=null;qi.oninput=()=>{RCN.rcQ=qi.value;RCN.rcOff=0;clearTimeout(t);t=setTimeout(rcnLoad,220);};}
   const upd=rcnBindShiftSelect(M,ro,sel=>{
     if($('rcnRcGood'))$('rcnRcGood').disabled=!sel.length;
     if($('rcnRcBad'))$('rcnRcBad').disabled=!sel.length;

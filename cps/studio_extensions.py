@@ -1869,7 +1869,7 @@ def install_extensions(
         return bp if bp.exists() else None
 
     @router.get("/api/revision/twins")
-    def api_revision_twins(rect_hires: int = 1, status: str = "pending", q: str = "", limit: int = 120):
+    def api_revision_twins(rect_hires: int = 1, status: str = "pending", q: str = "", limit: int = 120, offset: int = 0):
         return RC.build_twin_pairs(
             data_dir=Path(DATA),
             rugs_dir=Path(rugs_dir),
@@ -1879,6 +1879,7 @@ def install_extensions(
             status=status,
             q=q,
             limit=limit,
+            offset=offset,
         )
 
     @router.post("/api/revision/twins/bulk")
@@ -1905,7 +1906,7 @@ def install_extensions(
         return res
 
     @router.get("/api/revision/schools")
-    def api_revision_schools(rect_hires: int = 1, filter: str = "pending", focus: str = "", q: str = "", limit: int = 120):
+    def api_revision_schools(rect_hires: int = 1, filter: str = "pending", focus: str = "", q: str = "", limit: int = 120, offset: int = 0):
         eff_flt = focus or filter
         return RC.build_school_items(
             data_dir=Path(DATA),
@@ -1916,6 +1917,7 @@ def install_extensions(
             flt=eff_flt,
             q=q,
             limit=limit,
+            offset=offset,
         )
 
     @router.post("/api/revision/schools/bulk")
@@ -1941,7 +1943,7 @@ def install_extensions(
         return res
 
     @router.get("/api/revision/recolors")
-    def api_revision_recolors(rect_hires: int = 1, status: str = "pending", q: str = "", limit: int = 80, fit_limit: int = 24):
+    def api_revision_recolors(rect_hires: int = 1, status: str = "pending", q: str = "", limit: int = 80, offset: int = 0, fit_limit: int = 24):
         return RC.build_recolor_items(
             data_dir=Path(DATA),
             rugs_dir=Path(rugs_dir),
@@ -1954,6 +1956,7 @@ def install_extensions(
             status=status,
             q=q,
             limit=limit,
+            offset=offset,
             fit_limit=fit_limit,
         )
 

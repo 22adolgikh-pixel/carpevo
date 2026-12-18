@@ -161,6 +161,7 @@ def build_twin_pairs(
     status: str = "pending",
     q: str = "",
     limit: int = 120,
+    offset: int = 0,
 ) -> Dict[str, Any]:
     """Build grid of candidate twin carpet pairs A <-> B with similarity %."""
     rugs = _iter_active_rugs(rugs_dir, load_rug_fn)
@@ -307,11 +308,15 @@ def build_twin_pairs(
         p["key"],
     ))
     lim = max(1, min(500, int(limit or 120)))
+    off = max(0, int(offset or 0))
     return {
         "ok": True,
         "rect_hires": bool(rect_hires),
         "counts": counts,
-        "pairs": filtered[:lim],
+        "total": len(filtered),
+        "offset": off,
+        "limit": lim,
+        "pairs": filtered[off : off + lim],
     }
 
 
@@ -459,6 +464,7 @@ def build_school_items(
     flt: str = "pending",
     q: str = "",
     limit: int = 120,
+    offset: int = 0,
 ) -> Dict[str, Any]:
     """Build grid of carpets with T-115 school suggestions & Baku-vs-Shirvan filter."""
     rugs = _iter_active_rugs(rugs_dir, load_rug_fn)
@@ -573,11 +579,15 @@ def build_school_items(
         x["rid"],
     ))
     lim = max(1, min(500, int(limit or 120)))
+    off = max(0, int(offset or 0))
     return {
         "ok": True,
         "rect_hires": bool(rect_hires),
         "counts": counts,
-        "items": filtered[:lim],
+        "total": len(filtered),
+        "offset": off,
+        "limit": lim,
+        "items": filtered[off : off + lim],
     }
 
 
@@ -817,6 +827,7 @@ def build_recolor_items(
     status: str = "pending",
     q: str = "",
     limit: int = 80,
+    offset: int = 0,
     fit_limit: int = 24,
 ) -> Dict[str, Any]:
     """Build grid of crop <-> SchemeFit recolor pairs (+ 2.5D pile preview support)."""
@@ -915,7 +926,8 @@ def build_recolor_items(
         x["mark_id"],
     ))
     lim = max(1, min(300, int(limit or 80)))
-    sliced = filtered[:lim]
+    off = max(0, int(offset or 0))
+    sliced = filtered[off : off + lim]
 
     out_items: List[Dict[str, Any]] = []
     for idx, x in enumerate(sliced):
@@ -937,6 +949,9 @@ def build_recolor_items(
         "ok": True,
         "rect_hires": bool(rect_hires),
         "counts": counts,
+        "total": len(filtered),
+        "offset": off,
+        "limit": lim,
         "items": out_items,
     }
 
