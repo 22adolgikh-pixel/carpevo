@@ -1306,7 +1306,33 @@ function near(a,b,r){return Math.hypot(a.x-b.x,a.y-b.y)<=r*px1();}
 /* ============================ режимы ============================ */
 const MODES={};
 function H(){return MODES[S.mode==='grid'?(S.gridView||'grid'):S.mode];}
-function setMode(m,opt){queueMicrotask(sbarSync);if(typeof LT!=='undefined'&&LT&&LT.on)ltClose();if(typeof SR!=='undefined'&&SR&&SR.on)srClose();if(typeof RCN!=='undefined'&&RCN&&RCN.on)rcnClose();
+let _navPop=false;
+function navPush(hash){
+  if(_navPop||!hash)return;
+  const h=hash.startsWith('#')?hash:'#'+hash;
+  if(location.hash!==h){try{history.pushState({h},'',h);}catch(_e){location.hash=h;}}
+}
+async function navFromHash(raw){
+  const h=String(raw||'').replace(/^#/,'');
+  if(!h){setMode('pipe');return;}
+  const W=$('modal');
+  if(W&&!W.hidden&&!h.startsWith('recolor/')){W.hidden=true;W.innerHTML='';W.onclick=null;}
+  const parts=h.split('/').map(decodeURIComponent);
+  const root=parts[0];
+  if(root==='reconcile'){await rcnOpen(parts[1]||'motifs');return;}
+  if(root==='rugs'){if(R.on&&R.view==='edit')rugBack();else rugsOpen();return;}
+  if(root==='rug'&&parts[1]){rugsOpen();await rugOpen(parts[1]);if(parts[2]&&R.rug)rugSetStep(parts[2]);return;}
+  if(root==='recolor'&&parts[1]&&parts[2]){await rcnOpenRecolor(parts[1],parts[2]);return;}
+  if(root==='dyes'){await dyesOpen();return;}
+  if(root==='latif'){await ltOpen();return;}
+  if(root==='src'){await srOpen();return;}
+  setMode(root||'pipe');
+}
+window.addEventListener('popstate',async()=>{
+  _navPop=true;
+  try{await navFromHash(location.hash);}finally{_navPop=false;}
+});
+function setMode(m,opt){queueMicrotask(sbarSync);if(typeof LT!=='undefined'&&LT&&LT.on)ltClose();if(typeof SR!=='undefined'&&SR&&SR.on)srClose();if(typeof RCN!=='undefined'&&RCN&&RCN.on)rcnClose();if(!opt||!opt.noNav)navPush('#'+m);
   opt=opt||{};
   const ov=m==='grid'||m==='pix',wasOv=S.mode==='grid'||S.mode==='pix';
   if(ov&&!wasOv){S.back=opt.back||S.mode||'queue';S.backScroll=$('catalog').scrollTop;}
@@ -3001,7 +3027,7 @@ setInterval(pollAct,3000);$('logBtn').onclick=logToggle;
     const matches=S.figures.filter(f=>(f.site_id||'').split(',').map(x=>x.trim()).includes(qSite));
     if(matches.length===1){try{await openFigure(matches[0].id);setMode(S.fig.M?'pix':'grid');stat('открыт по привязке к '+qSite,'ok');}catch(e){fail(e);setMode('sheet');}}
     else{S.catQ=qSite;setMode('cat');stat(matches.length?('найдено рисунков: '+matches.length):('рисунков с привязкой к '+qSite+' не найдено'),matches.length?'ok':'err');}
-  }else{setMode('pipe');}
+  }else if(location.hash&&location.hash.length>1){try{await navFromHash(location.hash);}catch(e){console.error(e);setMode('pipe');}}else{setMode('pipe');}
 })();
 
 // ---- v10.19: пользователи ----
@@ -3160,7 +3186,7 @@ async function triOpen(){
     };draw();
   }catch(e){fail(e);E.remove();}
 }
-function rugsOpen(){queueMicrotask(sbarSync);if(typeof SR!=='undefined'&&SR&&SR.on)srClose();if(typeof RCN!=='undefined'&&RCN&&RCN.on)rcnClose();
+function rugsOpen(){queueMicrotask(sbarSync);if(typeof SR!=='undefined'&&SR&&SR.on)srClose();if(typeof RCN!=='undefined'&&RCN&&RCN.on)rcnClose();navPush('#rugs');
   if(S.mode==='grid'||S.mode==='pix'){try{ovClose('queue');}catch(e){}}
   R.on=true;document.body.classList.add('rugmode');$('rugs').style.display='block';rugsPlace();
   ['pipe','sheet','queue'].forEach(k=>$('tab-'+k).classList.remove('on'));$('tab-rugs').classList.add('on');
@@ -3183,7 +3209,7 @@ function rugSbar(){let B=$('rgSb');if(!B){B=document.createElement('div');B.id='
   B.innerHTML=`<button class="sm" id="rgSbPrev" data-tip="предыдущий ковёр (← или [)" ${pos>0?'':'disabled'}>‹</button><span class="pos">${pos>=0?(pos+1)+' / '+n:'— / '+n}</span><button class="sm" id="rgSbNext" data-tip="следующий ковёр (→ или ])" ${pos>=0&&pos<n-1?'':'disabled'}>›</button><span class="sep"></span><span class="mut">рамок ${r.marks.length} · ✓ ${r.marks.filter(m=>m.status==='confirmed').length}${R.sel?' · выбран № '+(r.marks.indexOf(R.sel)+1):''}</span>`;
   $('rgSbPrev').onclick=()=>rugStep(-1);$('rgSbNext').onclick=()=>rugStep(1);}
 function rugStep(d){const ls=R.shown||[],i=R.rug?ls.indexOf(R.rug.id):-1,j=i+d;if(i<0||j<0||j>=ls.length)return;rugOpen(ls[j]);}
-function rugBack(){R.hl=null;if(R.back==='types'&&R.view==='edit'){if(R.saveT)rugSaveNow();R.view='types';R.back='';rugView();tyLoad(TY.cur);return;}if(R.saveT)rugSaveNow();R.view='grid';R.tool=R.tool==='split'||R.tool==='zones'?'box':R.tool;R.split=null;rugView();rugList();
+function rugBack(){R.hl=null;if(R.back==='types'&&R.view==='edit'){if(R.saveT)rugSaveNow();R.view='types';R.back='';rugView();tyLoad(TY.cur);return;}if(R.saveT)rugSaveNow();R.view='grid';R.tool=R.tool==='split'||R.tool==='zones'?'box':R.tool;R.split=null;rugView();rugList();navPush('#rugs');
   // вернуться к той же карточке в плитке
   setTimeout(()=>{const c=R.rug&&document.querySelector(`.rgcard[data-id="${CSS.escape(R.rug.id)}"]`);if(c)c.scrollIntoView({block:'center'});},30);}
 const RSRC={kerimov:'Керимов',book:'книги',museum:'музеи',azerbaijanrugs:'azerbaijanrugs',upload:'загруженные'};
@@ -3440,6 +3466,7 @@ function rugSetStep(step){
   else if(step==='structure'){R.tool='box';R.showZones=true;R.sel=null;R.rect=layH(R.rug.layout);}
   else{R.tool='box';R.rect=layH(R.rug.layout);if(R.showZones==null)R.showZones=true;}
   R.fitNext=true;rugRender();
+  navPush(`#rug/${encodeURIComponent(R.rug.id)}/${encodeURIComponent(step)}`);
 }
 function rugPrefetchNext(id){
   try{
@@ -3468,7 +3495,7 @@ async function rugOpen(id){const V=$('rgView');if(V&&R.view==='edit'){let o=$('r
   R.tool=R.step==='rectify'?'zones':'box';
   R.rect=R.step!=='rectify'&&!!layH(R.rug.layout);
   if(R.step==='patterns'&&R.showZones==null)R.showZones=true;
-  R.side='mark';R.fitNext=true;R.view='edit';rugView();rugRender();}
+  R.side='mark';R.fitNext=true;R.view='edit';rugView();rugRender();navPush(`#rug/${encodeURIComponent(id)}/${encodeURIComponent(R.step||'rectify')}`);}
 function rugSaveSoon(){if(rro())return;R.ver=(R.ver||0)+1;clearTimeout(R.saveT);$('rgSaved')&&($('rgSaved').textContent='…');R.saveT=setTimeout(rugSaveNow,500);}
 async function rugSaveNow(){
   clearTimeout(R.saveT);const r=R.rug;if(!r)return;
@@ -4614,9 +4641,11 @@ async function rugRecolorOpen(m,opts){
   </div>`;
   const cleanups=[];
   _cpsLogoRenderFrame(_cpsLogoIdx);
+  if(r&&m&&m.id)navPush(`#recolor/${encodeURIComponent(r.id)}/${encodeURIComponent(m.id)}`);
   const close=()=>{
     cleanups.forEach(fn=>{try{fn();}catch(_e){}});
     W.hidden=true;W.innerHTML='';W.onclick=null;
+    if(!_navPop&&location.hash.startsWith('#recolor/')){try{history.back();}catch(_e){}}
   };
   $('mClose').onclick=close;W.onclick=e=>{if(e.target===W)close();};
   const updMissionUI=(done,target,saved)=>{
@@ -5315,9 +5344,19 @@ async function rugRecolorOpen(m,opts){
         stTaskDone('recolor','авто-раскраска (R²='+res.r2+')','ok');
       }else stTask('recolor',null);
     }catch(e){stTask('recolor',null);fail(e);}};
+  const defaultVariantName=()=>{
+    const base=curParentId||'custom';
+    const code=r?rugCode(r):'';
+    const yr=(r&&r.date)?String(r.date).trim().slice(0,14):'';
+    const ridTag=code||(r&&r.id?String(r.id).slice(0,14):'');
+    const existingCnt=(R._schemeVars||[]).filter(v=>(v.parent_id||'')===(curParentId||'')&&(!r||v.rid===r.id)).length;
+    const ver='v'+(existingCnt+1);
+    return [base,ridTag+(yr?' ('+yr+')':''),ver].filter(Boolean).join(' · ');
+  };
+  if($('rcVarName'))$('rcVarName').placeholder=defaultVariantName();
   $('rcSaveVariantBtn').onclick=async()=>{
     const outRows=grid.map(rw=>rw.map(i2c).join(''));
-    const vname=($('rcVarName')&&$('rcVarName').value.trim())||'';
+    const vname=($('rcVarName')&&$('rcVarName').value.trim())||defaultVariantName();
     const tagsArr=[...mutTags];
     try{const res=await api('/api/scheme_variants',{parent_id:curParentId,name:vname,palette:pal,rows:outRows,mutation_tags:tagsArr,rid:r?r.id:'',mark_id:m?m.id:'',who:(window.ME&&ME.name)||'studio'});
       if(res&&res.variant){
@@ -6292,7 +6331,7 @@ window.addEventListener('blur',()=>{if(R.on){R.space=false;$('rgSvg')&&$('rgSvg'
 /* ============ v11.1: экран «Красители» — одна палитра на все рисунки ============ */
 const DY={on:false,list:[],sel:null,figs:[],pollT:null};
 function dyesPlace(){const E=$('dyesScr');E.style.top=document.querySelector('header').getBoundingClientRect().bottom+'px';E.style.bottom=Math.max(0,window.innerHeight-$('sbar').getBoundingClientRect().top)+'px';}
-async function dyesOpen(){if(typeof SR!=='undefined'&&SR&&SR.on)srClose();if(typeof RCN!=='undefined'&&RCN&&RCN.on)rcnClose();if(LT&&LT.on)ltClose();if(EV.on)evClose();if(R.on)rugsClose();if(S.mode==='grid'||S.mode==='pix'){try{ovClose();}catch(e){}}
+async function dyesOpen(){if(typeof SR!=='undefined'&&SR&&SR.on)srClose();if(typeof RCN!=='undefined'&&RCN&&RCN.on)rcnClose();if(LT&&LT.on)ltClose();if(EV.on)evClose();if(R.on)rugsClose();if(S.mode==='grid'||S.mode==='pix'){try{ovClose();}catch(e){}}navPush('#dyes');
   DY.on=true;$('dyesScr').style.display='grid';dyesPlace();['pipe','sheet','queue','rugs'].forEach(k=>$('tab-'+k)&&$('tab-'+k).classList.remove('on'));$('tab-dyes').classList.add('on');await dyesLoad();}
 function dyesClose(){DY.on=false;$('dyesScr').style.display='none';$('tab-dyes').classList.remove('on');}
 async function dyesLoad(){const j=await api('/api/dyes?usage=1');DY.list=j.dyes;S.dyes=j.dyes;DY.rc=j.recolor;if(!DY.sel||!DY.list.find(d=>d.id===DY.sel))DY.sel=(DY.list[0]||{}).id||null;dyesList();await dyesSide();dyesPoll(j.recolor);}
@@ -6456,7 +6495,7 @@ function lnaRenderWidget(box,d,reloadFn){
     }
   });
 }
-async function ltOpen(tab){if(typeof SR!=='undefined'&&SR&&SR.on)srClose();if(typeof RCN!=='undefined'&&RCN&&RCN.on)rcnClose();if(R.on)rugsClose();if(DY.on)dyesClose();if(EV.on)evClose();if(S.mode==='grid'||S.mode==='pix'){try{await ovClose();}catch(e){}}
+async function ltOpen(tab){if(typeof SR!=='undefined'&&SR&&SR.on)srClose();if(typeof RCN!=='undefined'&&RCN&&RCN.on)rcnClose();if(R.on)rugsClose();if(DY.on)dyesClose();if(EV.on)evClose();if(S.mode==='grid'||S.mode==='pix'){try{await ovClose();}catch(e){}}navPush('#latif');
   LT.on=true;if(tab)LT.tab=tab;$('ltScr').style.display='grid';ltRender();await ltLoad();}
 function ltClose(){if(!LT.on)return;LT.on=false;$('ltScr').style.display='none';}
 async function ltLoad(){const [ev,m,c,nx]=await Promise.all([api('/api/events').catch(()=>null),api('/api/latif/models').catch(()=>null),api('/api/model').catch(()=>null),api('/api/latif/next_actions').catch(()=>null)]);
@@ -6655,7 +6694,7 @@ function srRender(){if(!SR.on)return;const all=srBuild(),ro=document.body.classL
   if($('srToSheets'))$('srToSheets').onclick=go(k=>{S.fsrc=k;S.ftab=null;setMode('sheet');});
   if($('srToPat'))$('srToPat').onclick=go(k=>{S.fsrc=k;S.ftab=null;setMode('cat');});
   if($('srToRugs'))$('srToRugs').onclick=go(k=>{const sv=k==='(загружено)'?'':k;R.fsrc=srcKind(sv);R.fsrc2=sv;rugsOpen();});}
-async function srOpen(){if(typeof RCN!=='undefined'&&RCN&&RCN.on)rcnClose();if(R.on)rugsClose();if(DY.on)dyesClose();if(EV.on)evClose();if(LT&&LT.on)ltClose();if(S.mode==='grid'||S.mode==='pix'){try{await ovClose();}catch(e){}}
+async function srOpen(){if(typeof RCN!=='undefined'&&RCN&&RCN.on)rcnClose();if(R.on)rugsClose();if(DY.on)dyesClose();if(EV.on)evClose();if(LT&&LT.on)ltClose();if(S.mode==='grid'||S.mode==='pix'){try{await ovClose();}catch(e){}}navPush('#src');
   SR.on=true;SR.loading=true;$('srScr').style.display='grid';['pipe','sheet','queue','rugs','dyes','latif'].forEach(k=>$('tab-'+k)&&$('tab-'+k).classList.remove('on'));$('tab-src').classList.add('on');srRender();if(typeof crumbsUpd==='function')crumbsUpd();
   try{const [pg,rg]=await Promise.all([api('/api/sheets'),SR.rugs?Promise.resolve({rugs:SR.rugs}):api('/api/rugs')]);SR.pages=pg;SR.rugs=rg.rugs;S.srWait=pg.filter(p=>!p.no_figures&&!p.n).length;}catch(e){fail(e);}SR.loading=false;srRender();}
 function srClose(){if(!SR.on)return;SR.on=false;setTimeout(()=>{if(typeof crumbsUpd==='function')crumbsUpd();},0);$('srScr').style.display='none';$('tab-src').classList.remove('on');}
@@ -6894,6 +6933,7 @@ async function rcnOpen(){
   ['pipe','src','sheet','queue','rugs','dyes','latif'].forEach(k=>$('tab-'+k)&&$('tab-'+k).classList.remove('on'));
   $('tab-reconcile')&&$('tab-reconcile').classList.add('on');
   if(typeof crumbsUpd==='function')crumbsUpd();
+  navPush('#reconcile/'+encodeURIComponent(RCN.tab));
   await rcnLoad();
 }
 function rcnClose(){if(!RCN.on)return;RCN.on=false;$('rcnScr').style.display='none';$('tab-reconcile')&&$('tab-reconcile').classList.remove('on');if(typeof crumbsUpd==='function')crumbsUpd();}
@@ -6996,6 +7036,7 @@ function rcnRenderTop(){
   T.querySelectorAll('[data-rcntab]').forEach(b=>b.onclick=()=>{
     if(RCN.tab===b.dataset.rcntab)return;
     RCN.tab=b.dataset.rcntab;
+    navPush('#reconcile/'+encodeURIComponent(RCN.tab));
     if(typeof crumbsUpd==='function')crumbsUpd();
     rcnLoad();
   });
