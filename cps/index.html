@@ -4634,6 +4634,7 @@ async function rugRecolorOpen(m,opts){
       </div>
       <div class="rc-hd-r">
         <div class="rc-mbar" id="rcMissionBar" title="Эталоны раскраски (/m)"><b id="rcMissionTxt">…</b><span class="rcmprog"><i id="rcMissionFill" style="width:0%"></i></span><small id="rcMissionSub">…</small></div>
+        ${r&&r.id?`<button class="sm" id="rcGoRugBtn" title="Открыть этот ковёр в редакторе (3 · Узоры) на этой рамке, чтобы сменить схему">↗ К ковру</button>`:''}
         <button class="sm" id="mClose" title="Закрыть (Esc)">${closeLabel}</button>
       </div>
     </div>
@@ -4648,6 +4649,21 @@ async function rugRecolorOpen(m,opts){
     if(!_navPop&&location.hash.startsWith('#recolor/')){try{history.back();}catch(_e){}}
   };
   $('mClose').onclick=close;W.onclick=e=>{if(e.target===W)close();};
+  $('rcGoRugBtn')&&($('rcGoRugBtn').onclick=async()=>{
+    if(!r||!r.id)return;
+    const rid=r.id,mid=m&&m.id;
+    cleanups.forEach(fn=>{try{fn();}catch(_e){}});
+    W.hidden=true;W.innerHTML='';W.onclick=null;
+    if(typeof RCN!=='undefined'&&RCN&&RCN.on)rcnClose();
+    rugsOpen();
+    await rugOpen(rid);
+    if(R.rug){
+      R.step='patterns';R.side='mark';R.rect=layH(R.rug.layout);
+      if(mid&&Array.isArray(R.rug.marks)){const mm=R.rug.marks.find(x=>x.id===mid);if(mm)R.sel=mm;}
+      rugRender();
+      if(typeof navPush==='function')navPush(`#rug/${encodeURIComponent(rid)}/patterns`);
+    }
+  });
   const updMissionUI=(done,target,saved)=>{
     const tgt=Math.max(1,Number(target)||15),dn=Math.max(0,Number(done)||0),pct=Math.min(100,Math.round(1000*dn/tgt)/10);
     if($('rcMissionTxt'))$('rcMissionTxt').textContent=`${dn} / ${tgt}`;
