@@ -8,7 +8,7 @@
  "license": "V&A non-commercial",
  "place": "Caucasus",
  "date": "17th century",
- "school": "",
+ "school": "karabakh",
  "composition": "",
  "technique": "",
  "size": "",
@@ -54,7 +54,13 @@
    "score": 392
   }
  ],
- "same_ok": {},
+ "same_ok": {
+  "azr_early_karabagh_rug86": {
+   "ok": true,
+   "by": "revision:dolgikh",
+   "at": 1797706871
+  }
+ },
  "_lib_t": "2026-10-12 22:38",
  "multi": [],
  "same_chk": {
@@ -258,5 +264,8 @@
  "school_suggest": {
   "school": "karabakh",
   "why": "T-115 DINOv3 + структура (80%)"
+ },
+ "from_twin": {
+  "school": "azr_early_karabagh_rug86"
  }
 }
