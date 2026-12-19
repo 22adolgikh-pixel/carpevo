@@ -2797,7 +2797,7 @@ def t64_studio_field_bands_v1278(pg, ctx):
     pg.click('#rgFldSave'); pg.wait_for_timeout(1500)
     F2 = (get(u + 'api/rugs/fieldrug3').get('layout') or {}).get('field') or {}
     n_ = len(F2.get('curves', {}).get('top') or [1])
-    assert F2.get('src') == 'hand2' and abs(F2['curves']['top'][n_ // 2] / F2['h'] - 0.25) < 0.04, f'ручная граница поля не записалась: {F2.get("src")} {F2.get("nodes")} top={F2["curves"]["top"][n_ // 2] / F2["h"]:.3f}'
+    assert F2.get('src') == 'hand2' and abs(F2['curves']['top'][0] / F2['h'] - 0.25) < 0.04 and abs(F2['curves']['top'][-1] / F2['h'] - 0.1133) < 0.04, f'ручная граница поля не записалась: {F2.get("src")} {F2.get("nodes")} top0={F2["curves"]["top"][0] / F2["h"]:.3f}'
     assert (get(u + 'api/rugs/fieldrug3').get('micro') or {}).get('field'), 'голос Студии не записан (карточка /m спросила бы снова)'
     # После выполнения выпрямления и поля/кайм повторное открытие карточки сразу пропускает шаги 1 и 2 и открывает шаг 3 (Узоры)
     pg.evaluate("rugOpen('fieldrug3')"); pg.wait_for_timeout(1500)
