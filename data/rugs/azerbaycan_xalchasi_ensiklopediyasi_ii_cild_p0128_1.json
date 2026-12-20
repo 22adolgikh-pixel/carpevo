@@ -33,48 +33,31 @@
    "certainty": "maybe",
    "status": "confirmed",
    "note": "эталон: t08_f03",
-   "machine": 1,
-   "score": 0.881,
    "angle": 0,
    "flip": 0,
+   "machine": 1,
+   "score": 0.881,
+   "xfer": "",
+   "variant": "",
+   "partial": 0,
    "by": "машина",
-   "refined": 4,
+   "at": 1797794452,
+   "confirmed_by": "dolgikh",
+   "confirmed_at": 1797794452,
    "box0": [
     0.24,
     0.0,
     0.76,
     0.67568
    ],
-   "fixed_by": "dolgikh",
-   "fixed_at": 1796583288,
-   "confirmed_by": "/m: dolgikh",
-   "confirmed_at": 1796583288,
-   "motif_cands": [
-    {
-     "motif": "qeychi",
-     "name": "qeychi",
-     "scheme": "t104_f01",
-     "score": 0.6172,
-     "votes": 8,
-     "engine": "motif_names_t109"
-    },
-    {
-     "motif": "alaqapi",
-     "name": "alaqapi",
-     "scheme": "t107_f03",
-     "score": 0.2302,
-     "votes": 3,
-     "engine": "motif_names_t109"
-    },
-    {
-     "motif": "gol",
-     "name": "gol",
-     "scheme": "t126_f03",
-     "score": 0.1526,
-     "votes": 2,
-     "engine": "motif_names_t109"
-    }
-   ]
+   "refined": 4,
+   "rect_box": [
+    0.70808,
+    0.01471,
+    0.27112,
+    0.24229
+   ],
+   "quad_sig": "0.0419,0.0228;0.9696,0.0273;0.9384,0.9532;0.0331,0.9782"
   },
   {
    "id": "m6b1491d0e925355_4",
@@ -92,18 +75,13 @@
    "certainty": "maybe",
    "status": "confirmed",
    "note": "эталон: t08_f03",
+   "angle": 90,
+   "flip": 0,
    "machine": 1,
    "score": 0.851,
-   "angle": 0,
-   "flip": 0,
-   "by": "машина",
-   "refined": 4,
-   "box0": [
-    0.0,
-    0.2973,
-    0.76,
-    0.67568
-   ],
+   "xfer": "",
+   "variant": "",
+   "partial": 0,
    "poly": [
     [
      0.47093,
@@ -222,25 +200,29 @@
      0.64941
     ]
    ],
+   "by": "машина",
+   "at": 1797794452,
+   "confirmed_by": "dolgikh",
+   "confirmed_at": 1797794452,
+   "box0": [
+    0.0,
+    0.2973,
+    0.76,
+    0.67568
+   ],
+   "refined": 4,
    "sam": 0.822,
-   "fixed_by": "dolgikh",
-   "fixed_at": 1796583288,
-   "confirmed_by": "/m: dolgikh",
-   "confirmed_at": 1796583288,
-   "motif_cands": [
-    {
-     "motif": "qeychi",
-     "name": "qeychi",
-     "scheme": "t172_f01",
-     "score": 1.0,
-     "votes": 15,
-     "engine": "motif_names_t109"
-    }
-   ]
+   "rect_box": [
+    0.01516,
+    0.50005,
+    0.26103,
+    0.24778
+   ],
+   "quad_sig": "0.0419,0.0228;0.9696,0.0273;0.9384,0.9532;0.0331,0.9782"
   }
  ],
  "created": 1794547278,
- "updated": 1796583288,
+ "updated": 1797794564,
  "cat": {
   "title": "Vərni Карабах",
   "museum": "Национальный музей азербайджанского ковра",
@@ -686,5 +668,6 @@
     }
    ]
   }
- }
+ },
+ "updated_by": "dolgikh"
 }
