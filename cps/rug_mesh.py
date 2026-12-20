@@ -209,14 +209,25 @@ def _side_pts(f, k):
 
 
 def side_curve(P, nst=64, smooth=True):
-    """узлы стороны (от угла до угла) → nst точек, равномерно по длине. smooth — Кэтмелл-Ром через все узлы, иначе ломаная.
+    """узлы стороны (от угла до угла) → nst точек, равномерно по длине. smooth — центростремительный Кэтмелл-Ром (без петель и перелётов), иначе ломаная.
     Тот же расчёт в /m (edgeCurve), чтобы человек видел ту же линию, по которой выпрямится ковёр."""
     P = np.asarray(P, float); m = len(P)
     if m < 2: return np.repeat(P[:1], nst, 0)
     Q = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]]); s = np.linspace(0, 1, 24, endpoint=False)[:, None]; pts = []
     for i in range(m - 1):
         p0, p1, p2, p3 = Q[i], Q[i + 1], Q[i + 2], Q[i + 3]
-        if smooth: pts.append(0.5 * (2 * p1 + (-p0 + p2) * s + (2 * p0 - 5 * p1 + 4 * p2 - p3) * s ** 2 + (-p0 + 3 * p1 - 3 * p2 + p3) * s ** 3))
+        if smooth:
+            dt = lambda a, b: max(1e-5, float(np.hypot(b[0] - a[0], b[1] - a[1])) ** 0.5)
+            t0, t1 = 0.0, dt(p0, p1)
+            t2 = t1 + dt(p1, p2)
+            t3 = t2 + dt(p2, p3)
+            tt = t1 + s * (t2 - t1)
+            A1 = p0 + (p1 - p0) * ((tt - t0) / (t1 - t0))
+            A2 = p1 + (p2 - p1) * ((tt - t1) / (t2 - t1))
+            A3 = p2 + (p3 - p2) * ((tt - t2) / (t3 - t2))
+            B1 = A1 + (A2 - A1) * ((tt - t0) / (t2 - t0))
+            B2 = A2 + (A3 - A2) * ((tt - t1) / (t3 - t1))
+            pts.append(B1 + (B2 - B1) * ((tt - t1) / (t2 - t1)))
         else: pts.append(p1 + (p2 - p1) * s)
     pts.append(P[-1:]); C = np.vstack(pts)
     L = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(C, axis=0).T))]); u = np.linspace(0, L[-1], nst)
