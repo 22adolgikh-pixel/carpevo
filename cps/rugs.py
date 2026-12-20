@@ -2992,15 +2992,41 @@ def install(app, DATA, D_WORK):
 
     @app.post("/api/rugs/{rid}/scheme_find")
     async def api_rug_scheme_find(rid: str, request: Request):
-        """Ищем на фото элемент по схеме студии; масштаб — по уже отмеченному элементу со схемой.
+        """Ищем на фото элемент по схеме студии (приоритетно на выпрямленном ковре); масштаб — по уже отмеченному элементу со схемой.
         at=[x,y] — элемент перетащили на ковёр в эту точку: ищем только рядом, а если масштаба ещё нет — ставим рамку примерно."""
         import rug_match
         b = await request.json(); r = load(rid); p = img_path(rid); a = cv2.imread(p) if p else None
         if not r or a is None: return JSONResponse({"error": "нет такого ковра"}, 404)
         q = cv2.imread(os.path.join(D_OUT, os.path.basename(b.get("scheme") or "") + ".png"), cv2.IMREAD_UNCHANGED)
         if q is None: return JSONResponse({"error": "у этой схемы нет картинки (рисунок не закончен в студии)"}, 404)
-        H, W = a.shape[:2]; kh, kw = q.shape[:2]; at = b.get("at")
-        sc = scale_of(r, W, H)
+        rq = rect_quad(r); rp = rect_path(rid, r) if rq else None; ra = cv2.imread(rp) if rp else None
+        if ra is not None:
+            fw, bk = rect_boxmap(_mark_quad(r, rq), rid=rid, r=r)
+            img = ra; H, W = ra.shape[:2]
+            excl = [fw(bx) for bx in marks_boxes(r)]
+            sc_raw = scale_of(r, a.shape[1], a.shape[0])
+            if sc_raw:
+                ref = sc_raw[2]; rb = fw(ref["box"])
+                rq_ref = cv2.imread(os.path.join(D_OUT, ref["scheme"] + ".png"), cv2.IMREAD_UNCHANGED)
+                if rq_ref is not None:
+                    rkh, rkw = rq_ref.shape[:2]
+                    if (ref.get("angle") or 0) in (90, 270): rkh, rkw = rkw, rkh
+                    sc = (rb[2] * W / rkw, rb[3] * H / rkh, ref)
+                else:
+                    sc = (sc_raw[0] * (W / a.shape[1]), sc_raw[1] * (H / a.shape[0]), ref)
+            else:
+                sc = None
+        else:
+            fw = bk = lambda bx: bx
+            img = a; H, W = a.shape[:2]
+            excl = marks_boxes(r)
+            sc = scale_of(r, W, H)
+        kh, kw = q.shape[:2]; at_raw = b.get("at")
+        if at_raw and ra is not None:
+            ab = fw([float(at_raw[0]), float(at_raw[1]), 0.0, 0.0])
+            at = [ab[0], ab[1]]
+        else:
+            at = at_raw
         if not sc and not at:
             return JSONResponse({"error": "сначала обведите на этом ковре хотя бы один элемент и выберите ему схему — по нему машина поймёт масштаб (сколько пикселей в узле)"}, 400)
         if sc: kx, ky, ref = sc
@@ -3011,8 +3037,13 @@ def install(app, DATA, D_WORK):
             guess = [max(0, min(1 - gw, at[0] - gw / 2)), max(0, min(1 - gh, at[1] - gh / 2)), gw, gh]
             region = [max(0, at[0] - gw * 1.3), max(0, at[1] - gh * 1.3), 0, 0]
             region[2] = min(1 - region[0], gw * 2.6); region[3] = min(1 - region[1], gh * 2.6)
-        c = await run_in_threadpool(heavy, lambda: rug_match.find_scheme(a, q, kx, ky, exclude=[] if at else marks_boxes(r), limit=1 if at else 3, region=region), "поиск по схеме", True)
-        return {"cands": c, "scale": [round(kx, 2), round(ky, 2)], "ref": ref["id"] if ref else "", "guess": guess, "scale_known": bool(sc)}
+        c = await run_in_threadpool(heavy, lambda: rug_match.find_scheme(img, q, kx, ky, exclude=[] if at else excl, limit=1 if at else 3, region=region), "поиск по схеме", True)
+        if ra is not None:
+            for x in c:
+                x["box"] = bk(x["box"])
+            if guess is not None:
+                guess = bk(guess)
+        return {"cands": c, "scale": [round(kx, 2), round(ky, 2)], "ref": ref["id"] if ref else "", "guess": guess, "scale_known": bool(sc), "rect": ra is not None}
 
     _sizes = {}
 
@@ -6711,13 +6742,23 @@ def install(app, DATA, D_WORK):
         except Exception: return JSONResponse({"error": "нет рамки"}, 400)
 
         def work():
-            H, W = a.shape[:2]; x0, y0 = int(x * W), int(y * H); x1, y1 = max(x0 + 4, int((x + w) * W)), max(y0 + 4, int((y + h) * H))
-            crop = a[y0:y1, x0:x1]
+            H, W = a.shape[:2]
+            r0 = load(rid) or {}
+            rq0 = rect_quad(r0); rp0 = rect_path(rid, r0) if rq0 else None; ra0 = cv2.imread(rp0) if rp0 else None
+            if ra0 is not None:
+                fw0, _ = rect_boxmap(_mark_quad(r0, rq0), rid=rid, r=r0)
+                sbox = fw0([x, y, w, h]); simg = ra0
+            else:
+                sbox = [x, y, w, h]; simg = a
+            sH, sW = simg.shape[:2]
+            sx0, sy0 = max(0, int(sbox[0] * sW)), max(0, int(sbox[1] * sH))
+            sx1, sy1 = min(sW, max(sx0 + 4, int((sbox[0] + sbox[2]) * sW))), min(sH, max(sy0 + 4, int((sbox[1] + sbox[3]) * sH)))
+            crop = simg[sy0:sy1, sx0:sx1]
             # T-038: сколько узлов в рамке — по измеренному масштабу, паспорту или типу / школе; схемы переранжируются по размеру
             # T-041: зона выделения (field / border) по layout.field или явному параметру
             est, zone = None, b.get("zone") or None
             try:
-                r0 = load(rid) or {}; sc0 = scale_of(r0, W, H); q0, _ = pal_quad(r0)
+                sc0 = scale_of(r0, W, H); q0, _ = pal_quad(r0)
                 px_k = (sc0[0], sc0[1]) if sc0 else None
                 if px_k is None:
                     ks0 = KS.compute_rug_px_per_knot(r0, W, H, work_dir=D_WORK, out_dir=D_OUT)
@@ -6731,12 +6772,12 @@ def install(app, DATA, D_WORK):
             motifs_t109 = []
             try:
                 import wool_scheme_search as WSS
-                sch = WSS.suggest_for_shape_hint(a, [x, y, w, h], scheme_meta(), est=est, zone=zone, limit=8)
+                sch = WSS.suggest_for_shape_hint(simg, sbox, scheme_meta(), est=est, zone=zone, limit=8)
                 mb = WSS.get_motif_bank()
                 if mb.available():
                     import element_embed as _EE
                     if _EE.available("match"):
-                        _emb = _EE.emb_rot(_EE.small(a, "match"), [x, y, w, h], "match")
+                        _emb = _EE.emb_rot(_EE.small(simg, "match"), sbox, "match")
                         if _emb is not None and len(_emb):
                             motifs_t109 = mb.predict_from_emb(_emb, limit=5)
             except Exception:
@@ -7342,17 +7383,36 @@ def install(app, DATA, D_WORK):
 
         def run():
             try:
-                a = cv2.imread(p); H, W = a.shape[:2]
+                a = cv2.imread(p)
+                rq = rect_quad(r); rp = rect_path(rid, r) if rq else None; ra = cv2.imread(rp) if rp else None
+                if ra is not None:
+                    fw, bk = rect_boxmap(_mark_quad(r, rq), rid=rid, r=r)
+                    img = ra; H, W = ra.shape[:2]
+                else:
+                    fw = bk = lambda bx: bx
+                    img = a; H, W = a.shape[:2]
                 P = {}
                 for e in todo:
                     q = cv2.imread(os.path.join(D_OUT, e["id"] + ".png"), cv2.IMREAD_UNCHANGED)
                     if q is not None and q.shape[0] >= 3 and q.shape[1] >= 3: P[e["id"]] = q
                 if not P: st.update(stage="у схем этого типа нет картинок (рисунки не закончены в студии)"); return
-                sc = scale_of(r, W, H); knots = (W / sc[0]) if sc else (r.get("knots") or None)
+                sc_raw = scale_of(r, a.shape[1], a.shape[0])
+                if ra is not None and sc_raw:
+                    ref = sc_raw[2]; rb = fw(ref["box"])
+                    rq_ref = cv2.imread(os.path.join(D_OUT, ref["scheme"] + ".png"), cv2.IMREAD_UNCHANGED)
+                    if rq_ref is not None:
+                        rkh, rkw = rq_ref.shape[:2]
+                        if (ref.get("angle") or 0) in (90, 270): rkh, rkw = rkw, rkh
+                        knots = rkw / max(1e-5, rb[2])
+                    else:
+                        knots = (a.shape[1] / sc_raw[0])
+                else:
+                    knots = (W / sc_raw[0]) if sc_raw else (r.get("knots") or None)
                 prog = lambda i, n: st.update(done=i, total=n, stage="подбираю масштаб" if n > 1 and i < n else "ищу элементы")
                 st.update(stage="ищу элементы" if knots else "подбираю масштаб по всем элементам")
                 st["stage"] = "в очереди" if heavy_q["run"] else st["stage"]
-                knots, res = heavy(lambda: rug_match.find_schemes_auto(a, P, knots=knots, exclude=marks_boxes(load(rid) or r), progress=prog), "элементы Керимова")
+                excl = [fw(bx) for bx in marks_boxes(load(rid) or r)]
+                knots, res = heavy(lambda: rug_match.find_schemes_auto(img, P, knots=knots, exclude=excl, progress=prog), "элементы Керимова")
                 st["knots"] = int(knots); now = int(time.time()); added = 0
                 with _lock:
                     t = load(rid)
@@ -7364,8 +7424,9 @@ def install(app, DATA, D_WORK):
                         if not cs: continue
                         e = byid[sid]; g = "k" + sid
                         for i, c in enumerate(cs):
-                            if any(MS._iou(c["box"], m["box"]) > 0.5 for m in t.get("marks") or []): continue
-                            t.setdefault("marks", []).append({"id": f"m{now}{added}k", "box": c["box"], "zone": "other", "motif": e.get("motif") if e.get("motif") in BYID else "",
+                            cbox = bk(c["box"]) if ra is not None else c["box"]
+                            if any(MS._iou(cbox, m["box"]) > 0.5 for m in t.get("marks") or []): continue
+                            t.setdefault("marks", []).append({"id": f"m{now}{added}k", "box": cbox, "zone": "other", "motif": e.get("motif") if e.get("motif") in BYID else "",
                                 "motif_text": "" if e.get("motif") in BYID else (e.get("name") or ""), "scheme": sid, "group": g,
                                 "certainty": "sure" if c.get("z", 0) >= 8 else "maybe", "status": "proposed", "note": "", "angle": c["angle"], "flip": c["flip"],
                                 "machine": "kerimov", "score": c["score"], "xfer": "", "by": "машина (элементы Керимова) → " + who, "at": now,
