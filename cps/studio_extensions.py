@@ -1703,6 +1703,24 @@ def install_extensions(
             )
         except Exception:
             pass
+        quad = ((card.get("layout") or {}).get("quad")) if isinstance(card, dict) else None
+        used_rect = bool(body.get("rect")) and isinstance(quad, (list, tuple)) and len(quad) == 4 and (
+            (rect_path_fn and img_p == rect_path_fn(rid)) or "rug_rect" in str(img_p)
+        )
+        if used_rect:
+            try:
+                try:
+                    from . import rug_rect as RR_MOD
+                except ImportError:
+                    import rug_rect as RR_MOD
+                for it in res.get("items") or []:
+                    if isinstance(it, dict) and isinstance(it.get("box"), (list, tuple)) and len(it["box"]) == 4:
+                        it["rect_box"] = [round(float(v), 5) for v in it["box"]]
+                        it["box"] = RR_MOD.rect_box_to_raw_box(it["rect_box"], quad)
+                        it["coord_space"] = "raw"
+                res["coord_space"] = "raw"
+            except Exception:
+                pass
         return {"ok": True, "rid": rid, **res}
 
     # ---- T-125: Wave 5 Colab Batch Suggestions Import ----

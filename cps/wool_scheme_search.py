@@ -100,11 +100,11 @@ class WoolSchemeSearcher:
                 self.engine_name = "wool_mlp"
         try:
             from cps import zone_search as ZS
-            self.zones = [ZS.scheme_zone(fid, None, (int(w), int(h))) for fid, (w, h) in zip(self.ids, self.wh)]
+            self.zones = [ZS.scheme_zone(fid, {"motif": mot}, (int(w), int(h))) for fid, mot, (w, h) in zip(self.ids, self.motifs, self.wh)]
         except Exception:
             try:
                 import zone_search as ZS
-                self.zones = [ZS.scheme_zone(fid, None, (int(w), int(h))) for fid, (w, h) in zip(self.ids, self.wh)]
+                self.zones = [ZS.scheme_zone(fid, {"motif": mot}, (int(w), int(h))) for fid, mot, (w, h) in zip(self.ids, self.motifs, self.wh)]
             except Exception:
                 self.zones = ["field"] * len(self.ids)
         return True

@@ -4090,10 +4090,10 @@ function rugViewEvents(){
         e.preventDefault();return;}
       if(tg.dataset&&tg.dataset.q!=null&&L.quad){R.drag={t:'quad',i:+tg.dataset.q,L};fldLoupe(true,p.x,p.y,e.clientX,e.clientY,true);e.preventDefault();return;}
       return;}
-    if(tg.dataset&&tg.dataset.h&&R.sel&&!rro()){R.drag={t:'resize',h:tg.dataset.h,m:R.sel,b0:[...R.sel.box],p0:p};e.preventDefault();return;}
+    if(tg.dataset&&tg.dataset.h&&R.sel&&!rro()){R.drag={t:'resize',h:tg.dataset.h,m:R.sel,b0:[...R.sel.box],rb0:rugRectOn()?rugRectBox(R.sel.box):null,p0:p};e.preventDefault();return;}
     // рамку двигаем, только если она уже выбрана; первый клик по чужой рамке — выбрать. В режиме «обведите элемент …» рамки не мешают рисовать
     if(tg.dataset&&tg.dataset.m&&R.joinFrom){const t=R.rug.marks.find(x=>x.id===tg.dataset.m);if(t)rugJoin(R.joinFrom,t);e.preventDefault();return;}
-    if(tg.dataset&&tg.dataset.m&&!(R.preset||R.repeatOf)){const m=R.rug.marks.find(x=>x.id===tg.dataset.m);if(m){const was=R.sel&&R.sel.id===m.id;rugSelect(m);if(was&&!rro())R.drag={t:'move',m,b0:[...m.box],p0:p};e.preventDefault();return;}}
+    if(tg.dataset&&tg.dataset.m&&!(R.preset||R.repeatOf)){const m=R.rug.marks.find(x=>x.id===tg.dataset.m);if(m){const was=R.sel&&R.sel.id===m.id;rugSelect(m);if(was&&!rro())R.drag={t:'move',m,b0:[...m.box],rb0:rugRectOn()?rugRectBox(m.box):null,p0:p};e.preventDefault();return;}}
     if(rro()){rugSelect(null);return;}
     R.drag={t:e.shiftKey?'sweep':'new',p0:p,p1:p};e.preventDefault();
   };
@@ -4124,9 +4124,16 @@ function rugMove(e){
   const dx=p.x-d.p0.x,dy=p.y-d.p0.y,b=d.b0;
   if(d.t==='smove'){R.split[d.i]=[cl(Math.min(b[0]+dx,1-b[2])),cl(Math.min(b[1]+dy,1-b[3])),b[2],b[3]];rugDraw();return;}
   if(d.t==='sresize'){let[x,y,w,h]=b;if(d.h.includes('l')){x=b[0]+dx;w=b[2]-dx;}if(d.h.includes('r'))w=b[2]+dx;if(d.h.includes('t')){y=b[1]+dy;h=b[3]-dy;}if(d.h.includes('b'))h=b[3]+dy;if(w>0.02&&h>0.02)R.split[d.i]=[cl(x),cl(y),w,h];rugDraw();return;}
-  if(d.t==='move'){d.m.box=[cl(b[0]+dx),cl(b[1]+dy),b[2],b[3]];d.m.box[0]=Math.min(d.m.box[0],1-b[2]);d.m.box[1]=Math.min(d.m.box[1],1-b[3]);}
-  if(d.t==='resize'){let[x,y,w,h]=b;if(d.h.includes('l')){x=b[0]+dx;w=b[2]-dx;}if(d.h.includes('r'))w=b[2]+dx;if(d.h.includes('t')){y=b[1]+dy;h=b[3]-dy;}if(d.h.includes('b'))h=b[3]+dy;
-    if(w>0.004&&h>0.004)d.m.box=[cl(x),cl(y),w,h];}
+  if(d.t==='move'){
+    if(rugRectOn()&&d.rb0){const du=p.u-d.p0.u,dv=p.v-d.p0.v,rb=d.rb0,rx=cl(Math.min(rb[0]+du,1-rb[2])),ry=cl(Math.min(rb[1]+dv,1-rb[3]));d.m.box=rugBoxFromD(rx,ry,rx+rb[2],ry+rb[3]);}
+    else{d.m.box=[cl(b[0]+dx),cl(b[1]+dy),b[2],b[3]];d.m.box[0]=Math.min(d.m.box[0],1-b[2]);d.m.box[1]=Math.min(d.m.box[1],1-b[3]);}
+  }
+  if(d.t==='resize'){
+    if(rugRectOn()&&d.rb0){const du=p.u-d.p0.u,dv=p.v-d.p0.v,rb=d.rb0;let[x,y,w,h]=rb;if(d.h.includes('l')){x=rb[0]+du;w=rb[2]-du;}if(d.h.includes('r'))w=rb[2]+du;if(d.h.includes('t')){y=rb[1]+dv;h=rb[3]-dv;}if(d.h.includes('b'))h=rb[3]+dv;
+      x=cl(x);y=cl(y);w=Math.min(1-x,w);h=Math.min(1-y,h);if(w>0.004&&h>0.004)d.m.box=rugBoxFromD(x,y,x+w,y+h);}
+    else{let[x,y,w,h]=b;if(d.h.includes('l')){x=b[0]+dx;w=b[2]-dx;}if(d.h.includes('r'))w=b[2]+dx;if(d.h.includes('t')){y=b[1]+dy;h=b[3]-dy;}if(d.h.includes('b'))h=b[3]+dy;
+      if(w>0.004&&h>0.004)d.m.box=[cl(x),cl(y),w,h];}
+  }
   d.moved=true;rugDraw();if(d.t==='resize'&&d.m.scheme)rugDistortion(d.m);
 }
 function rugUp(){
@@ -4335,7 +4342,7 @@ function rugDraw(){
     const lb=`${n}. ${rugName(sel)}`.slice(0,40),ty=y-o-6/R.z>14/R.z?y-o-6/R.z:y+hh+o+16/R.z;
     h+=`<text x="${x-o}" y="${ty}" font-size="${14/R.z}" font-weight="600" fill="#fff" style="pointer-events:none;paint-order:stroke;stroke:#000;stroke-width:${4/R.z}px">${esc(lb)}</text>`;
     if(R.ping&&R.ping.id===sel.id&&Date.now()-R.ping.t<1200)h+=`<rect class="rgping" x="${x-o}" y="${y-o}" width="${w+2*o}" height="${hh+2*o}" fill="none" stroke="#fff" stroke-width="${3/R.z}" style="pointer-events:none"/>`;}
-  if(showMarks&&sel&&!rro()&&R.tool!=='split'){const[x,y,w,hh]=rugPx(sel.box),s=7/R.z;
+  if(showMarks&&sel&&!rro()&&R.tool!=='split'){const[x,y,w,hh]=rugPx(sel.box),s=8.5/R.z;
     [['tl',x,y,'nwse'],['tr',x+w,y,'nesw'],['bl',x,y+hh,'nesw'],['br',x+w,y+hh,'nwse'],['t',x+w/2,y,'ns'],['b',x+w/2,y+hh,'ns'],['l',x,y+hh/2,'ew'],['r',x+w,y+hh/2,'ew']].forEach(([k,a,b,cu])=>h+=`<rect data-h="${k}" x="${a-s/2}" y="${b-s/2}" width="${s}" height="${s}" fill="#fff" stroke="#000" stroke-width="${0.8/R.z}" style="cursor:${cu}-resize"/>`);}
   const d=R.drag;if(d&&(d.t==='new'||d.t==='sweep')){const RO=rugRectOn()&&d.p1.u!=null,a0=RO?d.p0.u:d.p0.x,a1=RO?d.p1.u:d.p1.x,b0=RO?d.p0.v:d.p0.y,b1=RO?d.p1.v:d.p1.y,x=Math.min(a0,a1)*R.iw,y=Math.min(b0,b1)*R.ih;h+=`<rect x="${x}" y="${y}" width="${Math.abs(a1-a0)*R.iw}" height="${Math.abs(b1-b0)*R.ih}" fill="${d.t==='sweep'?'#f442':'#fff2'}" stroke="${d.t==='sweep'?'#f55':'#fff'}" stroke-width="${sw}"${d.t==='sweep'?` stroke-dasharray="${6/R.z}"`:''}/>`;}
   if(R.hl&&R.hl.rid===(R.rug&&R.rug.id)){const[x,y,w,hh]=rugPx(R.hl.box);h+=`<rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="none" stroke="#4dd0e1" stroke-width="${3/R.z}" stroke-dasharray="${8/R.z} ${5/R.z}" style="pointer-events:none"/><text x="${x}" y="${y-6/R.z}" font-size="${14/R.z}" fill="#4dd0e1" style="pointer-events:none;paint-order:stroke;stroke:#000;stroke-width:${3/R.z}px">найдено поиском узора</text>`;}
@@ -4458,9 +4465,9 @@ function dupCheckDraw(){const B=$('msBody'),bar=$('dcBar');if(!B)return;const j=
     const a=row.querySelector('[data-dok]'),b=row.querySelector('[data-dno]'),c=row.querySelector('[data-dsim]');a&&(a.onclick=()=>ans(true));b&&(b.onclick=()=>ans(false));c&&(c.onclick=()=>ans(false,true));});}
 // ---- v11.5: «на что это похоже» — подсказка названия по форме (сервер: shape_hint.py) ----
 const SHC={};
-async function rugShapeHint(m,force){const E=$('rgShape');if(!E||!R.rug)return;const rid=R.rug.id,key=rid+'|'+m.box.map(v=>v.toFixed(4)).join(',');
+async function rugShapeHint(m,force){const E=$('rgShape');if(!E||!R.rug)return;const rid=R.rug.id,key=rid+'|'+m.box.map(v=>v.toFixed(4)).join(',')+'|'+(m.zone||'');
   if(force)E.innerHTML='<small class="mut"><span class="spin"></span> ищу похожие по форме…</small>';
-  let j=SHC[key];if(!j){try{j=await api('/api/rugs/'+encodeURIComponent(rid)+'/shape_hint',{box:m.box});SHC[key]=j;}catch(e){E.innerHTML='<small class="mut">подсказка по форме не удалась: '+esc(e.message||e)+'</small>';return;}}
+  let j=SHC[key];if(!j){try{j=await api('/api/rugs/'+encodeURIComponent(rid)+'/shape_hint',{box:m.box,zone:m.zone||''});SHC[key]=j;}catch(e){E.innerHTML='<small class="mut">подсказка по форме не удалась: '+esc(e.message||e)+'</small>';return;}}
   if(!R.sel||R.sel.id!==m.id||!$('rgShape'))return;const F=$('rgShape');
   const nm=c=>c.az||c.name||c.id||'?';
   const sch=(j.schemes||[]).slice(0,6),mk=(j.marks||[]).slice(0,4),m109=(j.motifs_t109||[]).slice(0,4);
@@ -5166,6 +5173,9 @@ async function rugRecolorOpen(m,opts){
     pushUndo();
     const nh=w,nw=h;
     grid=Array.from({length:nh},(_,y)=>Array.from({length:nw},(_,x)=>grid[h-1-x][y]));
+    w=nw;h=nh;
+    if($('rcRowsN'))$('rcRowsN').textContent=h;
+    if($('rcColsN'))$('rcColsN').textContent=w;
     if(m)m.angle=(((m.angle||0)+90)%360+360)%360;
     needFit=true;drawSch();if(r)rugSaveSoon();if(R.on)rugDraw();
   };
@@ -5602,8 +5612,8 @@ function rugSideFill(E,side,r){
     $('rgAllG')&&($('rgAllG').onchange=e=>{R.allGroup=e.target.checked;});
     $('rgPart')&&($('rgPart').onchange=e=>{m.partial=e.target.checked?1:0;rugSaveSoon();rugDraw();});
     $('rgSchAll')&&($('rgSchAll').onclick=()=>{const g2=rugGroup(m);g2.forEach(x=>{if(x===m)return;Object.assign(x,{scheme:m.scheme,angle:m.angle||0,flip:m.flip||0});if(m.motif){x.motif=m.motif;x._motif=m._motif;}if(m.motif_text)x.motif_text=m.motif_text;});rugSaveSoon();rugDraw();rugSide();stat('схема '+m.scheme+' наложена на '+g2.length+' рамок','ok');});
-    $('rgCert').onchange=e=>{m.certainty=e.target.value;rugSaveSoon();};
-    $('rgNote').oninput=e=>{m.note=e.target.value;rugSaveSoon();};
+    $('rgCert')&&($('rgCert').onchange=e=>{m.certainty=e.target.value;rugSaveSoon();});
+    $('rgNote')&&($('rgNote').oninput=e=>{m.note=e.target.value;rugSaveSoon();});
     $('rgDelM')&&($('rgDelM').onclick=()=>rugDelMark());
     E.querySelectorAll('[data-var]').forEach(b=>b.onclick=()=>rugSetMark(m,{variant:varToggle(m.variant,b.dataset.var)}));
     $('rgMotSearchAll')&&($('rgMotSearchAll').onclick=()=>rugMotifSearch(m,m.motif?'motif':'scheme'));
@@ -5740,8 +5750,8 @@ async function rugBandsBox(r){const E=$('rgBands');if(!E)return;
   const nudge=d=>{if(sel<0)return;const lo=sel?B.cuts[sel-1]+.005:.01,hi=sel<B.cuts.length-1?B.cuts[sel+1]-.005:.99;B.cuts[sel]=+Math.min(hi,Math.max(lo,B.cuts[sel]+d)).toFixed(4);save();redraw();};
   $('rgBandUp')&&($('rgBandUp').onclick=()=>nudge(-0.005));
   $('rgBandDn')&&($('rgBandDn').onclick=()=>nudge(0.005));
-  $('rgBandAdd').onclick=()=>{const i=li,c=+((edges[i]+edges[i+1])/2).toFixed(4);
-    B.cuts.splice(i,0,c);B.rings.splice(i+1,0,B.rings[i]==='border'?'minor':'border');R.bandLayer=i;R.bandSel=i;save();redraw();};
+  $('rgBandAdd')&&($('rgBandAdd').onclick=()=>{const i=li,c=+((edges[i]+edges[i+1])/2).toFixed(4);
+    B.cuts.splice(i,0,c);B.rings.splice(i+1,0,B.rings[i]==='border'?'minor':'border');R.bandLayer=i;R.bandSel=i;save();redraw();});
   $('rgBandRm')&&($('rgBandRm').onclick=()=>{if(rmTarget<0)return;B.cuts.splice(rmTarget,1);B.rings.splice(rmTarget+1,1);R.bandLayer=Math.max(0,Math.min(B.rings.length-1,rmTarget));R.bandSel=null;save();redraw();});
   $('rgBandOk')&&($('rgBandOk').onclick=()=>{B.status='confirmed';B.by=(window.ME&&ME.name)||'';B.t=Math.floor(Date.now()/1000);rugSaveSoon();redraw();});
   S&&S.querySelectorAll('[data-bring]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const i=+b.dataset.bring,K=['border','minor','guard','end','other'];B.rings[i]=K[(K.indexOf(B.rings[i])+1)%K.length];R.bandLayer=i;save();redraw();});
@@ -5854,10 +5864,10 @@ function rugRectifyPanel(E,r){const L=r.layout,Q=L&&L.quad,qs=L&&L.quad_status,e
   $('rgSplitPhoto')&&($('rgSplitPhoto').onclick=()=>rugSplitStart(r));
   if(rro())return;
   const newL=()=>({carpet:[0,0,1,1],bounds:[],rings:['field'],status:'auto'});
-  $('rgQAuto').onclick=async()=>{if(Q&&qs==='confirmed'&&!confirm('Углы уже проверены. Заменить автоматическими?'))return;stTask('quad','ищу углы ковра…','Поиск углов');
+  $('rgQAuto')&&($('rgQAuto').onclick=async()=>{if(Q&&qs==='confirmed'&&!confirm('Углы уже проверены. Заменить автоматическими?'))return;stTask('quad','ищу углы ковра…','Поиск углов');
     try{const j=await api('/api/rugs/'+encodeURIComponent(r.id)+'/quad',{});if(!r.layout)r.layout=newL();r.layout.quad=j.quad;r.layout.quad_status='auto';layQuadBox(r.layout);
       R.showZones=true;rugTools();rugDraw();rugSaveSoon();await rugRectify();rugSide();
-      stTaskDone('quad',j.conf>=0.9?'углы найдены — проверьте и подвиньте точки':'углы найдены неуверенно — поправьте точки вручную',j.conf>=0.9?'ok':'warn');}catch(e){stTask('quad',null);fail(e);}};
+      stTaskDone('quad',j.conf>=0.9?'углы найдены — проверьте и подвиньте точки':'углы найдены неуверенно — поправьте точки вручную',j.conf>=0.9?'ok':'warn');}catch(e){stTask('quad',null);fail(e);}});
   $('rgQRect')&&($('rgQRect').onclick=async()=>{const[x,y,w,h]=L.carpet;L.quad=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];L.quad_status='edited';rugTools();rugDraw();rugSaveSoon();await rugRectify();rugSide();});
   $('rgQOk')&&($('rgQOk').onclick=()=>{L.quad_status='confirmed';L.quad_by=(window.ME&&ME.name)||'';const x=R.list.find(y=>y.id===r.id);if(x)x.quad='confirmed';rugSaveSoon();rugSide();rugDraw();});
 }
@@ -6055,7 +6065,20 @@ function rugFocus(m,zoom){const V=$('rgView');if(!V||!m)return;
 const rugCompose=(a0,f0,a,f)=>[(((a+(f?-a0:a0))%360)+360)%360,(f^f0)?1:0];
 function rugOrient(m,da,df){
   // только у этой рамки: у каждого повтора своё положение (машина определяет его сама при поиске повторов)
-  if(df){m.flip=m.flip?0:1;m.angle=(360-(m.angle||0))%360;}if(da)m.angle=((m.angle||0)+da)%360;rugSaveSoon();rugDraw();rugSide();}   // (180, 1) — отражение сверху вниз
+  if(df){m.flip=m.flip?0:1;m.angle=(360-(m.angle||0))%360;}
+  if(da)m.angle=((m.angle||0)+da)%360;
+  if(m.recolor&&Array.isArray(m.recolor.rows)&&m.recolor.rows.length){
+    let rw=m.recolor.rows.map(String);
+    if(df)rw=rw.map(s=>s.split('').reverse().join(''));
+    const steps=((da||0)%360+360)%360/90|0;
+    for(let s=0;s<steps;s++){
+      const hh=rw.length,ww=rw[0]?rw[0].length:0;
+      if(!hh||!ww)break;
+      rw=Array.from({length:ww},(_,y)=>Array.from({length:hh},(__,x)=>rw[hh-1-x][y]).join(''));
+    }
+    m.recolor={...m.recolor,rows:rw};
+  }
+  rugSaveSoon();rugDraw();rugSide();}   // (180, 1) — отражение сверху вниз
 // v11.68: заметный индикатор «машина ищет места» над фото + итог поиска (раньше был только мелкий кружок в строке состояния)
 let rugBusyN=0,rugBusyT=0;
 function rugBusy(text,done){const v=$('rgView');if(!v)return;let e=$('rgBusy');
@@ -6078,12 +6101,14 @@ async function rugAutoDecompose(r){
     const items=res.items||[];
     let added=0;
     const ov=(a,b)=>{const x0=Math.max(a[0],b[0]),y0=Math.max(a[1],b[1]),x1=Math.min(a[0]+a[2],b[0]+b[2]),y1=Math.min(a[1]+a[3],b[1]+b[3]);const iw=Math.max(0,x1-x0),ih=Math.max(0,y1-y0),inter=iw*ih;return inter/Math.max(1e-6,a[2]*a[3]+b[2]*b[3]-inter);};
+    const ro=rugRectOn();
     items.forEach((it,idx)=>{
       if(!Array.isArray(it.box)||it.box.length!==4)return;
-      if(R.rug.marks.some(ex=>ov(ex.box,it.box)>0.45))return;
+      const box=(ro&&res.coord_space!=='raw')?rugBoxFromD(it.box[0],it.box[1],it.box[0]+it.box[2],it.box[1]+it.box[3]):it.box;
+      if(R.rug.marks.some(ex=>ov(ex.box,box)>0.45))return;
       const topS=(it.scheme_cands&&it.scheme_cands[0])||null;
       const topM=(it.motif_cands&&it.motif_cands[0])||null;
-      R.rug.marks.push({id:'m'+Date.now().toString(36)+'ad'+idx,box:it.box,zone:it.zone||'field',
+      R.rug.marks.push({id:'m'+Date.now().toString(36)+'ad'+idx,box,zone:rugZoneAtRect(R.rug,box)||it.zone||'field',
         motif:(topM&&topM.motif)||(topS&&topS.motif)||'',motif_text:(topM&&topM.name)||'',
         scheme:(topS&&topS.id)||'',group:'',certainty:'maybe',status:'proposed',note:'Latif auto',
         machine:1,score:Number((topS&&topS.score)||(topM&&topM.score)||it.score||0.5),angle:0,flip:0,by:'Latif'});
@@ -6105,11 +6130,11 @@ async function rugFindRepeats0(m0,auto,loose){
     const all=j.cands.length;if(auto)j.cands=j.cands.filter(c=>c.sure);const more=all-j.cands.length;
     const g=m.group||m.id;if(!m.group&&j.cands.length)m.group=m.id;
     // v11.16: повтор ищем в той же зоне ковра, что и образец (поле ↔ бордюр — разные узоры); в другой зоне — только если зон нет
-    const zOf=c=>layZoneAt(R.rug.layout,c.box[0]+c.box[2]/2,c.box[1]+c.box[3]/2),zr=c=>((c.ref&&R.rug.marks.find(x=>x.id===c.ref))||m).zone||'';
+    const zOf=c=>rugZoneAtRect(R.rug,c.box)||layZoneAt(R.rug.layout,c.box[0]+c.box[2]/2,c.box[1]+c.box[3]/2),zr=c=>((c.ref&&R.rug.marks.find(x=>x.id===c.ref))||m).zone||'';
     const isFld=z=>z==='field'||z==='medallion'||z==='corner';
     let zskip=0;if(R.rug.layout){const k0=j.cands.length;j.cands=j.cands.filter(c=>{const z=zOf(c),r0=zr(c);return !z||!r0||isFld(z)===isFld(r0);});zskip=k0-j.cands.length;}
     j.cands.forEach((c,i)=>{const rm=(c.ref&&R.rug.marks.find(x=>x.id===c.ref))||m,[a,f]=rugCompose(rm.angle||0,rm.flip||0,c.angle,c.flip);
-      R.rug.marks.push({id:'m'+Date.now().toString(36)+i,box:c.box,zone:layZoneAt(R.rug.layout,c.box[0]+c.box[2]/2,c.box[1]+c.box[3]/2)||m.zone,motif:m.motif,motif_text:m.motif_text,scheme:m.scheme,_motif:m._motif,group:g,
+      R.rug.marks.push({id:'m'+Date.now().toString(36)+i,box:c.box,zone:zOf(c)||m.zone,motif:m.motif,motif_text:m.motif_text,scheme:m.scheme,_motif:m._motif,group:g,
         certainty:c.sure?'sure':'maybe',status:'proposed',note:'',machine:1,score:c.score,angle:a,flip:f,by:'машина'});});
     const ns=j.cands.filter(c=>c.sure).length;
     stTaskDone('repeats',j.cands.length?`найдено ${loose?'ещё мест':'повторов'}: ${j.cands.length}${auto&&more?` · ещё ${more} похожих — 🔍 над фото`:''}${zskip?` · ${zskip} в другой зоне (бордюр/поле) пропущено`:''}`:(auto?(more?`новая рамка сохранена · точных повторов нет, похожих мест ${more} — «🔍 найти повторы», если нужно`:'новая рамка сохранена · повторов на фото машина не нашла'):(loose?'больше похожих мест машина не видит — обведите пропущенный повтор (R), и поиск пойдёт и по нему':'повторов не найдено')),'ok');

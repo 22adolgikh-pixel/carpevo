@@ -28,7 +28,7 @@ def scheme_zone(fid, meta=None, wh=(0, 0), role=None):
     w, h = int(wh[0] or 0), int(wh[1] or 0)
     if w > 0 and h > 0:
         asp = max(w, h) / max(1, min(w, h))
-        if asp >= 4.0:
+        if asp >= 2.8:
             return "border"
     return "field"
 
@@ -94,7 +94,9 @@ def zone_factor(sel_zone, sch_zone):
     """Мягкий множитель переранжирования: совпадение зоны даёт буст, несовпадение — штраф."""
     if not sel_zone or not sch_zone:
         return 1.0
-    sz = "border" if sel_zone in ("border", "guard") else "field"
+    sz = "border" if sel_zone in ("border", "minor", "guard", "end", "outer", "medakhil") else "field"
     if sz == "border":
-        return 1.35 if sch_zone == "border" else 0.70
+        return 1.35 if sch_zone == "border" else 0.60
+    if sz == "field":
+        return 1.0 if sch_zone == "field" else 0.45
     return 1.0
