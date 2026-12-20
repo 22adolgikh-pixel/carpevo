@@ -5153,10 +5153,14 @@ async function rugRecolorOpen(m,opts){
   const switchToMark=targetM=>{
     if(!targetM||targetM===m)return;
     const outRows=grid.map(rw=>rw.map(i2c).join(''));
-    m.recolor={palette:pal.slice(),rows:outRows.slice()};rugSaveSoon();
-    R.sel=targetM;if(R.on){rugSide();rugDraw();}
+    const curR=(R.rug&&r&&R.rug.id===r.id)?R.rug:r;
+    const liveM=(curR&&curR.marks&&curR.marks.find(x=>x.id===m.id))||m;
+    const rcObj={palette:pal.slice(),rows:outRows.slice()};
+    liveM.recolor=rcObj;m.recolor=rcObj;rugSaveSoon();
+    const liveNext=(curR&&curR.marks&&curR.marks.find(x=>x.id===targetM.id))||targetM;
+    R.sel=liveNext;if(R.on){rugSide();rugDraw();}
     cleanups.forEach(fn=>{try{fn();}catch(_e){}});
-    rugRecolorOpen(targetM,opts);
+    rugRecolorOpen(liveNext,opts);
   };
   $('rcBody').querySelectorAll('.rc-sm-row[data-jump]').forEach(row=>row.onclick=ev=>{
     if(ev.target.closest('input'))return;
@@ -5383,7 +5387,10 @@ async function rugRecolorOpen(m,opts){
     try{const res=await api('/api/scheme_variants',{parent_id:curParentId,name:vname,palette:pal,rows:outRows,mutation_tags:tagsArr,rid:r?r.id:'',mark_id:m?m.id:'',who:(window.ME&&ME.name)||'studio'});
       if(res&&res.variant){
         const v=res.variant;
-        if(m){m.scheme=v.parent_id||v.id;m.scheme_variant=v.id;m.variant=(v.mutation_tags||[]).join(',');m.recolor={palette:pal.slice(),rows:outRows};rugSaveSoon();if(R.on)rugSide();}
+        if(m){const curR=(R.rug&&r&&R.rug.id===r.id)?R.rug:r;const liveM=(curR&&curR.marks&&curR.marks.find(x=>x.id===m.id))||m;const rcObj={palette:pal.slice(),rows:outRows};
+          liveM.scheme=v.parent_id||v.id;liveM.scheme_variant=v.id;liveM.variant=(v.mutation_tags||[]).join(',');liveM.recolor=rcObj;
+          if(liveM!==m){m.scheme=liveM.scheme;m.scheme_variant=liveM.scheme_variant;m.variant=liveM.variant;m.recolor=rcObj;}
+          await rugSaveNow();if(R.on)rugSide();}
         R._schemeVarsCache=null;await rugVariantsLoad(true);if(R.on&&R.step==='patterns')rugLeft();
         const dpTxt=v.diff_pct!=null?` · Δ${v.diff_pct}%`:' · с нуля';
         if($('rcStatusNote'))$('rcStatusNote').textContent=`✓ Вариант «${v.name}» (${v.id}${dpTxt}) сохранён`;
@@ -5395,16 +5402,20 @@ async function rugRecolorOpen(m,opts){
     const outRows=grid.map(rw=>rw.map(i2c).join(''));
     const effScheme=curParentId||m.scheme;
     if(!effScheme)return;
+    const curR=(R.rug&&R.rug.id===r.id)?R.rug:r;
     const targets=sameMarks.filter(x=>selMarkIds.has(x.id));
     if(!targets.includes(m))targets.unshift(m);
     const normPal=p=>(p||[]).map(x=>String(x||'').toLowerCase()).join(',');
     const curPalKey=normPal(pal);
-    const otherPalKeys=new Set((r.marks||[]).filter(om=>om.scheme===effScheme&&om.recolor&&om.recolor.palette&&!targets.includes(om)).map(om=>normPal(om.recolor.palette)));
+    const otherPalKeys=new Set((curR.marks||[]).filter(om=>om.scheme===effScheme&&om.recolor&&om.recolor.palette&&!targets.some(t=>t.id===om.id)).map(om=>normPal(om.recolor.palette)));
     const hasDiffColor=otherPalKeys.size>0&&![...otherPalKeys].every(k=>k===curPalKey);
     targets.forEach(xm=>{
       const xr=(xm===m)?outRows.slice():orientRows(outRows,m.angle||0,m.flip||0,xm.angle||0,xm.flip||0);
-      xm.recolor={palette:pal.slice(),rows:xr};
+      const rcObj={palette:pal.slice(),rows:xr};
+      xm.recolor=rcObj;
       if(hasDiffColor&&!varHas(xm.variant,'color'))xm.variant=varToggle(xm.variant,'color');
+      const liveM=curR.marks&&curR.marks.find(x=>x.id===xm.id);
+      if(liveM&&liveM!==xm){liveM.recolor=rcObj;liveM.variant=xm.variant;}
     });
     $('rcBody').querySelectorAll('.rc-sm-row[data-mkid]').forEach(row=>{
       const xm=sameMarks.find(x=>x.id===row.dataset.mkid);if(!xm)return;
@@ -5419,9 +5430,10 @@ async function rugRecolorOpen(m,opts){
         dw.innerHTML=(xm.recolor.palette||[]).slice(0,3).map(hx=>`<i style="background:${esc(hx)}"></i>`).join('');
       }
     });
-    rugSaveSoon();
-    try{localStorage.setItem('cps.lastRecolor',JSON.stringify({...JSON.parse(localStorage.getItem('cps.lastRecolor')||'{}'),[effScheme]:{palette:pal,rows:outRows,angle:m.angle||0,flip:m.flip||0,rid:r.id}}));}catch(_e){}
-    try{const sv=await api('/api/rugs/'+encodeURIComponent(r.id)+'/recolor_save',{mark_id:m.id,scheme:effScheme,box:getRbox(),angle:m.angle||0,flip:m.flip||0,palette:pal,rows:outRows,who:(window.ME&&ME.name)||'studio'});
+    try{localStorage.setItem('cps.lastRecolor',JSON.stringify({...JSON.parse(localStorage.getItem('cps.lastRecolor')||'{}'),[effScheme]:{palette:pal,rows:outRows,angle:m.angle||0,flip:m.flip||0,rid:curR.id}}));}catch(_e){}
+    try{
+      if(R.rug&&R.rug.id===curR.id)await rugSaveNow();
+      const sv=await api('/api/rugs/'+encodeURIComponent(curR.id)+'/recolor_save',{mark_id:m.id,scheme:effScheme,box:getRbox(),angle:m.angle||0,flip:m.flip||0,palette:pal,rows:outRows,who:(window.ME&&ME.name)||'studio'});
       if(sv&&sv.etalon_count!=null)updMissionUI(sv.etalon_count,sv.target,true);
       await refreshMission(true);
       if($('rcStatusNote'))$('rcStatusNote').textContent=`✓ Сохранено в ${targets.length} узор(а) и эталоны ML${sv&&sv.etalon_count!=null?` (${sv.etalon_count} / ${sv.target||15})`:''}`;
