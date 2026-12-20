@@ -1987,15 +1987,41 @@ def install_extensions(
         return res
 
     # ---- T-139: Showcase Pool (data/showcase_pool.json + 7-point checklist) ----
+    _showcase_cache_ttl = float(os.environ.get("CPS_SHOWCASE_TTL", "10.0"))
+    _showcase_cache: Dict[str, Any] = {"data": {}}
+    _showcase_cache_lock = threading.Lock()
+
+    def _invalidate_showcase_cache() -> None:
+        with _showcase_cache_lock:
+            _showcase_cache["data"].clear()
+
+    _orig_inv_mission = getattr(app.state, "invalidate_mission_cache", None)
+    if callable(_orig_inv_mission):
+        def _inv_both() -> None:
+            _invalidate_showcase_cache()
+            _orig_inv_mission()
+        app.state.invalidate_mission_cache = _inv_both
+    else:
+        app.state.invalidate_mission_cache = _invalidate_showcase_cache
+
     @router.get("/api/showcase/pool")
     def api_showcase_pool_get(school: str = ""):
-        return SHP.get_showcase_pool_view(
+        ck = str(school or "").strip().lower()
+        now = time.monotonic()
+        with _showcase_cache_lock:
+            hit = _showcase_cache["data"].get(ck)
+            if hit and (now - hit[0]) < _showcase_cache_ttl:
+                return hit[1]
+        res = SHP.get_showcase_pool_view(
             data_dir=Path(DATA),
             rugs_dir=Path(rugs_dir),
             repo_root=repo_root,
             load_rug_fn=_load_rug_safe,
             school_filter=school,
         )
+        with _showcase_cache_lock:
+            _showcase_cache["data"][ck] = (time.monotonic(), res)
+        return res
 
     @router.post("/api/showcase/pool")
     def api_showcase_pool_post(request: Request, body: Dict[str, Any] = Body(default_factory=dict)):
@@ -2013,6 +2039,7 @@ def install_extensions(
         )
         if code != 200:
             return JSONResponse(res, status_code=code)
+        _invalidate_showcase_cache()
         return res
 
     # ---- T-137: Search tools comparison & T-105 Wave 5 conformal recheck ----

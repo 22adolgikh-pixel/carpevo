@@ -122,7 +122,7 @@ def install(app, data, heavy_q=None, events=None):
     threading.Thread(target=loop, daemon=True).start()
 
     @app.get("/api/health")
-    def api_health():
+    async def api_health():
         out = status()
         try:
             with open(mem, "rb") as f:
@@ -137,7 +137,7 @@ def install(app, data, heavy_q=None, events=None):
 
 
     @app.get("/api/open/health_log")
-    def api_open_health_log(lines: int = 600):
+    async def api_open_health_log(lines: int = 600):
         """v12.12: журнал памяти и аварий (только чтение, по ключу): последние строки mem.log + faults.log + состояние"""
         out = status(); n = max(10, min(int(lines), 3000))
         try:

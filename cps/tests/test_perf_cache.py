@@ -326,6 +326,95 @@ class TestPerfCache(unittest.TestCase):
         self.assertIn("function prefetchNextCards()", m_html)
         self.assertIn("prefetchNextCards", m_html)
 
+    def test_rug_thumb_direct_warp_without_full_rect(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            app, data_dir, rugs_dir, rect_dir = _make_perf_app(td)
+            # Use a perspective quad so rectified thumb differs visibly from raw thumb
+            im = Image.new("RGB", (240, 320), (30, 30, 30))
+            for y in range(40, 280):
+                for x in range(30, 210):
+                    im.putpixel((x, y), (180, 50, 40) if (x + y) % 20 < 10 else (230, 210, 170))
+            im.save(data_dir / "rug_img" / "rug_p1.jpg", format="JPEG")
+            card = json.loads((rugs_dir / "rug_p1.json").read_text(encoding="utf-8"))
+            card["layout"] = {
+                "quad": [[0.10, 0.08], [0.92, 0.14], [0.88, 0.92], [0.08, 0.86]],
+                "quad_status": "confirmed",
+            }
+            (rugs_dir / "rug_p1.json").write_text(json.dumps(card), encoding="utf-8")
+            self.assertFalse((rect_dir / "rug_p1.jpg").exists())
+
+            client = TestClient(app)
+            r_rect_th = client.get("/rugthumb/rug_p1.jpg")
+            r_raw_th = client.get("/rugthumb/rug_p1.jpg?raw=1")
+            self.assertEqual(r_rect_th.status_code, 200)
+            self.assertEqual(r_raw_th.status_code, 200)
+            self.assertFalse((rect_dir / "rug_p1.jpg").exists())
+            self.assertTrue((data_dir / "rug_thumbs" / "rug_p1.r.jpg").exists())
+            self.assertNotEqual(r_rect_th.content, r_raw_th.content)
+
+    def test_health_endpoints_are_async(self) -> None:
+        import inspect
+        import health
+        with tempfile.TemporaryDirectory() as td:
+            app = FastAPI()
+            with mock.patch.object(health.threading, "Thread"):
+                health.install(app, td)
+            by_path = {r.path: r.endpoint for r in app.routes if hasattr(r, "path") and hasattr(r, "endpoint")}
+            self.assertTrue(inspect.iscoroutinefunction(by_path["/api/health"]))
+            self.assertTrue(inspect.iscoroutinefunction(by_path["/api/open/health_log"]))
+
+    def test_showcase_pool_ttl_cache_and_invalidation(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            data_dir = Path(td) / "data"
+            work_dir = Path(td) / "work"
+            rugs_dir = data_dir / "rugs"
+            for p in (data_dir, work_dir, rugs_dir):
+                p.mkdir(parents=True, exist_ok=True)
+            (rugs_dir / "rug_s1.json").write_text(json.dumps({
+                "id": "rug_s1",
+                "title": "Showcase Cache Test",
+                "school": "guba",
+                "w": 1200,
+                "h": 1600,
+                "frame": "whole",
+                "layout": {"quad": [[0, 0], [1, 0], [1, 1], [0, 1]], "quad_status": "confirmed"},
+            }), encoding="utf-8")
+            import studio_extensions as SE
+            import showcase_pool as SHP
+            app = FastAPI()
+            SE.install_extensions(app, str(data_dir), str(work_dir))
+            client = TestClient(app)
+
+            calls = 0
+            orig_view = SHP.get_showcase_pool_view
+
+            def spy_view(*args, **kwargs):
+                nonlocal calls
+                calls += 1
+                return orig_view(*args, **kwargs)
+
+            with mock.patch.object(SHP, "get_showcase_pool_view", side_effect=spy_view):
+                r1 = client.get("/api/showcase/pool")
+                self.assertEqual(r1.status_code, 200)
+                self.assertEqual(calls, 1)
+
+                r2 = client.get("/api/showcase/pool")
+                self.assertEqual(r2.status_code, 200)
+                self.assertEqual(calls, 1)
+
+                r_g = client.get("/api/showcase/pool?school=guba")
+                self.assertEqual(r_g.status_code, 200)
+                self.assertEqual(calls, 2)
+
+                post = client.post("/api/showcase/pool", json={"action": "add", "rid": "rug_s1"})
+                self.assertEqual(post.status_code, 200)
+                calls_after_post = calls
+
+                r3 = client.get("/api/showcase/pool")
+                self.assertEqual(r3.status_code, 200)
+                self.assertEqual(calls, calls_after_post + 1)
+                self.assertEqual(r3.json()["total"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

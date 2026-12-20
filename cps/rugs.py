@@ -86,7 +86,7 @@ def file_dims(p):
     return None if a is None else [a.shape[1] * 8, a.shape[0] * 8]
 
 
-THUMB = threading.BoundedSemaphore(2)
+THUMB = threading.BoundedSemaphore(4)
 
 
 def read_small(p, side):
@@ -1825,7 +1825,15 @@ def install(app, DATA, D_WORK):
     # в долях исходного фото (их пересчёт — по 4 углам), поэтому старая разметка не ломается, а выпрямление можно пересчитать в любой момент.
     # Файл rug_rect/<id>.jpg строится заново, когда углы изменились (углы, по которым он построен, — в <id>.q.json).
     RECT_OK = ("confirmed", "accepted", "edited")
-    _rsig = {}; _rlock = threading.RLock()                   # построение одного и того же выпрямления из двух потоков (фон, страница, телефон) не должно мешать друг другу
+    _rsig = {}; _rlock = threading.RLock(); _rlock_map = {}    # построение одного и того же выпрямления из двух потоков не должно мешать друг другу, а разные ковры не блокируют друг друга
+
+    def _rid_lock(rid):
+        k = os.path.basename(str(rid))
+        with _rlock:
+            lk = _rlock_map.get(k)
+            if lk is None:
+                lk = _rlock_map[k] = threading.RLock()
+            return lk
 
     # v12.30: ковры — вертикально. Поворот выпрямленного ковра задаётся сдвигом порядка углов (сами углы в карточке не меняются —
     # их учат сети углов). layout.rot (0/90/180/270) — если человек задал; иначе широкий ковёр (ширина > 1,05 высоты) поворачивается на 90°
@@ -1875,7 +1883,7 @@ def install(app, DATA, D_WORK):
             x, minfo = rug_mesh.mesh_rectify_safe(a, quad, 1600, fix)
         else:
             x = rug_rect.rectify(a, quad, 1600)
-        with _rlock:
+        with _rid_lock(rid):
             os.makedirs(D_RECT, exist_ok=True); tmp = os.path.join(D_RECT, "%s.%d.tmp.jpg" % (rid, threading.get_ident()))
             cv2.imwrite(tmp, x, [cv2.IMWRITE_JPEG_QUALITY, 90]); os.replace(tmp, os.path.join(D_RECT, rid + ".jpg"))
             try:
@@ -1904,7 +1912,7 @@ def install(app, DATA, D_WORK):
         except Exception: cur, cur_ft = None, 0
         if os.path.exists(p) and cur and cur_ft == fix_t and max(abs(float(a) - float(b)) for u, v in zip(cur, q) for a, b in zip(u, v)) < 1e-5: return p
         if not build: return None
-        with _rlock:                                             # пока ждали замок, другой поток мог уже построить — проверяем ещё раз
+        with _rid_lock(rid):                                     # пока ждали замок, другой поток мог уже построить — проверяем ещё раз
             try: qj = json.load(open(os.path.join(D_RECT, rid + ".q.json"))); cur = qj["quad"]; cur_ft = qj.get("fix_t") or 0
             except Exception: cur, cur_ft = None, 0
             if os.path.exists(p) and cur and cur_ft == fix_t and max(abs(float(a) - float(b)) for u, v in zip(cur, q) for a, b in zip(u, v)) < 1e-5: return p
@@ -1983,6 +1991,7 @@ def install(app, DATA, D_WORK):
                         rect_sig(i)
                     except Exception as e: print("rect_all:", i, e)
                     rects["done"] += 1
+                    time.sleep(0.05)
                 rects["t"] = int(time.time())
             finally: rects["running"] = False
             if not os.environ.get("CPS_NO_SCHED"): rect_dups_run()
@@ -6423,25 +6432,46 @@ def install(app, DATA, D_WORK):
         rid = os.path.basename(rid)
         if not raw:                                              # v11.72: у ковров с подтверждёнными углами миниатюра — выпрямленный ковёр
             rp = rect_path(rid, build=False)
-            if not rp and rect_quad(load(rid)):
-                with THUMB: rp = rect_path(rid)
+            p = os.path.join(D_TH, rid + ".r.jpg")
             if rp:
-                p = os.path.join(D_TH, rid + ".r.jpg")
-                if not os.path.exists(p) or os.path.getmtime(p) < os.path.getmtime(rp):
-                    with THUMB:
+                rp_mt = os.path.getmtime(rp)
+                if os.path.exists(p) and os.path.getmtime(p) >= rp_mt:
+                    return _img_cache_response(request, p, tag=f"thumb:r:{t}")
+                with THUMB:
+                    if not (os.path.exists(p) and os.path.getmtime(p) >= rp_mt):
                         a = read_small(rp, 220)
                         if a is not None:
                             s = 220 / max(a.shape[:2]); a = cv2.resize(a, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
                             os.makedirs(D_TH, exist_ok=True); cv2.imwrite(p, a, [cv2.IMWRITE_JPEG_QUALITY, 80])
                 if os.path.exists(p): return _img_cache_response(request, p, tag=f"thumb:r:{t}")
-        p = os.path.join(D_TH, rid + ".jpg"); src = img_path(rid)
-        if not os.path.exists(p) and src:
-            with THUMB:                                          # не больше двух разверток одновременно: страница просит сотни миниатюр сразу
+            else:
+                r = load(rid); q = rect_quad(r)
+                if q:
+                    rug_json = os.path.join(D_RUGS, rid + ".json")
+                    try: rug_mt = os.path.getmtime(rug_json)
+                    except OSError: rug_mt = 0.0
+                    if os.path.exists(p) and os.path.getmtime(p) >= rug_mt:
+                        return _img_cache_response(request, p, tag=f"thumb:r:{t}")
+                    src = img_path(rid)
+                    if src:
+                        with THUMB:
+                            if not (os.path.exists(p) and os.path.getmtime(p) >= rug_mt):
+                                import rug_rect
+                                a = read_small(src, 440)
+                                if a is not None:
+                                    x = rug_rect.rectify(a, q, side=220)
+                                    os.makedirs(D_TH, exist_ok=True); cv2.imwrite(p, x, [cv2.IMWRITE_JPEG_QUALITY, 80])
+                    if os.path.exists(p): return _img_cache_response(request, p, tag=f"thumb:r:{t}")
+        p = os.path.join(D_TH, rid + ".jpg")
+        if os.path.exists(p): return _img_cache_response(request, p, tag=f"thumb:{raw}:{t}")
+        src = img_path(rid)
+        if src:
+            with THUMB:                                          # не больше 4 разверток одновременно: страница просит сотни миниатюр сразу
                 if not os.path.exists(p):
                     a = read_small(src, 220)
                     if a is not None:
                         s = 220 / max(a.shape[:2]); a = cv2.resize(a, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
-                        cv2.imwrite(p, a, [cv2.IMWRITE_JPEG_QUALITY, 80])
+                        os.makedirs(D_TH, exist_ok=True); cv2.imwrite(p, a, [cv2.IMWRITE_JPEG_QUALITY, 80])
         return _img_cache_response(request, p, tag=f"thumb:{raw}:{t}") if os.path.exists(p) else Response(status_code=404)
 
     _imc = {"k": None, "a": None}; _rc_imc = {"k": None, "a": None}; _imc_lock = threading.Lock()

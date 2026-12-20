@@ -54,6 +54,15 @@ app = FastAPI(title="Carpet Pattern Studio")
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 cloud.install(app)    # пароль для входа по ссылке (share.command), если задан CPS_PASSWORD
 
+
+@app.on_event("startup")
+async def _tune_threadpool():
+    try:
+        import anyio
+        anyio.to_thread.current_default_thread_limiter().total_tokens = int(os.environ.get("CPS_THREAD_TOKENS", "100"))
+    except Exception:
+        pass
+
 # ---------------- утилиты ----------------
 def _safe_rel(rel):
     p = os.path.abspath(os.path.join(SCANS, rel))
