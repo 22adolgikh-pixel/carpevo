@@ -75,6 +75,13 @@ def check_bundle(bundle: Dict[str, Any]) -> List[str]:
             seen_inv[inv] = c["id"]
         for m in phys.get("media") or []:
             url = (m.get("url") or "").strip()
+            is_derived_rec = bool(m.get("derived_reconstruction"))
+            if is_derived_rec:
+                if not (m.get("svg_path") or m.get("asset_path")):
+                    errors.append(f"{c['id']}: derived_reconstruction media requires own svg_path or asset_path")
+                if url and m.get("publishable"):
+                    errors.append(f"{c['id']}: derived_reconstruction media must not republish external photo url")
+                continue
             if url:
                 if url in seen_url:
                     errors.append(f"{c['id']}: duplicate media URL with {seen_url[url]}")

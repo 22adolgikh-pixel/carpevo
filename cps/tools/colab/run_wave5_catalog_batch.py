@@ -417,24 +417,32 @@ def run_batch(args: argparse.Namespace) -> Dict[str, Any]:
         marks = [m for m in (c.get("marks") or []) if m.get("status") != "rejected" and isinstance(m.get("box"), list) and len(m["box"]) == 4]
         if marks and rid in rect_imgs:
             try:
-                rgb_raw = load_rgb(rid)
-                H, W = rgb_raw.shape[:2]
-                scale_info = KS.compute_rug_px_per_knot(c, W, H, work_dir=str(work_dir))
+                rect_bgr_m = rect_imgs[rid]
+                rect_rgb_m = cv2.cvtColor(rect_bgr_m, cv2.COLOR_BGR2RGB)
+                rH, rW = rect_rgb_m.shape[:2]
+                quad_m = (c.get("layout") or {}).get("quad")
+                scale_info = KS.compute_rug_px_per_knot(c, rW, rH, work_dir=str(work_dir))
                 for m in marks:
                     mid = str(m.get("id") or "")
                     if not mid:
                         continue
                     box = m["box"]
-                    crop = _crop_square(rgb_raw, box)
+                    cspace = m.get("coord_space") or "raw"
+                    rbox = (
+                        m["rect_box"]
+                        if (isinstance(m.get("rect_box"), list) and len(m["rect_box"]) == 4)
+                        else (rug_rect.raw_box_to_rect_box(box, quad_m) if (cspace == "raw" and quad_m) else box)
+                    )
+                    crop = rug_rect.crop_from_rect(rect_rgb_m, rbox, coord_space="rect")
                     m_hint: Dict[str, Any] = {}
                     if not m.get("scheme") and searcher.available():
                         e108 = _embed_batch(net_t108, [crop], dev)
-                        aspect = (float(box[2]) * W) / max(float(box[3]) * H, 1.0)
+                        aspect = (float(rbox[2]) * rW) / max(float(rbox[3]) * rH, 1.0)
                         est = None
                         if scale_info.get("has_scale"):
                             kx = float(scale_info.get("kx") or scale_info["px_per_knot"])
                             ky = float(scale_info.get("ky") or scale_info["px_per_knot"])
-                            est = {"w": float(box[2]) * W / max(kx, 1e-6), "h": float(box[3]) * H / max(ky, 1e-6), "level": 0}
+                            est = {"w": float(rbox[2]) * rW / max(kx, 1e-6), "h": float(rbox[3]) * rH / max(ky, 1e-6), "level": 0}
                         scands = searcher.search_from_emb(e108, aspect=aspect, est=est, zone=m.get("zone"), limit=3)
                         if scands:
                             m_hint["scheme_cands"] = scands

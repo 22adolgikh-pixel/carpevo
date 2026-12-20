@@ -37,6 +37,8 @@ SCHOOL_LABELS_RU: Dict[str, str] = {
 }
 
 _RED_RE = re.compile(r"gans[-_ ]?ruedin|yetkin", re.IGNORECASE)
+_OPEN_LIC_RE = re.compile(r"\b(cc0|cc[- ]by|public\s*domain|pdm|wikimedia|commons)\b", re.IGNORECASE)
+_CLOSED_LIC_RE = re.compile(r"(только\s+анализ|не\s+публиковать|closed|all\s+rights\s+reserved)", re.IGNORECASE)
 _RECT_OK = {"confirmed", "accepted"}
 _T050_PREFIX = {
     "guba": "QUB", "shirvan": "SIR", "guba-shirvan": "QSR", "baku": "BAK",
@@ -197,8 +199,17 @@ def _has_layout_zones(r: Dict[str, Any]) -> bool:
     lay = r.get("layout") or {}
     fld = lay.get("field") or {}
     bnds = lay.get("bands") or {}
+    bounds = lay.get("bounds") or []
+    rings = lay.get("rings") or []
+    legacy_confirmed = (
+        str(lay.get("status") or "") in ("confirmed", "edited")
+        and (len(bounds) > 0 or len(rings) > 1)
+    )
+    if legacy_confirmed:
+        return True
     has_field = bool(
         fld.get("curves")
+        or fld.get("nodes")
         or fld.get("none")
         or fld.get("no_border")
         or fld.get("status") == "confirmed"
@@ -208,9 +219,74 @@ def _has_layout_zones(r: Dict[str, Any]) -> bool:
     return bool(
         bnds.get("status") == "confirmed"
         or (bnds.get("cuts") and len(bnds.get("cuts")) > 0)
+        or (bnds.get("layers") and len(bnds.get("layers")) > 0)
+        or len(bounds) > 0
+        or len(rings) > 1
         or fld.get("none")
         or fld.get("no_border")
     )
+
+
+def _layout_zone_detail(r: Dict[str, Any], step2_done: bool) -> str:
+    if step2_done:
+        return "поле и каймы подтверждены"
+    lay = r.get("layout") or {}
+    fld = lay.get("field") or {}
+    if fld.get("curves") or fld.get("nodes") or fld.get("status") == "confirmed":
+        return "граница поля есть — разметьте слои каймы (Шаг ②)"
+    return "разметить поле и каймы (Шаг ②)"
+
+
+def _public_publish_mode(r: Dict[str, Any], entry_open_lic: Optional[bool] = None) -> Tuple[bool, str]:
+    """Return `(open_photo_ok, publish_mode)` for `carpets.wiki` T-013 compliance."""
+    if entry_open_lic is True:
+        return True, "open_photo"
+    lic = str(r.get("license") or "").strip()
+    url = str(r.get("url") or "").strip()
+    src = str((r.get("cat") or {}).get("src") or "").strip()
+    rid = str(r.get("id") or "").strip()
+    blob = f"{lic} {url} {src} {rid}"
+    if _CLOSED_LIC_RE.search(lic):
+        return False, "reconstruction_2_5d"
+    if _OPEN_LIC_RE.search(blob) or rid.startswith(("aic_", "met_", "va_", "vam_", "lacma_", "cleveland_", "wikimedia_")):
+        return True, "open_photo"
+    if entry_open_lic is False:
+        return False, "reconstruction_2_5d"
+    return False, "reconstruction_2_5d"
+
+
+def find_open_twin_ids(
+    r: Dict[str, Any],
+    *,
+    rugs_dir: Optional[Path] = None,
+    load_rug_fn: Optional[Callable[[str], Optional[Dict[str, Any]]]] = None,
+) -> List[str]:
+    """T-149: return confirmed `same_ok` twin IDs that have an open license."""
+    so = r.get("same_ok") or {}
+    if isinstance(so, dict):
+        candidates = [str(k) for k, v in so.items() if (isinstance(v, dict) and v.get("ok")) or v is True]
+    elif isinstance(so, list):
+        candidates = [str(x) for x in so if x]
+    else:
+        candidates = []
+    open_twins: List[str] = []
+    for tid in candidates:
+        t_open_re = _OPEN_LIC_RE.search(tid) or tid.startswith(("aic_", "met_", "va_", "vam_", "lacma_", "cleveland_", "wikimedia_"))
+        twin = load_rug_fn(tid) if load_rug_fn is not None else None
+        if twin is None and rugs_dir is not None:
+            tp = rugs_dir / f"{os.path.basename(tid)}.json"
+            if tp.exists():
+                try:
+                    twin = json.loads(tp.read_text(encoding="utf-8"))
+                except Exception:
+                    twin = None
+        if twin is not None:
+            ok, _ = _public_publish_mode(twin)
+            if ok:
+                open_twins.append(tid)
+        elif t_open_re:
+            open_twins.append(tid)
+    return sorted(set(open_twins))
 
 
 def _description_text(r: Dict[str, Any]) -> Tuple[str, str]:
@@ -302,7 +378,7 @@ def evaluate_rug_checklist(
     )
 
     step2_done = bool(has_rect and _has_layout_zones(r))
-    step2_det = "поле и каймы подтверждены" if step2_done else "разметить поле и каймы (Шаг ②)"
+    step2_det = _layout_zone_detail(r, step2_done)
 
     try:
         ks = KS.scale_status(r)
@@ -376,6 +452,7 @@ def evaluate_rug_checklist(
     school = str(r.get("school") or "")
     first_scheme_mark = next((m for m in conf_marks if m.get("scheme")), None) or next((m for m in marks if m.get("scheme")), None)
 
+    open_photo_ok, publish_mode = _public_publish_mode(r)
     return {
         "rid": eff_rid,
         "exists": True,
@@ -384,6 +461,8 @@ def evaluate_rug_checklist(
         "school_ru": SCHOOL_LABELS_RU.get(school, school or "—"),
         "composition": str(r.get("composition") or ""),
         "src": str((r.get("cat") or {}).get("src") or ""),
+        "open_license": open_photo_ok,
+        "publish_mode": publish_mode,
         "w": w,
         "h": h,
         "has_rect": has_rect,
@@ -450,6 +529,11 @@ def get_showcase_pool_view(
         ev["note"] = str(entry.get("note") or "")
         ev["added_at"] = entry.get("added_at")
         ev["added_by"] = str(entry.get("added_by") or "")
+        if r is not None and not ev.get("open_license"):
+            twins = find_open_twin_ids(r, rugs_dir=rugs_dir, load_rug_fn=load_rug_fn)
+            if twins:
+                ev["open_twin_ids"] = twins
+                ev["publish_mode"] = "open_twin"
         evaluated.append(ev)
 
         sc = ev["school"]

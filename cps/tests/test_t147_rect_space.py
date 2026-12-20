@@ -54,6 +54,27 @@ class TestT147RectSpace(unittest.TestCase):
         cy_new = rbox_new[1] + rbox_new[3] / 2.0
         self.assertAlmostEqual(cy_new, (0.50 - 0.15) / 0.75, delta=0.01)
 
+    def test_sync_marks_rect_boxes_raw_and_rect_inputs(self):
+        q1 = [[0.10, 0.10], [0.90, 0.10], [0.90, 0.90], [0.10, 0.90]]
+        q2 = [[0.10, 0.15], [0.90, 0.15], [0.90, 0.90], [0.10, 0.90]]
+        marks = [
+            {"id": "m_raw", "box": [0.42, 0.46, 0.16, 0.08]},
+            {"id": "m_rect", "rect_box": [0.40, 0.45, 0.20, 0.10], "coord_space": "rect"},
+        ]
+        rug_rect.sync_marks_rect_boxes(marks, q1)
+        self.assertEqual(marks[0]["quad_sig"], rug_rect.quad_signature(q1))
+        self.assertEqual(len(marks[0]["rect_box"]), 4)
+        # m_rect converted to raw convention + rect_box stored
+        self.assertEqual(marks[1]["coord_space"], "raw")
+        self.assertAlmostEqual(marks[1]["box"][0], 0.10 + 0.40 * 0.80, delta=0.01)
+
+        # Now user edits quad q1 -> q2: m_raw keeps raw box & refreshes rect_box automatically
+        raw_before = list(marks[0]["box"])
+        rug_rect.sync_marks_rect_boxes(marks, q2, old_quad=q1)
+        self.assertEqual(marks[0]["box"], raw_before)
+        self.assertEqual(marks[0]["quad_sig"], rug_rect.quad_signature(q2))
+        self.assertNotEqual(marks[0]["rect_box"], rug_rect.raw_box_to_rect_box(raw_before, q1))
+
 
 if __name__ == "__main__":
     unittest.main()

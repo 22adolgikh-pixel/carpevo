@@ -870,6 +870,18 @@ def run_smart_vlm_showcase(
         assigned_sch = str(it.get("school") or card.get("school") or "")
         raw_sch = str(it.get("raw_school") or "")
         existing_marks = [m for m in (card.get("marks") or []) if isinstance(m, dict) and m.get("status") != "rejected"]
+        lay = card.get("layout") or {}
+        quad = lay.get("quad") if (isinstance(lay.get("quad"), list) and len(lay.get("quad")) == 4) else None
+        is_rect_img = bool(img_p is not None and quad is not None and img_p.parent.resolve() == rect_dir.resolve())
+        existing_for_parse = existing_marks
+        if is_rect_img and quad is not None:
+            from cps import rug_rect as _rr
+            existing_for_parse = [
+                {**m, "box": (m.get("rect_box") or _rr.raw_box_to_rect_box(m["box"], quad))}
+                if (isinstance(m.get("box"), list) and len(m["box"]) == 4)
+                else m
+                for m in existing_marks
+            ]
 
         parsed = parse_smart_vlm_response(
             raw_text,
@@ -877,7 +889,7 @@ def run_smart_vlm_showcase(
             provider=used_prov,
             assigned_school=assigned_sch,
             raw_school=raw_sch,
-            existing_marks=existing_marks,
+            existing_marks=existing_for_parse,
             img_w=img_w,
             img_h=img_h,
         )
@@ -889,6 +901,11 @@ def run_smart_vlm_showcase(
             suggest_fn=suggest_fn,
         )
         for ci, c in enumerate(cands):
+            if is_rect_img and quad is not None:
+                from cps import rug_rect as _rr
+                c["rect_box"] = list(c["box"])
+                c["box"] = _rr.rect_box_to_raw_box(c["rect_box"], quad)
+                c["quad_sig"] = _rr.quad_signature(quad)
             c["candidate_id"] = f"t146_{rid}_{ci + 1}"
             c["rid"] = rid
             c["school"] = assigned_sch

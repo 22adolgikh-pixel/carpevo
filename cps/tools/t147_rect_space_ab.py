@@ -21,9 +21,44 @@ def _iou(b1: List[float], b2: List[float]) -> float:
     return inter / union if union > 0 else 0.0
 
 
+def _load_scheme_aspects(repo_root: Path) -> Dict[str, float]:
+    out: Dict[str, float] = {}
+    bp = repo_root / "cps" / "pixel_schemes_bundle_v2.json"
+    if not bp.exists():
+        return out
+    try:
+        doc = json.loads(bp.read_text(encoding="utf-8"))
+        items = doc.get("schemes") or doc.get("items") or (doc if isinstance(doc, list) else [])
+        if isinstance(items, dict):
+            items = list(items.values())
+        for it in items:
+            if not isinstance(it, dict):
+                continue
+            sid = str(it.get("id") or "").strip()
+            mat = it.get("matrix") or {}
+            mw = int(mat.get("w") or it.get("w") or 0)
+            mh = int(mat.get("h") or it.get("h") or 0)
+            if not (mw and mh) and isinstance(mat.get("rows"), list) and mat["rows"]:
+                mh = len(mat["rows"])
+                mw = len(str(mat["rows"][0]))
+            if sid and mw > 0 and mh > 0:
+                out[sid] = float(mw) / float(mh)
+    except Exception:
+        pass
+    return out
+
+
+def _min_rot_ar_err(ar_obs: float, ar_true: float) -> float:
+    e0 = abs(ar_obs - ar_true) / max(ar_true, 1e-6)
+    inv = 1.0 / max(ar_true, 1e-6)
+    e90 = abs(ar_obs - inv) / max(inv, 1e-6)
+    return min(e0, e90)
+
+
 def run_ab(data_dir: Path, out_md: Path) -> Dict[str, Any]:
     rugs_dir = data_dir / "rugs"
     files = sorted(rugs_dir.glob("*.json")) if rugs_dir.exists() else []
+    scheme_ars = _load_scheme_aspects(REPO_ROOT)
     n_rugs = 0
     n_rect = 0
     n_marks = 0
@@ -31,6 +66,10 @@ def run_ab(data_dir: Path, out_md: Path) -> Dict[str, Any]:
     n_shifted_box = 0
     ious: List[float] = []
     aspect_diffs: List[float] = []
+    raw_sch_errs: List[float] = []
+    rect_sch_errs: List[float] = []
+    raw_pass_25 = 0
+    rect_pass_25 = 0
 
     for f in files:
         try:
@@ -43,6 +82,10 @@ def run_ab(data_dir: Path, out_md: Path) -> Dict[str, Any]:
         if not (isinstance(quad, list) and len(quad) == 4 and lay.get("quad_status") in RECT_OK):
             continue
         n_rect += 1
+        w_img = int(c.get("w") or 1000)
+        h_img = int(c.get("h") or 1400)
+        q_px = [[float(p[0]) * w_img, float(p[1]) * h_img] for p in quad]
+        rw_px, rh_px = rug_rect.rect_size(q_px, 1000, (w_img, h_img))
         for m in c.get("marks") or []:
             if m.get("status") == "rejected":
                 continue
@@ -61,11 +104,26 @@ def run_ab(data_dir: Path, out_md: Path) -> Dict[str, Any]:
             aspect_diffs.append(rel_ar)
             if rel_ar > 0.10:
                 n_skewed_aspect += 1
+            sid = str(m.get("scheme") or "").strip()
+            if m.get("status") == "confirmed" and sid in scheme_ars and not m.get("partial"):
+                ar_raw_px = (float(box[2]) * w_img) / max(float(box[3]) * h_img, 1e-6)
+                ar_rect_px = (float(rbox[2]) * rw_px) / max(float(rbox[3]) * rh_px, 1e-6)
+                e_raw = _min_rot_ar_err(ar_raw_px, scheme_ars[sid])
+                e_rect = _min_rot_ar_err(ar_rect_px, scheme_ars[sid])
+                raw_sch_errs.append(e_raw)
+                rect_sch_errs.append(e_rect)
+                if e_raw <= 0.25:
+                    raw_pass_25 += 1
+                if e_rect <= 0.25:
+                    rect_pass_25 += 1
 
     mean_iou = sum(ious) / len(ious) if ious else 0.0
     mean_ar_diff = sum(aspect_diffs) / len(aspect_diffs) if aspect_diffs else 0.0
+    n_sch = len(raw_sch_errs)
+    med_raw_err = sorted(raw_sch_errs)[n_sch // 2] if n_sch else 0.0
+    med_rect_err = sorted(rect_sch_errs)[n_sch // 2] if n_sch else 0.0
     lines = [
-        "# T-147: Аудит единого выпрямленного пространства (`raw_box` vs `rect_box`)",
+        "# T-147: Аудит и A/B единого выпрямленного пространства (`raw_box` vs `rect_box`)",
         "",
         f"- Каталог: `{data_dir}`",
         f"- Карточек всего: **{n_rugs}** · с подтверждённым/валидным `quad`: **{n_rect}**",
@@ -74,8 +132,16 @@ def run_ab(data_dir: Path, out_md: Path) -> Dict[str, Any]:
         f"- Рамки со сдвигом `IoU < 0.70` (где `raw` и `rect` сильно расходятся): **{n_shifted_box} / {n_marks}** ({(100 * n_shifted_box / n_marks) if n_marks else 0:.1f}%)",
         f"- Рамки с искажением пропорций >10% (важно для наложения схем и `T-108` aspect-фильтра): **{n_skewed_aspect} / {n_marks}** ({(100 * n_skewed_aspect / n_marks) if n_marks else 0:.1f}%)",
         f"- Среднее отклонение aspect ratio: **{mean_ar_diff * 100:.1f}%**",
-        "",
     ]
+    if n_sch:
+        lines.extend([
+            "",
+            "## A/B совпадения физических пропорций кропа со схемой Керимова (`T-108` aspect gate)",
+            f"- Подтверждённых связок «рамка ↔ схема Керимова» (`n`): **{n_sch}**",
+            f"- Медианная ошибка пропорций в `raw`-кадре: **{med_raw_err * 100:.2f}%** → в `rect`-пространстве: **{med_rect_err * 100:.2f}%**",
+            f"- Проходят фильтр пропорций `≤25%` (`T-108`/`knot_scale`): `raw` **{raw_pass_25}/{n_sch}** ({100 * raw_pass_25 / n_sch:.1f}%) → `rect` **{rect_pass_25}/{n_sch}** ({100 * rect_pass_25 / n_sch:.1f}%)",
+        ])
+    lines.append("")
     out_md.parent.mkdir(parents=True, exist_ok=True)
     out_md.write_text("\n".join(lines), encoding="utf-8")
     return {
@@ -85,6 +151,11 @@ def run_ab(data_dir: Path, out_md: Path) -> Dict[str, Any]:
         "mean_iou": round(mean_iou, 4),
         "n_shifted_box": n_shifted_box,
         "n_skewed_aspect": n_skewed_aspect,
+        "n_scheme_pairs": n_sch,
+        "med_raw_ar_err": round(med_raw_err, 4),
+        "med_rect_ar_err": round(med_rect_err, 4),
+        "raw_pass_25": raw_pass_25,
+        "rect_pass_25": rect_pass_25,
         "out_md": str(out_md),
     }
 

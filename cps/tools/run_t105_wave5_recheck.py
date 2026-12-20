@@ -108,7 +108,7 @@ def _eval_queue(
 
 
 def _cand_score(cand: Dict[str, Any]) -> Optional[float]:
-    for k in ("score", "sim", "prob", "conf"):
+    for k in ("score", "sim", "prob", "conf", "confidence"):
         v = cand.get(k)
         if isinstance(v, (int, float)):
             return float(v)
@@ -158,9 +158,21 @@ def run_t105_wave5_recheck(
     repo_root = Path(__file__).resolve().parents[2]
     sugg_p = Path(suggestions_path) if suggestions_path else (data_path / "wave5_batch_suggestions.json")
     if not sugg_p.exists() and not suggestions_path:
-        alt = repo_root / "eval_out" / "wave5_batch_suggestions.json"
-        if alt.exists():
-            sugg_p = alt
+        try:
+            is_repo_data = data_path.resolve() in (
+                (repo_root / "cps" / "data").resolve(),
+                (repo_root / "data").resolve(),
+            )
+        except OSError:
+            is_repo_data = False
+        if is_repo_data:
+            for alt in (
+                repo_root / "eval_out" / "wave5_batch" / "wave5_batch_suggestions.json",
+                repo_root / "eval_out" / "wave5_batch_suggestions.json",
+            ):
+                if alt.exists():
+                    sugg_p = alt
+                    break
 
     excl = _load_excluded_rids(Path(leak_path) if leak_path else (repo_root / "eval_out" / "leak_exclude.json"))
 

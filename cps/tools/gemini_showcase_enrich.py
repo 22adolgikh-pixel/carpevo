@@ -503,7 +503,16 @@ def _resolve_image_for_rug(
             return p
     if fetch_remote and base_url and cps_key:
         rect_dir.mkdir(parents=True, exist_ok=True)
-        dst = rect_dir / f"{rid}.jpg"
+        dst_rect = rect_dir / f"{rid}.jpg"
+        u_rect = f"{base_url.rstrip('/')}/api/open/file/rect/{urllib.parse.quote(rid)}.jpg?key={urllib.parse.quote(cps_key)}"
+        try:
+            with urllib.request.urlopen(u_rect, timeout=120, context=_ssl_context()) as resp:
+                dst_rect.write_bytes(resp.read())
+            return dst_rect
+        except Exception:
+            pass
+        img_dir.mkdir(parents=True, exist_ok=True)
+        dst = img_dir / f"{rid}.jpg"
         u = f"{base_url.rstrip('/')}/api/open/rug/{urllib.parse.quote(rid)}.jpg?side=1280&key={urllib.parse.quote(cps_key)}"
         try:
             with urllib.request.urlopen(u, timeout=120, context=_ssl_context()) as resp:
@@ -668,6 +677,8 @@ def _apply_enrichment_to_card(
             marks.append({
                 "id": cand["candidate_id"],
                 "box": cand["box"],
+                **({"rect_box": cand["rect_box"]} if cand.get("rect_box") else {}),
+                **({"quad_sig": cand["quad_sig"]} if cand.get("quad_sig") else {}),
                 "zone": cand["zone"],
                 "motif": cand.get("motif") or "",
                 "motif_text": cand.get("motif_text") or cand.get("label") or "",
@@ -797,10 +808,23 @@ def run_enrichment(
         tot_out += int(usage.get("output") or 0)
         tot_think += int(usage.get("thinking") or 0)
 
+        lay = card.get("layout") or {}
+        quad = lay.get("quad") if (isinstance(lay.get("quad"), list) and len(lay.get("quad")) == 4) else None
+        is_rect_img = bool(img_p is not None and quad is not None and img_p.parent.resolve() == rect_dir.resolve())
+        existing_for_parse = card.get("marks") or []
+        if is_rect_img and quad is not None:
+            from cps import rug_rect as _rr
+            existing_for_parse = [
+                {**m, "box": (m.get("rect_box") or _rr.raw_box_to_rect_box(m["box"], quad))}
+                if (isinstance(m, dict) and isinstance(m.get("box"), list) and len(m["box"]) == 4)
+                else m
+                for m in existing_for_parse
+            ]
+
         parsed = parse_gemini_showcase_response(
             raw_text,
             model_id=model_id,
-            existing_marks=card.get("marks") or [],
+            existing_marks=existing_for_parse,
             img_w=img_w,
             img_h=img_h,
         )
@@ -812,6 +836,11 @@ def run_enrichment(
             suggest_fn=suggest_fn,
         )
         for c in cands:
+            if is_rect_img and quad is not None:
+                from cps import rug_rect as _rr
+                c["rect_box"] = list(c["box"])
+                c["box"] = _rr.rect_box_to_raw_box(c["rect_box"], quad)
+                c["quad_sig"] = _rr.quad_signature(quad)
             c["rid"] = rid
             c["school"] = str(it.get("school") or card.get("school") or "")
             all_candidates.append(c)

@@ -269,3 +269,21 @@
 - **`T-099` (`done`, `cps/inside_out_rectify.py`, `eval_out/t099_aspect_rectify_ab.md`):** добавлен расчёт истинного `aspect ratio` внутреннего поля (`compute_field_aspect`); на 48 коврах Золотого пула `0` переворотов `W>H ↔ H>W`, `39` поправлены по пропорциям, `lr_score 0.4172 → 0.4264`, `ud_score 0.2701 → 0.2750`.
 - **`T-100` (`review`, `eval_out/t100_catalog_150_report.md`):** сформирован план каскадного закрытия `T-009` (779 орнаментов в `dictionary.json`, 91 в `data/motif_candidates.json`, 98 карточек / 79 орнаментов готовы в `data/t009_xfind_append_pack.json`).
 - **`T-101` (`done`, `cps/auto_decompose.py`, `cps/studio_extensions.py`, `cps/index.html`):** реализован `POST /api/rugs/{rid}/auto_decompose` и кнопка `✨ Авто-разбор Latif` на Шаге ③ Студии.
+
+
+## 2026-12-19 — Сквозной аудит `v13.10`, закрытие `T-147`/`T-148` и план Волны 9 (`T-148..T-154`)
+- **Итоги ревью (`v12.71` → `v13.10`):** Зафиксирован отрыв готовности инструментов (Студия `v13.10`, 2.5D/8K-ворс, гибридный поиск `T-144`, CPU-банки `T-108`/`T-109`, автономный Modal GPU-раннер `cps/tools/run_modal.py`, VLM-прогоны `T-141`/`T-146`) от «последней мили» контента и прода (`0/23` готовых в чеклисте Витрины, `19/23` с закрытой фото-лицензией, `0` опубликованных карточек без `noindex` на `carpets.wiki`).
+- **Закрыта `T-148` (P0 разблокировка чеклиста и батча):**
+  - В `cps/showcase_pool.py` исправлен `_has_layout_zones()` (учёт подтверждённых `layout.bounds` + `layout.rings` наряду с `layout.bands.cuts` — готовность лидеров Витрины выросла с ложных `43%` до реальных `57%`) и добавлен `publish_mode` (`open_photo` vs `reconstruction_2_5d`).
+  - В `cps/tools/run_t105_wave5_recheck.py` исправлены чтение ключа `confidence` и путь `eval_out/wave5_batch/wave5_batch_suggestions.json` (`T-115`: оценено `2 180` предсказаний, `1 983` размеченных, общая точность `84.1%`).
+  - Снят старый `.git/SEQUENCER` (`git cherry-pick --quit`) и синхронизирован `ops/STATE.md` (38 строк).
+- **Закрыта `T-147` (`rect`-first пространство):**
+  - В `cps/rug_rect.py` добавлены `quad_signature` и `sync_marks_rect_boxes`, подключённые при сохранении карточек и правке `quad` в `cps/rugs.py`.
+  - Скрипты `cps/tools/colab/run_wave5_catalog_batch.py`, `cps/tools/gemini_showcase_enrich.py` и `cps/tools/smart_vlm_showcase.py` переведены на кропы в `rect`-пространстве с обратной проекцией `rect_box → box` и сохранением `rect_box`/`quad_sig`.
+  - В `eval_out/t147_rect_space_ab.md` добавлен A/B-замер на `1 842` подтверждённых парах со схемами Керимова (медианная ошибка пропорций снижена с `12.68%` до `12.19%`, проход гейта `≤25%`: `1355 → 1361`).
+- **Сформирована Волна 9 (`Блок U: T-148..T-154`) в `ops/ROADMAP.md`:** `T-149` (режим `derived_reconstruction` для закрытых музейных фото), `T-150` (спринт Топ-4 пилотов до `7/7` + 15 эталонов раскраски и калибровка `SchemeFit`), `T-151` (пакетная автораскраска остальных 16 ковров + заливка батчей на VPS), `T-152` (экспортёр `Studio Showcase → carpets.wiki`), `T-153` (снятие `noindex`, фикс `hreflang` и переключение Nginx VPS на `carpetpedia:8001`), `T-154` (Modal-замер `GeCo2 + T-144`).
+
+## 2026-12-20 — Волна 9: `T-149`, `T-152` (`done`) и `T-153` (часть 1)
+- **`T-149` (`cps/provenance_check.py`, `cps/showcase_pool.py`, `cps/tools/audit_showcase_licenses.py`):** поддержано правило `derived_reconstruction` (обязательный собственный `svg_path`/`asset_path` и запрет публикации внешнего закрытого фото), добавлен поиск открытых `same_ok`-двойников `find_open_twin_ids()`; отчёт `eval_out/t149_showcase_licenses.md` выявил `open_photo=4`, `open_twin=6` (включая пилот `azcm_72` → `cm_2f1f3cf168`, `kerimov_vol2_p133_3` → `cm_25129c6ea0`, `azcm_109`, `azcm_36`, `p0068_1`, `p0024_1`) и `reconstruction_2_5d=13`.
+- **`T-152` (`cps/tools/build_public_from_showcase.py`):** собран `data/showcase_public_v2.json` и отчёт `eval_out/t152_showcase_export_report.md` (`23` карточки, `status="review"`, `provenance_check`: `0` ошибок).
+- **`T-153` ч.1 (`cps/deploy/site/index.html`):** добавлены взаимные `hreflang` и `<html lang="az">`, `audit_public_pages.py` подтверждает `non-reciprocal hreflang 0 []`.

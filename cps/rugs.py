@@ -1341,6 +1341,7 @@ def install(app, DATA, D_WORK):
             if "composition" in b and r.get("composition") and r.get("composition") not in BYID: r["composition"] = comp_id(r["composition"]) or r["composition"]
             if school_by_type(r): r["updated_by"] = who                     # v11.85: пустая школа ← школа типа
             if b.get("school_suggest") is None and "school_suggest" in b: r.pop("school_suggest", None); r["school_sim_no"] = 1   # v11.88: подсказку по похожим больше не показывать
+            old_quad_t147 = ((r.get("layout") or {}).get("quad") or None)
             if "layout" in b:
                 old_l = r.get("layout") or {}; new_l = b["layout"] if isinstance(b["layout"], dict) else None
                 if new_l is not None:                                            # T-039: граница поля ставится отдельным запросом (/m, Студия) — старая копия layout в редакторе её не стирает
@@ -1402,8 +1403,9 @@ def install(app, DATA, D_WORK):
                     nm = {"id": mid, "box": [round(v, 5) for v in box], **keep,
                           "by": o.get("by") or (("машина → " + who) if keep.get("machine") else who), "at": o.get("at") or now,
                           "confirmed_by": o.get("confirmed_by", ""), "confirmed_at": o.get("confirmed_at", 0)}
-                    for f in ("box0", "refined", "sam"):       # служебные поля машины — студия их не присылает
-                        if f in o: nm[f] = o[f]
+                    for f in ("box0", "refined", "sam", "rect_box", "quad_sig", "coord_space"):       # служебные поля машины — студия их не присылает
+                        if f in m: nm[f] = m[f]
+                        elif f in o: nm[f] = o[f]
                     changed = not o or any(o.get(k) != nm.get(k) for k in ("box", "zone", "motif", "motif_text", "scheme", "scheme_variant", "group", "variant"))
                     if changed and o: nm["edited_by"], nm["edited_at"] = who, now
                     if nm["status"] in ("confirmed", "rejected") and (o.get("status") != nm["status"] or changed):
@@ -1411,6 +1413,14 @@ def install(app, DATA, D_WORK):
                     if nm["status"] == "proposed": nm["confirmed_by"], nm["confirmed_at"] = "", 0
                     marks.append(nm)
                 r["marks"] = marks
+            try:
+                import rug_rect as _rr_t147
+                _cur_l = r.get("layout") or {}
+                _cur_q = _cur_l.get("quad")
+                if isinstance(_cur_q, list) and len(_cur_q) == 4 and r.get("marks"):
+                    _rr_t147.sync_marks_rect_boxes(r["marks"], _cur_q, old_quad=old_quad_t147)
+            except Exception:
+                pass
             try:
                 L = r.get("layout")
                 if rot0 is not None and isinstance(L, dict) and "rot" not in L and rug_rot(r) != rot0: L["rot"] = rot0; L["rot_by"] = "auto"

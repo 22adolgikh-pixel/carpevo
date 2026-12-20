@@ -370,6 +370,37 @@ class TestRevisionCenterAndShowcase(unittest.TestCase):
                 404,
             )
 
+    def test_t148_showcase_legacy_bounds_rings_and_publish_mode(self) -> None:
+        import showcase_pool as SP
+        legacy_rug = {
+            "id": "cm_open_sample",
+            "title": "Garagashli rug",
+            "school": "guba",
+            "license": "CC BY-SA 3.0",
+            "w": 1200,
+            "h": 1800,
+            "frame": "whole",
+            "layout": {
+                "quad": [[0.05, 0.05], [0.95, 0.05], [0.95, 0.95], [0.05, 0.95]],
+                "quad_status": "confirmed",
+                "status": "edited",
+                "bounds": [{"ix": 0.18, "iy": 0.11}],
+                "rings": ["border", "field"],
+            },
+            "marks": [],
+        }
+        ev = SP.evaluate_rug_checklist(legacy_rug)
+        by_key = {c["key"]: c for c in ev["checklist"]}
+        self.assertTrue(by_key["rect_hires"]["done"])
+        self.assertTrue(by_key["layout_zones"]["done"])
+        self.assertTrue(ev["open_license"])
+        self.assertEqual(ev["publish_mode"], "open_photo")
+
+        closed_rug = dict(legacy_rug, id="azcm_closed", license="Нац. музей ковра (только анализ)")
+        ev_closed = SP.evaluate_rug_checklist(closed_rug)
+        self.assertFalse(ev_closed["open_license"])
+        self.assertEqual(ev_closed["publish_mode"], "reconstruction_2_5d")
+
     def test_t138_motif_reconcile_exposes_rect_hires_flag(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             app, _, _ = _make_revision_app(td)

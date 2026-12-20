@@ -201,3 +201,41 @@ def crop_from_rect(rect_img, box, quad=None, coord_space="raw", margin=0.15, siz
     can[(s - c.shape[0]) // 2:(s - c.shape[0]) // 2 + c.shape[0],
         (s - c.shape[1]) // 2:(s - c.shape[1]) // 2 + c.shape[1]] = c
     return cv2.resize(can, (size, size), interpolation=cv2.INTER_AREA)
+
+
+def quad_signature(quad):
+    """T-147: compact deterministic signature for a 4-corner quad."""
+    if not (isinstance(quad, (list, tuple)) and len(quad) == 4):
+        return ""
+    try:
+        return ";".join(f"{float(p[0]):.4f},{float(p[1]):.4f}" for p in quad)
+    except Exception:
+        return ""
+
+
+def sync_marks_rect_boxes(marks, new_quad, old_quad=None):
+    """T-147: keep `rect_box` + `quad_sig` synchronized on all marks when `quad` is set or edited."""
+    if not (isinstance(marks, list) and isinstance(new_quad, (list, tuple)) and len(new_quad) == 4):
+        return marks
+    new_sig = quad_signature(new_quad)
+    if not new_sig:
+        return marks
+    old_valid = isinstance(old_quad, (list, tuple)) and len(old_quad) == 4 and quad_signature(old_quad) != ""
+    quad_changed = old_valid and quad_signature(old_quad) != new_sig
+    for m in marks:
+        if not isinstance(m, dict):
+            continue
+        box = m.get("box")
+        rbox = m.get("rect_box")
+        cspace = m.get("coord_space") or "raw"
+        if cspace == "rect" and isinstance(rbox, (list, tuple)) and len(rbox) == 4:
+            if quad_changed:
+                rbox = remap_rect_box_on_quad_edit(rbox, old_quad, new_quad)
+            m["rect_box"] = [round(float(v), 5) for v in rbox]
+            m["box"] = rect_box_to_raw_box(m["rect_box"], new_quad)
+            m["coord_space"] = "raw"
+            m["quad_sig"] = new_sig
+        elif isinstance(box, (list, tuple)) and len(box) == 4:
+            m["rect_box"] = raw_box_to_rect_box(box, new_quad)
+            m["quad_sig"] = new_sig
+    return marks
