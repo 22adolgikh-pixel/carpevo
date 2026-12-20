@@ -929,7 +929,7 @@ select{--chv:var(--mut)}
 /* v12.96 + T-134: стек уведомлений и фоновых задач в левом нижнем углу */
 #alertBox{position:fixed;left:80px;bottom:16px;z-index:60;display:flex;flex-direction:column;gap:8px;pointer-events:none;max-height:calc(100vh - 80px)}
 .cpsAlert{pointer-events:none;display:flex;gap:10px;align-items:flex-start;max-width:380px;min-width:240px;padding:12px 14px;border-radius:16px;background:rgba(23,23,23,.84);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 8px 28px rgba(0,0,0,.45);color:var(--tx);font-size:12.5px}
-.cpsAlert b{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;margin-bottom:2px}.cpsAlert.err b{color:var(--bad)}.cpsAlert.ok b{color:var(--ok)}.cpsAlert.busy b{color:var(--blue)}
+.cpsAlert b{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;margin-bottom:2px}.cpsAlert.err b{color:var(--bad)}.cpsAlert.ok b{color:var(--ok)}.cpsAlert.warn b{color:var(--warn,#e5c07b)}.cpsAlert.busy b{color:var(--blue)}
 .cpsAlert .tm{margin-left:auto;font-weight:500;font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}
 .cpsAlert .tx{flex:1;min-width:0;line-height:1.35;word-break:break-word}.cpsAlert .x{pointer-events:auto;min-height:22px;width:22px;padding:0;border:0;background:none;color:var(--mut);font-size:16px;line-height:1;cursor:pointer}
 .cpsAlert .spin{vertical-align:-2px;margin-right:2px}
@@ -1019,7 +1019,7 @@ body.red .rgstep-grp .rgstep.on{background:var(--sel);color:var(--tx);font-weigh
 <script>/* единственный прелоадер — логотип слева сверху: крутится, пока студия грузится */(function(){window.__cpsBoot=true;const t0=Date.now();const done=()=>{clearInterval(w);window.__cpsBoot=false;if(typeof cpsLogoPreloaderSync==='function')cpsLogoPreloaderSync();};const w=setInterval(()=>{if((typeof S!=='undefined'&&S.figures&&S.figures.length&&Date.now()-t0>500)||Date.now()-t0>8000)done();},200);if(typeof cpsLogoPreloaderSync==='function')cpsLogoPreloaderSync();})();</script>
 
 <header>
-  <div class="hl"><div id="cpsLogoBox" class="cps-logo" role="img" aria-label="Carpet Pattern Studio" data-tip="Carpet Pattern Studio"><svg id="cpsLogoSvg" class="cps-glyph" viewBox="0 0 11 10" width="27" height="24" shape-rendering="crispEdges" aria-hidden="true"><path d="M9 0h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1z" fill="currentColor"/></svg><span class="cps-verline"><span>CPS</span><small id="appVer" data-tip="версия студии (кода на сервере)">v13.10</small></span></div><small id="appBuild" class="mut" style="font-size:11px"></small><span id="hdCtx"></span><span id="srvBusy" class="srv-busy" hidden aria-live="polite"></span></div>
+  <div class="hl"><div id="cpsLogoBox" class="cps-logo" role="img" aria-label="Carpet Pattern Studio" data-tip="Carpet Pattern Studio"><svg id="cpsLogoSvg" class="cps-glyph" viewBox="0 0 11 10" width="27" height="24" shape-rendering="crispEdges" aria-hidden="true"><path d="M9 0h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1z" fill="currentColor"/></svg><span class="cps-verline"><span>CPS</span><small id="appVer" data-tip="версия студии (кода на сервере)">v13.11</small></span></div><small id="appBuild" class="mut" style="font-size:11px"></small><span id="hdCtx"></span><span id="srvBusy" class="srv-busy" hidden aria-live="polite"></span></div>
   <div id="hdMid"><nav id="crumbs" aria-label="Где вы сейчас"></nav><span class="seg hseg" id="edSeg" role="tablist" aria-label="Режим редактора"></span></div>
   <span id="ovbar"><button id="rgPassBtn" class="hdpass" hidden data-tip="Паспорт ковра: название, школа, тип, источник, двойники (I)">Паспорт ковра</button><button id="tab-edit" data-tip="Вернуться к рисунку, который вы правили последним">К рисунку</button><button id="tab-grid" data-i18n="studio.nav.grid" data-tip="Геометрия и сетка (Tab — переключить с пикселями)">▦ Şəbəkə</button><button id="tab-pix" data-i18n="studio.nav.pix" data-tip="Пиксели (Tab — переключить с геометрией)">▪ Piksel</button><button id="tab-close" data-tip="Закрыть редактор и вернуться к списку (Esc)">✕ К списку</button></span>
 </header>
@@ -1106,26 +1106,13 @@ function _cpsLogoRenderFrame(idx){
 }
 function cpsLogoPreloaderSync(){
   const boxes=_cpsLogoBoxes();if(!boxes.length)return;
-  let hasTasks=false,hasActiveJobs=activeJobs.size>0;
-  try{hasTasks=typeof _AL_TASKS!=='undefined'&&_AL_TASKS.size>0;}catch(_){}
-  try{if(typeof R!=='undefined'&&R&&R.busyHeavy)hasActiveJobs=true;}catch(_){}
-  const hasPre=!!window.__cpsBoot;
-  const isBusy=BUSY.n>0||hasTasks||hasActiveJobs||hasPre;
   for(const box of boxes){
-    box.classList.toggle('busy',isBusy);
-    if(isBusy)box.dataset.busy='1';else delete box.dataset.busy;
+    box.classList.remove('busy');
+    delete box.dataset.busy;
   }
-  if(isBusy){
-    if(!_cpsLogoTimer){
-      _cpsLogoIdx=(_cpsLogoIdx+1)%CPS_LOGO_MOTIFS.length;
-      _cpsLogoRenderFrame(_cpsLogoIdx);
-      _cpsLogoTimer=setInterval(()=>{_cpsLogoIdx=(_cpsLogoIdx+1)%CPS_LOGO_MOTIFS.length;_cpsLogoRenderFrame(_cpsLogoIdx);},380);
-    }
-  }else{
-    if(_cpsLogoTimer){clearInterval(_cpsLogoTimer);_cpsLogoTimer=null;}
-    _cpsLogoIdx=0;
-    _cpsLogoRenderFrame(0);
-  }
+  if(_cpsLogoTimer){clearInterval(_cpsLogoTimer);_cpsLogoTimer=null;}
+  _cpsLogoIdx=0;
+  _cpsLogoRenderFrame(0);
 }
 function busyUpd(){cpsLogoPreloaderSync();}
 function busyMark(d){BUSY.n=Math.max(0,BUSY.n+d);clearTimeout(BUSY.tm);if(BUSY.n>0)BUSY.tm=setTimeout(busyUpd,400);else busyUpd();cpsLogoPreloaderSync();}
@@ -2397,9 +2384,10 @@ function trimSilent(){ // автообрезка по рамке рисунка 
 async function saveFigure(silent,opt){const F=S.fig;if(!F)return;opt=opt||{};
   if(F.M&&opt.trim){trimSilent();if(S.mode==='pix'){renderRight();redraw();}}
   const payload=workPayload();S.dirty=false;S.saving=true;renderSbInfo();
+  stTask('fig-save','Сохраняю узор…','Сохранение');
   try{const r=await api('/api/work/'+encodeURIComponent(F.id),payload);if(S.fig===F){F.work.saved_at=r.saved_at;F.work.done=F.done;if('rapport' in r)F.work.rapport=r.rapport;outLinks();}}
-  catch(e){S.dirty=true;throw e;}finally{S.saving=false;renderSbInfo();}
-  if(opt.refresh||!silent)await refreshFigures();if(!silent)stat('сохранено ✓','ok');}
+  catch(e){S.dirty=true;stTaskDone('fig-save','Не сохранено: '+(e.message||e),'err');throw e;}finally{S.saving=false;renderSbInfo();}
+  if(opt.refresh||!silent)await refreshFigures();stTaskDone('fig-save','Сохранено ✓','ok');}
 async function renameFigure(nid){const F=S.fig;if(!nid||nid===F.id)return;if(!/^[\w\-]+$/.test(nid)){stat('id: только латиница, цифры, _ и -','err');return;}
   await saveFigure(true);await api('/api/rename/'+encodeURIComponent(F.id),{new_id:nid});F.id=nid;await refreshFigures();$('cur').textContent=nid;stat('переименовано','ok');}
 
@@ -3124,7 +3112,7 @@ async function pollHeavyStatus(){if(document.hidden)return;try{const h=await api
   activeSrv.forEach(k=>activeJobs.add(k));
   R.busyHeavy=parts.join(' · ');
   cpsLogoPreloaderSync();
-  const SB=$('srvBusy');if(SB){SB.hidden=!R.busyHeavy;SB.innerHTML=R.busyHeavy?`<span class="spin"></span> считаю: ${esc(R.busyHeavy)}`:'';SB.title=R.busyHeavy?('Сервер сейчас считает: '+R.busyHeavy):'';}
+  const SB=$('srvBusy');if(SB){SB.hidden=true;SB.innerHTML='';SB.title='';}
   const B=$('rgBusy')||($('sbar')?(()=>{const b=document.createElement('span');b.id='rgBusy';b.className='mut';b.style.marginLeft='10px';$('sbar').appendChild(b);return b;})():null);
   if(B)B.innerHTML=R.busyHeavy?'<span class="spin"></span> сервер считает: '+esc(R.busyHeavy):'';}catch(e){}}
 setInterval(pollHeavyStatus,4000);setTimeout(pollHeavyStatus,800);
@@ -3265,10 +3253,12 @@ function syncPoll(){clearTimeout(R.syT);R.syT=setTimeout(async()=>{try{const y=a
 async function showcaseLoad(force){if(R._shwLoading&&!force)return R._shwLoading;
   R._shwLoading=(async()=>{try{const j=await api('/api/showcase/pool');R.showcasePool=j;R.showcaseSet=new Set(j.pool_ids||[]);R.showcaseById=Object.fromEntries((j.items||[]).map(x=>[x.rid,x]));}catch(e){R.showcaseSet=R.showcaseSet||new Set();R.showcaseById=R.showcaseById||{};}finally{R._shwLoading=null;}})();
   return R._shwLoading;}
-async function rugsLoadList(){R._pf={};const j=await api('/api/rugs');R.list=j.rugs;await favLoad();showcaseLoad().then(()=>{if(R.on&&R.view==='grid')rugList();});R.imp=j.import;R.elx=j.elx||{};
+async function rugsLoadList(){R._pf={};stTask('rugs-list','Загружаю список ковров…','Загрузка');
+  let j;try{j=await api('/api/rugs');}catch(e){stTaskDone('rugs-list','Не удалось загрузить список ковров: '+(e.message||e),'err');throw e;}
+  R.list=j.rugs;await favLoad();showcaseLoad().then(()=>{if(R.on&&R.view==='grid')rugList();});R.imp=j.import;R.elx=j.elx||{};
   try{R.sync=await api('/api/rugs_sync');}catch(e){}
   syncShow(R.sync||{});if(R.sync&&R.sync.running){R.syWas=true;syncPoll();}
-  rugList();catPoll();if(R.imp&&R.imp.running){clearTimeout(R.impT);R.impT=setTimeout(rugsLoadList,3000);}}
+  rugList();stTask('rugs-list',null);catPoll();if(R.imp&&R.imp.running){clearTimeout(R.impT);R.impT=setTimeout(rugsLoadList,3000);}}
 // v12.68: избранное (♥) — свой список у каждого пользователя
 async function favLoad(){try{const j=await api('/api/favs');R.favs=new Set(j.ids||[]);R.favAll=j.all||{};}catch(e){R.favs=R.favs||new Set();R.favAll=R.favAll||{};}}
 async function favSet(id,on){R.favs=R.favs||new Set();on?R.favs.add(id):R.favs.delete(id);document.querySelectorAll(`[data-fav="${CSS.escape(id)}"]`).forEach(b=>{b.classList.toggle('on',on);b.innerHTML=heartIco(on);b.setAttribute('aria-pressed',on);});
@@ -3489,7 +3479,8 @@ function rugPrefetchNext(id){
   }catch(e){}
 }
 async function rugOpen(id){const V=$('rgView');if(V&&R.view==='edit'){let o=$('rgLoad');if(!o){o=document.createElement('div');o.id='rgLoad';V.appendChild(o);}o.innerHTML='<span class="spin"></span> открываю ковёр…'+(R.busyHeavy?' <small>(сервер занят: '+esc(R.busyHeavy)+')</small>':'');}
-  try{if(R.saveT)await rugSaveNow();const pf=R._pf&&R._pf['d:'+id];if(pf&&(Date.now()-pf.t)<15000){delete R._pf['d:'+id];R.rug=pf.d;}else{R.rug=await api('/api/rugs/'+encodeURIComponent(id));}}finally{const o=$('rgLoad');o&&o.remove();}
+  stTask('rug-open','Открываю ковёр '+id+(R.busyHeavy?' (сервер занят: '+R.busyHeavy+')':'')+'…','Загрузка');
+  try{if(R.saveT)await rugSaveNow();const pf=R._pf&&R._pf['d:'+id];if(pf&&(Date.now()-pf.t)<15000){delete R._pf['d:'+id];R.rug=pf.d;}else{R.rug=await api('/api/rugs/'+encodeURIComponent(id));}stTask('rug-open',null);}catch(e){stTaskDone('rug-open','Не удалось открыть ковёр: '+(e.message||e),'err');throw e;}finally{const o=$('rgLoad');o&&o.remove();}
   R.sel=null;R.repeatOf=null;R.preset=null;R.split=null;R.fldEd=null;R.fld=null;R.kerType=null;R.libQ='';R.libN=0;R.libFamId=null;
   R.step=rugDefaultStep(R.rug);
   R.tool=R.step==='rectify'?'zones':'box';
@@ -3505,15 +3496,16 @@ async function rugSaveNow(){
   body.marks=r.marks.map(m=>({id:m.id,box:m.box,zone:m.zone,motif:m.motif,motif_text:m.motif_text,scheme:m.scheme,scheme_variant:m.scheme_variant||'',group:m.group,certainty:m.certainty,status:m.status,note:m.note,angle:m.angle||0,flip:m.flip||0,machine:m.machine||0,score:m.score||0,xfer:m.xfer||'',variant:m.variant||'',partial:m.partial?1:0,poly:m.poly||null,recolor:m.recolor||null}));
   if(r._multiNo){body.multi_no=1;delete r._multiNo;}
   const v=R.ver;
+  stTask('rug-save','Сохраняю изменения ковра…','Сохранение');
   try{const n=await api('/api/rugs/'+encodeURIComponent(r.id),body);
     if(R.rug&&R.rug.id===n.id){
       if(R.ver===v){const keep=R.sel&&R.sel.id;if(r.layout&&n.layout&&R.rug===r)n.layout=Object.assign(r.layout,n.layout);   /* v12.78: тот же объект layout — открытая панель зон не правит устаревшую копию */
         R.rug=n;R.sel=keep?(n.marks.find(m=>m.id===keep)||null):null;}
       else{const by={};n.marks.forEach(m=>by[m.id]=m);R.rug.marks.forEach(m=>{const o=by[m.id];if(o)['by','at','confirmed_by','confirmed_at','edited_by','edited_at','_motif'].forEach(k=>m[k]=o[k]);});}
     }
-    $('rgSaved')&&($('rgSaved').textContent='сохранено');const s=R.list.find(x=>x.id===r.id);if(s){s.n=n.marks.length;s.confirmed=n.marks.filter(m=>m.status==='confirmed').length;s.motifs=new Set(n.marks.filter(m=>m.motif).map(m=>m.motif)).size;s.title=n.title||n.id;s.status=n.status;s.school=n.school;s.composition=n.composition||'';if(n._nm)Object.assign(s,n._nm);}
+    $('rgSaved')&&($('rgSaved').textContent='сохранено');stTaskDone('rug-save','Сохранено','ok');const s=R.list.find(x=>x.id===r.id);if(s){s.n=n.marks.length;s.confirmed=n.marks.filter(m=>m.status==='confirmed').length;s.motifs=new Set(n.marks.filter(m=>m.motif).map(m=>m.motif)).size;s.title=n.title||n.id;s.status=n.status;s.school=n.school;s.composition=n.composition||'';if(n._nm)Object.assign(s,n._nm);}
     rugList();const ae=document.activeElement;if(!(ae&&$('rgSide').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))rugSide();rugDraw();
-  }catch(e){fail(e);$('rgSaved')&&($('rgSaved').textContent='⚠ не сохранено');}
+  }catch(e){console.error(e);$('rgSaved')&&($('rgSaved').textContent='⚠ не сохранено');stTaskDone('rug-save','Не сохранено: '+(e.message||e),'err');}
 }
 
 // v11.8: значки панели инструментов редактора ковра (как у узоров — над рабочей областью посередине)
@@ -4471,7 +4463,7 @@ function dupCheckDraw(){const B=$('msBody'),bar=$('dcBar');if(!B)return;const j=
 const SHC={};
 async function rugShapeHint(m,force){const E=$('rgShape');if(!E||!R.rug)return;const rid=R.rug.id,key=rid+'|'+m.box.map(v=>v.toFixed(4)).join(',')+'|'+(m.zone||'');
   if(force)E.innerHTML='<small class="mut"><span class="spin"></span> ищу похожие по форме…</small>';
-  let j=SHC[key];if(!j){try{j=await api('/api/rugs/'+encodeURIComponent(rid)+'/shape_hint',{box:m.box,zone:m.zone||''});SHC[key]=j;}catch(e){E.innerHTML='<small class="mut">подсказка по форме не удалась: '+esc(e.message||e)+'</small>';return;}}
+  let j=SHC[key];if(!j){stTask('shape-hint','Ищу похожие узоры по форме…','Поиск узоров');try{j=await api('/api/rugs/'+encodeURIComponent(rid)+'/shape_hint',{box:m.box,zone:m.zone||''});SHC[key]=j;stTask('shape-hint',null);}catch(e){stTaskDone('shape-hint','Подсказка по форме не удалась: '+(e.message||e),'err');E.innerHTML='<small class="mut">подсказка по форме не удалась: '+esc(e.message||e)+'</small>';return;}}
   if(!R.sel||R.sel.id!==m.id||!$('rgShape'))return;const F=$('rgShape');
   const nm=c=>c.az||c.name||c.id||'?';
   const sch=(j.schemes||[]).slice(0,6),mk=(j.marks||[]).slice(0,4),m109=(j.motifs_t109||[]).slice(0,4);
@@ -5893,7 +5885,8 @@ function rugDockShow(on){const D=$('rgDock');if(!on){bandLoupe(false);fldLoupe(f
 function layRemove(L){const i=R.layBound;if(i==null||i<0||i>=L.bounds.length)return;L.bounds.splice(i,1);L.rings.splice(i+1,1);R.layBound=null;layFix(L);L.status='edited';rugSaveSoon();rugDraw();rugSide();}
 // v11.30: выпрямленный по углам ковёр (картинка на сервере) — после каждой правки углов
 async function rugRectify(){const r=R.rug,L=r&&r.layout;if(!L||!L.quad||rro())return;const rid=r.id;
-  try{const j=await api('/api/rugs/'+encodeURIComponent(rid)+'/rectify',{quad:L.quad});if(R.rug&&R.rug.id===rid){R.rectT=j.t;const im=$('rgRectImg');if(im)im.src=`/rugrect/${encodeURIComponent(rid)}.jpg?t=${j.t}`;}}catch(e){fail(e);}}
+  stTask('rectify','Выпрямляю ковёр…','Выпрямление');
+  try{const j=await api('/api/rugs/'+encodeURIComponent(rid)+'/rectify',{quad:L.quad});if(R.rug&&R.rug.id===rid){R.rectT=j.t;const im=$('rgRectImg');if(im)im.src=`/rugrect/${encodeURIComponent(rid)}.jpg?t=${j.t}`;}stTaskDone('rectify','Ковёр выпрямлен','ok');}catch(e){stTaskDone('rectify','Не удалось выпрямить: '+(e.message||e),'err');}}
 // ---- разделение разворота: порядок частей, подпись рисунка для каждой, правка уже сделанного разделения ----
 function spSort(){const n=R.split.length,idx=[...Array(n).keys()];
   // порядок чтения: сверху вниз по рядам, в ряду — слева направо
