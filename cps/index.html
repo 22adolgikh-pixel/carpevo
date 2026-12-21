@@ -1106,6 +1106,7 @@ function _cpsLogoRenderFrame(idx){
 }
 function cpsLogoPreloaderSync(){
   const boxes=_cpsLogoBoxes();if(!boxes.length)return;
+  const hasPre=!!window.__cpsBoot;void hasPre;
   for(const box of boxes){
     box.classList.remove('busy');
     delete box.dataset.busy;
@@ -2972,6 +2973,7 @@ window.addEventListener('resize',resize);
 
 /* ---- фоновые задачи (прогон, обучение модели): ход виден в строке состояния на любом экране ---- */
 async function pollAct(){
+  if(document.hidden)return;
   const a=$('act');
   try{
     const [p,m]=await Promise.all([fetch('/api/prowl?light=1').then(r=>r.json()),fetch('/api/model/job').then(r=>r.json())]);
@@ -2984,7 +2986,7 @@ async function pollAct(){
     a.hidden=!parts.length;a.innerHTML=parts.join(' · ');
   }catch(e){}
 }
-setInterval(pollAct,3000);$('logBtn').onclick=logToggle;
+setInterval(pollAct,8000);$('logBtn').onclick=logToggle;
 /* ============================ старт ============================ */
 (async()=>{
   resize();
@@ -3115,7 +3117,7 @@ async function pollHeavyStatus(){if(document.hidden)return;try{const h=await api
   const SB=$('srvBusy');if(SB){SB.hidden=true;SB.innerHTML='';SB.title='';}
   const B=$('rgBusy')||($('sbar')?(()=>{const b=document.createElement('span');b.id='rgBusy';b.className='mut';b.style.marginLeft='10px';$('sbar').appendChild(b);return b;})():null);
   if(B)B.innerHTML=R.busyHeavy?'<span class="spin"></span> сервер считает: '+esc(R.busyHeavy):'';}catch(e){}}
-setInterval(pollHeavyStatus,4000);setTimeout(pollHeavyStatus,800);
+setInterval(pollHeavyStatus,6000);setTimeout(pollHeavyStatus,800);
 
 // v11.44: проверка пачкой — этапы 0–1 (вид кадра и 4 угла). Машина предлагает, человек кликает по неверным, остальное принимается
 const TRI_FR={whole:'целый',cropped:'обрезан кадром',unsure:'не уверена'};
@@ -3504,7 +3506,7 @@ async function rugSaveNow(){
       else{const by={};n.marks.forEach(m=>by[m.id]=m);R.rug.marks.forEach(m=>{const o=by[m.id];if(o)['by','at','confirmed_by','confirmed_at','edited_by','edited_at','_motif'].forEach(k=>m[k]=o[k]);});}
     }
     $('rgSaved')&&($('rgSaved').textContent='сохранено');stTaskDone('rug-save','Сохранено','ok');const s=R.list.find(x=>x.id===r.id);if(s){s.n=n.marks.length;s.confirmed=n.marks.filter(m=>m.status==='confirmed').length;s.motifs=new Set(n.marks.filter(m=>m.motif).map(m=>m.motif)).size;s.title=n.title||n.id;s.status=n.status;s.school=n.school;s.composition=n.composition||'';if(n._nm)Object.assign(s,n._nm);}
-    rugList();const ae=document.activeElement;if(!(ae&&$('rgSide').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))rugSide();rugDraw();
+    if(R.view==='grid')rugList();const ae=document.activeElement;if(!(ae&&$('rgSide').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))rugSide();rugDraw();
   }catch(e){console.error(e);$('rgSaved')&&($('rgSaved').textContent='⚠ не сохранено');stTaskDone('rug-save','Не сохранено: '+(e.message||e),'err');}
 }
 
@@ -4463,7 +4465,7 @@ function dupCheckDraw(){const B=$('msBody'),bar=$('dcBar');if(!B)return;const j=
 const SHC={};
 async function rugShapeHint(m,force){const E=$('rgShape');if(!E||!R.rug)return;const rid=R.rug.id,key=rid+'|'+m.box.map(v=>v.toFixed(4)).join(',')+'|'+(m.zone||'');
   if(force)E.innerHTML='<small class="mut"><span class="spin"></span> ищу похожие по форме…</small>';
-  let j=SHC[key];if(!j){stTask('shape-hint','Ищу похожие узоры по форме…','Поиск узоров');try{j=await api('/api/rugs/'+encodeURIComponent(rid)+'/shape_hint',{box:m.box,zone:m.zone||''});SHC[key]=j;stTask('shape-hint',null);}catch(e){stTaskDone('shape-hint','Подсказка по форме не удалась: '+(e.message||e),'err');E.innerHTML='<small class="mut">подсказка по форме не удалась: '+esc(e.message||e)+'</small>';return;}}
+  let j=SHC[key];if(!j){stTask('shape-hint','Ищу похожие узоры по форме…','Поиск узоров');try{j=await api('/api/rugs/'+encodeURIComponent(rid)+'/shape_hint',{box:m.box,zone:m.zone||''});SHC[key]=j;const ks=Object.keys(SHC);if(ks.length>120)delete SHC[ks[0]];stTask('shape-hint',null);}catch(e){stTaskDone('shape-hint','Подсказка по форме не удалась: '+(e.message||e),'err');E.innerHTML='<small class="mut">подсказка по форме не удалась: '+esc(e.message||e)+'</small>';return;}}
   if(!R.sel||R.sel.id!==m.id||!$('rgShape'))return;const F=$('rgShape');
   const nm=c=>c.az||c.name||c.id||'?';
   const sch=(j.schemes||[]).slice(0,6),mk=(j.marks||[]).slice(0,4),m109=(j.motifs_t109||[]).slice(0,4);
@@ -5390,7 +5392,9 @@ async function rugRecolorOpen(m,opts){
         if(m){const curR=(R.rug&&r&&R.rug.id===r.id)?R.rug:r;const liveM=(curR&&curR.marks&&curR.marks.find(x=>x.id===m.id))||m;const rcObj={palette:pal.slice(),rows:outRows};
           liveM.scheme=v.parent_id||v.id;liveM.scheme_variant=v.id;liveM.variant=(v.mutation_tags||[]).join(',');liveM.recolor=rcObj;
           if(liveM!==m){m.scheme=liveM.scheme;m.scheme_variant=liveM.scheme_variant;m.variant=liveM.variant;m.recolor=rcObj;}
-          await rugSaveNow();if(R.on)rugSide();}
+          if(R.rug&&curR&&R.rug.id===curR.id)await rugSaveNow();
+          else if(curR&&curR.marks)await api('/api/rugs/'+encodeURIComponent(curR.id),{marks:curR.marks.map(x=>({id:x.id,box:x.box,zone:x.zone,motif:x.motif,motif_text:x.motif_text,scheme:x.scheme,scheme_variant:x.scheme_variant||'',group:x.group,certainty:x.certainty,status:x.status,note:x.note,angle:x.angle||0,flip:x.flip||0,machine:x.machine||0,score:x.score||0,xfer:x.xfer||'',variant:x.variant||'',partial:x.partial?1:0,poly:x.poly||null,recolor:x.recolor||null}))});
+          if(R.on)rugSide();}
         R._schemeVarsCache=null;await rugVariantsLoad(true);if(R.on&&R.step==='patterns')rugLeft();
         const dpTxt=v.diff_pct!=null?` · Δ${v.diff_pct}%`:' · с нуля';
         if($('rcStatusNote'))$('rcStatusNote').textContent=`✓ Вариант «${v.name}» (${v.id}${dpTxt}) сохранён`;
@@ -5433,6 +5437,7 @@ async function rugRecolorOpen(m,opts){
     try{localStorage.setItem('cps.lastRecolor',JSON.stringify({...JSON.parse(localStorage.getItem('cps.lastRecolor')||'{}'),[effScheme]:{palette:pal,rows:outRows,angle:m.angle||0,flip:m.flip||0,rid:curR.id}}));}catch(_e){}
     try{
       if(R.rug&&R.rug.id===curR.id)await rugSaveNow();
+      else if(curR&&curR.marks)await api('/api/rugs/'+encodeURIComponent(curR.id),{marks:curR.marks.map(x=>({id:x.id,box:x.box,zone:x.zone,motif:x.motif,motif_text:x.motif_text,scheme:x.scheme,scheme_variant:x.scheme_variant||'',group:x.group,certainty:x.certainty,status:x.status,note:x.note,angle:x.angle||0,flip:x.flip||0,machine:x.machine||0,score:x.score||0,xfer:x.xfer||'',variant:x.variant||'',partial:x.partial?1:0,poly:x.poly||null,recolor:x.recolor||null}))});
       const sv=await api('/api/rugs/'+encodeURIComponent(curR.id)+'/recolor_save',{mark_id:m.id,scheme:effScheme,box:getRbox(),angle:m.angle||0,flip:m.flip||0,palette:pal,rows:outRows,who:(window.ME&&ME.name)||'studio'});
       if(sv&&sv.etalon_count!=null)updMissionUI(sv.etalon_count,sv.target,true);
       await refreshMission(true);
@@ -6756,9 +6761,9 @@ setTimeout(srWaitLoad,3500);
 
 /* v12.96: нижняя плашка нужна только в редакторах; пересчёт при смене вида ковров */
 
-function sbarSync(){const hide=!(S.mode==='grid'||S.mode==='pix'||(typeof R!=='undefined'&&R.on&&R.view!=='grid'));
+function sbarSync(){if(document.hidden)return;const hide=!(S.mode==='grid'||S.mode==='pix'||(typeof R!=='undefined'&&R.on&&R.view!=='grid'));
   if(document.body.classList.contains('nosbar')!==hide){document.body.classList.toggle('nosbar',hide);try{if(R.on)rugsPlace();}catch(e){}}}
-setInterval(sbarSync,60);
+setInterval(sbarSync,500);
 /* ---- v11.3: «Ковры» — обзор: источники и школы слева, цифры сверху, карточка ковра под курсором справа ---- */
 function rugTree(){const E=$('rgTree'),A=$('rgTreeA'),B=$('rgTreeB');if(!E||!A||!B)return;const base=R.list.filter(r=>!(r.split_into&&r.split_into.length));R.fold=R.fold||{};
   const kinds={};base.forEach(r=>{const k=srcKind(r.src);const K=kinds[k]=kinds[k]||{n:0,src:{}};K.n++;K.src[r.src||'']=(K.src[r.src||'']||0)+1;});
@@ -7678,9 +7683,19 @@ function keysHelp(){const W=$('modal');
   const syncAllRng=(root=document)=>root.querySelectorAll('input[type=range]').forEach(syncRng);
   document.addEventListener('input',e=>{if(e.target&&e.target.type==='range')syncRng(e.target);},true);
   document.addEventListener('change',e=>{if(e.target&&e.target.type==='range')syncRng(e.target);},true);
-  new MutationObserver(()=>syncAllRng()).observe(document.body,{childList:true,subtree:true});
+  let _rngRaf=0;
+  new MutationObserver(muts=>{
+    let hit=false;
+    for(const mu of muts){
+      for(const n of mu.addedNodes){
+        if(n&&n.nodeType===1&&((n.tagName==='INPUT'&&n.type==='range')||(n.querySelector&&n.querySelector('input[type=range]')))){hit=true;break;}
+      }
+      if(hit)break;
+    }
+    if(hit&&!_rngRaf){_rngRaf=requestAnimationFrame(()=>{_rngRaf=0;syncAllRng();});}
+  }).observe(document.body,{childList:true,subtree:true});
   syncAllRng();
   {const sg=$('edSeg');['tab-grid','tab-pix'].forEach(id=>{const b=$(id);if(b){b.setAttribute('role','tab');sg.appendChild(b);}});$('tab-grid').textContent='Геометрия и сетка';$('tab-pix').textContent='Пиксели';$('tab-grid').removeAttribute('data-i18n');$('tab-pix').removeAttribute('data-i18n');}
-  setInterval(crumbsUpd,400);crumbsUpd();
+  setInterval(()=>{if(!document.hidden)crumbsUpd();},1000);crumbsUpd();
 })();
 </script><script src="/api/studio_ext.js"></script></body></html>

@@ -293,6 +293,7 @@ def install(app, DATA, D_WORK):
             with _rug_cache_lock: _rug_cache.pop(rid, None)
             return None
         with _rug_cache_lock:
+            if rid not in _rug_cache and len(_rug_cache) >= 400: _rug_cache.pop(next(iter(_rug_cache)))
             _rug_cache[rid] = (sig, raw)
         return data
 
@@ -305,7 +306,9 @@ def install(app, DATA, D_WORK):
         os.replace(tmp, p)
         try:
             st = os.stat(p); sig = (st.st_mtime_ns, st.st_size)
-            with _rug_cache_lock: _rug_cache[rid] = (sig, raw)
+            with _rug_cache_lock:
+                if rid not in _rug_cache and len(_rug_cache) >= 400: _rug_cache.pop(next(iter(_rug_cache)))
+                _rug_cache[rid] = (sig, raw)
         except OSError:
             with _rug_cache_lock: _rug_cache.pop(rid, None)
         _invalidate_mission_cache()
@@ -1893,7 +1896,7 @@ def install(app, DATA, D_WORK):
                     meta["geo"] = minfo.get("geo")
                     meta["curves"] = minfo.get("curves")
                     if minfo.get("edge2d"): meta["edge2d"] = minfo["edge2d"]
-                json.dump(meta, open(tq, "w"))
+                with open(tq, "w", encoding="utf-8") as _f: json.dump(meta, _f)
                 os.replace(tq, os.path.join(D_RECT, rid + ".q.json"))
             except OSError: pass
         for f in (os.path.join(D_TH, rid + ".r.jpg"), os.path.join(D_TH, rid + ".rm.jpg")):
@@ -1908,12 +1911,16 @@ def install(app, DATA, D_WORK):
         if not q: return None
         fix = edge_fix_of(r); fix_t = (fix or {}).get("t") or 0
         p = os.path.join(D_RECT, rid + ".jpg")
-        try: qj = json.load(open(os.path.join(D_RECT, rid + ".q.json"))); cur = qj["quad"]; cur_ft = qj.get("fix_t") or 0
+        try:
+            with open(os.path.join(D_RECT, rid + ".q.json"), encoding="utf-8") as _f: qj = json.load(_f)
+            cur = qj["quad"]; cur_ft = qj.get("fix_t") or 0
         except Exception: cur, cur_ft = None, 0
         if os.path.exists(p) and cur and cur_ft == fix_t and max(abs(float(a) - float(b)) for u, v in zip(cur, q) for a, b in zip(u, v)) < 1e-5: return p
         if not build: return None
         with _rid_lock(rid):                                     # пока ждали замок, другой поток мог уже построить — проверяем ещё раз
-            try: qj = json.load(open(os.path.join(D_RECT, rid + ".q.json"))); cur = qj["quad"]; cur_ft = qj.get("fix_t") or 0
+            try:
+                with open(os.path.join(D_RECT, rid + ".q.json"), encoding="utf-8") as _f: qj = json.load(_f)
+                cur = qj["quad"]; cur_ft = qj.get("fix_t") or 0
             except Exception: cur, cur_ft = None, 0
             if os.path.exists(p) and cur and cur_ft == fix_t and max(abs(float(a) - float(b)) for u, v in zip(cur, q) for a, b in zip(u, v)) < 1e-5: return p
             src = img_path(rid); a = cv2.imread(src) if src else None
@@ -3069,6 +3076,7 @@ def install(app, DATA, D_WORK):
         key = (pa, pb, os.path.getmtime(pa), os.path.getmtime(pb))
         if key not in _H:
             A, B = cv2.imread(pa), cv2.imread(pb)
+            if len(_H) >= 100: _H.pop(next(iter(_H)))
             _H[key] = await run_in_threadpool(heavy, lambda: rug_match.align(A, B), "совмещение фото")
         H, n = _H[key]
         if H is None:

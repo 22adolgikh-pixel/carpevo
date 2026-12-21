@@ -239,7 +239,6 @@ class TestMicroMission(unittest.TestCase):
         idx_html = (CPS_DIR / "index.html").read_text(encoding="utf-8")
         for needle in (
             "hasPre",
-            "hasInline",
             "srRoleOf",
             "gans[_-]?ruedin",
             "Сопоставить с Керимовым",

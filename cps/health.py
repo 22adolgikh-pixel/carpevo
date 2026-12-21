@@ -77,7 +77,7 @@ def install(app, data, heavy_q=None, events=None):
             def _note():           # события подключаются позже — пишем, когда сервер уже поднялся
                 try: events.add("Сервер перезапускался (упал)", "последняя запись о памяти перед падением: " + (last or "нет") + ". Если свободной памяти (avail) почти не оставалось — система убила процесс из-за нехватки памяти.", level="warn")
                 except Exception: pass
-    json.dump({"started": time.strftime("%Y-%m-%d %H:%M:%S"), "pid": os.getpid()}, open(run, "w"))
+    with open(run, "w", encoding="utf-8") as _f: json.dump({"started": time.strftime("%Y-%m-%d %H:%M:%S"), "pid": os.getpid()}, _f)
 
     @app.on_event("shutdown")
     def _bye():
