@@ -73,7 +73,8 @@ class TestWave9ShowcaseBridge(unittest.TestCase):
                 },
             }
             twins = SP.find_open_twin_ids(rug, rugs_dir=rd)
-            self.assertEqual(twins, ["cm_open_1", "wikimedia_File_Unloaded_jpg"])
+            # Unloaded/missing twin JSONs must NOT be assumed open by filename prefix
+            self.assertEqual(twins, ["cm_open_1"])
 
     def test_t152_export_showcase_public_bundle(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -98,8 +99,10 @@ class TestWave9ShowcaseBridge(unittest.TestCase):
             }), encoding="utf-8")
             (rd / "azcm_closed.json").write_text(json.dumps({
                 "id": "azcm_closed",
-                "title": "Челеби",
+                "title": "Çələbi",
                 "school": "karabakh",
+                "source_id": "src:ahm_kovry",
+                "inv": "inv-72",
                 "license": "Нац. музей ковра (только анализ)",
                 "w": 1200, "h": 1800, "frame": "whole",
                 "layout": {"quad": [[0, 0], [1, 0], [1, 1], [0, 1]], "quad_status": "confirmed"},
