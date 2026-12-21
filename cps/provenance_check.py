@@ -18,6 +18,7 @@ Rules (see `ops/VISION.md` §6 and `AGENTS.md`):
 from __future__ import annotations
 
 import re
+from urllib.parse import urlsplit
 from typing import Any, Dict, Iterable, List
 
 _CYR = re.compile(r"[Ѐ-ӿ]")
@@ -39,6 +40,30 @@ def _en_fields(ent: Dict[str, Any]) -> Iterable[tuple]:
             v = a.get(key)
             if isinstance(v, dict):
                 yield f"attributions[{i}].{key}", v.get("en") or ""
+
+
+def media_license(raw: str) -> str:
+    """Studio stores a license optionally followed by a middle dot and credit."""
+    text = str(raw or "").strip().lower()
+    if re.search(r"не публиковать|только анализ|closed|restricted|all rights reserved|noncommercial|cc by-nc", text):
+        return ""
+    license_id = text.partition(" · ")[0].strip()
+    return license_id if license_id in OPEN_LICENSES else ""
+
+
+def catalog_source(url: str) -> str:
+    try:
+        u = urlsplit(url or "")
+    except ValueError:
+        return ""
+    if u.scheme not in ("http", "https") or not u.path.strip("/"):
+        return ""
+    if u.hostname == "commons.wikimedia.org":
+        return "src:crawler_wikimedia" if re.match(r"^/wiki/File:.+", u.path) else ""
+    return {"www.metmuseum.org": "src:met_open_access",
+            "www.artic.edu": "src:aic_open_access",
+            "clevelandart.org": "src:cleveland_open_access",
+            "www.clevelandart.org": "src:cleveland_open_access"}.get(u.hostname, "")
 
 
 def check_bundle(bundle: Dict[str, Any]) -> List[str]:
@@ -63,6 +88,18 @@ def check_bundle(bundle: Dict[str, Any]) -> List[str]:
     seen_url: Dict[str, str] = {}
     for c in bundle.get("carpets") or []:
         check_attrs(c)
+        if bundle.get("entity_type") == "showcase_export":
+            if _CYR.search((c.get("title") or {}).get("az") or ""):
+                errors.append(f"{c['id']}: Cyrillic in title.az")
+            for attr in c.get("attributions", []):
+                expected = catalog_source(attr.get("page_or_inv"))
+                if expected and attr.get("source_id") != expected:
+                    errors.append(f"{c['id']}: catalog reference mismatches source")
+            if c.get("status") == "published":
+                if not (c.get("title") or {}).get("az"):
+                    errors.append(f"{c['id']}: missing AZ title")
+                if c["id"] in (bundle.get("publication_blocked") or {}).get("carpets", []):
+                    errors.append(f"{c['id']}: unresolved editorial review")
         if c.get("status") == "published" and not any(
             a.get("status") == "verified" for a in c.get("attributions") or []
         ):

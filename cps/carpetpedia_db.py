@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from cps.az_names import az_key
+from cps.provenance_check import catalog_source
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DB_PATH = REPO_ROOT / "data" / "carpetpedia_v1.sqlite"
@@ -221,6 +222,29 @@ class CarpetpediaDB:
                 for tbl in ("concepts", "schemes", "carpets", "schools", "sources", "users", "proposals")
             }
 
+    def repair_catalog_refs(self) -> int:
+        """Opt-in, idempotent repair of generated hypotheses in review rows only."""
+        changes = 0
+        with self.connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            known = {row[0] for row in conn.execute("SELECT id FROM sources")}
+            for row in conn.execute("SELECT id,attrs_json,url FROM carpets WHERE status='review'"):
+                sid = catalog_source(row["url"])
+                if not sid or sid not in known:
+                    continue
+                attrs = json.loads(row["attrs_json"] or "[]")
+                changed = False
+                for attr in attrs:
+                    if (attr.get("status") == "hypothesis" and attr.get("source_url") == row["url"]
+                            and attr.get("source_id") == "src:wikimedia_commons"):
+                        attr["source_id"] = sid
+                        changed = True
+                if changed:
+                    conn.execute("UPDATE carpets SET attrs_json=? WHERE id=?",
+                                 (json.dumps(attrs, ensure_ascii=False), row["id"]))
+                    changes += 1
+        return changes
+
     def bootstrap_from_repo(self, force: bool = False) -> Dict[str, int]:
         """Импортировать данные из репозитория, если база пуста (или при force=True)."""
         cur = self.counts()
@@ -381,9 +405,10 @@ class CarpetpediaDB:
                         t_ru = title_raw
                         status = "review"
                         attrs = []
-                        if item.get("url"):
+                        source = catalog_source(item.get("url"))
+                        if source:
                             attrs.append({
-                                "source_id": "src:met_open_access" if item.get("origin") == "met" else "src:wikimedia_commons",
+                                "source_id": source,
                                 "author": item.get("institution") or item.get("origin") or "Museum record",
                                 "confidence": "medium",
                                 "status": "hypothesis",

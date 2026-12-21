@@ -5,7 +5,7 @@ COPY cps/requirements.txt cps/requirements.txt
 RUN pip install --no-cache-dir -r cps/requirements.txt
 
 COPY cps/ cps/
-COPY data/gold_pool.json data/schools_catalog.json data/showcase_30.json data/sources.json data/
+COPY data/gold_pool.json data/schools_catalog.json data/showcase_30.json data/showcase_public_v2.json data/sources.json data/
 COPY site/model/out/ site/model/out/
 COPY eval_out/latif_growth.jsonl eval_out/latif_growth.jsonl
 

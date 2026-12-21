@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import re
 import sys
-from urllib.parse import urlsplit
+from tempfile import NamedTemporaryFile
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -45,8 +45,7 @@ def _slugify(raw: str) -> str:
 
 
 def _normalize_open_license(raw: str) -> str:
-    s = str(raw or "").strip().lower()
-    return s if s in PC.OPEN_LICENSES else ""
+    return PC.media_license(raw)
 
 
 def _pick_source(rug: Dict[str, Any], sources_by_id: Dict[str, Dict[str, Any]]) -> tuple[str, str]:
@@ -56,10 +55,12 @@ def _pick_source(rug: Dict[str, Any], sources_by_id: Dict[str, Dict[str, Any]]) 
     sid = str(rug.get("source_id") or "").strip()
     if sid:
         return (sid, url or inv) if sid in sources_by_id and (url or inv) else ("", "")
-    if url.startswith("https://commons.wikimedia.org/wiki/File:") and urlsplit(url).path != "/wiki/File:":
-        for candidate in ("src:crawler_wikimedia", "src:wikimedia_commons"):
-            if candidate in sources_by_id:
-                return candidate, url
+    source = PC.catalog_source(url)
+    if source and source in sources_by_id:
+        return source, url
+    if (rug.get("source") == "каталог: kerimov_vol2" and "src:kerimov_vol2" in sources_by_id
+            and "стр." in str(rug.get("title", ""))):
+        return "src:kerimov_vol2", rug["title"]
     return "", ""
 
 
@@ -129,11 +130,13 @@ def build_showcase_public_bundle(
                 "kind": "photo",
                 "url": url,
                 "license": lic,
+                "credit": str(rug.get("license") or "").partition(" · ")[2],
                 "publishable": bool(lic and url),
             })
         elif mode == "open_twin" and item.get("open_twin_ids"):
             twin_id = item["open_twin_ids"][0]
             tp = rd / f"{twin_id}.json"
+            td = {}
             t_lic, t_url = "", ""
             if tp.exists():
                 td = json.loads(tp.read_text(encoding="utf-8"))
@@ -144,6 +147,7 @@ def build_showcase_public_bundle(
                 "twin_rid": twin_id,
                 "url": t_url,
                 "license": t_lic,
+                "credit": str(td.get("license") or "").partition(" · ")[2],
                 "publishable": bool(t_lic and t_url),
             })
         else:
@@ -152,7 +156,7 @@ def build_showcase_public_bundle(
                 "derived_reconstruction": True,
                 "svg_path": f"data/showcase/reconstructions/{_slugify(rid)}.svg",
                 "asset_path": f"data/showcase/reconstructions/{_slugify(rid)}_pile.png",
-                "license": "cc by-sa 4.0",
+                "license": "",  # rights must be recorded for the actual asset
                 "publishable": False,
                 "note": "Own vector + 2.5D pile reconstruction; original museum/book photo is not republished.",
             })
@@ -220,6 +224,10 @@ def build_showcase_public_bundle(
         },
     }
 
+    bundle["publication_blocked"]["carpets"] = [
+        c["id"] for c in carpets if not c["attributions"] or not c["title"]["az"]
+        or not all(c["description"].values()) or not c["physical"]["media"][0].get("credit")
+    ]
     errors = issues + PC.check_bundle(bundle)
     bundle["provenance_errors"] = errors
 
@@ -228,7 +236,12 @@ def build_showcase_public_bundle(
         # Preserve the last successful export for downstream readers.
         out_j = out_j.with_suffix(".rejected.json")
     out_j.parent.mkdir(parents=True, exist_ok=True)
-    out_j.write_text(json.dumps(bundle, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    with NamedTemporaryFile("w", encoding="utf8", dir=out_j.parent, delete=False) as tmp:
+        json.dump(bundle, tmp, ensure_ascii=False, indent=2)
+        tmp.write("\n")
+    pending = Path(tmp.name)
+    pending.chmod(out_j.stat().st_mode & 0o777 if out_j.exists() else 0o644)
+    pending.replace(out_j)
 
     out_r = out_md or (REPO_ROOT / "eval_out" / "t152_showcase_export_report.md")
     out_r.parent.mkdir(parents=True, exist_ok=True)

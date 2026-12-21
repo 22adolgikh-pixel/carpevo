@@ -9,9 +9,10 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 try:
-    from . import knot_scale as KS
+    from . import knot_scale as KS, provenance_check as PC
 except ImportError:
     import knot_scale as KS
+    import provenance_check as PC
 
 SCHOOL_ORDER: Tuple[str, ...] = (
     "guba",
@@ -37,8 +38,6 @@ SCHOOL_LABELS_RU: Dict[str, str] = {
 }
 
 _RED_RE = re.compile(r"gans[-_ ]?ruedin|yetkin", re.IGNORECASE)
-_OPEN_LIC_RE = re.compile(r"\b(cc0|cc[- ]by|public\s*domain|pdm|wikimedia|commons)\b", re.IGNORECASE)
-_CLOSED_LIC_RE = re.compile(r"(только\s+анализ|не\s+публиковать|closed|all\s+rights\s+reserved)", re.IGNORECASE)
 _RECT_OK = {"confirmed", "accepted"}
 _T050_PREFIX = {
     "guba": "QUB", "shirvan": "SIR", "guba-shirvan": "QSR", "baku": "BAK",
@@ -239,19 +238,10 @@ def _layout_zone_detail(r: Dict[str, Any], step2_done: bool) -> str:
 
 def _public_publish_mode(r: Dict[str, Any], entry_open_lic: Optional[bool] = None) -> Tuple[bool, str]:
     """Return `(open_photo_ok, publish_mode)` for `carpets.wiki` T-013 compliance."""
-    if entry_open_lic is True:
-        return True, "open_photo"
-    lic = str(r.get("license") or "").strip()
     url = str(r.get("url") or "").strip()
-    src = str((r.get("cat") or {}).get("src") or "").strip()
-    rid = str(r.get("id") or "").strip()
-    blob = f"{lic} {url} {src} {rid}"
-    if _CLOSED_LIC_RE.search(lic):
-        return False, "reconstruction_2_5d"
-    if _OPEN_LIC_RE.search(blob) or rid.startswith(("aic_", "met_", "va_", "vam_", "lacma_", "cleveland_", "wikimedia_")):
+    if (entry_open_lic is not False and PC.media_license(r.get("license"))
+            and url.startswith(("https://", "http://"))):
         return True, "open_photo"
-    if entry_open_lic is False:
-        return False, "reconstruction_2_5d"
     return False, "reconstruction_2_5d"
 
 
@@ -271,7 +261,6 @@ def find_open_twin_ids(
         candidates = []
     open_twins: List[str] = []
     for tid in candidates:
-        t_open_re = _OPEN_LIC_RE.search(tid) or tid.startswith(("aic_", "met_", "va_", "vam_", "lacma_", "cleveland_", "wikimedia_"))
         twin = load_rug_fn(tid) if load_rug_fn is not None else None
         if twin is None and rugs_dir is not None:
             tp = rugs_dir / f"{os.path.basename(tid)}.json"
@@ -284,8 +273,6 @@ def find_open_twin_ids(
             ok, _ = _public_publish_mode(twin)
             if ok:
                 open_twins.append(tid)
-        elif t_open_re:
-            open_twins.append(tid)
     return sorted(set(open_twins))
 
 
