@@ -439,7 +439,7 @@ def generate_lattice_proposals(
             templates,
             n["box"],
             s=s_ref,
-            angles_flips=RM.TF if loose else [(0, 0), (180, 0), (0, 1), (180, 1), (90, 0), (270, 0)],
+            angles_flips=RM.TF,
             scales=(0.92, 1.0, 1.08),
             margin_frac=0.25,
             loose=loose,
@@ -854,6 +854,8 @@ def rerank_multi_exemplar(
     emb_weight: float = 0.58,
     vote_bonus: float = 0.06,
     min_sim: float = 0.0,
+    sim_floor: float = 0.0,
+    sim_ceil: float = 1.0,
     confident_thr: float = CONFIDENT_THR,
     mutation_thr: float = MUTATION_THR,
 ) -> List[Dict[str, Any]]:
@@ -891,12 +893,16 @@ def rerank_multi_exemplar(
     ew = float(emb_weight) / w_sum
 
     out: List[Dict[str, Any]] = []
+    span = float(sim_ceil) - float(sim_floor)
     for c, raw_sim, ridx in zip(candidates, max_sims.tolist(), best_idx.tolist()):
         cos_sim = float(raw_sim)
         if cos_sim < float(min_sim):
             continue
         det_sc = float(c.get("det_score") if c.get("det_score") is not None else (c.get("score") or 0.5))
-        sim_sc = max(0.0, min(1.0, cos_sim))
+        if span > 1e-6:
+            sim_sc = max(0.0, min(1.0, (cos_sim - float(sim_floor)) / span))
+        else:
+            sim_sc = max(0.0, min(1.0, cos_sim))
         votes = int(c.get("votes") or 1)
         bonus = float(vote_bonus) * max(0, votes - 1)
         fused = min(1.0, dw * det_sc + ew * sim_sc + bonus)
@@ -1083,10 +1089,8 @@ def find_hybrid_repeats(
             },
         }
 
-    # 7. Multi-exemplar DINOv3 T-109 (or CPU fallback) embedding extraction & reranking
+    # 7. Multi-exemplar DINOv3 T-109 reranking (when loaded/provided) or calibrated CPU structure-tensor scoring
     embed_backend = "provided"
-    ex_shape = None
-    cand_shape = None
     if exemplar_embs is None:
         if embed_fn is None:
             try:
@@ -1096,30 +1100,29 @@ def find_hybrid_repeats(
                     import element_embed as EE
                 except ImportError:
                     EE = None
-            if EE is not None and EE._load("match") is not None:
+            if max(bw, bh) > 56.0 and EE is not None and EE._load("match") is not None:
                 exemplar_embs, embed_backend = extract_motif_embeddings(img, all_ex, include_rot=True, embed_fn=None)
             else:
-                exemplar_embs, ex_shape = extract_cpu_motif_embeddings(img, all_ex, include_rot=True, return_shape=True)
-                embed_backend = "cpu_hog_lab"
+                embed_backend = "cpu_shape_ori"
         else:
             exemplar_embs, embed_backend = extract_motif_embeddings(img, all_ex, include_rot=True, embed_fn=embed_fn)
-        rot_refs: List[str] = []
-        n_per = max(1, len(exemplar_embs) // max(1, len(all_ex)))
-        for idx in range(len(all_ex)):
-            lbl = ex_refs[idx] if idx < len(ex_refs) else ""
-            rot_refs.extend([lbl] * n_per)
-        eff_refs = rot_refs if len(rot_refs) == len(exemplar_embs) else ex_refs
+        if exemplar_embs is not None:
+            rot_refs: List[str] = []
+            n_per = max(1, len(exemplar_embs) // max(1, len(all_ex)))
+            for idx in range(len(all_ex)):
+                lbl = ex_refs[idx] if idx < len(ex_refs) else ""
+                rot_refs.extend([lbl] * n_per)
+            eff_refs = rot_refs if len(rot_refs) == len(exemplar_embs) else ex_refs
+        else:
+            eff_refs = list(ex_refs)
     else:
         eff_refs = list(ex_refs)
 
-    if cand_embs is None:
+    if cand_embs is None and embed_backend != "cpu_shape_ori":
         cand_boxes = [c["box"] for c in scale_ok]
-        if embed_backend == "cpu_hog_lab":
-            cand_embs, cand_shape = extract_cpu_motif_embeddings(img, cand_boxes, include_rot=False, return_shape=True)
-        else:
-            cand_embs, cand_backend = extract_motif_embeddings(img, cand_boxes, include_rot=False, embed_fn=embed_fn)
-            if embed_backend == "provided":
-                embed_backend = cand_backend
+        cand_embs, cand_backend = extract_motif_embeddings(img, cand_boxes, include_rot=False, embed_fn=embed_fn)
+        if embed_backend == "provided":
+            embed_backend = cand_backend
 
     # Compute adaptive noise floor from det_score (mirroring rug_match k0-noise logic)
     det_scores_sorted = sorted((float(c.get("det_score") or c.get("score") or 0.0) for c in scale_ok), reverse=True)
@@ -1127,52 +1130,48 @@ def find_hybrid_repeats(
     det_noise = float(np.median(det_scores_sorted[k0:])) if len(det_scores_sorted) > k0 + 2 else 0.30
     noise_floor = max(cv_thr, det_noise + (0.04 if loose else 0.12))
 
-    # Calibrate weights: DINOv3 T-109 has higher semantic weight; CPU descriptor blends shape+appearance with OpenCV det_score
-    eff_dw = det_weight
-    eff_ew = emb_weight
-    if embed_backend == "cpu_hog_lab":
-        eff_dw = max(det_weight, 0.68)
-        eff_ew = min(emb_weight, 0.32)
-
     eff_mut_thr = float(mutation_thr) if not loose else min(float(mutation_thr), 0.52)
-    reranked = rerank_multi_exemplar(
-        scale_ok,
-        exemplar_embs,
-        cand_embs,
-        ref_ids=eff_refs,
-        det_weight=eff_dw,
-        emb_weight=eff_ew,
-        vote_bonus=vote_bonus,
-        confident_thr=confident_thr,
-        mutation_thr=0.0,
-    )
-
-    # For CPU descriptor, allow shape-only match (color mutations) and enforce adaptive noise gate
-    if ex_shape is not None and cand_shape is not None and len(reranked) == len(scale_ok):
-        with np.errstate(divide="ignore", over="ignore", invalid="ignore"):
-            sh_mat = cand_shape.astype(np.float64) @ ex_shape.astype(np.float64).T
-        sh_sims = np.nan_to_num(sh_mat, nan=0.0).max(axis=1)
-        # Re-map sh_sims by cand box order (reranked is sorted by score, so compute by box index)
-        sh_by_box = {tuple(c["box"]): float(sv) for c, sv in zip(scale_ok, sh_sims)}
-        w_sum = max(1e-8, float(eff_dw) + float(eff_ew))
-        dw_n, ew_n = float(eff_dw) / w_sum, float(eff_ew) / w_sum
+    if embed_backend == "cpu_shape_ori":
+        # Pure-CPU path: rely on color/illumination-invariant Lab edge + structure-tensor orientation
+        # (plus lattice prior already folded into det_score). Do not dilute with coarse HOG+Lab or
+        # double-count same-detector overlap via unconditional vote_bonus.
         gated: List[Dict[str, Any]] = []
-        for item in reranked:
-            sh_cos = sh_by_box.get(tuple(item["box"]), float(item.get("cos_sim") or 0.0))
-            best_cos = max(float(item.get("cos_sim") or 0.0), 0.90 * sh_cos)
-            item["cos_sim"] = round(best_cos, 4)
-            votes = int(item.get("votes") or 1)
-            det_sc = float(item.get("det_score") or 0.0)
-            bonus = float(vote_bonus) * max(0, votes - 1)
-            blended = dw_n * det_sc + ew_n * max(0.0, min(1.0, best_cos))
-            # CPU HOG+Lab fallback is color-sensitive: don't let it crush strong OpenCV matches on recolored repeats
-            fused = min(1.0, max(det_sc * 0.96, blended) + bonus)
-            item["score"] = round(float(fused), 4)
-            # Adaptive noise gate: drop single-source low-det noise unless strong shape/embedding match
-            if votes < 2 and det_sc < noise_floor and best_cos < 0.76:
+        for c in scale_ok:
+            det_sc = float(c.get("det_score") or c.get("score") or 0.0)
+            votes = int(c.get("votes") or 1)
+            if votes < 2 and det_sc < noise_floor:
                 continue
+            item = dict(c)
+            item["det_score"] = round(det_sc, 4)
+            item["score"] = round(min(1.0, det_sc), 4)
+            tier = classify_repeat_tier(item["score"], confident_thr=confident_thr, mutation_thr=0.0)
+            item["tier"] = tier
+            item["sure"] = tier == "confident"
+            item["above"] = tier == "confident"
+            item["certainty"] = "sure" if tier == "confident" else "maybe"
+            item["possible_mutation"] = tier == "mutation"
             gated.append(item)
         reranked = sorted(gated, key=lambda d: -float(d.get("score") or 0.0))
+    else:
+        # Calibrate DINOv3 same-carpet cosine range (cross-carpet thr_pre ~0.754 in dinov3_elem.json)
+        # and avoid double-counting same-detector overlap with unconditional vote_bonus.
+        is_dino = embed_backend == "dinov3_elem"
+        eff_vb = 0.0 if (is_dino and embed_fn is None) else vote_bonus
+        s_floor = 0.78 if is_dino else 0.0
+        s_ceil = 0.99 if is_dino else 1.0
+        reranked = rerank_multi_exemplar(
+            scale_ok,
+            exemplar_embs,
+            cand_embs,
+            ref_ids=eff_refs,
+            det_weight=det_weight,
+            emb_weight=emb_weight,
+            vote_bonus=eff_vb,
+            sim_floor=s_floor,
+            sim_ceil=s_ceil,
+            confident_thr=confident_thr,
+            mutation_thr=0.0,
+        )
 
     tiered = split_repeat_tiers(reranked, confident_thr=confident_thr, mutation_thr=eff_mut_thr)
     cands_out = tiered["cands"][: int(limit)]

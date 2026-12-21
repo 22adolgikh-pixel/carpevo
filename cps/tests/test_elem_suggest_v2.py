@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import unittest
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -11,7 +12,9 @@ from cps.elem_suggest_v2 import (
     ZoneAwareSuggestIndex,
     crop_border_rect_bgr,
     crop_oval_bgr,
+    d4_views,
     detect_zone,
+    extract_cpu_v3_descriptor,
     render_scheme_bgr,
 )
 
@@ -97,6 +100,36 @@ class TestElemSuggestV2(unittest.TestCase):
         self.assertIn("`border`", txt)
         self.assertIn("Top-1", txt)
         self.assertIn("Top-5", txt)
+
+    def test_cpu_v3_d4_multi_repeat_and_zero_warnings(self) -> None:
+        img = np.random.default_rng(3).integers(0, 255, size=(96, 128, 3), dtype=np.uint8)
+        v = extract_cpu_v3_descriptor(img)
+        self.assertEqual(v.shape, (240,))
+        self.assertTrue(np.all(np.isfinite(v)))
+        self.assertAlmostEqual(float(np.linalg.norm(v)), 1.0, places=5)
+        self.assertEqual(len(d4_views(img)), 8)
+
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", DeprecationWarning)
+            warnings.simplefilter("always", RuntimeWarning)
+            idx = ZoneAwareSuggestIndex(
+                [
+                    {"id": "s1", "motif": "m1", "role": "field", "img_bgr": img},
+                    {"id": "s2", "motif": "m2", "role": "field", "img_bgr": np.rot90(img, 2).copy()},
+                ],
+                embed_fn=extract_cpu_v3_descriptor,
+            )
+            idx.fit_marks_prototypes([{"motif": "m1", "role": "field", "rug_id": "r1", "img_bgr": img}])
+            res = idx.suggest(
+                img,
+                [0.2, 0.2, 0.4, 0.4],
+                zone="field",
+                use_d4=True,
+                extra_crops=[crop_oval_bgr(img, [0.22, 0.22, 0.36, 0.36])],
+                top_k=2,
+            )
+        self.assertEqual(len(res["candidates"]), 2)
+        self.assertEqual(caught, [], f"unexpected warnings: {[str(w.message) for w in caught]}")
 
 
 if __name__ == "__main__":

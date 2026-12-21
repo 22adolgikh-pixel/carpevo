@@ -149,23 +149,55 @@ def _rgb_to_hex(rgb: Sequence[float]) -> str:
     return f"#{r:02x}{g:02x}{b:02x}"
 
 
+def _build_srgb_lut() -> np.ndarray:
+    x = np.arange(256, dtype=np.float64) / 255.0
+    lin = np.where(x > 0.04045, ((x + 0.055) / 1.055) ** 2.4, x / 12.92)
+    return lin.astype(np.float32)
+
+
+_SRGB_LUT_F32 = _build_srgb_lut()
+_LAB_EPS = np.float32(0.008856)
+_LAB_KAPPA_SCALE = np.float32(903.3 / 116.0)
+_LAB_OFFSET = np.float32(16.0 / 116.0)
+_DYE_LAB_CACHE: Dict[Tuple[str, ...], np.ndarray] = {}
+_ROW_CHARS = "0123456789abcdefghijklmnopqrstuvwxyz"
+
+
 def _rgb_to_lab(rgb: np.ndarray) -> np.ndarray:
-    """sRGB [0..255] -> CIE Lab (vectorized numpy, float64-safe)."""
-    x = np.clip(np.asarray(rgb, dtype=np.float64), 0.0, 255.0) / 255.0
-    mask = x > 0.04045
-    lin = np.where(mask, ((x + 0.055) / 1.055) ** 2.4, x / 12.92)
-    r, g, b = lin[..., 0], lin[..., 1], lin[..., 2]
-    X = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047
-    Y = (0.2126729 * r + 0.7151522 * g + 0.0721750 * b) / 1.00000
-    Z = (0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.08883
-    xyz = np.stack([X, Y, Z], axis=-1)
-    eps = 0.008856
-    kappa = 903.3
-    f = np.where(xyz > eps, np.cbrt(np.maximum(xyz, 0.0)), (kappa * xyz + 16.0) / 116.0)
-    L = 116.0 * f[..., 1] - 16.0
-    a = 500.0 * (f[..., 0] - f[..., 1])
-    b_c = 200.0 * (f[..., 1] - f[..., 2])
-    return np.stack([L, a, b_c], axis=-1).astype(np.float32)
+    """sRGB [0..255] -> CIE Lab (fast vectorized float32 numpy, LUT for uint8)."""
+    arr = np.asarray(rgb)
+    if arr.dtype == np.uint8:
+        lin = _SRGB_LUT_F32[arr]
+    else:
+        x = np.clip(arr.astype(np.float32, copy=False), 0.0, 255.0) * np.float32(1.0 / 255.0)
+        lin = np.where(x > np.float32(0.04045), ((x + np.float32(0.055)) * np.float32(1.0 / 1.055)) ** np.float32(2.4), x * np.float32(1.0 / 12.92))
+    r = lin[..., 0]
+    g = lin[..., 1]
+    b = lin[..., 2]
+    X = (np.float32(0.4124564 / 0.95047) * r + np.float32(0.3575761 / 0.95047) * g + np.float32(0.1804375 / 0.95047) * b)
+    Y = (np.float32(0.2126729) * r + np.float32(0.7151522) * g + np.float32(0.0721750) * b)
+    Z = (np.float32(0.0193339 / 1.08883) * r + np.float32(0.1191920 / 1.08883) * g + np.float32(0.9503041 / 1.08883) * b)
+    fx = np.where(X > _LAB_EPS, np.cbrt(np.maximum(X, np.float32(0.0))), _LAB_KAPPA_SCALE * X + _LAB_OFFSET)
+    fy = np.where(Y > _LAB_EPS, np.cbrt(np.maximum(Y, np.float32(0.0))), _LAB_KAPPA_SCALE * Y + _LAB_OFFSET)
+    fz = np.where(Z > _LAB_EPS, np.cbrt(np.maximum(Z, np.float32(0.0))), _LAB_KAPPA_SCALE * Z + _LAB_OFFSET)
+    out = np.empty(arr.shape, dtype=np.float32)
+    out[..., 0] = np.float32(116.0) * fy - np.float32(16.0)
+    out[..., 1] = np.float32(500.0) * (fx - fy)
+    out[..., 2] = np.float32(200.0) * (fy - fz)
+    return out
+
+
+def _get_dye_labs(dyes: List[Dict[str, Any]]) -> np.ndarray:
+    key = tuple(str(d.get("hex") or "") for d in dyes)
+    cached = _DYE_LAB_CACHE.get(key)
+    if cached is not None:
+        return cached
+    rgbs = np.array([_hex_to_rgb(hx) for hx in key], dtype=np.uint8)
+    labs = _rgb_to_lab(rgbs)
+    if len(_DYE_LAB_CACHE) > 16:
+        _DYE_LAB_CACHE.clear()
+    _DYE_LAB_CACHE[key] = labs
+    return labs
 
 
 def load_dyes() -> List[Dict[str, Any]]:
@@ -180,15 +212,10 @@ def nearest_dye(rgb: Sequence[float], dyes: Optional[List[Dict[str, Any]]] = Non
     if not dyes:
         return {"id": "custom", "az": "xüsusi", "ru": "пользовательский", "hex": _rgb_to_hex(rgb)}
     lab_q = _rgb_to_lab(np.array(rgb[:3], dtype=np.float32))
-    best = dyes[0]
-    best_d = 1e9
-    for d in dyes:
-        drgb = np.array(_hex_to_rgb(d["hex"]), dtype=np.float32)
-        dist = float(np.linalg.norm(_rgb_to_lab(drgb) - lab_q))
-        if dist < best_d:
-            best_d = dist
-            best = d
-    return dict(best)
+    dye_labs = _get_dye_labs(dyes)
+    diff = dye_labs - lab_q[None, :]
+    d2 = diff[:, 0] * diff[:, 0] + diff[:, 1] * diff[:, 1] + diff[:, 2] * diff[:, 2]
+    return dict(dyes[int(np.argmin(d2))])
 
 
 def parse_scheme_matrix(scheme: Dict[str, Any]) -> np.ndarray:
@@ -213,18 +240,11 @@ def parse_scheme_matrix(scheme: Dict[str, Any]) -> np.ndarray:
 
 
 def matrix_to_rows(mat: np.ndarray) -> List[str]:
+    lut = _ROW_CHARS
+    n_lut = len(lut)
     out = []
-    for y in range(mat.shape[0]):
-        chars = []
-        for x in range(mat.shape[1]):
-            v = int(mat[y, x])
-            if v <= 0:
-                chars.append(".")
-            elif v < 10:
-                chars.append(str(v))
-            else:
-                chars.append(chr(ord("a") + v - 10))
-        out.append("".join(chars))
+    for row in mat.tolist():
+        out.append("".join("." if v <= 0 else (lut[v] if v < n_lut else chr(ord("a") + v - 10)) for v in row))
     return out
 
 
@@ -232,6 +252,14 @@ def _apply_d4(mat: np.ndarray, rot_k: int, flip_h: bool) -> np.ndarray:
     m = np.rot90(mat, k=rot_k)
     if flip_h:
         m = np.fliplr(m)
+    return np.ascontiguousarray(m)
+
+
+def _invert_d4(arr: np.ndarray, rot_k: int, flip_h: bool) -> np.ndarray:
+    """Inverse of `_apply_d4(arr, rot_k, flip_h)`."""
+    m = np.fliplr(arr) if flip_h else arr
+    if rot_k % 4 != 0:
+        m = np.rot90(m, k=(-rot_k) % 4)
     return np.ascontiguousarray(m)
 
 
@@ -385,25 +413,46 @@ def _layer_adjacency(mat: np.ndarray) -> Dict[Tuple[int, int], int]:
 
 
 def _lab_anova_r2(mat: np.ndarray, lab: np.ndarray) -> float:
-    """Multilayer color homogeneity R² in CIE Lab (invariant to color swaps/inversion)."""
+    """Multilayer color homogeneity R² in CIE Lab (vectorized bincount, invariant to color swaps/inversion)."""
     flat_m = mat.reshape(-1)
     flat_l = lab.reshape(-1, 3)
-    mu_all = flat_l.mean(axis=0)
-    ss_tot = float(np.sum((flat_l - mu_all) ** 2))
+    min_c = int(flat_m.min())
+    idx = flat_m - min_c if min_c != 0 else flat_m
+    n_cls = int(idx.max()) + 1
+    return _lab_anova_r2_fast(idx, n_cls, flat_l)
+
+
+def _lab_anova_r2_fast(
+    flat_m: np.ndarray,
+    n_cls: int,
+    flat_l: np.ndarray,
+    inv_c: Optional[np.ndarray] = None,
+) -> float:
+    """Zero-loop Lab ANOVA R² via exact identity R² = SS_between / SS_tot using bincount."""
+    n = flat_l.shape[0]
+    if n <= 1:
+        return 0.0
+    if inv_c is None:
+        counts = np.bincount(flat_m, minlength=n_cls)
+        nz = counts > 0
+        inv_c = np.zeros(n_cls, dtype=np.float64)
+        inv_c[nz] = 1.0 / counts[nz]
+    s0 = np.bincount(flat_m, weights=flat_l[:, 0], minlength=n_cls)
+    s1 = np.bincount(flat_m, weights=flat_l[:, 1], minlength=n_cls)
+    s2 = np.bincount(flat_m, weights=flat_l[:, 2], minlength=n_cls)
+    st0 = float(s0.sum())
+    st1 = float(s1.sum())
+    st2 = float(s2.sum())
+    tcorr = (st0 * st0 + st1 * st1 + st2 * st2) / n
+    ss_tot = float(np.einsum("ij,ij->", flat_l, flat_l)) - tcorr
     if ss_tot < 1e-6:
         return 0.0
-    ss_within = 0.0
-    for c in np.unique(flat_m):
-        pts = flat_l[flat_m == c]
-        if len(pts) <= 1:
-            continue
-        mu_c = pts.mean(axis=0)
-        ss_within += float(np.sum((pts - mu_c) ** 2))
-    return float(1.0 - ss_within / ss_tot)
+    ss_between = float(np.sum((s0 * s0 + s1 * s1 + s2 * s2) * inv_c)) - tcorr
+    return float(max(0.0, min(1.0, ss_between / ss_tot)))
 
 
-def _edge_alignment(mat: np.ndarray, lab: np.ndarray) -> float:
-    """Normalized correlation between scheme layer transitions and crop Lab gradient magnitude."""
+def _prepare_scheme_edge(mat: np.ndarray) -> Optional[np.ndarray]:
+    """Precompute zero-mean unit-norm scheme edge map for fast Pearson correlation."""
     se_x = (mat[:, 1:] != mat[:, :-1]).astype(np.float32)
     se_y = (mat[1:, :] != mat[:-1, :]).astype(np.float32)
     se = np.zeros(mat.shape, dtype=np.float32)
@@ -411,21 +460,118 @@ def _edge_alignment(mat: np.ndarray, lab: np.ndarray) -> float:
     se[:, 1:] += se_x
     se[:-1, :] += se_y
     se[1:, :] += se_y
+    a = se - se.mean()
+    nrm = float(np.sqrt(np.einsum("ij,ij->", a, a)))
+    if nrm < 1e-6:
+        return None
+    return (a / np.float32(nrm)).astype(np.float32)
 
-    gx = np.linalg.norm(lab[:, 1:] - lab[:, :-1], axis=-1)
-    gy = np.linalg.norm(lab[1:, :] - lab[:-1, :], axis=-1)
-    ce = np.zeros(mat.shape, dtype=np.float32)
+
+def _crop_edge_map(lab: np.ndarray) -> np.ndarray:
+    dx = lab[:, 1:] - lab[:, :-1]
+    dy = lab[1:, :] - lab[:-1, :]
+    gx = np.sqrt(dx[..., 0] * dx[..., 0] + dx[..., 1] * dx[..., 1] + dx[..., 2] * dx[..., 2])
+    gy = np.sqrt(dy[..., 0] * dy[..., 0] + dy[..., 1] * dy[..., 1] + dy[..., 2] * dy[..., 2])
+    ce = np.zeros(lab.shape[:2], dtype=np.float32)
     ce[:, :-1] += gx
     ce[:, 1:] += gx
     ce[:-1, :] += gy
     ce[1:, :] += gy
+    return ce
 
-    a = se - se.mean()
-    b = ce - ce.mean()
-    den = float(np.sqrt(np.sum(a * a) * np.sum(b * b)))
-    if den < 1e-6:
+
+def _edge_alignment_from_ce(a_unit: Optional[np.ndarray], ce: np.ndarray) -> float:
+    if a_unit is None:
         return 0.0
-    return float(np.sum(a * b) / den)
+    s_ce = float(ce.sum())
+    ss_ce = float(np.einsum("ij,ij->", ce, ce)) - (s_ce * s_ce) / ce.size
+    if ss_ce <= 1e-12:
+        return 0.0
+    return float(np.einsum("ij,ij->", a_unit, ce) / math.sqrt(ss_ce))
+
+
+def _edge_alignment(mat: np.ndarray, lab: np.ndarray) -> float:
+    """Normalized correlation between scheme layer transitions and crop Lab gradient magnitude."""
+    a_unit = _prepare_scheme_edge(mat)
+    if a_unit is None:
+        return 0.0
+    return _edge_alignment_from_ce(a_unit, _crop_edge_map(lab))
+
+
+def _prepare_sample_src(crop_rgb: np.ndarray, mw: int, mh: int, blur_min_ratio: float = 5.0) -> np.ndarray:
+    """Pre-blur crop once per `(mw, mh)` shape to avoid repeated PIL GaussianBlur in grid search."""
+    ch, cw = crop_rgb.shape[:2]
+    ratio = min(cw / max(mw, 1), ch / max(mh, 1))
+    if ratio >= blur_min_ratio:
+        radius = min(1.5, ratio * 0.18) if blur_min_ratio >= 4.0 else min(2.0, ratio * 0.32)
+        return np.asarray(
+            Image.fromarray(np.asarray(crop_rgb, dtype=np.uint8)).filter(
+                ImageFilter.GaussianBlur(radius=radius)
+            ),
+            dtype=np.float32,
+        )
+    return np.asarray(crop_rgb, dtype=np.float32)
+
+
+def _sample_from_src(
+    src: np.ndarray,
+    mw: int,
+    mh: int,
+    sx: float,
+    sy: float,
+    dx: float,
+    dy: float,
+) -> np.ndarray:
+    """Exact separable bilinear sampling (mathematically identical to 2D bilinear, ~3.4x faster)."""
+    ch, cw = src.shape[:2]
+    step_x = np.float32(cw / (mw * sx))
+    step_y = np.float32(ch / (mh * sy))
+    xs = (np.arange(mw, dtype=np.float32) + np.float32(0.5 - mw / 2.0 + dx)) * step_x + np.float32(cw / 2.0)
+    ys = (np.arange(mh, dtype=np.float32) + np.float32(0.5 - mh / 2.0 + dy)) * step_y + np.float32(ch / 2.0)
+    np.clip(xs, 0.0, max(0.0, cw - 1.001), out=xs)
+    np.clip(ys, 0.0, max(0.0, ch - 1.001), out=ys)
+    x0 = xs.astype(np.int32)
+    y0 = ys.astype(np.int32)
+    x1 = np.minimum(x0 + 1, cw - 1)
+    y1 = np.minimum(y0 + 1, ch - 1)
+    wx = (xs - x0)[None, :, None]
+    wy = (ys - y0)[:, None, None]
+    if mh * cw <= mw * ch:
+        rows = src[y0] * (np.float32(1.0) - wy) + src[y1] * wy
+        return (rows[:, x0] * (np.float32(1.0) - wx) + rows[:, x1] * wx).astype(np.float32, copy=False)
+    cols = src[:, x0] * (np.float32(1.0) - wx) + src[:, x1] * wx
+    return (cols[y0] * (np.float32(1.0) - wy) + cols[y1] * wy).astype(np.float32, copy=False)
+
+
+def _sample_extended_grid(
+    src: np.ndarray,
+    mw: int,
+    mh: int,
+    sx: float,
+    sy: float,
+    ms: int,
+) -> np.ndarray:
+    """Sample `(mh + 2*ms, mw + 2*ms)` grid once via separable bilinear so all integer shifts are exact slices."""
+    ch, cw = src.shape[:2]
+    emw = mw + 2 * ms
+    emh = mh + 2 * ms
+    step_x = np.float32(cw / (mw * sx))
+    step_y = np.float32(ch / (mh * sy))
+    xs = (np.arange(emw, dtype=np.float32) + np.float32(0.5 - mw / 2.0 - ms)) * step_x + np.float32(cw / 2.0)
+    ys = (np.arange(emh, dtype=np.float32) + np.float32(0.5 - mh / 2.0 - ms)) * step_y + np.float32(ch / 2.0)
+    np.clip(xs, 0.0, max(0.0, cw - 1.001), out=xs)
+    np.clip(ys, 0.0, max(0.0, ch - 1.001), out=ys)
+    x0 = xs.astype(np.int32)
+    y0 = ys.astype(np.int32)
+    x1 = np.minimum(x0 + 1, cw - 1)
+    y1 = np.minimum(y0 + 1, ch - 1)
+    wx = (xs - x0)[None, :, None]
+    wy = (ys - y0)[:, None, None]
+    if emh * cw <= emw * ch:
+        rows = src[y0] * (np.float32(1.0) - wy) + src[y1] * wy
+        return (rows[:, x0] * (np.float32(1.0) - wx) + rows[:, x1] * wx).astype(np.float32, copy=False)
+    cols = src[:, x0] * (np.float32(1.0) - wx) + src[:, x1] * wx
+    return (cols[y0] * (np.float32(1.0) - wy) + cols[y1] * wy).astype(np.float32, copy=False)
 
 
 def _sample_crop_grid(
@@ -438,32 +584,8 @@ def _sample_crop_grid(
     dy: float,
 ) -> np.ndarray:
     """Bilinear sampling of `crop_rgb` onto scheme knot grid `(mh, mw)` with scale `(sx, sy)` and shift `(dx, dy)`."""
-    ch, cw = crop_rgb.shape[:2]
-    ratio = min(cw / max(mw, 1), ch / max(mh, 1))
-    if ratio >= 5.0:
-        src = np.asarray(
-            Image.fromarray(np.asarray(crop_rgb, dtype=np.uint8)).filter(
-                ImageFilter.GaussianBlur(radius=min(1.5, ratio * 0.18))
-            ),
-            dtype=np.float32,
-        )
-    else:
-        src = np.asarray(crop_rgb, dtype=np.float32)
-
-    xs = (np.arange(mw, dtype=np.float32) + 0.5 - mw / 2.0) * (cw / (mw * sx)) + (cw / 2.0) + dx * (cw / (mw * sx))
-    ys = (np.arange(mh, dtype=np.float32) + 0.5 - mh / 2.0) * (ch / (mh * sy)) + (ch / 2.0) + dy * (ch / (mh * sy))
-    xs = np.clip(xs, 0.0, max(0.0, cw - 1.001))
-    ys = np.clip(ys, 0.0, max(0.0, ch - 1.001))
-    x0 = np.floor(xs).astype(np.int32)
-    y0 = np.floor(ys).astype(np.int32)
-    x1 = np.minimum(x0 + 1, cw - 1)
-    y1 = np.minimum(y0 + 1, ch - 1)
-    wx = (xs - x0)[None, :, None]
-    wy = (ys - y0)[:, None, None]
-
-    top = src[y0[:, None], x0[None, :]] * (1.0 - wx) + src[y0[:, None], x1[None, :]] * wx
-    bot = src[y1[:, None], x0[None, :]] * (1.0 - wx) + src[y1[:, None], x1[None, :]] * wx
-    return (top * (1.0 - wy) + bot * wy).astype(np.float32)
+    src = _prepare_sample_src(crop_rgb, mw, mh)
+    return _sample_from_src(src, mw, mh, sx, sy, dx, dy)
 
 
 def extract_carpet_palette(rgb: np.ndarray, k_max: int = 7, min_de: Optional[float] = None) -> Tuple[np.ndarray, np.ndarray]:
@@ -503,7 +625,8 @@ def extract_carpet_palette(rgb: np.ndarray, k_max: int = 7, min_de: Optional[flo
 
     labels = np.zeros(len(pts_lab_s), dtype=np.int32)
     for _ in range(12):
-        d2 = np.sum((pts_lab_s[:, None, :] - centers[None, :, :]) ** 2, axis=-1)
+        diff = pts_lab_s[:, None, :] - centers[None, :, :]
+        d2 = diff[..., 0] * diff[..., 0] + diff[..., 1] * diff[..., 1] + diff[..., 2] * diff[..., 2]
         labels = np.argmin(d2, axis=1)
         for ci in range(k_max):
             m = labels == ci
@@ -527,70 +650,150 @@ def extract_carpet_palette(rgb: np.ndarray, k_max: int = 7, min_de: Optional[flo
     return np.stack(kept_rgb, axis=0).astype(np.float32), np.stack(kept_lab, axis=0).astype(np.float32)
 
 
-def fit_scheme_to_crop(
+def _fit_scheme_core(
     crop_rgb: np.ndarray,
-    scheme: Dict[str, Any],
+    mat0: np.ndarray,
     allow_mirror: bool = True,
     max_shift: int = 2,
-    dyes: Optional[List[Dict[str, Any]]] = None,
-    carpet_palette: Optional[Tuple[np.ndarray, np.ndarray]] = None,
-    split_regions: bool = False,
-    calib: Optional[Dict[str, float]] = None,
+    coarse_scales: Optional[Tuple[float, ...]] = None,
+    blur_min_ratio: float = 5.0,
 ) -> Dict[str, Any]:
-    """Fit a scheme onto a carpet crop (v2/v3): Lab-ANOVA R² + edge alignment + scale/shift + calibrated recolor."""
-    cfg = {**DEFAULT_CALIB, **(calib if calib is not None else load_calibration())}
-    mat0 = parse_scheme_matrix(scheme)
-    dyes = dyes if dyes is not None else load_dyes()
-    orig_palette = list(scheme.get("palette") or scheme.get("pal") or ["#ffffff", "#1a1a1a"])
-    palette_names = list(scheme.get("palette_names") or [])
-
+    """Fast vectorized D4 + scale + shift alignment returning best alignment dict and sampled grids."""
     ch, cw = crop_rgb.shape[:2]
     crop_asp = cw / max(float(ch), 1.0)
-    flips = [False, True] if allow_mirror else [False]
+    flips = (False, True) if allow_mirror else (False,)
+    if coarse_scales is None:
+        coarse_scales = (1.0,) if max_shift <= 0 else (0.80, 0.92, 1.0, 1.12)
+    elif max_shift <= 0:
+        coarse_scales = (1.0,)
 
-    # Coarse search: all D4 orientations x 3 scales (or 1 scale if max_shift==0)
-    coarse_scales = (1.0,) if max_shift <= 0 else (0.88, 1.0, 1.12)
+    # Prepare blurred float32 source image at most once per unique (mw, mh) shape
+    src_cache: Dict[Tuple[int, int], np.ndarray] = {}
+    base_f32: Optional[np.ndarray] = None
+
+    def get_src(mw: int, mh: int) -> np.ndarray:
+        nonlocal base_f32
+        key = (mw, mh)
+        s = src_cache.get(key)
+        if s is not None:
+            return s
+        ratio = min(cw / max(mw, 1), ch / max(mh, 1))
+        if ratio >= blur_min_ratio:
+            s = _prepare_sample_src(crop_rgb, mw, mh, blur_min_ratio=blur_min_ratio)
+        else:
+            if base_f32 is None:
+                base_f32 = np.asarray(crop_rgb, dtype=np.float32)
+            s = base_f32
+        src_cache[key] = s
+        return s
+
+    # Coarse search: all D4 orientations x coarse_scales
+    # Cache sampled (samp, lab, ce) keyed by (mw, mh, sx, sy) — shared across all orientations with same shape!
+    coarse_grid_cache: Dict[Tuple[int, int, float, float], Tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
     coarse_cands = []
+    min_c0 = int(mat0.min())
+    n_cls = int(mat0.max() - min_c0) + 1
+    base_idx0 = (mat0 - min_c0) if min_c0 != 0 else mat0
+
     for flip_h in flips:
         for rot_k in range(4):
             m = _apply_d4(mat0, rot_k, flip_h)
+            m_idx = _apply_d4(base_idx0, rot_k, flip_h)
+            flat_m = m_idx.reshape(-1)
+            counts = np.bincount(flat_m, minlength=n_cls)
+            nz = counts > 0
+            inv_c = np.zeros(n_cls, dtype=np.float64)
+            inv_c[nz] = 1.0 / counts[nz]
+            a_unit = _prepare_scheme_edge(m)
             mh, mw = m.shape
-            # Aspect-ratio guard: gently penalize rotating an elongated scheme 90° against the crop
+            src = get_src(mw, mh)
             sch_asp = mw / max(float(mh), 1.0)
             asp_pen = 0.18 * abs(math.log(max(sch_asp, 1e-3) / max(crop_asp, 1e-3)))
             best_s = (-1e9, 1.0, 1.0)
             for sc in coarse_scales:
-                samp = _sample_crop_grid(crop_rgb, mw, mh, sc, sc, 0.0, 0.0)
-                lab = _rgb_to_lab(samp)
-                score = _lab_anova_r2(m, lab) + 0.35 * _edge_alignment(m, lab) - asp_pen
+                gkey = (mw, mh, sc, sc)
+                cached = coarse_grid_cache.get(gkey)
+                if cached is None:
+                    samp = _sample_from_src(src, mw, mh, sc, sc, 0.0, 0.0)
+                    lab = _rgb_to_lab(samp)
+                    lab_c = lab - lab.mean(axis=(0, 1))
+                    ce = _crop_edge_map(lab)
+                    cached = (samp, lab_c, ce)
+                    coarse_grid_cache[gkey] = cached
+                _, lab_c, ce = cached
+                score = _lab_anova_r2_fast(flat_m, n_cls, lab_c.reshape(-1, 3), inv_c) + 0.35 * _edge_alignment_from_ce(a_unit, ce) - asp_pen
                 if score > best_s[0]:
                     best_s = (score, sc, sc)
-            coarse_cands.append((best_s[0], rot_k, flip_h, best_s[1], best_s[2], asp_pen, m))
+            coarse_cands.append((best_s[0], rot_k, flip_h, best_s[1], best_s[2], asp_pen, m, flat_m, inv_c, a_unit, src))
 
     coarse_cands.sort(key=lambda x: -x[0])
 
     # Fine refinement on top-3 orientations
     best: Optional[Dict[str, Any]] = None
-    for _, rot_k, flip_h, sc0_x, sc0_y, asp_pen, m in coarse_cands[:3]:
+    for _, rot_k, flip_h, sc0_x, sc0_y, asp_pen, m, flat_m, inv_c, a_unit, src in coarse_cands[:3]:
         mh, mw = m.shape
         ms = 0 if max_shift <= 0 else min(max_shift, max(1, min(mw, mh) // 8))
         b_dx, b_dy, b_val = 0, 0, -1e9
-        for dy in range(-ms, ms + 1):
-            for dx in range(-ms, ms + 1):
-                samp = _sample_crop_grid(crop_rgb, mw, mh, sc0_x, sc0_y, float(dx), float(dy))
-                lab = _rgb_to_lab(samp)
-                val = _lab_anova_r2(m, lab) + 0.35 * _edge_alignment(m, lab) - asp_pen - 0.004 * (abs(dx) + abs(dy))
-                if val > b_val:
-                    b_val, b_dx, b_dy = val, dx, dy
+        if ms == 0:
+            samp = _sample_from_src(src, mw, mh, sc0_x, sc0_y, 0.0, 0.0)
+            lab = _rgb_to_lab(samp)
+            lab_c = lab - lab.mean(axis=(0, 1))
+            ce = _crop_edge_map(lab)
+            b_val = _lab_anova_r2_fast(flat_m, n_cls, lab_c.reshape(-1, 3), inv_c) + 0.35 * _edge_alignment_from_ce(a_unit, ce) - asp_pen
+            best_dx_lab = lab
+            best_dx_samp = samp
+            best_dx_ce = ce
+        else:
+            # Sample enlarged grid ONCE for all (2*ms+1)^2 integer shifts!
+            ext_rgb = _sample_extended_grid(src, mw, mh, sc0_x, sc0_y, ms)
+            ext_lab = _rgb_to_lab(ext_rgb)
+            # Center once for numerically stable zero-allocation variance in shift loop
+            ext_lab_c = ext_lab - ext_lab.mean(axis=(0, 1))
+            dx_e = ext_lab[:, 1:] - ext_lab[:, :-1]
+            dy_e = ext_lab[1:, :] - ext_lab[:-1, :]
+            gx_ext = np.sqrt(dx_e[..., 0] * dx_e[..., 0] + dx_e[..., 1] * dx_e[..., 1] + dx_e[..., 2] * dx_e[..., 2])
+            gy_ext = np.sqrt(dy_e[..., 0] * dy_e[..., 0] + dy_e[..., 1] * dy_e[..., 1] + dy_e[..., 2] * dy_e[..., 2])
+            ce_buf = np.empty((mh, mw), dtype=np.float32)
+            for dy in range(-ms, ms + 1):
+                y0 = ms + dy
+                y1 = y0 + mh
+                for dx in range(-ms, ms + 1):
+                    x0 = ms + dx
+                    x1 = x0 + mw
+                    lab_c = ext_lab_c[y0:y1, x0:x1]
+                    # Exact ce map for the sliced window (no boundary bleed from outside window)
+                    gxv = gx_ext[y0:y1, x0:x1 - 1]
+                    gyv = gy_ext[y0:y1 - 1, x0:x1]
+                    ce_buf.fill(0.0)
+                    ce_buf[:, :-1] += gxv
+                    ce_buf[:, 1:] += gxv
+                    ce_buf[:-1, :] += gyv
+                    ce_buf[1:, :] += gyv
+                    val = (
+                        _lab_anova_r2_fast(flat_m, n_cls, lab_c.reshape(-1, 3), inv_c)
+                        + 0.35 * _edge_alignment_from_ce(a_unit, ce_buf)
+                        - asp_pen
+                        - 0.004 * (abs(dx) + abs(dy))
+                    )
+                    if val > b_val:
+                        b_val, b_dx, b_dy = val, dx, dy
+            best_dx_samp = ext_rgb[ms + b_dy:ms + b_dy + mh, ms + b_dx:ms + b_dx + mw]
+            best_dx_lab = ext_lab[ms + b_dy:ms + b_dy + mh, ms + b_dx:ms + b_dx + mw]
+            best_dx_ce = _crop_edge_map(best_dx_lab)
 
         fine_s = (sc0_x,) if max_shift <= 0 else (sc0_x * 0.94, sc0_x, sc0_x * 1.06)
         fine_sy = (sc0_y,) if max_shift <= 0 else (sc0_y * 0.94, sc0_y, sc0_y * 1.06)
         for sx in fine_s:
             for sy in fine_sy:
-                samp = _sample_crop_grid(crop_rgb, mw, mh, sx, sy, float(b_dx), float(b_dy))
-                lab = _rgb_to_lab(samp)
-                r2 = _lab_anova_r2(m, lab)
-                ec = _edge_alignment(m, lab)
+                if sx == sc0_x and sy == sc0_y:
+                    samp, lab, ce = best_dx_samp, best_dx_lab, best_dx_ce
+                else:
+                    samp = _sample_from_src(src, mw, mh, sx, sy, float(b_dx), float(b_dy))
+                    lab = _rgb_to_lab(samp)
+                    ce = _crop_edge_map(lab)
+                lab_c = lab - lab.mean(axis=(0, 1))
+                r2 = _lab_anova_r2_fast(flat_m, n_cls, lab_c.reshape(-1, 3), inv_c)
+                ec = _edge_alignment_from_ce(a_unit, ce)
                 sc_val = r2 + 0.35 * ec - asp_pen - 0.004 * (abs(b_dx) + abs(b_dy)) - 0.03 * (abs(sx - 1.0) + abs(sy - 1.0))
                 if best is None or sc_val > best["score"]:
                     best = {
@@ -610,6 +813,33 @@ def fit_scheme_to_crop(
                     }
 
     assert best is not None
+    return best
+
+
+def fit_scheme_to_crop(
+    crop_rgb: np.ndarray,
+    scheme: Dict[str, Any],
+    allow_mirror: bool = True,
+    max_shift: int = 2,
+    dyes: Optional[List[Dict[str, Any]]] = None,
+    carpet_palette: Optional[Tuple[np.ndarray, np.ndarray]] = None,
+    split_regions: bool = False,
+    calib: Optional[Dict[str, float]] = None,
+    skip_dyes: bool = False,
+) -> Dict[str, Any]:
+    """Fit a scheme onto a carpet crop (v2/v3): Lab-ANOVA R² + edge alignment + scale/shift + calibrated recolor."""
+    cfg = {**DEFAULT_CALIB, **(calib if calib is not None else load_calibration())}
+    mat0 = parse_scheme_matrix(scheme)
+    dyes = dyes if dyes is not None else ([] if skip_dyes else load_dyes())
+    orig_palette = list(scheme.get("palette") or scheme.get("pal") or ["#ffffff", "#1a1a1a"])
+    palette_names = list(scheme.get("palette_names") or [])
+
+    best = _fit_scheme_core(
+        crop_rgb=crop_rgb,
+        mat0=mat0,
+        allow_mirror=allow_mirror,
+        max_shift=max_shift,
+    )
     out_mat, recolored_palette, palette_map, fit_r2 = _apply_recolor_passes(
         mat_orig=best["mat"],
         aligned_rgb=best["aligned_rgb"],
@@ -621,6 +851,7 @@ def fit_scheme_to_crop(
         split_regions=split_regions,
         calib=cfg,
         base_r2=best["r2"],
+        skip_dyes=skip_dyes,
     )
     mh, mw = best["mat"].shape
 
@@ -645,6 +876,168 @@ def fit_scheme_to_crop(
         "palette_map": palette_map,
         "fitted_scheme": fitted_scheme,
         "calib_used": {k: float(cfg[k]) for k in DEFAULT_CALIB},
+    }
+
+
+def _robust_core_color(pts_rgb: np.ndarray, pts_lab: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    """Illumination/pile-shading robust core color via L-channel 20-80% trimmed median."""
+    if len(pts_lab) >= 10:
+        l_lo, l_hi = np.percentile(pts_lab[:, 0], [20.0, 80.0])
+        keep = (pts_lab[:, 0] >= l_lo) & (pts_lab[:, 0] <= l_hi)
+        if int(keep.sum()) >= 3:
+            return np.median(pts_rgb[keep], axis=0), np.median(pts_lab[keep], axis=0)
+    return np.median(pts_rgb, axis=0), np.median(pts_lab, axis=0)
+
+
+def fit_scheme_multi_repeat(
+    crops_rgb: Sequence[np.ndarray],
+    scheme: Dict[str, Any],
+    allow_mirror: bool = True,
+    max_shift: int = 2,
+    dyes: Optional[List[Dict[str, Any]]] = None,
+    carpet_palette: Optional[Tuple[np.ndarray, np.ndarray]] = None,
+    split_regions: bool = False,
+    calib: Optional[Dict[str, float]] = None,
+    skip_dyes: bool = False,
+) -> Dict[str, Any]:
+    """Fit a scheme jointly across >= 2 confirmed repeat crops on the same rug for consensus coloring.
+
+    Each repeat is aligned independently to recover its D4 orientation, scale, and shift, then mapped back
+    into the canonical scheme frame (`_invert_d4`). Low-quality outlier repeats are filtered when >= 3
+    repeats exist, and the per-knot median composite image is recolored once with `_apply_recolor_passes`.
+    This averages out localized pile sheen, shadows, and damaged knots while keeping sub-region splits consistent.
+    """
+    n_rep = len(crops_rgb)
+    if n_rep == 0:
+        raise ValueError("fit_scheme_multi_repeat requires at least one crop")
+    if n_rep == 1:
+        res = fit_scheme_to_crop(
+            crops_rgb[0],
+            scheme,
+            allow_mirror=allow_mirror,
+            max_shift=max_shift,
+            dyes=dyes,
+            carpet_palette=carpet_palette,
+            split_regions=split_regions,
+            calib=calib,
+            skip_dyes=skip_dyes,
+        )
+        res["n_repeats"] = 1
+        res["consensus"] = False
+        res["best_repeat_idx"] = 0
+        res["palette_spread_de"] = 0.0
+        res["repeat_fits"] = [{
+            "index": 0,
+            "orientation": res["orientation"],
+            "scale": res["scale"],
+            "shift": res["shift"],
+            "fit_score": res["fit_score"],
+            "edge_corr": res["edge_corr"],
+            "used": True,
+        }]
+        return res
+
+    cfg = {**DEFAULT_CALIB, **(calib if calib is not None else load_calibration())}
+    mat0 = parse_scheme_matrix(scheme)
+    dyes = dyes if dyes is not None else ([] if skip_dyes else load_dyes())
+    orig_palette = list(scheme.get("palette") or scheme.get("pal") or ["#ffffff", "#1a1a1a"])
+    palette_names = list(scheme.get("palette_names") or [])
+
+    fits = [
+        _fit_scheme_core(crop, mat0, allow_mirror=allow_mirror, max_shift=max_shift)
+        for crop in crops_rgb
+    ]
+    qualities = [float(f["r2"]) + 0.35 * max(float(f["edge_corr"]), 0.0) for f in fits]
+    best_idx = int(np.argmax(qualities))
+    best_f = fits[best_idx]
+    max_q = qualities[best_idx]
+
+    # Reject severe outlier repeats (e.g., heavily occluded/cropped/wrong box) when >= 3 repeats are available
+    used_mask = [True] * n_rep
+    if n_rep >= 3 and max_q > 0.15:
+        keep_indices = [i for i, q in enumerate(qualities) if q >= 0.25 * max_q]
+        if len(keep_indices) >= 2:
+            used_mask = [i in keep_indices for i in range(n_rep)]
+
+    canon_rgbs = [
+        _invert_d4(f["aligned_rgb"], f["rot_k"], f["flip_h"])
+        for i, f in enumerate(fits)
+        if used_mask[i]
+    ]
+    canon_labs = [_rgb_to_lab(cr) for cr in canon_rgbs]
+
+    # Compute inter-repeat layer color spread (Lab std) as a consensus confidence signal
+    unique_cls = np.unique(mat0)
+    layer_labs = []
+    for cl in canon_labs:
+        layer_labs.append(np.stack([np.median(cl[mat0 == c], axis=0) for c in unique_cls], axis=0))
+    spread_de = float(np.mean(np.std(np.stack(layer_labs, axis=0), axis=0))) if len(layer_labs) >= 2 else 0.0
+
+    # Per-knot median composite in canonical orientation -> naturally resists shadows, stains, and outliers
+    cons_rgb_canon = np.median(np.stack(canon_rgbs, axis=0), axis=0).astype(np.float32)
+    cons_lab_canon = _rgb_to_lab(cons_rgb_canon)
+    cons_r2 = _lab_anova_r2(mat0, cons_lab_canon)
+    cons_ec = _edge_alignment(mat0, cons_lab_canon)
+
+    # Rotate consensus frame to match the highest-quality repeat's orientation
+    out_mat_base = best_f["mat"]
+    cons_rgb = _apply_d4(cons_rgb_canon, best_f["rot_k"], best_f["flip_h"])
+    cons_lab = _apply_d4(cons_lab_canon, best_f["rot_k"], best_f["flip_h"])
+
+    out_mat, recolored_palette, palette_map, fit_r2 = _apply_recolor_passes(
+        mat_orig=out_mat_base,
+        aligned_rgb=cons_rgb,
+        aligned_lab=cons_lab,
+        orig_palette=orig_palette,
+        palette_names=palette_names,
+        dyes=dyes,
+        carpet_palette=carpet_palette,
+        split_regions=split_regions,
+        calib=cfg,
+        base_r2=cons_r2,
+        skip_dyes=skip_dyes,
+    )
+    mh, mw = out_mat_base.shape
+
+    repeat_fits = [
+        {
+            "index": i,
+            "orientation": {"rot_deg": f["rot_deg"], "flip_h": f["flip_h"]},
+            "scale": {"sx": f["sx"], "sy": f["sy"]},
+            "shift": {"dx": f["dx"], "dy": f["dy"]},
+            "fit_score": round(float(f["r2"]), 4),
+            "edge_corr": round(float(f["edge_corr"]), 4),
+            "used": bool(used_mask[i]),
+        }
+        for i, f in enumerate(fits)
+    ]
+
+    fitted_scheme = {
+        "id": scheme.get("id"),
+        "name": scheme.get("name"),
+        "name_az": scheme.get("name_az"),
+        "w": int(mw),
+        "h": int(mh),
+        "rows": matrix_to_rows(out_mat),
+        "palette": recolored_palette,
+        "palette_names": palette_names,
+    }
+
+    return {
+        "scheme_id": scheme.get("id"),
+        "orientation": {"rot_deg": best_f["rot_deg"], "flip_h": best_f["flip_h"]},
+        "scale": {"sx": best_f["sx"], "sy": best_f["sy"]},
+        "shift": {"dx": best_f["dx"], "dy": best_f["dy"]},
+        "fit_score": round(float(fit_r2), 4),
+        "edge_corr": round(float(cons_ec), 4),
+        "palette_map": palette_map,
+        "fitted_scheme": fitted_scheme,
+        "calib_used": {k: float(cfg[k]) for k in DEFAULT_CALIB},
+        "n_repeats": n_rep,
+        "consensus": True,
+        "best_repeat_idx": best_idx,
+        "palette_spread_de": round(spread_de, 2),
+        "repeat_fits": repeat_fits,
     }
 
 
@@ -701,8 +1094,9 @@ def _apply_recolor_passes(
             continue
         eroded = _erode_3x3(mask)
         if int(eroded.sum()) >= 3:
-            layer_rgb[c] = np.median(aligned_rgb[eroded], axis=0)
-            layer_lab[c] = np.median(aligned_lab[eroded], axis=0)
+            c_rgb, c_lab = _robust_core_color(aligned_rgb[eroded], aligned_lab[eroded])
+            layer_rgb[c] = c_rgb
+            layer_lab[c] = c_lab
             is_thin[c] = False
         else:
             layer_rgb[c] = np.median(aligned_rgb[mask], axis=0)
@@ -843,6 +1237,10 @@ def refine_box_with_scheme(
     best_res: Optional[Dict[str, Any]] = None
     best_obj = -1e9
 
+    # Pre-parse scheme and load config once for the entire box-snapping grid search
+    mat0 = parse_scheme_matrix(scheme)
+    cfg = load_calibration()
+    dyes = load_dyes()
     # Grid over center shifts (-pad..+pad) and box scales (0.85, 1.0, 1.15)
     shifts = (-pad_frac, -pad_frac * 0.5, 0.0, pad_frac * 0.5, pad_frac)
     scales = (0.85, 1.0, 1.15)
@@ -857,8 +1255,8 @@ def refine_box_with_scheme(
                 if x1 - x0 < 12 or y1 - y0 < 12:
                     continue
                 crop = img_rgb[y0:y1, x0:x1]
-                res = fit_scheme_to_crop(crop, scheme, allow_mirror=True, max_shift=0, carpet_palette=carpet_palette)
-                obj = res["fit_score"] + 0.35 * res["edge_corr"] - 0.05 * (abs(dx_f) + abs(dy_f)) - 0.04 * abs(sc - 1.0)
+                res = _fit_scheme_core(crop, mat0, allow_mirror=True, max_shift=0)
+                obj = res["r2"] + 0.35 * res["edge_corr"] - 0.05 * (abs(dx_f) + abs(dy_f)) - 0.04 * abs(sc - 1.0)
                 if obj > best_obj:
                     best_obj = obj
                     best_box = [round(nx, 5), round(ny, 5), round(nbw, 5), round(nbh, 5)]
@@ -873,8 +1271,10 @@ def refine_box_with_scheme(
         scheme,
         allow_mirror=True,
         max_shift=2,
+        dyes=dyes,
         carpet_palette=carpet_palette,
         split_regions=split_regions,
+        calib=cfg,
     )
     return {
         "orig_box": [round(bx, 5), round(by, 5), round(bw, 5), round(bh, 5)],

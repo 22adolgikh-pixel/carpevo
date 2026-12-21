@@ -112,6 +112,71 @@ class TestSchemeFitT045(unittest.TestCase):
         self.assertGreaterEqual(len(res["fitted_scheme"]["palette"]), 4)
         self.assertGreater(res["fit_score"], 0.90)
 
+    def test_fit_scheme_multi_repeat_consensus_and_outlier_rejection(self):
+        from cps.scheme_fit import fit_scheme_multi_repeat, _hex_to_rgb
+        scheme = self._make_asymmetric_scheme()
+        # Three good repeats with different D4 orientations + localized stain/shading noise, plus one garbage outlier
+        c0 = self._render_synthetic_crop(scheme, rot_k=0, flip_h=False).astype(np.float32)
+        c1 = self._render_synthetic_crop(scheme, rot_k=1, flip_h=False).astype(np.float32)
+        c2 = self._render_synthetic_crop(scheme, rot_k=2, flip_h=True).astype(np.float32)
+        # Apply mild lighting gradient to c0 and a localized dark shadow corner to c1
+        gy = np.linspace(0.88, 1.12, c0.shape[0], dtype=np.float32)[:, None, None]
+        c0 = np.clip(c0 * gy, 0, 255).astype(np.uint8)
+        c1[:8, :8] = 15
+        c1 = np.clip(c1, 0, 255).astype(np.uint8)
+        c2 = np.clip(c2, 0, 255).astype(np.uint8)
+        outlier = np.full_like(c0, 120)
+
+        res = fit_scheme_multi_repeat([c0, c1, c2, outlier], scheme, allow_mirror=True)
+        self.assertTrue(res["consensus"])
+        self.assertEqual(res["n_repeats"], 4)
+        self.assertEqual(len(res["repeat_fits"]), 4)
+        self.assertFalse(res["repeat_fits"][3]["used"])
+        self.assertGreater(res["fit_score"], 0.90)
+        pmap = {p["index"]: p for p in res["palette_map"]}
+        self.assertLess(np.linalg.norm(np.array(_hex_to_rgb(pmap[0]["fitted_hex"])) - np.array([235, 225, 200])), 15)
+        self.assertLess(np.linalg.norm(np.array(_hex_to_rgb(pmap[1]["fitted_hex"])) - np.array([30, 42, 85])), 15)
+        self.assertLess(np.linalg.norm(np.array(_hex_to_rgb(pmap[2]["fitted_hex"])) - np.array([168, 50, 40])), 15)
+
+        # Single-repeat fallback and empty input error
+        res1 = fit_scheme_multi_repeat([c0], scheme, allow_mirror=True)
+        self.assertFalse(res1["consensus"])
+        self.assertEqual(res1["n_repeats"], 1)
+        with self.assertRaises(ValueError):
+            fit_scheme_multi_repeat([], scheme)
+
+    def test_fit_scheme_multi_repeat_split_regions_consistent(self):
+        from cps.scheme_fit import fit_scheme_multi_repeat, parse_scheme_matrix
+        rows = [
+            "................",
+            ".111111.........",
+            ".122221.........",
+            ".122221.........",
+            ".122221.........",
+            ".111111.........",
+            ".........111111.",
+            ".........122221.",
+            ".........122221.",
+            ".........122221.",
+            ".........122221.",
+            ".........111111.",
+            "................",
+        ]
+        scheme = {"id": "two_blobs_mr", "w": 16, "h": 13, "rows": rows, "palette": ["#ffffff", "#1a1a1a", "#b8b8b8"]}
+        base = np.full((13 * 4, 16 * 4, 3), np.array([30, 42, 85], dtype=np.uint8), dtype=np.uint8)
+        mat = parse_scheme_matrix(scheme)
+        for y in range(13):
+            for x in range(16):
+                if mat[y, x] == 1:
+                    base[y * 4:(y + 1) * 4, x * 4:(x + 1) * 4] = [20, 20, 20]
+                elif mat[y, x] == 2:
+                    base[y * 4:(y + 1) * 4, x * 4:(x + 1) * 4] = [180, 40, 40] if y < 6 else [220, 180, 50]
+        c_rot = np.ascontiguousarray(np.rot90(base, k=2))
+        res = fit_scheme_multi_repeat([base, c_rot], scheme, allow_mirror=True, max_shift=0, split_regions=True)
+        self.assertTrue(res["consensus"])
+        self.assertGreaterEqual(len(res["fitted_scheme"]["palette"]), 4)
+        self.assertGreater(res["fit_score"], 0.90)
+
 
 if __name__ == "__main__":
     unittest.main()

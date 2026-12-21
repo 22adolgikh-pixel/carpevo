@@ -1850,7 +1850,14 @@ def install(app, DATA, D_WORK):
         """рамки или линия поля, поставленные до поворота (v12.30) — ковёр остаётся как был; новые рамки поворот не отменяют (раньше первая же
         рамка разворачивала ковёр обратно — 28.11 «нашёл элементы Керимова — ковёр перевернулся»)"""
         L = r.get("layout") or {}
-        if L.get("field"): return True                                      # линия поля — в координатах той картинки, на которой её поставили
+        ef = r.get("edge_fix")
+        if ef and int(ef.get("rot") or 0) == 0: return True
+        F = L.get("field")
+        if F:                                                               # линия поля — в координатах той картинки, на которой её поставили
+            if not (isinstance(F, dict) and F.get("none") and not F.get("curves") and not F.get("nodes") and not F.get("quad")):
+                fw, fh = (F.get("w") or 0), (F.get("h") or 0)
+                if not (isinstance(F, dict) and fw and fh and fw < fh and (F.get("t") or 0) >= T_ROT):
+                    return True
         for m in r.get("marks") or []:
             t = m.get("at") or m.get("confirmed_at") or 0
             if not t:

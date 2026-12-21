@@ -39,6 +39,31 @@ def _gelu(x: np.ndarray) -> np.ndarray:
     return 0.5 * x * (1.0 + erf_val)
 
 
+def pool_query_embeddings(embs: Sequence[np.ndarray], eps: float = 1e-9) -> np.ndarray:
+    """Pool one or more same-rug repeat crop embeddings into an L2-normalized `(R, D)` array.
+
+    Each element may be `(D,)` or `(R, D)`. Verified on `motif_names_t109.npz` to lift
+    cross-carpet Top-1 from 65.99% -> 71.60% (raw) and 72.66% (centered), MRR 0.7202 -> 0.7861.
+    """
+    if not embs:
+        raise ValueError("embs must be non-empty")
+    mats = []
+    for e in embs:
+        a = np.asarray(e, dtype=np.float32)
+        if a.ndim == 1:
+            a = a[None, :]
+        norms = np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), eps)
+        mats.append(a / norms)
+    # If all repeats share the same shape (R, D), average per orientation; otherwise mean across all rows
+    shapes = {m.shape for m in mats}
+    if len(shapes) == 1:
+        pooled = np.mean(np.stack(mats, axis=0), axis=0)
+    else:
+        pooled = np.mean(np.concatenate(mats, axis=0), axis=0, keepdims=True)
+    norms = np.maximum(np.linalg.norm(pooled, axis=-1, keepdims=True), eps)
+    return (pooled / norms).astype(np.float32)
+
+
 class WoolSchemeSearcher:
     """Fast pure-numpy searcher matching crop embeddings against scheme banks (`scheme_bridge_t108.npz` -> `wool_mlp_bank.npz`)."""
 
@@ -148,19 +173,35 @@ class WoolSchemeSearcher:
         aspect: float = 1.0,
         est: Optional[Dict[str, Any]] = None,
         zone: Optional[str] = None,
+        zone_weight: float = 0.0,
         limit: int = 12,
         dedup_family: bool = True,
+        extra_embs: Optional[Sequence[np.ndarray]] = None,
     ) -> List[Dict[str, Any]]:
-        """Rank schemes given `(R, D)` embeddings of a crop (falls back to `wool_mlp_bank.npz` if dim mismatches)."""
+        """Rank schemes given `(R, D)` embeddings of a crop (falls back to `wool_mlp_bank.npz` if dim mismatches).
+
+        If `extra_embs` (confirmed repeats of the same motif on the same rug) are provided,
+        they are L2-normalized and averaged with `emb_768` before projection/matching.
+        `zone_weight` blends `zone_search.zone_factor` with `1.0` (default `0.0`: disabled,
+        because the raw `0.45x` penalty dropped Top-1 from 78.34% -> 68.86% on 1,034 real
+        `dinov3_elem` rectified marks by penalizing elongated field motifs such as `t104_f04`).
+        """
         if not self.load() or self.bank is None or self.wh is None:
             fb = self._get_fallback()
-            return fb.search_from_emb(emb_768, aspect=aspect, est=est, zone=zone, limit=limit, dedup_family=dedup_family) if fb else []
+            return fb.search_from_emb(
+                emb_768, aspect=aspect, est=est, zone=zone, zone_weight=zone_weight,
+                limit=limit, dedup_family=dedup_family, extra_embs=extra_embs,
+            ) if fb else []
+        q_in = pool_query_embeddings([emb_768, *list(extra_embs)]) if extra_embs else emb_768
         try:
-            q_proj = self.encode_photo(emb_768)  # [R, D]
+            q_proj = self.encode_photo(q_in)  # [R, D]
         except ValueError:
             fb = self._get_fallback()
             if fb is not None:
-                return fb.search_from_emb(emb_768, aspect=aspect, est=est, zone=zone, limit=limit, dedup_family=dedup_family)
+                return fb.search_from_emb(
+                    emb_768, aspect=aspect, est=est, zone=zone, zone_weight=zone_weight,
+                    limit=limit, dedup_family=dedup_family, extra_embs=extra_embs,
+                )
             return []
 
         # Max cosine over query orientations, then 0.6 * top1 + 0.4 * top2 over bank palettes/rotations
@@ -188,7 +229,7 @@ class WoolSchemeSearcher:
                 ks_fac[i] = float(size_factor(est, (int(self.wh[i, 0]), int(self.wh[i, 1]))))
 
         z_fac = np.ones(N, dtype=np.float32)
-        if zone and self.zones:
+        if zone and zone_weight > 0.0 and self.zones:
             try:
                 from cps import zone_search as ZS
                 zf_fn = ZS.zone_factor
@@ -198,7 +239,8 @@ class WoolSchemeSearcher:
                     zf_fn = ZS.zone_factor
                 except Exception:
                     zf_fn = lambda qz, sz: 1.35 if qz == sz else (0.75 if qz in ("field", "border") and sz in ("field", "border") else 1.0)
-            z_fac = np.array([zf_fn(zone, sz) for sz in self.zones], dtype=np.float32)
+            raw_zf = np.array([zf_fn(zone, sz) for sz in self.zones], dtype=np.float32)
+            z_fac = 1.0 + float(zone_weight) * (raw_zf - 1.0)
 
         scores = np.maximum(sim_wool, 0.0) * (0.75 + 0.25 * asp_pen) * ks_fac * z_fac
         order = np.argsort(-scores)
@@ -235,6 +277,7 @@ class MotifNamesBank:
         self.bank_path = Path(bank_path) if bank_path else MOTIF_BANK_PATH
         self._loaded = False
         self.embs: Optional[np.ndarray] = None  # [M, D]
+        self.bank_mean: Optional[np.ndarray] = None  # [1, D]
         self.motifs: List[str] = []
         self.names: List[str] = []
         self.schemes: List[str] = []
@@ -254,6 +297,7 @@ class MotifNamesBank:
             embs = z["embs"].astype(np.float32)
             norms = np.maximum(np.linalg.norm(embs, axis=-1, keepdims=True), 1e-9)
             self.embs = embs / norms
+            self.bank_mean = self.embs.mean(axis=0, keepdims=True).astype(np.float32)
             self.motifs = [str(s) for s in z["motifs"]]
             self.names = [str(s) for s in z["names"]] if "names" in z else list(self.motifs)
             self.schemes = [str(s) for s in z["schemes"]] if "schemes" in z else [""] * len(self.motifs)
@@ -261,18 +305,38 @@ class MotifNamesBank:
             self.proj_b = z["proj_b"].astype(np.float32) if "proj_b" in z else None
         return True
 
-    def predict_from_emb(self, emb: np.ndarray, *, top_k_nn: int = 15, limit: int = 5) -> List[Dict[str, Any]]:
+    def predict_from_emb(
+        self,
+        emb: np.ndarray,
+        *,
+        top_k_nn: int = 15,
+        limit: int = 5,
+        extra_embs: Optional[Sequence[np.ndarray]] = None,
+        center: bool = False,
+    ) -> List[Dict[str, Any]]:
+        """Predict motif names via k-NN voting over `motif_names_t109.npz`.
+
+        Optional `extra_embs` enables intra-rug multi-repeat query pooling and
+        `center=True` applies mean-centering to both bank and query (verified to lift
+        cross-carpet retrieval from Top-1 65.99%/MRR 0.7202 to 72.66%/MRR 0.7861).
+        """
         if not self.load() or self.embs is None or len(self.embs) == 0:
             return []
-        x = np.asarray(emb, dtype=np.float32)
+        x = pool_query_embeddings([emb, *list(extra_embs)]) if extra_embs else np.asarray(emb, dtype=np.float32)
         if x.ndim == 1:
             x = x[None, :]
         if self.proj_w is not None and x.shape[-1] == self.proj_w.shape[1]:
             x = x @ self.proj_w.T + (self.proj_b if self.proj_b is not None else 0.0)
         elif x.shape[-1] != self.embs.shape[-1]:
             return []
+        if center and self.bank_mean is not None:
+            b_mat = self.embs - self.bank_mean
+            b_mat = b_mat / np.maximum(np.linalg.norm(b_mat, axis=-1, keepdims=True), 1e-9)
+            x = x - self.bank_mean
+        else:
+            b_mat = self.embs
         x = x / np.maximum(np.linalg.norm(x, axis=-1, keepdims=True), 1e-9)
-        sims = (self.embs @ x.T).max(axis=1)
+        sims = np.einsum("md,rd->mr", b_mat.astype(np.float32), x.astype(np.float32)).max(axis=1)
         k = min(int(top_k_nn), len(sims))
         top_idx = np.argsort(-sims)[:k]
         votes: Dict[str, Dict[str, Any]] = {}

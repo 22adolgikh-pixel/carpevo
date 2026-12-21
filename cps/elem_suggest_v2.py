@@ -33,7 +33,7 @@ def _resize_np(arr: np.ndarray, size: Tuple[int, int]) -> np.ndarray:
     """Resize `(H, W)` or `(H, W, C)` uint8/float32 array to `(new_w, new_h)` via Pillow."""
     w_new, h_new = size
     if arr.dtype != np.uint8:
-        pil = Image.fromarray(arr.astype(np.float32), mode="F")
+        pil = Image.fromarray(arr.astype(np.float32))
         return np.asarray(pil.resize((w_new, h_new), Image.BILINEAR), dtype=np.float32)
     pil = Image.fromarray(arr)
     return np.asarray(pil.resize((w_new, h_new), Image.BILINEAR), dtype=np.uint8)
@@ -149,6 +149,23 @@ def rot4_views(img_bgr: np.ndarray) -> List[Tuple[int, np.ndarray]]:
     return [(k * 90, np.rot90(img_bgr, k).copy()) for k in range(4)]
 
 
+def d4_views(img_bgr: np.ndarray) -> List[Tuple[int, np.ndarray]]:
+    """Return 8 dihedral D4 views `(angle_deg, img_bgr)` (4 rotations x {id, flip})."""
+    flip = img_bgr[:, ::-1, :].copy()
+    return (
+        [(k * 90, np.rot90(img_bgr, k).copy()) for k in range(4)]
+        + [(k * 90, np.rot90(flip, k).copy()) for k in range(4)]
+    )
+
+
+def pool_embeddings(embs: Sequence[np.ndarray], eps: float = 1e-8) -> np.ndarray:
+    """L2-normalized mean of one or more same-rug repeat crop embeddings."""
+    arr = np.stack([np.asarray(e, dtype=np.float32) for e in embs], axis=0)
+    mean_v = arr.mean(axis=0)
+    norm = float(np.linalg.norm(mean_v))
+    return (mean_v / norm).astype(np.float32) if norm > eps else mean_v.astype(np.float32)
+
+
 def render_scheme_bgr(scheme: Dict[str, Any], size: int = CROP_SIZE) -> np.ndarray:
     """Render a scheme dict (`w`, `h`, `rows`, `palette`) into a `size x size` BGR image."""
     w, h = int(scheme["w"]), int(scheme["h"])
@@ -203,6 +220,73 @@ def extract_visual_descriptor(img_bgr: np.ndarray) -> np.ndarray:
     hist = hist / (float(hist.sum()) + 1e-5)
 
     vec = np.concatenate([lum_8x8, gx_4, gy_4, mag_4, col_4, hist]).astype(np.float32)
+    norm = float(np.linalg.norm(vec))
+    return (vec / norm) if norm > 1e-8 else vec
+
+
+def extract_cpu_v3_descriptor(img_bgr: np.ndarray) -> np.ndarray:
+    """Improved pure-CPU 240-d descriptor (numpy + Pillow only, zero cv2/torch).
+
+    Combines contrast-stretched luminance structure (8x8), multi-scale gradient
+    energy (3x4x4), strictly rotation-invariant radial ring profile (16-d),
+    illumination-invariant opponent chromaticity grids & histograms (64-d),
+    gradient orientation histogram (32-d), and fine Laplacian energy (4x4).
+    """
+    arr = np.asarray(Image.fromarray(img_bgr).resize((48, 48), Image.BILINEAR), dtype=np.float32) / 255.0
+    b, g, r = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
+    gray = 0.114 * b + 0.587 * g + 0.299 * r
+    lo, hi = float(np.percentile(gray, 2)), float(np.percentile(gray, 98))
+    g_stretch = np.clip((gray - lo) / max(hi - lo, 1e-4), 0.0, 1.0)
+    g_norm = (g_stretch - float(g_stretch.mean())) / (float(g_stretch.std()) + 1e-4)
+
+    gy, gx = np.gradient(g_norm)
+    mag = np.sqrt(gx * gx + gy * gy)
+
+    lum_8 = _resize_np(g_norm, (8, 8)).reshape(-1) * 1.15
+    gx_4 = _resize_np(np.abs(gx).astype(np.float32), (4, 4)).reshape(-1) * 0.75
+    gy_4 = _resize_np(np.abs(gy).astype(np.float32), (4, 4)).reshape(-1) * 0.75
+    mag_4 = _resize_np(mag.astype(np.float32), (4, 4)).reshape(-1) * 0.90
+
+    yy, xx = np.mgrid[0:48, 0:48].astype(np.float32)
+    rad = np.sqrt(((xx - 23.5) / 24.0) ** 2 + ((yy - 23.5) / 24.0) ** 2)
+    ring_feats: List[float] = []
+    for k in range(8):
+        rm = (rad >= k / 8.0) & (rad < (k + 1) / 8.0)
+        if np.any(rm):
+            ring_feats.append(float(g_norm[rm].mean()))
+            ring_feats.append(float(mag[rm].mean()))
+        else:
+            ring_feats.extend([0.0, 0.0])
+    radial = np.asarray(ring_feats, dtype=np.float32) * 0.6
+
+    rg = (r - g) / (r + g + b + 0.15)
+    yb = (0.5 * (r + g) - b) / (r + g + b + 0.15)
+    rg_4 = _resize_np(rg.astype(np.float32), (4, 4)).reshape(-1) * 1.4
+    yb_4 = _resize_np(yb.astype(np.float32), (4, 4)).reshape(-1) * 1.4
+
+    sat = np.sqrt(rg * rg + yb * yb)
+    hue = (np.arctan2(yb, rg) + np.pi) * (16.0 / (2.0 * np.pi))
+    h_bins = np.clip(hue.astype(np.int32), 0, 15)
+    h_hist = np.bincount(h_bins.reshape(-1), weights=sat.reshape(-1), minlength=16).astype(np.float32)
+    h_hist = h_hist / (float(h_hist.sum()) + 1e-5) * 1.2
+
+    l_bins = np.clip((g_stretch * 16.0).astype(np.int32), 0, 15)
+    l_hist = np.bincount(l_bins.reshape(-1), minlength=16).astype(np.float32)
+    l_hist = l_hist / (float(l_hist.sum()) + 1e-5) * 0.8
+
+    ang = (np.arctan2(gy, gx) + np.pi) * (16.0 / np.pi)
+    o_bins = np.clip(ang.astype(np.int32), 0, 31)
+    o_hist = np.bincount(o_bins.reshape(-1), weights=mag.reshape(-1), minlength=32).astype(np.float32)
+    o_hist = o_hist / (float(o_hist.sum()) + 1e-5) * 1.0
+
+    lap = (
+        np.roll(g_norm, 1, 0) + np.roll(g_norm, -1, 0)
+        + np.roll(g_norm, 1, 1) + np.roll(g_norm, -1, 1)
+        - 4.0 * g_norm
+    )
+    lap_4 = _resize_np(np.abs(lap).astype(np.float32), (4, 4)).reshape(-1) * 0.45
+
+    vec = np.concatenate([lum_8, gx_4, gy_4, mag_4, radial, rg_4, yb_4, h_hist, l_hist, o_hist, lap_4]).astype(np.float32)
     norm = float(np.linalg.norm(vec))
     return (vec / norm) if norm > 1e-8 else vec
 
@@ -262,7 +346,10 @@ class ZoneAwareSuggestIndex:
                 "ru": s.get("ru") or dinfo.get("ru") or motif_id,
             })
         self.schemes = meta
-        self.scheme_vecs = np.stack(vecs) if vecs else np.zeros((0, 192), dtype=np.float32)
+        if vecs:
+            self.scheme_vecs = np.stack(vecs).astype(np.float32)
+        else:
+            self.scheme_vecs = np.zeros((0, 192), dtype=np.float32)
 
     def fit_marks_prototypes(self, marks: Sequence[Dict[str, Any]]) -> int:
         """Adapt/fine-tune index with confirmed manual `marks` prototypes."""
@@ -285,7 +372,7 @@ class ZoneAwareSuggestIndex:
                 "ru": dinfo.get("ru") or motif_id,
             })
         self.marks_meta = meta
-        self.marks_vecs = np.stack(vecs) if vecs else None
+        self.marks_vecs = np.stack(vecs).astype(np.float32) if vecs else None
         self._rerank_cache.clear()
         return len(meta)
 
@@ -299,21 +386,47 @@ class ZoneAwareSuggestIndex:
         exclude_rug_id: Optional[str] = None,
         top_k: int = 6,
         use_rot4: bool = True,
+        use_d4: bool = False,
+        extra_crops: Optional[Sequence[np.ndarray]] = None,
         filter_by_zone: bool = True,
         reranker: Optional[Callable[[np.ndarray, List[Dict[str, Any]]], List[Dict[str, Any]]]] = None,
     ) -> Dict[str, Any]:
-        """Return top-k motif/scheme suggestions with zone awareness and <=1.5s latency."""
+        """Return top-k motif/scheme suggestions with zone awareness and <=1.5s latency.
+
+        When `extra_crops` (confirmed repeats of the same motif on the *same* rug)
+        are provided, query vectors are L2-normalized averages per orientation.
+        """
         t0 = time.perf_counter()
         resolved_zone = zone or detect_zone(box, field_bbox=field_bbox)
         crop = crop_zone_aware(img_bgr, box, resolved_zone)
 
-        views = rot4_views(crop) if use_rot4 else [(0, crop)]
-        q_vecs = np.stack([self.embed_fn(v) for _, v in views])  # [R, D]
+        if use_d4:
+            views = d4_views(crop)
+        elif use_rot4:
+            views = rot4_views(crop)
+        else:
+            views = [(0, crop)]
+        q_vecs = np.stack([self.embed_fn(v) for _, v in views]).astype(np.float32)  # [R, D]
+
+        if extra_crops:
+            all_sets = [q_vecs]
+            for ec in extra_crops:
+                if ec is None:
+                    continue
+                if use_d4:
+                    ev = d4_views(ec)
+                elif use_rot4:
+                    ev = rot4_views(ec)
+                else:
+                    ev = [(0, ec)]
+                all_sets.append(np.stack([self.embed_fn(v) for _, v in ev]).astype(np.float32))
+            q_vecs = np.stack([pool_embeddings([s[r] for s in all_sets]) for r in range(len(views))]).astype(np.float32)
 
         best_by_motif: Dict[str, Dict[str, Any]] = {}
 
         if self.scheme_vecs is not None and len(self.schemes):
-            sim_mat = self.scheme_vecs.astype(np.float64) @ q_vecs.astype(np.float64).T
+            # Use float32 einsum to avoid spurious macOS Accelerate fp64 matmul RuntimeWarnings
+            sim_mat = np.einsum("nd,rd->nr", self.scheme_vecs.astype(np.float32), q_vecs)
             best_rot_idx = np.argmax(sim_mat, axis=1)
             best_sim = sim_mat[np.arange(len(self.schemes)), best_rot_idx]
 
@@ -340,7 +453,7 @@ class ZoneAwareSuggestIndex:
                     }
 
         if self.marks_vecs is not None and len(self.marks_meta):
-            sim_m = self.marks_vecs.astype(np.float64) @ q_vecs.astype(np.float64).T
+            sim_m = np.einsum("nd,rd->nr", self.marks_vecs.astype(np.float32), q_vecs)
             best_rot_m = np.argmax(sim_m, axis=1)
             best_sim_m = sim_m[np.arange(len(self.marks_meta)), best_rot_m]
             for idx, mm in enumerate(self.marks_meta):
