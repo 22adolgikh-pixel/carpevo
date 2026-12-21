@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+from urllib.parse import urlsplit
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -45,42 +46,21 @@ def _slugify(raw: str) -> str:
 
 def _normalize_open_license(raw: str) -> str:
     s = str(raw or "").strip().lower()
-    for lic in (
-        "cc by-sa 4.0", "cc by-sa 3.0", "cc by-sa 2.5", "cc by-sa 2.0",
-        "cc by 4.0", "cc by 3.0", "cc by 2.5 nl", "cc by 2.5", "cc by 2.0",
-        "public domain", "cc0", "fal",
-    ):
-        if lic in s:
-            return lic
-    return ""
+    return s if s in PC.OPEN_LICENSES else ""
 
 
 def _pick_source(rug: Dict[str, Any], sources_by_id: Dict[str, Dict[str, Any]]) -> tuple[str, str]:
-    rid = str(rug.get("id") or "")
+    """Never infer an academic source from registry order or an internal id."""
     url = str(rug.get("url") or "").strip()
     inv = str(rug.get("inv") or "").strip()
-    src_txt = str((rug.get("cat") or {}).get("src") or "").strip().lower()
-    ref = url or inv or rid
-
-    if "wikimedia" in url.lower() or "commons" in url.lower() or rid.startswith(("cm_", "wikimedia_")):
-        for cand in ("src:wikimedia_commons", "src:azcarpetmuseum"):
-            if cand in sources_by_id:
-                return cand, ref
-    if rid.startswith("azcm_") or "azcarpetmuseum" in url.lower() or "музей" in src_txt:
-        for cand in ("src:azcarpetmuseum", "src:national_carpet_museum"):
-            if cand in sources_by_id:
-                return cand, ref
-    if rid.startswith("aic_") and "src:aic" in sources_by_id:
-        return "src:aic", ref
-    if rid.startswith("met_") and "src:met_museum" in sources_by_id:
-        return "src:met_museum", ref
-    if "kerimov" in rid.lower() and "src:kerimov_1983" in sources_by_id:
-        return "src:kerimov_1983", str(rug.get("title") or rid)
-    # Fallback to first available museum/website source in registry
-    for sid, s in sources_by_id.items():
-        if s.get("source_type") in ("museum_catalog", "website"):
-            return sid, ref
-    return next(iter(sources_by_id.keys())), ref
+    sid = str(rug.get("source_id") or "").strip()
+    if sid:
+        return (sid, url or inv) if sid in sources_by_id and (url or inv) else ("", "")
+    if url.startswith("https://commons.wikimedia.org/wiki/File:") and urlsplit(url).path != "/wiki/File:":
+        for candidate in ("src:crawler_wikimedia", "src:wikimedia_commons"):
+            if candidate in sources_by_id:
+                return candidate, url
+    return "", ""
 
 
 def _safe_en_text(val: str, fallback: str) -> str:
@@ -105,20 +85,12 @@ def build_showcase_public_bundle(
     raw_sources: List[Dict[str, Any]] = []
     if sp_path.exists():
         sd = json.loads(sp_path.read_text(encoding="utf-8"))
-        raw_sources = sd.get("sources") or (sd if isinstance(sd, list) else [])
+        raw_sources = sd if isinstance(sd, list) else sd.get("sources") or []
     sources_by_id = {str(s["id"]): s for s in raw_sources if isinstance(s, dict) and s.get("id")}
-    if not sources_by_id:
-        sources_by_id = {
-            "src:studio_archive": {
-                "id": "src:studio_archive",
-                "source_type": "website",
-                "title": "Carpet Studio Archive",
-                "publishable": False,
-                "derived_publishable": True,
-            }
-        }
-
+    issues = []
     view = SP.get_showcase_pool_view(data_dir=dd, rugs_dir=rd, repo_root=REPO_ROOT)
+    if not view.get("items"):
+        issues.append("empty showcase pool")
     carpets: List[Dict[str, Any]] = []
     used_sources: set[str] = set()
     mode_counts: Dict[str, int] = {"open_photo": 0, "open_twin": 0, "reconstruction_2_5d": 0}
@@ -127,6 +99,7 @@ def build_showcase_public_bundle(
         rid = str(item.get("rid") or "").strip()
         rp = rd / f"{rid}.json"
         if not rp.exists():
+            issues.append(f"{rid}: missing rug JSON")
             continue
         rug = json.loads(rp.read_text(encoding="utf-8"))
         school_raw = str(item.get("school") or rug.get("school") or "").strip().lower()
@@ -139,7 +112,14 @@ def build_showcase_public_bundle(
         title_en = _safe_en_text(title_raw, f"Carpet {_slugify(rid)} ({school_raw or 'Azerbaijan'})")
 
         src_id, ref = _pick_source(rug, sources_by_id)
-        used_sources.add(src_id)
+        if src_id:
+            used_sources.add(src_id)
+        else:
+            issues.append(f"{rid}: unresolved source")
+        title_az = str(desc.get("title_az") or title_raw).strip()
+        if not title_az or _CYR.search(title_az):
+            title_az = ""
+            issues.append(f"{rid}: missing Latin AZ title")
 
         media: List[Dict[str, Any]] = []
         if mode == "open_photo":
@@ -177,6 +157,8 @@ def build_showcase_public_bundle(
                 "note": "Own vector + 2.5D pile reconstruction; original museum/book photo is not republished.",
             })
 
+        if mode in ("open_twin", "open_photo") and not media[0].get("publishable"):
+            issues.append(f"{rid}: missing photo URL or unrecognized license")
         conf_marks = [m for m in (rug.get("marks") or []) if isinstance(m, dict) and m.get("status") == "confirmed"]
         scheme_ids = sorted({str(m.get("scheme")).strip() for m in conf_marks if m.get("scheme")})
         motif_ids = sorted({str(m.get("motif")).strip() for m in conf_marks if m.get("motif")})
@@ -191,7 +173,7 @@ def build_showcase_public_bundle(
             "publish_mode": mode,
             "school_slug": school_slug,
             "title": {
-                "az": str(desc.get("title_az") or title_raw),
+                "az": title_az,
                 "en": _safe_en_text(str(desc.get("title_en") or ""), title_en),
                 "ru": str(desc.get("title_ru") or title_raw),
             },
@@ -219,7 +201,7 @@ def build_showcase_public_bundle(
                     "status": "review",  # T-013: scripts never set "verified"
                     "is_primary": True,
                 }
-            ],
+            ] if src_id else [],
         })
 
     bundle = {
@@ -238,10 +220,13 @@ def build_showcase_public_bundle(
         },
     }
 
-    errors = PC.check_bundle(bundle)
+    errors = issues + PC.check_bundle(bundle)
     bundle["provenance_errors"] = errors
 
     out_j = out_json or (REPO_ROOT / "data" / "showcase_public_v2.json")
+    if errors:
+        # Preserve the last successful export for downstream readers.
+        out_j = out_j.with_suffix(".rejected.json")
     out_j.parent.mkdir(parents=True, exist_ok=True)
     out_j.write_text(json.dumps(bundle, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -253,6 +238,7 @@ def build_showcase_public_bundle(
         f"- Экспортировано карточек: **{len(carpets)}** (готовых `7/7`: **{bundle['summary']['ready_7_of_7']}**, средняя готовность: **{bundle['summary']['avg_readiness_pct']}%**)",
         f"- Режимы публикации: `open_photo={mode_counts['open_photo']}` · `open_twin={mode_counts['open_twin']}` · `reconstruction_2_5d={mode_counts['reconstruction_2_5d']}`",
         f"- Проверка `T-013` (`provenance_check`): **{len(errors)} ошибок**",
+        f"- Файл: `{out_j.name}`",
         f"- Все статусы строго `review` (до подтверждения человеком-редактором).",
         "",
     ]
