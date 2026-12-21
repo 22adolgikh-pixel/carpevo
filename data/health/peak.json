@@ -1,10 +1,10 @@
 {
- "at": "2026-12-21 19:45:44",
- "rss_mb": 1598,
- "avail_mb": 4024,
+ "at": "2026-12-21 19:55:05",
+ "rss_mb": 2450,
+ "avail_mb": 3126,
  "heavy": "",
  "ui_heavy": "",
- "up_s": 10262,
+ "up_s": 10823,
  "threads": [
   "MainThread",
   "rect-periodic",
@@ -48,30 +48,30 @@
   "AnyIO worker thread"
  ],
  "mem_tail": [
-  "2026-12-21 19:43:32 rss=828MB avail=4782/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-21 19:43:42 rss=828MB avail=4783/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-21 19:43:53 rss=827MB avail=4768/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-21 19:44:03 rss=828MB avail=4770/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-21 19:44:13 rss=846MB avail=4792/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-21 19:44:23 rss=989MB avail=4616/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-21 19:44:33 rss=996MB avail=4619/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-21 19:44:43 rss=1004MB avail=4568/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-21 19:44:53 rss=1157MB avail=4444/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-21 19:45:03 rss=1297MB avail=4291/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-21 19:45:13 rss=1340MB avail=4269/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-21 19:45:23 rss=1393MB avail=4243/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-21 19:45:33 rss=1508MB avail=4145/11925MB limit=0MB heavy=- wait=0",
-  "2026-12-21 19:45:33 malloc_trim: rss 1508MB -> 1440MB",
-  "2026-12-21 19:45:44 rss=1598MB avail=4024/11925MB limit=0MB heavy=- wait=0"
+  "2026-12-21 19:53:27 rss=2125MB avail=3473/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-21 19:53:27 malloc_trim: rss 2125MB -> 2078MB",
+  "2026-12-21 19:53:37 rss=2136MB avail=3462/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-21 19:53:48 rss=2185MB avail=3374/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-21 19:53:48 malloc_trim: rss 2185MB -> 2142MB",
+  "2026-12-21 19:54:00 rss=2200MB avail=3359/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-21 19:54:11 rss=2251MB avail=3333/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-21 19:54:12 malloc_trim: rss 2251MB -> 2207MB",
+  "2026-12-21 19:54:22 rss=2280MB avail=3319/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-21 19:54:32 rss=2320MB avail=3272/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-21 19:54:32 malloc_trim: rss 2320MB -> 2273MB",
+  "2026-12-21 19:54:45 rss=2330MB avail=3268/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-21 19:54:55 rss=2381MB avail=3209/11925MB limit=0MB heavy=- wait=0",
+  "2026-12-21 19:54:55 malloc_trim: rss 2380MB -> 2329MB",
+  "2026-12-21 19:55:05 rss=2449MB avail=3126/11925MB limit=0MB heavy=- wait=0"
  ],
  "stacks": {
   "AnyIO worker thread": [
+   "_asyncio.py:1124 run",
    "_api.py:251 _run_sync_endpoint",
-   "studio_extensions.py:1965 api_revision_recolors",
-   "revision_center.py:936 build_recolor_items",
-   "revision_center.py:792 _fit_preview_for_mark",
-   "scheme_fit.py:582 fit_scheme_to_crop",
-   "scheme_fit.py:168 _rgb_to_lab"
+   "rugs.py:5944 micro_mission",
+   "rugs.py:8272 _sch_queue",
+   "rugs.py:8233 _sch_build",
+   "rugs.py:285 load"
   ],
   "text-facts": [
    "threading.py:1002 _bootstrap",
@@ -90,12 +90,10 @@
    "threading.py:327 wait"
   ],
   "Thread-8 (_loop)": [
-   "events.py:141 _loop",
-   "events.py:74 decisions",
-   "backend.py:1709 _ev_main",
-   "backend.py:1662 _ev_rug_twins",
-   "backend.py:98 jload",
-   "__init__.py:293 load"
+   "threading.py:1002 _bootstrap",
+   "threading.py:1045 _bootstrap_inner",
+   "threading.py:982 run",
+   "events.py:148 _loop"
   ],
   "cps-backup": [
    "threading.py:1002 _bootstrap",
