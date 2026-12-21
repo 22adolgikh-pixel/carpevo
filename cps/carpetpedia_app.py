@@ -737,6 +737,8 @@ def _render_page(
 def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
     db = CarpetpediaDB(db_path)
     db.bootstrap_from_repo(force=False)
+    from cps.showcase_preview import load_preview
+    preview = load_preview(db, os.getenv("CARPETPEDIA_LOCAL_PREVIEW_RIDS", ""))
     admin_user = (os.environ.get("CARPETPEDIA_ADMIN_USER") or "admin").strip()
     admin_pass = (os.environ.get("CARPETPEDIA_ADMIN_PASSWORD") or "").strip()
     if admin_pass:
@@ -1484,6 +1486,10 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
         title = r.get(f"title_{lang}") or r["title_en"]
         attrs = json.loads(r["attrs_json"] or "[]")
         is_pub = r["status"] == "published"
+        preview_url, translations = preview.get(r["id"], (None, {}))
+        draft = ""
+        if r["status"] == "review" and preview_url == r["url"] and lang in translations:
+            draft = f'<p class="showcase-draft">{_e(translations[lang])}</p>'
         review_banner = f'<div class="review">{_e(u["review_note"])}</div>' if not is_pub else ""
 
         norm_school = db.normalize_school_slug(r["school_slug"] or "")
@@ -1530,6 +1536,7 @@ def create_carpetpedia_app(db_path: Path | str = DEFAULT_DB_PATH) -> FastAPI:
         body = f"""
         {review_banner}
         <h1>{_e(title)}</h1>
+        {draft}
         <p class="sub">{_e(r["institution"])} · {_e(r["date_label"])} · {school_link}</p>
         <div class="article-wrap">
           <div class="article-body">
