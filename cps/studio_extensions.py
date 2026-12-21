@@ -1118,19 +1118,44 @@ def install_extensions(
 
         rgb = np.asarray(Image.open(img_p).convert("RGB"))
         H, W = rgb.shape[:2]
-        x, y, w, h = [float(v) for v in box]
-        x0, y0 = max(0, int(round(x * W))), max(0, int(round(y * H)))
-        x1, y1 = min(W, max(x0 + 4, int(round((x + w) * W)))), min(H, max(y0 + 4, int(round((y + h) * H))))
-        crop = rgb[y0:y1, x0:x1]
+
+        def _crop_box(b):
+            bx, by, bw, bh = [float(v) for v in b]
+            x0 = max(0, int(round(bx * W)))
+            y0 = max(0, int(round(by * H)))
+            x1 = min(W, max(x0 + 4, int(round((bx + bw) * W))))
+            y1 = min(H, max(y0 + 4, int(round((by + bh) * H))))
+            return rgb[y0:y1, x0:x1]
+
+        crops = [_crop_box(box)]
+        raw_extra = body.get("boxes") or body.get("extra_boxes")
+        if body.get("multi_repeat", True) and isinstance(raw_extra, (list, tuple)):
+            seen = {tuple(round(float(v), 5) for v in box)}
+            for eb in raw_extra:
+                if isinstance(eb, (list, tuple)) and len(eb) == 4:
+                    try:
+                        key = tuple(round(float(v), 5) for v in eb)
+                    except (TypeError, ValueError):
+                        continue
+                    if key not in seen and key[2] > 0 and key[3] > 0:
+                        seen.add(key)
+                        c = _crop_box(eb)
+                        if c.size > 0:
+                            crops.append(c)
+
         cpal = SF.extract_carpet_palette(rgb, k_max=7)
         carpet_hex = [SF._rgb_to_hex(c) for c in cpal[0]]
         try:
-            res = SF.fit_scheme_to_crop(crop, sch, carpet_palette=cpal, split_regions=True)
+            if len(crops) >= 2 and hasattr(SF, "fit_scheme_multi_repeat"):
+                res = SF.fit_scheme_multi_repeat(crops, sch, carpet_palette=cpal, split_regions=True)
+            else:
+                res = SF.fit_scheme_to_crop(crops[0], sch, carpet_palette=cpal, split_regions=True)
         except Exception as e:
             return JSONResponse({"ok": False, "error": f"fit_failed: {type(e).__name__}: {e}"}, status_code=422)
         fs = res.get("fitted_scheme") or {}
         ori = res.get("orientation") or {}
-        return {
+        repeats_used = sum(1 for rf in (res.get("repeat_fits") or []) if rf.get("used")) or int(res.get("n_repeats") or 1)
+        out = {
             "ok": True,
             "rid": rid,
             "scheme_id": sid,
@@ -1140,7 +1165,11 @@ def install_extensions(
             "r2": round(float(res.get("fit_score") or 0.0), 4),
             "rot_deg": int(ori.get("rot_deg") or 0),
             "flip_h": bool(ori.get("flip_h")),
+            "repeats_used": repeats_used,
         }
+        if "palette_spread_de" in res and res["palette_spread_de"] is not None:
+            out["palette_spread_de"] = round(float(res["palette_spread_de"]), 2)
+        return out
 
     def _recolor_etalon_stats() -> Dict[str, Any]:
         paths = [Path(DATA) / "recolor_etalons.jsonl"]

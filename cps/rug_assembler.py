@@ -203,7 +203,7 @@ def assemble_rug(
             py1 = max(py0 + 2, min(ih, int(round((by + bh) * ih))))
             crop = rect_rgb[py0:py1, px0:px1]
             if crop.size > 0:
-                fit_res = fit_scheme_to_crop(crop, sch)
+                fit_res = fit_scheme_to_crop(crop, sch, split_regions=True)
                 use_scheme = fit_res["fitted_scheme"]
                 fit_logs.append({
                     "scheme_id": sch.get("id"),
