@@ -1164,7 +1164,9 @@ def find_hybrid_repeats(
             votes = int(item.get("votes") or 1)
             det_sc = float(item.get("det_score") or 0.0)
             bonus = float(vote_bonus) * max(0, votes - 1)
-            fused = min(1.0, dw_n * det_sc + ew_n * max(0.0, min(1.0, best_cos)) + bonus)
+            blended = dw_n * det_sc + ew_n * max(0.0, min(1.0, best_cos))
+            # CPU HOG+Lab fallback is color-sensitive: don't let it crush strong OpenCV matches on recolored repeats
+            fused = min(1.0, max(det_sc * 0.96, blended) + bonus)
             item["score"] = round(float(fused), 4)
             # Adaptive noise gate: drop single-source low-det noise unless strong shape/embedding match
             if votes < 2 and det_sc < noise_floor and best_cos < 0.76:
