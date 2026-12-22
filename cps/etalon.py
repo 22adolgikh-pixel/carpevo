@@ -10,7 +10,13 @@ import os, json, time, threading, math, random
 import numpy as np
 import motif_search as MS
 
-state = {"running": False, "done": 0, "total": 0, "stage": "", "found": 0, "error": "", "last": "", "finished": ""}
+state = {"running": False, "stop": False, "done": 0, "total": 0, "rug_done": 0, "rug_total": 0, "eta_s": 0, "t0": 0, "stage": "", "found": 0, "error": "", "last": "", "finished": ""}
+
+
+def stop():
+    if state.get("running"):
+        state["stop"] = True
+    return state
 NOTE = "эталон: "
 MIN_POS = 3
 
@@ -340,7 +346,7 @@ def targets(e, A):
 def run(keys, load_all, add_marks, heavy, names=None, on_done=None, limit_rugs=400, load_img=None, save_eval=None):
     """keys — какие элементы (None — все, у кого ≥ MIN_POS ✓); add_marks(rid, [mark]) → сколько добавлено"""
     if state["running"]: return False
-    state.update(running=True, done=0, total=0, found=0, error="", stage="обучение")
+    state.update(running=True, stop=False, done=0, total=0, rug_done=0, rug_total=0, eta_s=0, t0=time.time(), found=0, error="", stage="обучение")
 
     def go():
         try:
@@ -353,9 +359,15 @@ def run(keys, load_all, add_marks, heavy, names=None, on_done=None, limit_rugs=4
                 todo += [sub(E[k], c, i, len(big)) for i, c in enumerate(big)]
             state["total"] = len(todo); rep = [f"{n}: образцы разной формы, каждой меньше {MIN_POS} ✓ — не искал" for n in skipped]
             for e in todo:
+                if state.get("stop"):
+                    rep.append("остановлено вручную")
+                    break
                 sh = f" · форма {e['shape'] + 1}" if e.get("shape") is not None else ""
                 state["stage"] = f"«{e['name']}{sh}»: самопроверка на {len(e['rugs'])} коврах с ✓"
                 ev = heavy(lambda: evaluate(e, E, A, load_img), "эталоны: самопроверка")
+                if state.get("stop"):
+                    rep.append("остановлено вручную")
+                    break
                 cfg = pick(ev); C = CFGS[cfg]
                 if save_eval: save_eval(e["key"] + (f"#{e['shape'] + 1}" if sh else ""), {"name": e["name"] + sh, "eval": ev, "cfg": cfg, "npos": len(e["pos"]), "rugs": len(e["rugs"]), "at": int(time.time())})
                 state["stage"] = f"«{e['name']}{sh}»: учусь на {len(e['pos'])} образцах"
@@ -363,9 +375,18 @@ def run(keys, load_all, add_marks, heavy, names=None, on_done=None, limit_rugs=4
                 if not model: state["done"] += 1; continue
                 tg = targets(e, A)[:limit_rugs]; n = 0
                 tpls = heavy(lambda: templates(e, load_img), "эталоны: образцы") if (load_img and C["refine"]) else []
+                state["rug_done"] = 0; state["rug_total"] = len(tg); el_t0 = time.time()
                 state["stage"] = f"«{e['name']}{sh}»: ищу на {len(tg)} коврах"
-                for rid in tg:
+                for ri, rid in enumerate(tg):
+                    if state.get("stop"):
+                        break
                     hits = heavy(lambda: find(cfg, model, tpls, rid, A, load_img), "эталоны: поиск")
+                    state["rug_done"] = ri + 1
+                    dt_el = time.time() - el_t0
+                    avg_r = dt_el / max(1, ri + 1)
+                    rem_cur = max(0, len(tg) - (ri + 1)) * avg_r
+                    rem_els = max(0, len(todo) - state["done"] - 1) * max(1, len(tg)) * avg_r
+                    state["eta_s"] = int(rem_cur + rem_els)
                     if not hits: continue
                     g = ""; ms = []
                     for j, (p, b, ang, fl) in enumerate(hits):
@@ -378,12 +399,15 @@ def run(keys, load_all, add_marks, heavy, names=None, on_done=None, limit_rugs=4
                 state["found"] += n; state["done"] += 1
                 ev_ = ev.get(cfg) or {}
                 rep.append(f"{e['name']}{sh}: {n}" + (f" (самопроверка: рамки совпали в {round(100 * ev_['recall'])} %)" if ev_ else ""))
+                if state.get("stop"):
+                    rep.append("остановлено вручную")
+                    break
             state["last"] = "; ".join(rep) or "нечего искать — нужно ≥ 3 проверенных образца элемента"
             state["finished"] = time.strftime("%Y-%m-%d %H:%M")
             if on_done: on_done(f"найдено {state['found']} мест ({state['last'][:300]})")
         except Exception as ex:
             state["error"] = str(ex)[:300]
         finally:
-            state.update(running=False, stage="")
+            state.update(running=False, stop=False, stage="", eta_s=0)
     threading.Thread(target=go, daemon=True).start()
     return True

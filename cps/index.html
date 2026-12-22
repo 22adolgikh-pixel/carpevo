@@ -3107,8 +3107,9 @@ async function pollHeavyStatus(){if(document.hidden)return;try{const h=await api
   if(h.run)parts.push(h.run+(h.elapsed_s?` (${fmtHeavyDur(h.elapsed_s)})`:'')+(h.wait?` · в очереди ${h.wait}`:''));
   const activeSrv=new Set();
   if(h.run){const k='srv:run';activeSrv.add(k);if(!_AL_DISMISSED.has(k))stTask(k,h.run+(h.wait?` · в очереди ${h.wait}`:''),'Сервер: фоновый прогон');}
-  (h.bg_tasks||[]).forEach((t,idx)=>{if(!t||!t.name)return;const pr=(t.total>0)?` ${t.done}/${t.total}`:'';const eta=(t.eta_s>0)?` · ≈${fmtHeavyDur(t.eta_s)}`:'';parts.push(t.name+pr+eta);
-    const k='srv:'+(t.id||t.name||idx);activeSrv.add(k);if(!_AL_DISMISSED.has(k))stTask(k,t.name+pr+eta,'Фоновый батч');});
+  (h.bg_tasks||[]).forEach((t,idx)=>{if(!t||!t.name)return;const pr=(t.total>0)?` ${t.done}/${t.total}`:'';const eta=(t.eta_s>0)?` · ≈${fmtHeavyDur(t.eta_s)}`:'';const txt=t.name+pr+eta+(t.stopping?' · останавливаю…':'');parts.push(txt);
+    const k='srv:'+(t.id||t.name||idx);activeSrv.add(k);if(!_AL_DISMISSED.has(k)){const el=stTask(k,txt,'Фоновый батч');
+      if(el&&t.stop_url&&!t.stopping){let sb=el.querySelector('.al-stop');if(!sb){sb=document.createElement('button');sb.type='button';sb.className='sm al-stop';sb.style.cssText='pointer-events:auto;margin-top:6px;color:var(--bad)';sb.textContent='⏹ Остановить';sb.onclick=async()=>{sb.disabled=true;sb.textContent='Останавливаю…';try{await api(t.stop_url,{});stat('Запрос на остановку отправлен — завершится после текущего ковра','ok');}catch(e){fail(e);}};const tx=el.querySelector('.tx');if(tx)tx.appendChild(sb);}}}});
   [..._AL_TASKS.keys()].filter(k=>k.startsWith('srv:')&&!activeSrv.has(k)).forEach(k=>{_AL_DISMISSED.delete(k);stTask(k,null);});
   [...activeJobs].filter(k=>k.startsWith('srv:')&&!activeSrv.has(k)).forEach(k=>activeJobs.delete(k));
   activeSrv.forEach(k=>activeJobs.add(k));

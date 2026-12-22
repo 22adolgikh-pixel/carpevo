@@ -1239,6 +1239,23 @@ def install(app, DATA, D_WORK):
         except Exception:
             pass
         try:
+            if ET.state.get("running"):
+                el_d, el_t = int(ET.state.get("done") or 0), int(ET.state.get("total") or 0)
+                r_d, r_t = int(ET.state.get("rug_done") or 0), int(ET.state.get("rug_total") or 0)
+                stg = ET.state.get("stage") or "эталоны: поиск"
+                lbl = f"{stg} ({r_d}/{r_t} ковров)" if r_t > 0 else stg
+                bg_tasks.append({
+                    "id": "etalon",
+                    "name": lbl,
+                    "done": el_d,
+                    "total": el_t,
+                    "eta_s": int(ET.state.get("eta_s") or 0) or None,
+                    "stop_url": "/api/etalon/stop",
+                    "stopping": bool(ET.state.get("stop")),
+                })
+        except Exception:
+            pass
+        try:
             if _tone.get("run"):
                 bg_tasks.append({"name": "оценка цвет/чб фото"})
         except Exception:
@@ -1584,6 +1601,10 @@ def install(app, DATA, D_WORK):
         if not MS.status().get("indexed"): return JSONResponse({"error": "индекс узоров ещё не построен (События → «Индекс узоров»)"}, 400)
         et_run(body.get("keys") or None)
         return ET.state
+
+    @app.post("/api/etalon/stop")
+    def api_etalon_stop():
+        return ET.stop()
 
     @app.post("/api/etalon/refine")
     async def api_etalon_refine(body: dict = Body(default={})):
