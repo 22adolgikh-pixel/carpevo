@@ -4469,10 +4469,10 @@ function dupCheckDraw(){const B=$('msBody'),bar=$('dcBar');if(!B)return;const j=
       try{await api('/api/rugs_bulk_set',{ids:mem,fragment:true});await api('/api/rugs_same_bulk',{pairs,ok:false});P.filter(q=>f(q.a)===root).forEach(q=>q.ok={ok:false,by:(window.ME&&ME.name)||''});stat(`фрагменты: ${mem.length} фото, пар отвечено: ${pairs.length}`,'ok');dupCheckDraw();}catch(e){fail(e);}});
     const a=row.querySelector('[data-dok]'),b=row.querySelector('[data-dno]'),c=row.querySelector('[data-dsim]');a&&(a.onclick=()=>ans(true));b&&(b.onclick=()=>ans(false));c&&(c.onclick=()=>ans(false,true));});}
 // ---- v11.5: «на что это похоже» — подсказка названия по форме (сервер: shape_hint.py) ----
-const SHC={};
+const SHC={},SHC_INFLIGHT={};
 async function rugShapeHint(m,force){const E=$('rgShape');if(!E||!R.rug)return;const rid=R.rug.id,key=rid+'|'+m.box.map(v=>v.toFixed(4)).join(',')+'|'+(m.zone||'');
   if(force)E.innerHTML='<small class="mut"><span class="spin"></span> ищу похожие по форме…</small>';
-  let j=SHC[key];if(!j){stTask('shape-hint','Ищу похожие узоры по форме…','Поиск узоров');try{j=await api('/api/rugs/'+encodeURIComponent(rid)+'/shape_hint',{box:m.box,zone:m.zone||''});SHC[key]=j;const ks=Object.keys(SHC);if(ks.length>120)delete SHC[ks[0]];stTask('shape-hint',null);}catch(e){stTaskDone('shape-hint','Подсказка по форме не удалась: '+(e.message||e),'err');E.innerHTML='<small class="mut">подсказка по форме не удалась: '+esc(e.message||e)+'</small>';return;}}
+  let j=SHC[key];if(!j){if(SHC_INFLIGHT[key]){j=await SHC_INFLIGHT[key].catch(()=>null);if(!j)return;}else{stTask('shape-hint','Ищу похожие узоры по форме…','Поиск узоров');const p=api('/api/rugs/'+encodeURIComponent(rid)+'/shape_hint',{box:m.box,zone:m.zone||''});SHC_INFLIGHT[key]=p;try{j=await p;SHC[key]=j;const ks=Object.keys(SHC);if(ks.length>120)delete SHC[ks[0]];stTask('shape-hint',null);}catch(e){if(R.sel&&R.sel.id===m.id&&$('rgShape')){stTaskDone('shape-hint','Подсказка по форме не удалась: '+(e.message||e),'err');$('rgShape').innerHTML='<small class="mut">подсказка по форме не удалась: '+esc(e.message||e)+'</small>';}else{stTask('shape-hint',null);}return;}finally{delete SHC_INFLIGHT[key];}}}
   if(!R.sel||R.sel.id!==m.id||!$('rgShape'))return;const F=$('rgShape');
   const nm=c=>c.az||c.name||c.id||'?';
   const sch=(j.schemes||[]).slice(0,6),mk=(j.marks||[]).slice(0,4),m109=(j.motifs_t109||[]).slice(0,4);

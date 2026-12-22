@@ -746,6 +746,7 @@ def _fit_preview_for_mark(
     img_path_fn: Optional[Callable[[str], Optional[str]]] = None,
     data_dir: Optional[Path] = None,
     run_fit: bool = True,
+    img_cache: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     rc = mark.get("recolor")
     if isinstance(rc, dict) and rc.get("rows") and rc.get("palette"):
@@ -782,13 +783,18 @@ def _fit_preview_for_mark(
                     from . import scheme_fit as SF
                 except ImportError:
                     import scheme_fit as SF
-                rgb = np.asarray(Image.open(img_p).convert("RGB"))
+                if img_cache is not None and rid in img_cache:
+                    rgb, cpal = img_cache[rid]
+                else:
+                    rgb = np.asarray(Image.open(img_p).convert("RGB"))
+                    cpal = SF.extract_carpet_palette(rgb, k_max=7)
+                    if img_cache is not None:
+                        img_cache[rid] = (rgb, cpal)
                 H, W = rgb.shape[:2]
                 bx, by_, bw, bh = [float(v) for v in (mark.get("box") or [0, 0, 1, 1])]
                 x0, y0 = max(0, int(round(bx * W))), max(0, int(round(by_ * H)))
                 x1, y1 = min(W, max(x0 + 4, int(round((bx + bw) * W)))), min(H, max(y0 + 4, int(round((by_ + bh) * H))))
                 crop = rgb[y0:y1, x0:x1]
-                cpal = SF.extract_carpet_palette(rgb, k_max=7)
                 res = SF.fit_scheme_to_crop(crop, sch_mat, carpet_palette=cpal, split_regions=True)
                 fs = res.get("fitted_scheme") or {}
                 if fs.get("rows") and fs.get("palette"):
@@ -930,9 +936,12 @@ def build_recolor_items(
     sliced = filtered[off : off + lim]
 
     out_items: List[Dict[str, Any]] = []
+    img_cache: Dict[str, Any] = {}
+    fit_deadline = time.monotonic() + 8.0
     for idx, x in enumerate(sliced):
         mk = x.pop("_mark")
         upd = x.pop("_updated")
+        allow_fit = (idx < fit_limit) and (time.monotonic() < fit_deadline)
         x["preview"] = _fit_preview_for_mark(
             rid=x["rid"],
             mark=mk,
@@ -941,7 +950,8 @@ def build_recolor_items(
             rug_updated=upd,
             img_path_fn=img_path_fn,
             data_dir=data_dir,
-            run_fit=(idx < fit_limit),
+            run_fit=allow_fit,
+            img_cache=img_cache,
         )
         out_items.append(x)
 

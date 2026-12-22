@@ -6751,15 +6751,16 @@ def install(app, DATA, D_WORK):
     @app.post("/api/rugs/{rid}/shape_hint")
     async def api_shape_hint(rid: str, request: Request):
         """Обведённый элемент → на что он похож: схемы студии (с поворотом) и названные элементы на других коврах."""
-        b = await request.json(); p = img_path(rid); a = cv2.imread(p) if p else None
-        if a is None: return JSONResponse({"error": "нет такого ковра"}, 404)
+        b = await request.json()
         try: x, y, w, h = [float(v) for v in b.get("box")][:4]
         except Exception: return JSONResponse({"error": "нет рамки"}, 400)
 
         def work():
+            p = img_path(rid); a = cv2.imread(p) if p else None
+            if a is None: return JSONResponse({"error": "нет такого ковра"}, 404)
             H, W = a.shape[:2]
             r0 = load(rid) or {}
-            rq0 = rect_quad(r0); rp0 = rect_path(rid, r0) if rq0 else None; ra0 = cv2.imread(rp0) if rp0 else None
+            rq0 = rect_quad(r0); rp0 = rect_path(rid, r0, build=False) if rq0 else None; ra0 = cv2.imread(rp0) if rp0 else None
             if ra0 is not None:
                 fw0, _ = rect_boxmap(_mark_quad(r0, rq0), rid=rid, r=r0)
                 sbox = fw0([x, y, w, h]); simg = ra0
