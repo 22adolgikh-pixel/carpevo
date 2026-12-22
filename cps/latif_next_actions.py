@@ -176,9 +176,13 @@ def load_micro_counts(micro_path: Path) -> Dict[str, Any]:
 
 
 def load_recolor_etalon_timestamps(paths: Sequence[Path]) -> List[float]:
-    """Return deduplicated etalon timestamps across given jsonl paths."""
+    """Return deduplicated etalon timestamps across given jsonl paths (excluding empty records)."""
     fallback = max((p.stat().st_mtime for p in paths if p.exists()), default=0.0)
-    return [parse_ts(e.get("ts") or e.get("t")) or float(fallback) for e in RE.load_state(paths).records]
+    return [
+        parse_ts(e.get("ts") or e.get("t")) or float(fallback)
+        for e in RE.load_state(paths).records
+        if e.get("rows") and e.get("palette")
+    ]
 
 
 def _artifact_timestamp(models_dir: Path, spec: Dict[str, Any], override_ts: Optional[float] = None) -> Tuple[Optional[float], Optional[str], bool]:
@@ -300,13 +304,14 @@ def apply_mission_auto_transition(
     """T-129 item 3: Check goal completion (e.g. 15/15 recolor) and auto-transition stage."""
     calib = load_schemefit_calib(models_dir)
     state = load_mission_state(data_dir)
-    et_ts = load_recolor_etalon_timestamps([data_dir / "recolor_etalons.jsonl"])
+    et_ts = load_recolor_etalon_timestamps(RE.log_paths(data_dir / "recolor_etalons.jsonl"))
     latest_et = max(et_ts) if et_ts else 0.0
     calib_ts = parse_ts((calib or {}).get("trained_ts") or (calib or {}).get("t")) or 0.0
     if calib and not calib_ts and (models_dir / "schemefit_calib_v1.json").exists():
         calib_ts = float((models_dir / "schemefit_calib_v1.json").stat().st_mtime)
 
-    calib_fresh = bool(calib) and (calib_ts >= latest_et or int((calib or {}).get("n_etalons") or 0) >= len(et_ts))
+    n_calib = int((calib or {}).get("n_etalons") or 0)
+    calib_fresh = bool(calib) and (calib_ts >= latest_et) and (n_calib >= len(et_ts))
     forced_stage2 = state.get("recolor_stage") == "recolor_verify"
 
     updated_goals: List[Dict[str, Any]] = []

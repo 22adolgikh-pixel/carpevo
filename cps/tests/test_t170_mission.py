@@ -1,0 +1,98 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from cps import latif_next_actions as LNA
+from cps import recolor_etalons as RE
+from cps import showcase_pool as SP
+from cps.tools import calibrate_schemefit as CAL
+
+
+def _base_record(**kw):
+    rec = {
+        "rid": "azcm_72",
+        "mark_id": "m0",
+        "scheme_id": "t40_f03",
+        "purpose": "reference",
+        "verified": True,
+        "rows": ["01", "10"],
+        "palette": ["#ffffff", "#1a1a1a"],
+        "ts": 1700000000,
+    }
+    rec.update(kw)
+    return rec
+
+
+class TestT170MissionAndLegacy(unittest.TestCase):
+    def test_empty_palette_cannot_complete_step5(self):
+        with tempfile.TemporaryDirectory() as td:
+            log = Path(td) / "recolor_etalons.jsonl"
+            log.write_text(json.dumps(_base_record(palette=[], rows=[])), encoding="utf-8")
+            self.assertEqual(len(CAL.load_etalons_multi([log])), 0)
+            rids = RE.load_state([log]).rids()
+            self.assertEqual(rids, set())
+            chk = SP.evaluate_rug_checklist({"marks": [], "layout": {"bounds": [0, 1]}}, rid="azcm_72", etalon_rids=rids)
+            step5 = next(s for s in chk["checklist"] if s["key"] == "recolor_pbr")
+            self.assertFalse(step5["done"])
+
+    def test_mission_excludes_empty_record(self):
+        with tempfile.TemporaryDirectory() as td:
+            log = Path(td) / "recolor_etalons.jsonl"
+            log.write_text(json.dumps(_base_record(ts=1000, rows=[], palette=[])), encoding="utf-8")
+            self.assertEqual(LNA.load_recolor_etalon_timestamps([log]), [])
+
+    def test_newest_revision_across_logs(self):
+        with tempfile.TemporaryDirectory() as td:
+            p1 = Path(td) / "a.jsonl"
+            p2 = Path(td) / "b.jsonl"
+            # Explicit records: newer ts=20 in p1, older ts=10 in p2
+            p1.write_text(json.dumps(_base_record(ts=20)) + "\n", encoding="utf-8")
+            p2.write_text(json.dumps(_base_record(ts=10)) + "\n", encoding="utf-8")
+            self.assertEqual(CAL.load_etalons_multi([p1, p2])[0]["ts"], 20)
+            self.assertEqual(CAL.load_etalons_multi([p2, p1])[0]["ts"], 20)
+
+            # Legacy records (no purpose): newer ts=200 must win regardless of file order
+            leg_new = _base_record(mark_id="m_leg", ts=200)
+            leg_old = _base_record(mark_id="m_leg", ts=100)
+            leg_new.pop("purpose")
+            leg_old.pop("purpose")
+            p1.write_text(json.dumps(leg_new) + "\n", encoding="utf-8")
+            p2.write_text(json.dumps(leg_old) + "\n", encoding="utf-8")
+            self.assertEqual(CAL.load_etalons_multi([p1, p2])[0]["ts"], 200)
+            self.assertEqual(CAL.load_etalons_multi([p2, p1])[0]["ts"], 200)
+
+    def test_replacement_invalidates_mission(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            log = root / "recolor_etalons.jsonl"
+            log.write_text(
+                "\n".join(json.dumps(_base_record(ts=1700000020, mark_id=str(i))) for i in range(15)),
+                encoding="utf-8",
+            )
+            model = {"n_etalons": 15, "trained_ts": 1700000010, "params": CAL.SF.DEFAULT_CALIB}
+            (root / "schemefit_calib_v1.json").write_text(json.dumps(model), encoding="utf-8")
+            goals, _ = LNA.apply_mission_auto_transition(
+                [{"id": "recolor", "done": 15, "target": 15}],
+                data_dir=root,
+                models_dir=root,
+                mc={},
+                left={},
+            )
+            self.assertEqual(goals[0]["id"], "recolor")
+
+    def test_revocation_history_preserved(self):
+        with tempfile.TemporaryDirectory() as td:
+            log = Path(td) / "recolor_etalons.jsonl"
+            rec_ref = _base_record(ts=10, purpose="reference")
+            rec_rev = _base_record(ts=20, purpose="revoked")
+            log.write_text(json.dumps(rec_ref) + "\n" + json.dumps(rec_rev) + "\n", encoding="utf-8")
+            st = RE.load_state([log])
+            self.assertIn(("azcm_72", "m0"), st.decided)
+            self.assertIn(("azcm_72", "m0"), st.revoked)
+            self.assertEqual(st.records, [])
+            self.assertEqual(st.rids(), set())
+
+
+if __name__ == "__main__":
+    unittest.main()
