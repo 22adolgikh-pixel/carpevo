@@ -1,0 +1,1027 @@
+{
+  "schema": "carpets.wiki/t155_audit/v1",
+  "recolors": {
+    "total_rug_files": 4918,
+    "etalon_files": [
+      {
+        "path": "data/recolor_etalons.jsonl",
+        "exists": false,
+        "records": 0
+      },
+      {
+        "path": "cps/data/recolor_etalons.jsonl",
+        "exists": false,
+        "records": 0
+      }
+    ],
+    "etalon_records": 0,
+    "variant_files": [
+      {
+        "path": "data/scheme_variants.jsonl",
+        "exists": false,
+        "records": 0
+      },
+      {
+        "path": "cps/data/scheme_variants.jsonl",
+        "exists": false,
+        "records": 0
+      }
+    ],
+    "variant_records": 0,
+    "rug_mark_recolors": 0,
+    "rug_mark_recolors_by": {},
+    "micro_recolor_rugs": 0,
+    "micro_recolor_votes": 0,
+    "revision_center_counts": {
+      "all": 2815,
+      "pending": 2815,
+      "etalon": 0,
+      "bad": 0,
+      "all_unfiltered": 2815,
+      "rect_hires": 1500
+    }
+  },
+  "schemefit": {
+    "calib_model_path": "cps/models/schemefit_calib_v1.json",
+    "calib_model_exists": false,
+    "calib_model_payload": null,
+    "calib_report_exists": true,
+    "active_params": {
+      "merge_de": 18.0,
+      "thin_pct": 65.0,
+      "outline_dark_bias": 0.0,
+      "palette_adj_penalty": 18.0,
+      "palette_snap_max_de": 28.0,
+      "palette_min_de": 14.0
+    },
+    "default_params": {
+      "merge_de": 18.0,
+      "thin_pct": 65.0,
+      "outline_dark_bias": 0.0,
+      "palette_adj_penalty": 18.0,
+      "palette_snap_max_de": 28.0,
+      "palette_min_de": 14.0
+    },
+    "dry_runs": [
+      {
+        "rid": "azcm_72",
+        "pending_total": 6,
+        "tested": 3,
+        "fit_ok_count": 3,
+        "elapsed_s": 1.059,
+        "samples": [
+          {
+            "mark_id": "mmx8vq59p3",
+            "scheme": "t156_f03",
+            "ok": true,
+            "source": "schemefit",
+            "r2": 0.0573,
+            "palette_len": 6
+          },
+          {
+            "mark_id": "mmxah2x3c0",
+            "scheme": "t156_f03",
+            "ok": true,
+            "source": "schemefit",
+            "r2": 0.0578,
+            "palette_len": 6
+          },
+          {
+            "mark_id": "mmxah2x3c1",
+            "scheme": "t156_f03",
+            "ok": true,
+            "source": "schemefit",
+            "r2": 0.0799,
+            "palette_len": 6
+          }
+        ]
+      },
+      {
+        "rid": "azr_kuba_perepedil26",
+        "pending_total": 74,
+        "tested": 3,
+        "fit_ok_count": 3,
+        "elapsed_s": 1.09,
+        "samples": [
+          {
+            "mark_id": "m1795806680728x0",
+            "scheme": "t172_f01",
+            "ok": true,
+            "source": "schemefit",
+            "r2": 0.0161,
+            "palette_len": 3
+          },
+          {
+            "mark_id": "m1795858979493x2",
+            "scheme": "t104_f04",
+            "ok": true,
+            "source": "schemefit",
+            "r2": 0.0635,
+            "palette_len": 5
+          },
+          {
+            "mark_id": "mmx0psr50",
+            "scheme": "t172_f01",
+            "ok": true,
+            "source": "schemefit",
+            "r2": 0.001,
+            "palette_len": 3
+          }
+        ]
+      },
+      {
+        "rid": "cm_6638fc4997",
+        "pending_total": 77,
+        "tested": 3,
+        "fit_ok_count": 3,
+        "elapsed_s": 0.897,
+        "samples": [
+          {
+            "mark_id": "m17953551830e",
+            "scheme": "t73_f02",
+            "ok": true,
+            "source": "schemefit",
+            "r2": 0.0942,
+            "palette_len": 4
+          },
+          {
+            "mark_id": "m17953551830s",
+            "scheme": "t73_f02",
+            "ok": true,
+            "source": "schemefit",
+            "r2": 0.1608,
+            "palette_len": 4
+          },
+          {
+            "mark_id": "m179535518310e",
+            "scheme": "t73_f02",
+            "ok": true,
+            "source": "schemefit",
+            "r2": 0.0421,
+            "palette_len": 3
+          }
+        ]
+      },
+      {
+        "rid": "wikimedia_File_Аран_jpg",
+        "pending_total": 28,
+        "tested": 3,
+        "fit_ok_count": 3,
+        "elapsed_s": 0.947,
+        "samples": [
+          {
+            "mark_id": "mmx929zgs",
+            "scheme": "t167_f05",
+            "ok": true,
+            "source": "schemefit",
+            "r2": 0.1064,
+            "palette_len": 3
+          },
+          {
+            "mark_id": "mmx92a1pi0",
+            "scheme": "t167_f05",
+            "ok": true,
+            "source": "schemefit",
+            "r2": 0.0831,
+            "palette_len": 3
+          },
+          {
+            "mark_id": "mmx92a1pi1",
+            "scheme": "t167_f05",
+            "ok": true,
+            "source": "schemefit",
+            "r2": 0.0486,
+            "palette_len": 3
+          }
+        ]
+      }
+    ]
+  },
+  "showcase": {
+    "pool_path": "/Users/dolgikh/carpevo/data/showcase_pool.json",
+    "header_pilot_ids": [
+      "azr_kuba_perepedil26",
+      "cm_6638fc4997",
+      "azcm_72",
+      "azcm_117"
+    ],
+    "total": 23,
+    "ready_count": 0,
+    "pilot_count": 7,
+    "avg_readiness_pct": 40,
+    "school_counts": {
+      "guba": {
+        "total": 4,
+        "ready": 0
+      },
+      "karabakh": {
+        "total": 5,
+        "ready": 0
+      },
+      "shirvan": {
+        "total": 3,
+        "ready": 0
+      },
+      "gazakh": {
+        "total": 3,
+        "ready": 0
+      },
+      "baku": {
+        "total": 3,
+        "ready": 0
+      },
+      "ganja": {
+        "total": 1,
+        "ready": 0
+      },
+      "tabriz": {
+        "total": 3,
+        "ready": 0
+      },
+      "ganja-gazakh": {
+        "total": 1,
+        "ready": 0
+      }
+    },
+    "pilots": [
+      {
+        "rid": "azcm_72",
+        "pilot": true,
+        "school": "karabakh",
+        "readiness_pct": 57,
+        "done_steps": 4,
+        "total_steps": 7,
+        "publish_mode": "open_twin",
+        "open_twin_ids": [
+          "cm_2f1f3cf168"
+        ],
+        "rect_img_exists": true,
+        "raw_img_exists": true,
+        "marks": {
+          "confirmed": 6,
+          "confirmed_scheme": 6,
+          "confirmed_full": 6,
+          "proposed": 21,
+          "rejected": 11
+        },
+        "missing_steps": [
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "azr_kuba_perepedil26",
+        "pilot": true,
+        "school": "guba",
+        "readiness_pct": 57,
+        "done_steps": 4,
+        "total_steps": 7,
+        "publish_mode": "reconstruction_2_5d",
+        "open_twin_ids": [],
+        "rect_img_exists": true,
+        "raw_img_exists": false,
+        "marks": {
+          "confirmed": 94,
+          "confirmed_scheme": 74,
+          "confirmed_full": 74,
+          "proposed": 3,
+          "rejected": 64
+        },
+        "missing_steps": [
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "cm_6638fc4997",
+        "pilot": true,
+        "school": "ganja-gazakh",
+        "readiness_pct": 57,
+        "done_steps": 4,
+        "total_steps": 7,
+        "publish_mode": "open_photo",
+        "open_twin_ids": [],
+        "rect_img_exists": true,
+        "raw_img_exists": false,
+        "marks": {
+          "confirmed": 77,
+          "confirmed_scheme": 77,
+          "confirmed_full": 0,
+          "proposed": 12,
+          "rejected": 0
+        },
+        "missing_steps": [
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "kerimov_vol2_p133_3",
+        "pilot": true,
+        "school": "guba",
+        "readiness_pct": 43,
+        "done_steps": 3,
+        "total_steps": 7,
+        "publish_mode": "open_twin",
+        "open_twin_ids": [
+          "cm_25129c6ea0",
+          "wikimedia_File_Гаджигайыб_jpg",
+          "wikimedia_File_Сумах_jpg"
+        ],
+        "rect_img_exists": false,
+        "raw_img_exists": false,
+        "marks": {
+          "confirmed": 100,
+          "confirmed_scheme": 100,
+          "confirmed_full": 64,
+          "proposed": 0,
+          "rejected": 63
+        },
+        "missing_steps": [
+          "rect_hires",
+          "recolor_pbr",
+          "description",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "azcm_117",
+        "pilot": true,
+        "school": "gazakh",
+        "readiness_pct": 29,
+        "done_steps": 2,
+        "total_steps": 7,
+        "publish_mode": "reconstruction_2_5d",
+        "open_twin_ids": [],
+        "rect_img_exists": true,
+        "raw_img_exists": false,
+        "marks": {
+          "confirmed": 118,
+          "confirmed_scheme": 0,
+          "confirmed_full": 0,
+          "proposed": 9,
+          "rejected": 29
+        },
+        "missing_steps": [
+          "layout_zones",
+          "knot_scale",
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "intangible_2850_p0124_1",
+        "pilot": true,
+        "school": "karabakh",
+        "readiness_pct": 29,
+        "done_steps": 2,
+        "total_steps": 7,
+        "publish_mode": "reconstruction_2_5d",
+        "open_twin_ids": [],
+        "rect_img_exists": false,
+        "raw_img_exists": false,
+        "marks": {
+          "confirmed": 0,
+          "confirmed_scheme": 0,
+          "confirmed_full": 0,
+          "proposed": 0,
+          "rejected": 0
+        },
+        "missing_steps": [
+          "rect_hires",
+          "layout_zones",
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "wikimedia_File_Аран_jpg",
+        "pilot": true,
+        "school": "karabakh",
+        "readiness_pct": 29,
+        "done_steps": 2,
+        "total_steps": 7,
+        "publish_mode": "open_photo",
+        "open_twin_ids": [],
+        "rect_img_exists": true,
+        "raw_img_exists": true,
+        "marks": {
+          "confirmed": 82,
+          "confirmed_scheme": 28,
+          "confirmed_full": 28,
+          "proposed": 0,
+          "rejected": 0
+        },
+        "missing_steps": [
+          "rect_hires",
+          "layout_zones",
+          "recolor_pbr",
+          "description",
+          "showcase_ready"
+        ]
+      }
+    ],
+    "items": [
+      {
+        "rid": "azcm_72",
+        "pilot": true,
+        "school": "karabakh",
+        "readiness_pct": 57,
+        "done_steps": 4,
+        "total_steps": 7,
+        "publish_mode": "open_twin",
+        "open_twin_ids": [
+          "cm_2f1f3cf168"
+        ],
+        "rect_img_exists": true,
+        "raw_img_exists": true,
+        "marks": {
+          "confirmed": 6,
+          "confirmed_scheme": 6,
+          "confirmed_full": 6,
+          "proposed": 21,
+          "rejected": 11
+        },
+        "missing_steps": [
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "azr_kuba_perepedil26",
+        "pilot": true,
+        "school": "guba",
+        "readiness_pct": 57,
+        "done_steps": 4,
+        "total_steps": 7,
+        "publish_mode": "reconstruction_2_5d",
+        "open_twin_ids": [],
+        "rect_img_exists": true,
+        "raw_img_exists": false,
+        "marks": {
+          "confirmed": 94,
+          "confirmed_scheme": 74,
+          "confirmed_full": 74,
+          "proposed": 3,
+          "rejected": 64
+        },
+        "missing_steps": [
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "cm_6638fc4997",
+        "pilot": true,
+        "school": "ganja-gazakh",
+        "readiness_pct": 57,
+        "done_steps": 4,
+        "total_steps": 7,
+        "publish_mode": "open_photo",
+        "open_twin_ids": [],
+        "rect_img_exists": true,
+        "raw_img_exists": false,
+        "marks": {
+          "confirmed": 77,
+          "confirmed_scheme": 77,
+          "confirmed_full": 0,
+          "proposed": 12,
+          "rejected": 0
+        },
+        "missing_steps": [
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "kerimov_vol2_p133_3",
+        "pilot": true,
+        "school": "guba",
+        "readiness_pct": 43,
+        "done_steps": 3,
+        "total_steps": 7,
+        "publish_mode": "open_twin",
+        "open_twin_ids": [
+          "cm_25129c6ea0",
+          "wikimedia_File_Гаджигайыб_jpg",
+          "wikimedia_File_Сумах_jpg"
+        ],
+        "rect_img_exists": false,
+        "raw_img_exists": false,
+        "marks": {
+          "confirmed": 100,
+          "confirmed_scheme": 100,
+          "confirmed_full": 64,
+          "proposed": 0,
+          "rejected": 63
+        },
+        "missing_steps": [
+          "rect_hires",
+          "recolor_pbr",
+          "description",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "azcm_117",
+        "pilot": true,
+        "school": "gazakh",
+        "readiness_pct": 29,
+        "done_steps": 2,
+        "total_steps": 7,
+        "publish_mode": "reconstruction_2_5d",
+        "open_twin_ids": [],
+        "rect_img_exists": true,
+        "raw_img_exists": false,
+        "marks": {
+          "confirmed": 118,
+          "confirmed_scheme": 0,
+          "confirmed_full": 0,
+          "proposed": 9,
+          "rejected": 29
+        },
+        "missing_steps": [
+          "layout_zones",
+          "knot_scale",
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "intangible_2850_p0124_1",
+        "pilot": true,
+        "school": "karabakh",
+        "readiness_pct": 29,
+        "done_steps": 2,
+        "total_steps": 7,
+        "publish_mode": "reconstruction_2_5d",
+        "open_twin_ids": [],
+        "rect_img_exists": false,
+        "raw_img_exists": false,
+        "marks": {
+          "confirmed": 0,
+          "confirmed_scheme": 0,
+          "confirmed_full": 0,
+          "proposed": 0,
+          "rejected": 0
+        },
+        "missing_steps": [
+          "rect_hires",
+          "layout_zones",
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "wikimedia_File_Аран_jpg",
+        "pilot": true,
+        "school": "karabakh",
+        "readiness_pct": 29,
+        "done_steps": 2,
+        "total_steps": 7,
+        "publish_mode": "open_photo",
+        "open_twin_ids": [],
+        "rect_img_exists": true,
+        "raw_img_exists": true,
+        "marks": {
+          "confirmed": 82,
+          "confirmed_scheme": 28,
+          "confirmed_full": 28,
+          "proposed": 0,
+          "rejected": 0
+        },
+        "missing_steps": [
+          "rect_hires",
+          "layout_zones",
+          "recolor_pbr",
+          "description",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "azr_kuba_sumakh7",
+        "pilot": false,
+        "school": "guba",
+        "readiness_pct": 57,
+        "done_steps": 4,
+        "total_steps": 7,
+        "publish_mode": "reconstruction_2_5d",
+        "open_twin_ids": [],
+        "rect_img_exists": true,
+        "raw_img_exists": false,
+        "marks": {
+          "confirmed": 469,
+          "confirmed_scheme": 25,
+          "confirmed_full": 25,
+          "proposed": 5,
+          "rejected": 321
+        },
+        "missing_steps": [
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "cm_423a0b4434",
+        "pilot": false,
+        "school": "guba",
+        "readiness_pct": 57,
+        "done_steps": 4,
+        "total_steps": 7,
+        "publish_mode": "open_photo",
+        "open_twin_ids": [],
+        "rect_img_exists": true,
+        "raw_img_exists": true,
+        "marks": {
+          "confirmed": 52,
+          "confirmed_scheme": 36,
+          "confirmed_full": 30,
+          "proposed": 42,
+          "rejected": 15
+        },
+        "missing_steps": [
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "cm_ac82229d09",
+        "pilot": false,
+        "school": "karabakh",
+        "readiness_pct": 57,
+        "done_steps": 4,
+        "total_steps": 7,
+        "publish_mode": "open_photo",
+        "open_twin_ids": [],
+        "rect_img_exists": true,
+        "raw_img_exists": true,
+        "marks": {
+          "confirmed": 38,
+          "confirmed_scheme": 8,
+          "confirmed_full": 8,
+          "proposed": 4,
+          "rejected": 0
+        },
+        "missing_steps": [
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "azcm_32",
+        "pilot": false,
+        "school": "baku",
+        "readiness_pct": 43,
+        "done_steps": 3,
+        "total_steps": 7,
+        "publish_mode": "reconstruction_2_5d",
+        "open_twin_ids": [],
+        "rect_img_exists": true,
+        "raw_img_exists": false,
+        "marks": {
+          "confirmed": 71,
+          "confirmed_scheme": 0,
+          "confirmed_full": 0,
+          "proposed": 28,
+          "rejected": 1
+        },
+        "missing_steps": [
+          "layout_zones",
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "azcm_38",
+        "pilot": false,
+        "school": "baku",
+        "readiness_pct": 43,
+        "done_steps": 3,
+        "total_steps": 7,
+        "publish_mode": "reconstruction_2_5d",
+        "open_twin_ids": [],
+        "rect_img_exists": true,
+        "raw_img_exists": false,
+        "marks": {
+          "confirmed": 0,
+          "confirmed_scheme": 0,
+          "confirmed_full": 0,
+          "proposed": 22,
+          "rejected": 5
+        },
+        "missing_steps": [
+          "layout_zones",
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "azerbaycan_xalchasi_ensiklopediyasi_ii_cild_p0085_1",
+        "pilot": false,
+        "school": "tabriz",
+        "readiness_pct": 43,
+        "done_steps": 3,
+        "total_steps": 7,
+        "publish_mode": "reconstruction_2_5d",
+        "open_twin_ids": [],
+        "rect_img_exists": true,
+        "raw_img_exists": false,
+        "marks": {
+          "confirmed": 0,
+          "confirmed_scheme": 0,
+          "confirmed_full": 0,
+          "proposed": 12,
+          "rejected": 0
+        },
+        "missing_steps": [
+          "layout_zones",
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "azerbaycan_xalchasi_p0017_1",
+        "pilot": false,
+        "school": "gazakh",
+        "readiness_pct": 43,
+        "done_steps": 3,
+        "total_steps": 7,
+        "publish_mode": "reconstruction_2_5d",
+        "open_twin_ids": [],
+        "rect_img_exists": true,
+        "raw_img_exists": false,
+        "marks": {
+          "confirmed": 0,
+          "confirmed_scheme": 0,
+          "confirmed_full": 0,
+          "proposed": 18,
+          "rejected": 0
+        },
+        "missing_steps": [
+          "layout_zones",
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "azerbaycan_xalchasi_p0068_1",
+        "pilot": false,
+        "school": "karabakh",
+        "readiness_pct": 43,
+        "done_steps": 3,
+        "total_steps": 7,
+        "publish_mode": "open_twin",
+        "open_twin_ids": [
+          "wikimedia_File_Karabakh_carpet_malibayli_1813_jpg"
+        ],
+        "rect_img_exists": true,
+        "raw_img_exists": false,
+        "marks": {
+          "confirmed": 18,
+          "confirmed_scheme": 18,
+          "confirmed_full": 18,
+          "proposed": 11,
+          "rejected": 4
+        },
+        "missing_steps": [
+          "layout_zones",
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "azcm_10",
+        "pilot": false,
+        "school": "shirvan",
+        "readiness_pct": 29,
+        "done_steps": 2,
+        "total_steps": 7,
+        "publish_mode": "reconstruction_2_5d",
+        "open_twin_ids": [],
+        "rect_img_exists": false,
+        "raw_img_exists": true,
+        "marks": {
+          "confirmed": 0,
+          "confirmed_scheme": 0,
+          "confirmed_full": 0,
+          "proposed": 21,
+          "rejected": 0
+        },
+        "missing_steps": [
+          "layout_zones",
+          "knot_scale",
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "azcm_108",
+        "pilot": false,
+        "school": "tabriz",
+        "readiness_pct": 29,
+        "done_steps": 2,
+        "total_steps": 7,
+        "publish_mode": "reconstruction_2_5d",
+        "open_twin_ids": [],
+        "rect_img_exists": false,
+        "raw_img_exists": true,
+        "marks": {
+          "confirmed": 0,
+          "confirmed_scheme": 0,
+          "confirmed_full": 0,
+          "proposed": 22,
+          "rejected": 0
+        },
+        "missing_steps": [
+          "layout_zones",
+          "knot_scale",
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "azcm_109",
+        "pilot": false,
+        "school": "tabriz",
+        "readiness_pct": 29,
+        "done_steps": 2,
+        "total_steps": 7,
+        "publish_mode": "open_twin",
+        "open_twin_ids": [
+          "wikimedia_File_Azeri_rug_Agajli_jpg"
+        ],
+        "rect_img_exists": false,
+        "raw_img_exists": true,
+        "marks": {
+          "confirmed": 0,
+          "confirmed_scheme": 0,
+          "confirmed_full": 0,
+          "proposed": 18,
+          "rejected": 0
+        },
+        "missing_steps": [
+          "layout_zones",
+          "knot_scale",
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "azcm_114",
+        "pilot": false,
+        "school": "gazakh",
+        "readiness_pct": 29,
+        "done_steps": 2,
+        "total_steps": 7,
+        "publish_mode": "reconstruction_2_5d",
+        "open_twin_ids": [],
+        "rect_img_exists": true,
+        "raw_img_exists": false,
+        "marks": {
+          "confirmed": 0,
+          "confirmed_scheme": 0,
+          "confirmed_full": 0,
+          "proposed": 12,
+          "rejected": 0
+        },
+        "missing_steps": [
+          "layout_zones",
+          "knot_scale",
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "azcm_36",
+        "pilot": false,
+        "school": "baku",
+        "readiness_pct": 29,
+        "done_steps": 2,
+        "total_steps": 7,
+        "publish_mode": "open_twin",
+        "open_twin_ids": [
+          "wikimedia_File_Azerbaijanian_carpet_from_Surakhani_jpg"
+        ],
+        "rect_img_exists": true,
+        "raw_img_exists": false,
+        "marks": {
+          "confirmed": 0,
+          "confirmed_scheme": 0,
+          "confirmed_full": 0,
+          "proposed": 9,
+          "rejected": 0
+        },
+        "missing_steps": [
+          "layout_zones",
+          "knot_scale",
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "azcm_6",
+        "pilot": false,
+        "school": "shirvan",
+        "readiness_pct": 29,
+        "done_steps": 2,
+        "total_steps": 7,
+        "publish_mode": "reconstruction_2_5d",
+        "open_twin_ids": [],
+        "rect_img_exists": true,
+        "raw_img_exists": false,
+        "marks": {
+          "confirmed": 0,
+          "confirmed_scheme": 0,
+          "confirmed_full": 0,
+          "proposed": 10,
+          "rejected": 0
+        },
+        "missing_steps": [
+          "layout_zones",
+          "knot_scale",
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "azerbaycan_xalchasi_p0024_1",
+        "pilot": false,
+        "school": "shirvan",
+        "readiness_pct": 29,
+        "done_steps": 2,
+        "total_steps": 7,
+        "publish_mode": "open_twin",
+        "open_twin_ids": [
+          "cm_be50f4d137",
+          "wikimedia_File_Ovchulug_rug_shirvan_school_jpg"
+        ],
+        "rect_img_exists": true,
+        "raw_img_exists": false,
+        "marks": {
+          "confirmed": 0,
+          "confirmed_scheme": 0,
+          "confirmed_full": 0,
+          "proposed": 12,
+          "rejected": 0
+        },
+        "missing_steps": [
+          "layout_zones",
+          "knot_scale",
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      },
+      {
+        "rid": "azr_antique_ganja_rug35_gendje",
+        "pilot": false,
+        "school": "ganja",
+        "readiness_pct": 29,
+        "done_steps": 2,
+        "total_steps": 7,
+        "publish_mode": "reconstruction_2_5d",
+        "open_twin_ids": [],
+        "rect_img_exists": true,
+        "raw_img_exists": false,
+        "marks": {
+          "confirmed": 0,
+          "confirmed_scheme": 0,
+          "confirmed_full": 0,
+          "proposed": 12,
+          "rejected": 0
+        },
+        "missing_steps": [
+          "layout_zones",
+          "knot_scale",
+          "motifs_schemes",
+          "recolor_pbr",
+          "showcase_ready"
+        ]
+      }
+    ]
+  }
+}
