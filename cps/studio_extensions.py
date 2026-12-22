@@ -39,6 +39,7 @@ try:
     from . import latif_registry as LR
     from . import latif_search_compare as LSC
     from . import motif_reconcile as MR
+    from . import recolor_etalons as RE
     from . import revision_center as RC
     from . import scheme_passport as SP
     from . import school_struct as SS
@@ -58,6 +59,7 @@ except ImportError:
     import latif_registry as LR
     import latif_search_compare as LSC
     import motif_reconcile as MR
+    import recolor_etalons as RE
     import revision_center as RC
     import scheme_passport as SP
     import school_struct as SS
@@ -1171,33 +1173,16 @@ def install_extensions(
             out["palette_spread_de"] = round(float(res["palette_spread_de"]), 2)
         return out
 
-    def _recolor_etalon_stats() -> Dict[str, Any]:
+    def _etalon_paths() -> List[Path]:
         paths = [Path(DATA) / "recolor_etalons.jsonl"]
         repo_et = repo_root / "data" / "recolor_etalons.jsonl"
         if repo_et.resolve() != paths[0].resolve():
             paths.append(repo_et)
-        seen = set()
-        n = 0
-        for p in paths:
-            if not p.exists():
-                continue
-            try:
-                for ln in p.read_text(encoding="utf-8").splitlines():
-                    ln = ln.strip()
-                    if not ln:
-                        continue
-                    try:
-                        e = json.loads(ln)
-                    except Exception:
-                        continue
-                    k = (str(e.get("rid") or ""), str(e.get("mark_id") or ""), str(e.get("scheme_id") or ""))
-                    if k != ("", "", ""):
-                        if k in seen:
-                            continue
-                        seen.add(k)
-                    n += 1
-            except OSError:
-                pass
+        return paths
+
+    def _recolor_etalon_stats() -> Dict[str, Any]:
+        st = RE.load_state(_etalon_paths())
+        n = len(st.records)
         target = 15
         for mp in (Path(DATA) / "micro_mission.json", repo_root / "data" / "micro_mission.json"):
             if mp.exists():
@@ -1210,37 +1195,72 @@ def install_extensions(
                     break
                 except Exception:
                     pass
-        return {"etalon_count": n, "target": target}
+        return {"etalon_count": n, "verified_count": len(st.verified), "legacy_count": len(st.legacy), "target": target}
+
+    def _invalidate_mission() -> None:
+        cb = getattr(app.state, "invalidate_mission_cache", None)
+        if callable(cb):
+            cb()
 
     @router.post("/api/rugs/{rid}/recolor_save")
-    def api_rug_recolor_save(rid: str, body: dict = Body(default={})):
+    def api_rug_recolor_save(rid: str, request: Request, body: dict = Body(default={})):
+        """T-156: один явно проверенный эталон. Палитра проекта сюда не пишется."""
         import time as _t
+        if getattr(request.state, "role", None) == "viewer":
+            return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
+        if body.get("verified") is not True:
+            return JSONResponse({"ok": False, "error": "not_verified"}, status_code=400)
         sid = str(body.get("scheme_id") or body.get("scheme") or "").strip()
-        rows = body.get("rows")
-        pal = body.get("palette")
-        if not sid or not isinstance(rows, list) or not isinstance(pal, list):
-            return JSONResponse({"ok": False, "error": "scheme_rows_palette_required"}, status_code=400)
+        mid = str(body.get("mark_id") or "").strip()
+        r = _load_rug_safe(os.path.basename(rid))
+        m = next((x for x in ((r or {}).get("marks") or []) if str(x.get("id") or "") == mid), None)
+        if not sid or not mid or not m or m.get("status") == "rejected":
+            return JSONResponse({"ok": False, "error": "not_found"}, status_code=404)
+        box = body.get("box") or m.get("box")
+        space = "rect" if body.get("rect") and body.get("box") else "raw"
+        err = RE.check_reference(palette=body.get("palette"), rows=body.get("rows"), box=box,
+                                 image_path=_resolve_rug_img(rid, {"rect": space == "rect"}), has_scheme=bool(_load_scheme_matrix(sid)))
+        if err:
+            return JSONResponse({"ok": False, "error": err}, status_code=400)
         out_path = Path(DATA) / "recolor_etalons.jsonl"
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        rec = {
-            "rid": rid,
-            "mark_id": str(body.get("mark_id") or ""),
-            "scheme_id": sid,
-            "box": body.get("box") or [],
-            "angle": int(body.get("angle") or 0),
-            "flip": int(body.get("flip") or 0),
-            "palette": [str(c) for c in pal],
-            "rows": [str(r) for r in rows],
-            "who": str(body.get("who") or "studio"),
-            "ts": int(_t.time()),
-        }
-        with out_path.open("a", encoding="utf-8") as f:
-            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-        inv_cb = getattr(app.state, "invalidate_mission_cache", None)
-        if callable(inv_cb):
-            inv_cb()
-        stats = _recolor_etalon_stats()
-        return {"ok": True, "saved": True, "path": str(out_path), **stats}
+        who = str(getattr(request.state, "user", None) or body.get("who") or "studio")
+        RE.append_jsonl(out_path, RE.reference_record(
+            rid=rid, mark_id=mid, scheme_id=sid, box=box, angle=body.get("angle"), flip=body.get("flip"),
+            palette=body["palette"], rows=body["rows"], who=who, now=_t.time(), source="studio_reference", space=space))
+        _invalidate_mission()
+        return {"ok": True, "saved": True, "path": str(out_path), **_recolor_etalon_stats()}
+
+    @router.post("/api/rugs/{rid}/recolor_revoke")
+    def api_rug_recolor_revoke(rid: str, request: Request, body: dict = Body(default={})):
+        """Отзыв: пара выбывает из отбора, строки в файле остаются."""
+        import time as _t
+        if getattr(request.state, "role", None) == "viewer":
+            return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
+        mid = str(body.get("mark_id") or "").strip()
+        sid = str(body.get("scheme_id") or body.get("scheme") or "").strip()
+        st = RE.load_state(_etalon_paths())
+        r = _load_rug_safe(os.path.basename(rid)) or {}
+        m = next((x for x in (r.get("marks") or []) if str(x.get("id") or "") == mid), None)
+        has = any(str(e.get("rid")) == rid and str(e.get("mark_id") or "") == mid for e in st.records)
+        has = has or bool(m and (rid, mid) not in st.decided and RE.mark_coloring(m))
+        if not mid or not has:
+            return JSONResponse({"ok": False, "error": "no_etalon"}, status_code=404)
+        RE.append_jsonl(Path(DATA) / "recolor_etalons.jsonl", {
+            "rid": rid, "mark_id": mid, "scheme_id": sid, "purpose": "revoked",
+            "who": str(getattr(request.state, "user", None) or "studio"), "ts": _t.time(), "contract": RE.CONTRACT})
+        _invalidate_mission()
+        return {"ok": True, "revoked": True, **_recolor_etalon_stats()}
+
+    def _usable_lines(p: Path) -> List[str]:
+        """Строки эталонов без отзывов и без записей, заменённых явным эталоном."""
+        st = RE.load_state(_etalon_paths())
+        live = {(str(r.get("rid")), str(r.get("mark_id")), r.get("ts")) for r in st.verified}
+        out = []
+        for rec in RE.read_jsonl([p]):
+            pair = (str(rec.get("rid") or ""), str(rec.get("mark_id") or ""))
+            if (*pair, rec.get("ts")) in live if pair in st.decided else not rec.get("purpose"):
+                out.append(json.dumps(rec, ensure_ascii=False).replace("\u2028", " "))
+        return out
 
     @router.get("/api/schemes/{sid}/last_recolor")
     def api_scheme_last_recolor(sid: str, exclude_rid: str = "", exclude_mark: str = ""):
@@ -1257,7 +1277,7 @@ def install_extensions(
             if not p.exists():
                 continue
             try:
-                lines = p.read_text(encoding="utf-8").splitlines()
+                lines = _usable_lines(p)
             except OSError:
                 continue
             for ln in reversed(lines):
@@ -1369,7 +1389,7 @@ def install_extensions(
             if not p.exists():
                 continue
             try:
-                lines = p.read_text(encoding="utf-8").splitlines()
+                lines = _usable_lines(p)
             except OSError:
                 continue
             for ln in reversed(lines):
@@ -1990,8 +2010,9 @@ def install_extensions(
         return res
 
     @router.get("/api/revision/recolors")
-    def api_revision_recolors(rect_hires: int = 1, status: str = "pending", q: str = "", limit: int = 80, offset: int = 0, fit_limit: int = 24):
+    def api_revision_recolors(request: Request, rect_hires: int = 1, status: str = "pending", q: str = "", limit: int = 80, offset: int = 0, fit_limit: int = 24):
         return RC.build_recolor_items(
+            who=str(getattr(request.state, "user", None) or "studio"),
             data_dir=Path(DATA),
             rugs_dir=Path(rugs_dir),
             work_dir=Path(D_WORK),
@@ -2006,6 +2027,32 @@ def install_extensions(
             offset=offset,
             fit_limit=fit_limit,
         )
+
+    @router.post("/api/revision/recolors/review")
+    def api_revision_recolors_review(request: Request, body: Dict[str, Any] = Body(default_factory=dict)):
+        if getattr(request.state, "role", None) == "viewer":
+            return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
+        code, res = RC.review_recolors(
+            data_dir=Path(DATA),
+            rugs_dir=Path(rugs_dir),
+            work_dir=Path(D_WORK),
+            action=str(body.get("action") or ""),
+            reason=str(body.get("reason") or ""),
+            batch=str(body.get("batch") or ""),
+            items=body.get("items") or [],
+            who=str(getattr(request.state, "user", None) or "studio"),
+            bundle_path=_bundle_path(),
+            load_rug_fn=_load_rug_safe,
+            img_path_fn=img_path_fn,
+        )
+        return res if code == 200 else JSONResponse(res, status_code=code)
+
+    @router.post("/api/revision/recolors/review/undo")
+    def api_revision_recolors_undo(request: Request, body: Dict[str, Any] = Body(default_factory=dict)):
+        if getattr(request.state, "role", None) == "viewer":
+            return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
+        return RC.RR.undo_batch(Path(DATA), batch=str(body.get("batch") or ""),
+                                who=str(getattr(request.state, "user", None) or "studio"))
 
     @router.post("/api/revision/recolors/bulk")
     def api_revision_recolors_bulk(request: Request, body: Dict[str, Any] = Body(default_factory=dict)):
@@ -2025,6 +2072,7 @@ def install_extensions(
             load_rug_fn=_load_rug_safe,
             save_rug_fn=internals.get("save"),
             img_path_fn=img_path_fn,
+            verified=body.get("verified") is True,
         )
         if code != 200:
             return JSONResponse(res, status_code=code)

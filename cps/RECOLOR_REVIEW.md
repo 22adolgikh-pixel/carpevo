@@ -41,10 +41,10 @@ JSON для хэша: `ensure_ascii=False, sort_keys=True, separators=(",",":")`
 `POST /api/revision/recolors/review`
 ```json
 {"batch":"<id от клиента>","action":"quick.accept","reason":"",
- "items":[{"rid":"…","mark_id":"…","scheme":"…","ver":"q1-…","prev":null,"palette":[],"rows":[]}]}
+ "items":[{"rid":"…","mark_id":"…","scheme":"…","ver":"q1-…","prev":null}]}
 ```
 Ответ: `{ok, batch, saved, duplicates, failed, results:[{rid,mark_id,ok,id?,duplicate?,error?}]}`.
-Ошибки по элементу: `not_found`, `stale_version`, `conflict` (`prev` не совпал с действующим ответом: другая вкладка), `not_rateable`, `bad_variant`.
+Ошибки по элементу: `not_found`, `stale_version`, `conflict` (`prev` не совпал с действующим ответом: другая вкладка), `not_rateable`. Оцениваемый вариант (`variant`) сервер вычисляет сам — клиентские палитру и клетки не принимает.
 Повтор того же `batch` или того же действия для того же `ver` ничего не добавляет.
 
 `POST /api/revision/recolors/review/undo` `{"batch":"…"}` → `{ok, undone, results}`. Запись, которую уже заменили, не отменяется (`superseded`).
@@ -59,3 +59,26 @@ JSON для хэша: `ensure_ascii=False, sort_keys=True, separators=(",",":")`
 - `reference` и отзыв действуют на пару `(rid, mark_id)`: заменяют все прежние записи этой пары.
 - `legacy` дедуплицируются по `(rid, mark_id, scheme_id)`, как раньше.
 - `mark.recolor` со стилизацией не считается; сохранённая под ней `base` без `purpose` считается как `legacy`.
+
+## Координаты рамки эталона
+
+У новых записей есть `space`: `raw` — рамка в координатах исходного фото, `rect` — выпрямленного (редактор ковра при включённом выпрямлении, `recolor_save` с `"rect": true`). Записи без `space` калибратор читает как раньше.
+
+## Откат
+
+Старый код не знает `purpose`: после простого отката палитры проекта стали бы эталонами, отозванные — вернулись бы, а сохранение карточки стёрло бы поле `purpose` навсегда. Поэтому **до** запуска старого кода:
+
+1. Остановить Studio.
+2. `python cps/tools/recolor_rollback.py --data cps/data` — отчёт без записи.
+3. То же с `--apply`. Копии изменяемых файлов и `changes.json` лягут в `cps/data/recolor_rollback_<время>/`.
+4. Вернуть предыдущий коммит.
+
+`recolor_reviews.jsonl` можно оставить: старый код его не читает.
+
+## Воспроизвести проверки
+
+```
+python -m pytest cps/tests/test_t156_quick_review.py -q
+CPS_CHROME=/usr/bin/google-chrome python cps/tests/test_t156_ui.py    # CPS_SHOTS=<папка> — снимки
+python cps/tools/t156_measure.py <папка cps>                          # замер до/после на фикстуре
+```

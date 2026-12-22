@@ -11,6 +11,7 @@ import twins
 import audit_policy as AP   # T-035: приоритет очереди автополя (вышивки, молитвенные, тонкая рамка)
 import xfind_extra as XE      # v12.73 (T-009): append в xfind_upload, rect→raw, образец-схема Керимова
 import scheme_classes as SC
+import recolor_etalons as RE  # T-156: эталоны отдельно от быстрых оценок и палитры проекта
 import scheme_facets as SF
 import scheme_shape as SSH  # T-039: форма схемы (ромб/квадрат/круг/звезда…) и «≈ похожие на эту схему»
 import knot_scale as KS     # T-038: масштаб в узлах (плотность без паспорта)
@@ -1414,8 +1415,11 @@ def install(app, DATA, D_WORK):
                     except Exception: poly = []
                     if len(poly) >= 3: keep["poly"] = poly          # v11.28: контур SAM
                     rc_in = m.get("recolor")
-                    if isinstance(rc_in, dict) and isinstance(rc_in.get("rows"), list) and isinstance(rc_in.get("palette"), list):
-                        keep["recolor"] = {"palette": [str(c) for c in rc_in["palette"]], "rows": [str(rw) for rw in rc_in["rows"]]}
+                    if isinstance(rc_in, dict) and rc_in.get("revert") and isinstance(o.get("recolor"), dict) and o["recolor"].get("purpose") == "style":
+                        if isinstance(o["recolor"].get("base"), dict): keep["recolor"] = o["recolor"]["base"]   # вернуть прежнюю раскраску
+                    elif isinstance(rc_in, dict) and isinstance(rc_in.get("rows"), list) and isinstance(rc_in.get("palette"), list):
+                        # T-156: всё, что приходит с сохранением ковра, — палитра проекта, не эталон
+                        keep["recolor"] = RE.style_coloring(o.get("recolor"), rc_in["palette"], rc_in["rows"])
                     elif isinstance(o.get("recolor"), dict):
                         keep["recolor"] = o["recolor"]
                     sv_in = str(m["scheme_variant"] if "scheme_variant" in m else (o.get("scheme_variant") or "")).strip()
@@ -3448,7 +3452,7 @@ def install(app, DATA, D_WORK):
         dead = bool(r.get("dup_of") or r.get("hidden") or r.get("split_into") or r.get("multi") or r.get("frame") == "multi")
         mk = [{"id": x["id"], "g": x.get("group") or x["id"], "st": x.get("status"), "box": x["box"], "sc": x.get("scheme") or "",
                "nm": bool(x.get("motif") or x.get("motif_text")), "mo": x.get("motif") or "", "mach": bool(x.get("machine")), "nw": bool(x.get("near_wait")),
-               "zone": x.get("zone") or "", "angle": x.get("angle") or 0, "flip": x.get("flip") or 0, "rc": bool(x.get("recolor")),
+               "zone": x.get("zone") or "", "angle": x.get("angle") or 0, "flip": x.get("flip") or 0, "rc": bool(RE.mark_coloring(x)),
                "sby": x.get("scheme_by") or x.get("named_by") or ("micro" if x.get("by") == "micro" else ""),
                "sc_cands": x.get("scheme_cands") or [],
                "et": str(x.get("note") or "")[8:].split(" ·")[0].strip() if x.get("machine") and str(x.get("note") or "").startswith("эталон: ") else ""}
@@ -5571,42 +5575,11 @@ def install(app, DATA, D_WORK):
             paths.append(rp)
         return paths
 
-    def _recolor_etalon_keys():
-        keys = set()
-        for p in _recolor_etalon_paths():
-            try:
-                with open(p, encoding="utf-8") as f:
-                    for ln in f:
-                        ln = ln.strip()
-                        if not ln: continue
-                        try: e = json.loads(ln)
-                        except Exception: continue
-                        rid_, mid_, sid_ = str(e.get("rid") or ""), str(e.get("mark_id") or ""), str(e.get("scheme_id") or "")
-                        if rid_:
-                            keys.add((rid_, mid_ or sid_))
-            except OSError:
-                pass
-        return keys
+    def _recolor_etalon_state():
+        return RE.load_state(_recolor_etalon_paths())
 
     def _recolor_etalon_count():
-        seen = set()
-        n = 0
-        for p in _recolor_etalon_paths():
-            try:
-                with open(p, encoding="utf-8") as f:
-                    for ln in f:
-                        ln = ln.strip()
-                        if not ln: continue
-                        try: e = json.loads(ln)
-                        except Exception: continue
-                        k = (str(e.get("rid") or ""), str(e.get("mark_id") or ""), str(e.get("scheme_id") or ""))
-                        if k != ("", "", ""):
-                            if k in seen: continue
-                            seen.add(k)
-                        n += 1
-            except OSError:
-                pass
-        return n
+        return len(_recolor_etalon_state().records)
 
     def _scheme_match_done_count(rows):
         done = set()
@@ -5783,13 +5756,15 @@ def install(app, DATA, D_WORK):
         return {"ok": True, "applied": applied, **({"scheme": sid} if a != "none" else {}), "mark_id": mid}
 
     def _recolor_queue(me, rows):
-        done_et = _recolor_etalon_keys()
+        st = _recolor_etalon_state()
+        done_et = set(st.pair_kind())
         out = []
         for x in rows:
             if x["dead"] or x["qs"] not in RECT_OK or is_bw(x["id"]): continue
             mv_rc = x.get("mv_rc") or {}
             for m in x["mk"]:
-                if m["st"] != "confirmed" or not m["sc"] or m.get("rc"): continue
+                revoked = (x["id"], m["id"]) in st.revoked
+                if m["st"] != "confirmed" or not m["sc"] or (m.get("rc") and not revoked): continue
                 if (x["id"], m["id"]) in done_et or (x["id"], m["sc"]) in done_et: continue
                 if me in mv_rc.get(m["id"], []): continue
                 out.append({
@@ -5850,43 +5825,38 @@ def install(app, DATA, D_WORK):
         if a in ("skip", "studio"):
             _mlog(rec)
             return {"ok": True}
+        if a == "etalon" and body.get("verified") is not True:
+            return JSONResponse({"error": "эталон сохраняется только после явной проверки", "code": "not_verified"}, status_code=400)
         now = rec["t"]; w = _wt(role); applied = None
         with _lock:
             r = load(rid)
             if not r:
                 return JSONResponse({"error": "нет ковра"}, status_code=404)
-            M = r.setdefault("micro", {}).setdefault("recolor", {})
-            M.setdefault(mid or sid, {})[me] = {"a": a, "w": w, "t": now}
             m = next((x for x in r.get("marks") or [] if x.get("id") == mid), None)
             if a == "etalon":
                 pal = [str(c) for c in (body.get("palette") or [])]
                 rows_m = [str(rw) for rw in (body.get("rows") or [])]
-                if (not pal or not rows_m) and sid:
-                    sch = _scheme_matrix(sid)
-                    if sch:
-                        pal = pal or list(sch.get("palette") or [])
-                        rows_m = rows_m or list(sch.get("rows") or [])
-                if m and pal and rows_m:
-                    m["recolor"] = {"palette": pal, "rows": rows_m, "by": me, "t": now}
-                out_p = os.path.join(DATA, "recolor_etalons.jsonl")
-                os.makedirs(DATA, exist_ok=True)
-                etalon_rec = {
-                    "rid": rid,
-                    "mark_id": mid,
-                    "scheme_id": sid or (m.get("scheme") if m else ""),
-                    "box": body.get("box") or (m.get("box") if m else []),
-                    "angle": int(body.get("angle") or (m.get("angle") if m else 0) or 0),
-                    "flip": int(body.get("flip") or (m.get("flip") if m else 0) or 0),
-                    "palette": pal,
-                    "rows": rows_m,
-                    "who": me,
-                    "ts": now,
-                    "source": "micro_recolor",
-                }
-                with open(out_p, "a", encoding="utf-8") as f:
-                    f.write(json.dumps(etalon_rec, ensure_ascii=False) + "\n")
+                if not m or m.get("status") == "rejected":
+                    return JSONResponse({"error": "нет метки", "code": "not_found"}, status_code=404)
+                sid = sid or str(m.get("scheme") or "")
+                err = RE.check_reference(palette=pal, rows=rows_m, box=m.get("box"), image_path=img_path(rid),
+                                         has_scheme=bool(_scheme_matrix(sid)))
+                if err:
+                    return JSONResponse({"error": "образец непригоден: " + err, "code": err}, status_code=400)
+                RE.append_jsonl(os.path.join(DATA, "recolor_etalons.jsonl"), RE.reference_record(
+                    rid=rid, mark_id=mid, scheme_id=sid, box=m.get("box"), angle=body.get("angle", m.get("angle")),
+                    flip=body.get("flip", m.get("flip")), palette=pal, rows=rows_m, who=me, now=time.time(),
+                    source="micro_recolor"))
+                m["recolor"] = RE.reference_coloring(m.get("recolor"), pal, rows_m, me, now)
                 applied = "recolor:etalon"
-            else:
+            r.setdefault("micro", {}).setdefault("recolor", {}).setdefault(mid or sid, {})[me] = {"a": a, "w": w, "t": now}
+            if a == "etalon":
+                r["updated"] = now
+                save(r)
+                rec["applied"] = applied
+                _mlog(rec)
+                return {"ok": True, "applied": applied}
+            if a != "etalon":
                 applied = "recolor:bad"
             r["updated"] = now
             save(r)
@@ -6431,6 +6401,7 @@ def install(app, DATA, D_WORK):
                 rect_dir=Path(D_RECT),
                 rugs_dir=Path(D_RUGS),
                 img_resolver=lambda rid: rect_path(rid, build=False) or img_path(rid),
+                    raw_resolver=img_path,
                 out_model=Path(HERE) / "models" / "schemefit_calib_v1.json",
                 out_report=eval_base / "t130_schemefit_calib.md",
                 force_save=force_save,
