@@ -12,6 +12,10 @@ from cps import knot_scale, revision_center as rc, showcase_pool as pool
 from cps.tools import calibrate_schemefit as cal
 
 
+def fixed_in_156(test):
+    return test if hasattr(pool, 'load_recolor_decided_pairs') else defect(test)
+
+
 def defect(test):
     return test if os.getenv("T164_STRICT") == "1" else unittest.expectedFailure(test)
 
@@ -47,15 +51,17 @@ class ReviewFixture(unittest.TestCase):
         self.enterContext(patch.object(cal.SF, "load_dyes", return_value=[]))
         self.enterContext(patch.object(cal, "_load_bundle_schemes", return_value={}))
 
-    def run_fit(self):
-        return cal.run_calibration(etalons_path=self.log, work_dir=self.work,
+    def run_fit(self, **kwargs):
+        return cal.run_calibration(**kwargs, etalons_path=self.log, work_dir=self.work,
                                    img_dir=self.root / "missing", rect_dir=self.rect,
                                    rugs_dir=self.rugs, out_model=self.root / "model.json",
                                    out_report=self.root / "report.md")
 
     def ready(self):
         result = pool.evaluate_rug_checklist(json.loads(self.card.read_text()),
-                                             etalon_rids=pool.load_recolor_etalon_rids(self.root))
+                                             etalon_rids=pool.load_recolor_etalon_rids(self.root),
+                                             **({'decided_pairs': pool.load_recolor_decided_pairs(self.root)}
+                                                if hasattr(pool, 'load_recolor_decided_pairs') else {}))
         return next(s["done"] for s in result["checklist"] if s["num"] == 5)
 
     def queue(self, limit=0):
@@ -107,12 +113,12 @@ class Review(ReviewFixture):
         self.log.write_text(json.dumps(self.record))
         self.assertEqual(self.run_fit()["n_etalons"], 0)
 
-    @defect
+    @fixed_in_156
     def test_cache_must_allow_fit_after_budget_limit(self):
         self.assertEqual(self.queue(0)["items"][0]["preview"]["source"], "scheme_base")
         self.assertEqual(self.queue(1)["items"][0]["preview"]["source"], "schemefit")
 
-    @defect
+    @fixed_in_156
     def test_bulk_base_previews_cannot_create_references(self):
         items = self.queue()["items"]
         selected = [items[i] for i in (0, 2, 3, 5, 6, 8, 9)]
@@ -140,12 +146,12 @@ class Review(ReviewFixture):
         self.assertEqual(result["baseline_mean_de00"], result["loo_mean_de00"])
 
 
-    @defect
+    @fixed_in_156
     def test_one_reference_does_not_hide_siblings(self):
         self.log.write_text(json.dumps(dict(self.record, purpose="reference", verified=True)))
         self.assertEqual(self.queue()["counts"]["pending"], 9)
 
-    @defect
+    @fixed_in_156
     def test_style_is_excluded(self):
         self.paint["purpose"] = "style"
         self.manual()
@@ -281,6 +287,124 @@ class Contract(ReviewFixture):
         self.assertEqual(self.run_fit()["n_etalons"], 0)
         self.assertFalse(self.ready())
         self.assertGreaterEqual(len(self.log.read_text().splitlines()), 3)
+
+
+    @defect
+    def test_rect_reference_requires_rect(self):
+        (self.rect / "r.png").unlink()
+        body = dict(self.items[0], verified=True, scheme_id="s", rect=True, box=[.25, .25, .5, .5])
+        res = self.client.post("/api/rugs/r/recolor_save", json=body)
+        self.assertIn(res.status_code, (400, 409, 422), res.text)
+        self.assertFalse(self.log.exists())
+
+    def test_quick_with_existing_references(self):
+        entries = [dict(self.record, mark_id=m, purpose="reference", space="raw", ts=1)
+                   for m in ("m1", "m4")]
+        self.log.write_text("".join(json.dumps(e) + "\n" for e in entries))
+        before = self.log.read_bytes()
+        result = self.run_fit()
+        self.assertEqual(result["n_etalons"], 2)
+        self.assertTrue(self.ready())
+        self.assertEqual(self.vote("existing", self.items)["saved"], 7)
+        self.assertEqual(self.run_fit(), result)
+        self.assertTrue(self.ready())
+        self.assertEqual(self.log.read_bytes(), before)
+        self.assertEqual(self.card.read_bytes(), self.original)
+
+
+@unittest.skipUnless(hasattr(pool, "load_recolor_decided_pairs"), "requires T-156")
+class Recovery(ReviewFixture):
+    def setUp(self):
+        super().setUp()
+        self.raw = self.root / "rug_img"
+        self.raw.mkdir()
+        Image.new("RGB", (80, 40), "red").save(self.raw / "r.png")
+        Image.new("RGB", (40, 80), "blue").save(self.rect / "r.png")
+
+    def crop(self, space=None, **kwargs):
+        rec = dict(self.record, box=[.25, .25, .5, .5], space=space)
+        return cal._resolve_crop_and_carpet(rec, self.raw, self.rect, **kwargs)[0]
+
+    @defect
+    def test_raw_cli(self):
+        self.assertEqual(self.crop("raw").shape, (20, 40, 3))
+
+    def test_raw_resolver_and_legacy(self):
+        crop = self.crop("raw", raw_resolver=lambda rid: self.raw / "r.png")
+        self.assertEqual(crop.shape, (20, 40, 3))
+        self.assertEqual(crop[0, 0].tolist(), [255, 0, 0])
+        for space in ("rect", None):
+            self.assertEqual(self.crop(space).shape, (40, 20, 3))
+
+    @defect
+    def test_raw_missing(self):
+        (self.raw / "r.png").unlink()
+        self.assertTrue(self.crop("raw", raw_resolver=lambda rid: None) is None)
+
+    @defect
+    def test_rect_missing(self):
+        (self.rect / "r.png").unlink()
+        self.assertTrue(self.crop("rect") is None)
+
+    def test_verified_only_legacy(self):
+        self.manual()
+        self.assertEqual(self.run_fit(verified_only=True)["n_etalons"], 0)
+        self.log.write_text(json.dumps(dict(self.record, purpose="reference", space="rect")))
+        self.assertEqual(self.run_fit(verified_only=True)["n_etalons"], 1)
+
+    @defect
+    def test_verified_only_missing_scheme(self):
+        self.log.write_text(json.dumps(dict(self.record, purpose="reference", space="rect")))
+        self.scheme.unlink()
+        self.assertEqual(self.run_fit(verified_only=True)["n_etalons"], 0)
+
+    @defect
+    def test_rollback_two_logs(self):
+        from cps.tools import recolor_rollback as rb
+        from cps import recolor_etalons as re
+        primary = self.root / "copy/cps/data"
+        secondary = self.root / "copy/data"
+        primary.mkdir(parents=True)
+        secondary.mkdir()
+        logs = [d / self.log.name for d in (primary, secondary)]
+        logs[0].write_text(json.dumps(dict(rid="r", mark_id="m0", scheme_id="s",
+                                           purpose="revoked", ts=2)))
+        logs[1].write_text(json.dumps(dict(self.record, ts=1)))
+        self.assertEqual(re.load_state(logs).records, [])
+        rb.rollback(primary, apply=True)
+        # The old loader admits every record containing rows and palette.
+        active = [r for r in re.read_jsonl(logs) if r.get("rows") and r.get("palette")]
+        self.assertEqual(len(active), 0)
+
+    def test_backup_inventory_and_rollback_roundtrip(self):
+        from cps import backup
+        from cps.tools import recolor_rollback as rb
+        import shutil
+        reviews = self.root / "recolor_reviews.jsonl"
+        reviews.write_text('{"event":"review","id":"sample"}\n')
+        self.rug["marks"][0]["recolor"] = dict(self.paint, purpose="style", base=self.paint)
+        self.rug["marks"][1]["recolor"] = dict(self.paint, purpose="reference")
+        self.card.write_text(json.dumps(self.rug))
+        self.log.write_text("".join(json.dumps(dict(self.record, mark_id="m1", purpose=p, ts=i)) + "\n"
+                                    for i, p in enumerate(("reference", "revoked"), 1)))
+        files = [self.card, self.log, reviews]
+        before = [p.read_bytes() for p in files]
+        mirror = self.root / "mirror"
+        for item in backup.ITEMS:
+            backup._mirror(self.root / item, mirror / item)
+        self.assertTrue((mirror / "rugs/r.json").exists())
+        # Public mirror must not contain private review journals.
+        self.assertFalse(any((mirror / p.name).exists() for p in files[1:]))
+        rb.rollback(self.root)
+        self.assertEqual([p.read_bytes() for p in files], before)
+        saved = Path(rb.rollback(self.root, apply=True)["backup"])
+        marks = json.loads(self.card.read_text())["marks"]
+        self.assertEqual(marks[0]["recolor"], self.paint)
+        self.assertNotIn("recolor", marks[1])
+        self.assertEqual(self.log.read_bytes(), b"")
+        for path in files[:2]:
+            shutil.copy2(saved / path.relative_to(self.root), path)
+        self.assertEqual([p.read_bytes() for p in files], before)
 
 
 class Controls(unittest.TestCase):
