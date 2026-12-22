@@ -10,10 +10,10 @@ from cps.tools.repeat_probe import iou
 SCALES = (.5, .63, .79, 1., 1.26, 1.59, 2.)
 
 
-def search(patch, photo, limit=40):
+def proposals(patch, photo, limit=40, scales=SCALES):
     height, width = photo.shape
     pooled, balanced, normalized = [], [], []
-    for scale in SCALES:
+    for scale in scales:
         p = cv2.resize(patch, None, fx=scale, fy=scale, interpolation=cv2.INTER_LINEAR)
         if min(p.shape) < 5 or max(p.shape) >= min(photo.shape) or p.std() < 1:
             continue
@@ -38,6 +38,12 @@ def search(patch, photo, limit=40):
         # Give each scale a chance before small patches fill the list.
         per_scale = nms(peaks, limit)
         balanced.extend([(-j + v*.5,box) for j,(v,box) in enumerate(per_scale)])
+    return pooled, balanced, normalized
+
+
+def search(patch, photo, limit=40):
+    height, width = photo.shape
+    pooled, balanced, normalized = proposals(patch, photo, limit)
     # Recheck the leading locations against the unsigned gradient descriptor.
     reference = features(Image.fromarray(patch))[1]
     reranked = []
