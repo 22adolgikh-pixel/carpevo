@@ -516,12 +516,8 @@ def run_calibration(
     best_candidate_params = {k: round(float(final_cfg[k]), 4) for k in SF.DEFAULT_CALIB}
     default_params = {k: round(float(SF.DEFAULT_CALIB[k]), 4) for k in SF.DEFAULT_CALIB}
 
-    existing_model: Optional[Dict[str, Any]] = None
-    if model_p.exists():
-        try:
-            existing_model = json.loads(model_p.read_text(encoding="utf-8"))
-        except Exception:
-            existing_model = None
+    # принятая модель = не дефолтные параметры; load_calibration понимает и плоский формат
+    previous = SF.load_calibration(model_p, force_reload=True)  # нет файла или он битый → дефолт
 
     if improved or force_save:
         deployed_params = dict(best_candidate_params)
@@ -545,14 +541,34 @@ def run_calibration(
         model_p.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
         SF.load_calibration(model_p, force_reload=True)
         saved = True
-    elif isinstance(existing_model, dict) and isinstance(existing_model.get("params"), dict):
+    elif previous != SF.DEFAULT_CALIB:
         # При отсутствии выигрыша не затираем ранее принятую модель без force_save
-        deployed_params = {
-            k: round(float(existing_model["params"].get(k, SF.DEFAULT_CALIB[k])), 4)
-            for k in SF.DEFAULT_CALIB
-        }
+        deployed_params = {k: round(float(previous[k]), 4) for k in SF.DEFAULT_CALIB}
         status = "not_improved_kept_existing"
-        saved = False
+        saved = False  # параметры не заменены
+        old = json.loads(model_p.read_text(encoding="utf-8"))
+        old = old if isinstance(old.get("params"), dict) else {}
+        # метрики принятой модели не подменяем; trained_ts и n_etalons означают последний прогон,
+        # по ним миссия (latif_next_actions) решает, нужна ли новая калибровка
+        payload = {
+            **old,
+            "v": 1,
+            "trained_ts": now,
+            "n_etalons": len(samples),
+            "status": status,
+            "params": deployed_params,
+            "accepted_ts": old.get("accepted_ts", old.get("trained_ts")),
+            "accepted_n_etalons": old.get("accepted_n_etalons", old.get("n_etalons")),
+            "last_check": {
+                "ts": now,
+                "n_etalons": len(samples),
+                "baseline_mean_de00": round(base_mean, 4),
+                "loo_mean_de00": round(loo_mean, 4),
+                "best_candidate_params": best_candidate_params,
+            },
+        }
+        model_p.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        SF.load_calibration(model_p, force_reload=True)
     else:
         deployed_params = dict(default_params)
         status = "checked_default_optimal"

@@ -1,5 +1,6 @@
 import json
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -123,6 +124,45 @@ class TestT166SchemeFitResponse(unittest.TestCase):
             self.assertEqual(res["status"], "calibrated")
             self.assertEqual(res["params"]["merge_de"], 12.0)
             self.assertEqual(json.loads(model_p.read_text(encoding="utf-8"))["params"]["merge_de"], 12.0)
+
+    def _no_gain(self, old_model):
+        """Прогон без выигрыша на 15 эталонах новее модели; возвращает ответ, файл и цель миссии."""
+        from cps import latif_next_actions as LNA
+
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        self.addCleanup(SF.load_calibration, SF.CALIB_PATH, True)
+        root = Path(td.name)
+        model_p = root / "schemefit_calib_v1.json"
+        model_p.write_text(json.dumps(old_model), encoding="utf-8")
+        rec = {"rid": "r", "scheme_id": "s", "rows": ["01"], "palette": ["#000000", "#ffffff"],
+               "ts": int(time.time()) - 5}
+        (root / "recolor_etalons.jsonl").write_text(
+            "".join(json.dumps(dict(rec, mark_id=str(i))) + "\n" for i in range(15)), encoding="utf-8")
+        base = dict(SF.DEFAULT_CALIB)
+        with patch.object(CS, "_prepare_sample", return_value={"rid": "r", "scheme_id": "s"}), \
+             patch.object(CS, "_candidate_configs", return_value=[base, dict(base, merge_de=10.0)]), \
+             patch.object(CS, "_eval_sample", side_effect=[(4, 4)] * 15 + [(0, 0)] + [(6, 6)] * 14):
+            res = CS.run_calibration(samples_override=[{}] * 15, out_model=model_p,
+                                     out_report=root / "report.md")
+        goals, _ = LNA.apply_mission_auto_transition(
+            [{"id": "recolor", "done": 15, "target": 15}], data_dir=root, models_dir=root, mc={}, left={})
+        return res, json.loads(model_p.read_text(encoding="utf-8")), goals[0]
+
+    def test_mission_moves_on_after_check_without_gain(self):
+        base = dict(SF.DEFAULT_CALIB)
+        for params in (base, dict(base, merge_de=22.0)):
+            with self.subTest(merge_de=params["merge_de"]):
+                res, model, goal = self._no_gain({"trained_ts": 100, "n_etalons": 10, "params": params})
+                self.assertEqual(model["params"]["merge_de"], params["merge_de"])
+                self.assertEqual(res["params"], model["params"])
+                self.assertEqual(model["n_etalons"], 15)
+                self.assertEqual(goal["id"], "recolor_verify")
+
+    def test_flat_accepted_model_is_not_overwritten(self):
+        res, model, _ = self._no_gain(dict(SF.DEFAULT_CALIB, merge_de=22.0))
+        self.assertEqual(res["status"], "not_improved_kept_existing")
+        self.assertEqual(model["params"]["merge_de"], 22.0)
 
 
 if __name__ == "__main__":
