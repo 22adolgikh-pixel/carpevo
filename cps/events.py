@@ -98,13 +98,54 @@ def automation(aid, title, rule, run, due=None, ask=None, enabled=True, auto=Tru
     _auto[aid] = {"id": aid, "title": title, "rule": rule, "run": run, "due": due, "ask": ask, "defaults": d}
 
 
+def _night_window(st=None):
+    st = st if st is not None else _state()
+    w = st.get("night_window") or {}
+    return {"enabled": bool(w.get("enabled", True)), "start_hour": int(w.get("start_hour", 2)) % 24, "end_hour": int(w.get("end_hour", 7)) % 24}
+
+
+def _in_window(w, hour=None):
+    if not w.get("enabled"):
+        return True
+    h = int(now().hour if hour is None else hour)
+    s, e = int(w["start_hour"]), int(w["end_hour"])
+    if s == e:
+        return True
+    return (s <= h < e) if s < e else (h >= s or h < e)
+
+
+def _next_run_text(c, t=None):
+    if not c.get("enabled") or not c.get("auto") or c.get("hour") is None:
+        return ""
+    t = t or now()
+    h = int(c["hour"]) % 24
+    wd = c.get("weekday")
+    cand = t.replace(hour=h, minute=0, second=0, microsecond=0)
+    if cand <= t or str(c.get("last_run") or "").startswith(t.strftime("%Y-%m-%d")):
+        cand += timedelta(days=1)
+    if wd is not None:
+        wd = int(wd) % 7
+        for _ in range(7):
+            if cand.weekday() == wd:
+                break
+            cand += timedelta(days=1)
+    if cand.date() == t.date():
+        day = "сегодня"
+    elif cand.date() == (t + timedelta(days=1)).date():
+        day = "завтра"
+    else:
+        day = cand.strftime("%d.%m")
+    return f"{day} {cand.strftime('%H:%M')}"
+
+
 def automations():
-    st = _state(); A = st.get("auto") or {}; out = []
+    st = _state(); A = st.get("auto") or {}; out = []; t = now()
     for aid, a in _auto.items():
         c = {**a["defaults"], **(A.get(aid) or {})}
         out.append({"id": aid, "title": a["title"], "rule": a["rule"] if isinstance(a["rule"], str) else a["rule"](c),
                     "enabled": bool(c.get("enabled")), "auto": bool(c.get("auto")), "hour": c.get("hour"), "weekday": c.get("weekday"),
-                    "last_run": c.get("last_run"), "last_result": c.get("last_result", "")})
+                    "last_run": c.get("last_run"), "last_result": c.get("last_result", ""),
+                    "last_duration_s": c.get("last_duration_s"), "next_run": _next_run_text(c, t)})
     return out
 
 
@@ -123,11 +164,14 @@ def set_auto(aid, **kw):
 
 def run_auto(aid, who="автомат"):
     a = _auto[aid]; st = _state(); c = {**a["defaults"], **((st.get("auto") or {}).get(aid) or {})}
+    t0 = time.time()
+    add(f"{a['title']}: запуск", "автоматически по расписанию" if who == "автомат" else f"запущено вручную ({who})", link={"to": "events"})
     try: res = a["run"](c)
     except Exception as e: res = f"ошибка: {e}"
+    dur = max(0, int(time.time() - t0))
     with _lock:
         st = _state(); A = st.setdefault("auto", {}).setdefault(aid, {})
-        A["last_run"] = now().strftime("%Y-%m-%d %H:%M"); A["last_result"] = res or "делать нечего"
+        A["last_run"] = now().strftime("%Y-%m-%d %H:%M"); A["last_result"] = res or "делать нечего"; A["last_duration_s"] = dur
         _save_state(st)
     if res: add(f"{a['title']}: {res}", "запущено " + ("само (без вопросов)" if who == "автомат" else f"по кнопке ({who})"), link={"to": "events"})
     _cache["at"] = 0
@@ -140,10 +184,11 @@ def _loop():
         try:
             decisions(force=True)
             if not NO_RUN:
-                st = _state(); A = st.get("auto") or {}; t = now()
-                for aid, a in _auto.items():
-                    c = {**a["defaults"], **(A.get(aid) or {})}
-                    if c.get("enabled") and c.get("auto") and a.get("due") and a["due"](c, t): run_auto(aid)
+                st = _state(); A = st.get("auto") or {}; t = now(); win = _night_window(st)
+                if _in_window(win, t.hour):
+                    for aid, a in _auto.items():
+                        c = {**a["defaults"], **(A.get(aid) or {})}
+                        if c.get("enabled") and c.get("auto") and a.get("due") and a["due"](c, t): run_auto(aid)
         except Exception as e: print("events loop", e)
         time.sleep(60)
 
@@ -201,11 +246,11 @@ def report_text(r):
 
 
 # ---------------------------------------------------------------- подключение к студии
-def install(app, data_dir, act=None, extra=None):
+def install(app, data_dir, act=None, extra=None, status=None):
     """act(item, user) → dict — выполнить кнопку пункта «Нужно решение» на сервере (обучить, прогон); иначе пункт открывает экран."""
     from fastapi import Body, Request, Query
     from fastapi.responses import JSONResponse
-    _cfg.update(data=data_dir, act=act, extra=extra)
+    _cfg.update(data=data_dir, act=act, extra=extra, status=status)
 
     @app.on_event("startup")
     def _ev_start():
@@ -220,10 +265,31 @@ def install(app, data_dir, act=None, extra=None):
         sysl = recent(150)
         for e in sysl: e["new"] = e["t"] > seen
         items = decisions()
+        win = _night_window(st)
+        tnow = now()
+        running = []
+        try:
+            hs = _cfg["status"]() if _cfg.get("status") else None
+            if isinstance(hs, dict):
+                running = list(hs.get("bg_tasks") or [])
+        except Exception:
+            running = []
         return {"decisions": items, "system": sysl, "people": people(7), "automations": automations(),
+                "night_window": win, "in_window": _in_window(win, tnow.hour), "server_now": tnow.strftime("%H:%M"),
+                "running": running,
                 "need": sum(1 for d in items if d["level"] == "need" and not d["hidden"]),
                 "can": sum(1 for d in items if d["level"] != "need" and not d["hidden"]),
                 "unseen": sum(1 for e in sysl if e["new"]), "tz": f"UTC{TZ.utcoffset(None).total_seconds() / 3600:+.0f}"}
+
+    @app.post("/api/events/window")
+    def api_events_window(body: dict = Body(...)):
+        with _lock:
+            st = _state(); w = _night_window(st)
+            if "enabled" in body and body["enabled"] is not None: w["enabled"] = bool(body["enabled"])
+            if "start_hour" in body and body["start_hour"] is not None: w["start_hour"] = int(body["start_hour"]) % 24
+            if "end_hour" in body and body["end_hour"] is not None: w["end_hour"] = int(body["end_hour"]) % 24
+            st["night_window"] = w; _save_state(st)
+        return {"ok": True, "night_window": w, "in_window": _in_window(w, now().hour)}
 
     @app.get("/api/events/count")
     def api_events_count(request: Request):

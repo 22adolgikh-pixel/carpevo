@@ -1266,6 +1266,7 @@ def install(app, DATA, D_WORK):
         except Exception:
             pass
         return {**heavy_q, "elapsed_s": elapsed, "ui_elapsed_s": ui_elapsed, "bg_tasks": bg_tasks}
+    app.state.heavy_status = api_heavy
 
     @app.get("/api/rugs")
     def api_rugs():

@@ -384,6 +384,12 @@ aside{min-height:0}
 #evSide{background:var(--pan);border-left:1px solid var(--ln);overflow:auto;padding:14px}#evSide h4{margin:4px 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
 .evau{border:1px solid var(--ln);border-radius:8px;padding:10px 12px;margin-bottom:8px}.evau b{font-size:13px}.evau p{margin:4px 0;color:var(--mut);font-size:12px}
 .evau .flex{gap:12px;flex-wrap:wrap;font-size:12px}.evau label{display:flex;gap:5px;align-items:center;color:var(--tx)}.evau .last{font-size:11.5px;color:var(--mut)}
+.evwin{border:1px solid var(--ln);border-radius:9px;padding:12px 14px;margin-bottom:12px;background:var(--pan);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.evpill{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:99px;font-size:11.5px;font-weight:600;border:1px solid var(--ln2);color:var(--mut)}
+.evpill.ok{color:#2e8b57;border-color:rgba(46,139,87,.35);background:rgba(46,139,87,.09)}
+.evpill.run{color:#d97706;border-color:rgba(217,119,6,.4);background:rgba(217,119,6,.12)}
+.evpill.off{color:var(--mut);opacity:.75}
+.evprog{height:6px;border-radius:4px;background:var(--ln);overflow:hidden;margin-top:6px}.evprog>i{display:block;height:100%;background:var(--acc,#d97706)}
 .evrep{border:1px solid var(--ln);border-radius:8px;padding:12px;margin-top:14px}.evrep .nums{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0}
 .evrep .nums div{background:var(--pan2);border-radius:6px;padding:8px}.evrep .nums b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.evrep .nums small{color:var(--mut);font-size:11.5px}
 .kbgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 18px}.kbgrid h4{margin:10px 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
@@ -1019,7 +1025,7 @@ body.red .rgstep-grp .rgstep.on{background:var(--sel);color:var(--tx);font-weigh
 <script>/* единственный прелоадер — логотип слева сверху: крутится, пока студия грузится */(function(){window.__cpsBoot=true;const t0=Date.now();const done=()=>{clearInterval(w);window.__cpsBoot=false;if(typeof cpsLogoPreloaderSync==='function')cpsLogoPreloaderSync();};const w=setInterval(()=>{if((typeof S!=='undefined'&&S.figures&&S.figures.length&&Date.now()-t0>500)||Date.now()-t0>8000)done();},200);if(typeof cpsLogoPreloaderSync==='function')cpsLogoPreloaderSync();})();</script>
 
 <header>
-  <div class="hl"><div id="cpsLogoBox" class="cps-logo" role="img" aria-label="Carpet Pattern Studio" data-tip="Carpet Pattern Studio"><svg id="cpsLogoSvg" class="cps-glyph" viewBox="0 0 11 10" width="27" height="24" shape-rendering="crispEdges" aria-hidden="true"><path d="M9 0h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1z" fill="currentColor"/></svg><span class="cps-verline"><span>CPS</span><small id="appVer" data-tip="версия студии (кода на сервере)">v13.12</small></span></div><small id="appBuild" class="mut" style="font-size:11px"></small><span id="hdCtx"></span><span id="srvBusy" class="srv-busy" hidden aria-live="polite"></span></div>
+  <div class="hl"><div id="cpsLogoBox" class="cps-logo" role="img" aria-label="Carpet Pattern Studio" data-tip="Carpet Pattern Studio"><svg id="cpsLogoSvg" class="cps-glyph" viewBox="0 0 11 10" width="27" height="24" shape-rendering="crispEdges" aria-hidden="true"><path d="M9 0h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1z" fill="currentColor"/></svg><span class="cps-verline"><span>CPS</span><small id="appVer" data-tip="версия студии (кода на сервере)">v13.13</small></span></div><small id="appBuild" class="mut" style="font-size:11px"></small><span id="hdCtx"></span><span id="srvBusy" class="srv-busy" hidden aria-live="polite"></span></div>
   <div id="hdMid"><nav id="crumbs" aria-label="Где вы сейчас"></nav><span class="seg hseg" id="edSeg" role="tablist" aria-label="Режим редактора"></span></div>
   <span id="ovbar"><button id="rgPassBtn" class="hdpass" hidden data-tip="Паспорт ковра: название, школа, тип, источник, двойники (I)">Паспорт ковра</button><button id="tab-edit" data-tip="Вернуться к рисунку, который вы правили последним">К рисунку</button><button id="tab-grid" data-i18n="studio.nav.grid" data-tip="Геометрия и сетка (Tab — переключить с пикселями)">▦ Şəbəkə</button><button id="tab-pix" data-i18n="studio.nav.pix" data-tip="Пиксели (Tab — переключить с геометрией)">▪ Piksel</button><button id="tab-close" data-tip="Закрыть редактор и вернуться к списку (Esc)">✕ К списку</button></span>
 </header>
@@ -6448,7 +6454,10 @@ async function dyesSide(){const E=$('dySide');const ro=document.body.classList.c
 })();
 
 /* ============ v11.2: центр событий — «Нужно решение», «Система», «Люди», автоматические задачи, отчёт ============ */
-const EV={on:false,tab:'need',data:null,rep:null,repDays:7,pollT:null};
+const EV={on:false,tab:'need',data:null,rep:null,repDays:7,pollT:null,runT:null};
+function evStopRunPoll(){clearTimeout(EV.runT);EV.runT=null;}
+function evSchedRunPoll(){evStopRunPoll();if(!EV.on||EV.tab!=='runs')return;EV.runT=setTimeout(async()=>{if(!EV.on||EV.tab!=='runs')return;if(!document.hidden){try{EV.data=await api('/api/events');evRender();evSide();}catch(e){}}evSchedRunPoll();},8000);}
+const evDur=s=>{s=+s||0;if(s<60)return s+' с';const m=Math.floor(s/60);return m<60?m+' мин '+String(s%60).padStart(2,'0')+' с':Math.floor(m/60)+' ч '+String(m%60).padStart(2,'0')+' мин';};
 function evPlace(){const E=$('evScr');E.style.top=document.querySelector('header').getBoundingClientRect().bottom+'px';E.style.bottom=Math.max(0,window.innerHeight-$('sbar').getBoundingClientRect().top)+'px';}
 async function evCount(){clearTimeout(EV.pollT);try{const c=await api('/api/events/count');const b=$('bellN');
   if(c.need){b.hidden=false;b.className='rbadge';b.textContent=c.need>99?'99+':c.need;}else if(c.can||c.unseen){b.hidden=false;b.className='rbadge dot';b.textContent='';}else b.hidden=true;
@@ -6457,18 +6466,55 @@ async function evCount(){clearTimeout(EV.pollT);try{const c=await api('/api/even
 async function evOpen(tab){if(typeof SR!=='undefined'&&SR&&SR.on)srClose();if(typeof RCN!=='undefined'&&RCN&&RCN.on)rcnClose();if(LT&&LT.on)ltClose();if(R.on)rugsClose();if(DY.on)dyesClose();if(S.mode==='grid'||S.mode==='pix'){try{await ovClose();}catch(e){}}
   EV.on=true;if(tab)EV.tab=tab;$('evScr').style.display='grid';$('bellBtn').classList.add('on');evPlace();await evLoad();
   try{await api('/api/events/seen',{});}catch(e){}evCount();}
-function evClose(){EV.on=false;$('evScr').style.display='none';$('bellBtn').classList.remove('on');}
-async function evLoad(){EV.data=await api('/api/events');evRender();evSide();evReport();}
+function evClose(){EV.on=false;evStopRunPoll();$('evScr').style.display='none';$('bellBtn').classList.remove('on');}
+async function evLoad(){EV.data=await api('/api/events');evRender();evSide();evReport();if(EV.tab==='runs')evSchedRunPoll();}
 const evAgo=t=>{const d=new Date(t*1000),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('ru',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});};
 function evRender(){const D=EV.data,M=$('evList');if(!D)return;const ro=document.body.classList.contains('viewer');
   const vis=D.decisions.filter(x=>!x.hidden),hid=D.decisions.filter(x=>x.hidden);
-  $('evSeg').innerHTML=[['need',`Нужно решение${vis.length?' ('+vis.length+')':''}`],['sys',`Система${D.unseen?' · '+D.unseen+' нов.':''}`],['ppl','Люди']].map(([k,l])=>`<button data-t="${k}" class="${EV.tab===k?'cur':''}" aria-pressed="${EV.tab===k}">${l}</button>`).join('');
-  $('evSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{EV.tab=b.dataset.t;evRender();});
+  const runN=(D.running||[]).length;
+  $('evSeg').innerHTML=[['need',`Нужно решение${vis.length?' ('+vis.length+')':''}`],['runs',`Прогоны${runN?' · '+runN+' идут':''}`],['sys',`Система${D.unseen?' · '+D.unseen+' нов.':''}`],['ppl','Люди']].map(([k,l])=>`<button data-t="${k}" class="${EV.tab===k?'cur':''}" aria-pressed="${EV.tab===k}">${l}</button>`).join('');
+  $('evSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{EV.tab=b.dataset.t;evRender();if(EV.tab==='runs')evSchedRunPoll();else evStopRunPoll();});
   if(EV.tab==='need'){
     const it=x=>`<div class="evit ${x.level==='need'?'need':''} ${x.hidden?'hid':''}" data-k="${esc(x.key)}"><span class="lv"></span><div class="bd"><b>${esc(x.title)}</b><p>${esc(x.body||'')}</p>
       ${x.sheets?`<div class="evsheets">${x.sheets.map(s=>`<div class="evsh"><img loading="lazy" src="/api/sheet_thumb?path=${encodeURIComponent(s.path)}&w=260" alt=""><small title="${esc(s.path)}">${esc(s.path.split('/').pop())} · ${s.n} рис.</small><div class="rgrow"><button class="sm" data-open-sheet="${esc(s.path)}">открыть</button>${ro?'':`<button class="sm" data-ok-sheet="${esc(s.path)}">✓ верно</button>`}</div></div>`).join('')}</div>`:''}
       <div class="acts">${x.action&&!(ro&&x.action.do!=='open')?`<button class="sm pri2" data-act="${esc(x.key)}">${esc(x.action.label||'Открыть')}</button>`:''}${x.sheets&&!ro?`<button class="sm" data-ok-all="${esc(x.key)}">✓ все показанные верны</button>`:''}${x.hidden?`<button class="sm" data-unhide="${esc(x.key)}">вернуть</button>`:`<button class="sm" data-hide="${esc(x.key)}" data-tip="Скрыть, пока не изменится">скрыть</button>`}</div></div></div>`;
     M.innerHTML=(vis.map(it).join('')||'<p class="mut" style="padding:20px 4px">Сейчас ничего не ждёт вашего решения.</p>')+(hid.length?`<h4 class="mut" style="margin:16px 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.06em">Скрытые (${hid.length})</h4>`+hid.map(it).join(''):'');
+  }else if(EV.tab==='runs'){
+    const w=D.night_window||{enabled:true,start_hour:2,end_hour:7},inW=!!D.in_window;
+    const hrs=sel=>[...Array(24).keys()].map(h=>`<option value="${h}" ${sel===h?'selected':''}>${String(h).padStart(2,'0')}:00</option>`).join('');
+    const runHtml=(D.running||[]).length?(D.running||[]).map(t=>{const pct=(t.total>0)?Math.min(100,Math.round(100*(t.done||0)/t.total)):0;
+      const meta=[t.total>0?`${t.done||0} / ${t.total} (${pct}%)`:'',t.eta_s?`осталось ≈ ${evDur(t.eta_s)}`:'',t.stopping?'останавливается…':''].filter(Boolean).join(' · ');
+      return `<div class="evau"><div class="flex" style="justify-content:space-between;align-items:center"><b>${esc(t.name||'фоновая задача')}</b><span class="evpill run">● идёт</span></div>${meta?`<p>${esc(meta)}</p>`:''}${t.total>0?`<div class="evprog"><i style="width:${pct}%"></i></div>`:''}${t.stop_url&&!ro?`<div class="flex" style="margin-top:8px"><button class="sm" data-stop-url="${esc(t.stop_url)}" ${t.stopping?'disabled':''}>⏹ Остановить</button></div>`:''}</div>`;}).join(''):'<p class="mut" style="margin:4px 0 12px;font-size:12.5px">Сейчас фоновые прогоны не идут — сервер свободен.</p>';
+    const autoHtml=(D.automations||[]).map(a=>{const stLbl=!a.enabled?'выключена':(a.auto?'автомат':'вручную');const stCls=!a.enabled?'off':(a.auto?'ok':'');
+      const last=[a.last_run?`${esc(a.last_run)}`:'ещё не запускалась',a.last_duration_s!=null&&a.last_run?evDur(a.last_duration_s):'',a.last_result?esc(a.last_result):''].filter(Boolean).join(' · ');
+      return `<div class="evau" data-ra="${esc(a.id)}"><div class="flex" style="justify-content:space-between;align-items:center"><b>${esc(a.title)}</b><span class="evpill ${stCls}">${stLbl}</span></div>
+        <p>${esc(a.rule)}</p>
+        <div class="last" style="margin:4px 0"><b>Следующий запуск:</b> ${a.next_run?esc(a.next_run)+' (Баку)':'не запланирован'}</div>
+        <div class="last"><b>Последний запуск:</b> ${last}</div>
+        <div class="flex" style="margin-top:8px;align-items:center">
+          <label><input type="checkbox" data-rf="enabled" ${a.enabled?'checked':''} ${ro?'disabled':''}> включена</label>
+          <label><input type="checkbox" data-rf="auto" ${a.auto?'checked':''} ${ro||!a.enabled?'disabled':''}> без вопросов</label>
+          ${a.hour!=null?`<label>в <select data-rf="hour" ${ro?'disabled':''}>${hrs(a.hour)}</select></label>`:''}
+          ${!ro?`<button class="sm pri2" data-run-auto="${esc(a.id)}">▶ Запустить сейчас</button>`:''}
+        </div></div>`;}).join('');
+    M.innerHTML=`<div class="evwin">
+      <div><b style="font-size:13px">Ночное окно запусков</b> <span class="evpill ${!w.enabled?'off':(inW?'ok':'')}">${!w.enabled?'выключено (круглосуточно)':(inW?'сейчас открыто':'сейчас закрыто')}</span>
+      <div class="last" style="margin-top:3px">Время сервера: <b>${esc(D.server_now||'—')}</b> (${esc(D.tz||'UTC+4')}, Баку). Автозапуски идут только внутри окна.</div></div>
+      <div class="flex" style="align-items:center;font-size:12px">
+        <label style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="evWinOn" ${w.enabled?'checked':''} ${ro?'disabled':''}> только ночью</label>
+        <label>с <select id="evWinS" ${ro||!w.enabled?'disabled':''}>${hrs(w.start_hour)}</select></label>
+        <label>до <select id="evWinE" ${ro||!w.enabled?'disabled':''}>${hrs(w.end_hour)}</select></label>
+        <button class="sm" id="evWinRef">↻ Обновить</button>
+      </div></div>
+      <h4 class="mut" style="margin:8px 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.06em">Идёт сейчас (${runN})</h4>${runHtml}
+      <h4 class="mut" style="margin:14px 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.06em">Расписание и история</h4>${autoHtml}`;
+    const saveWin=async()=>{try{await api('/api/events/window',{enabled:$('evWinOn').checked,start_hour:+$('evWinS').value,end_hour:+$('evWinE').value});stat('ночное окно сохранено','ok');await evLoad();}catch(e){fail(e);}};
+    if($('evWinOn'))$('evWinOn').onchange=saveWin;if($('evWinS'))$('evWinS').onchange=saveWin;if($('evWinE'))$('evWinE').onchange=saveWin;
+    if($('evWinRef'))$('evWinRef').onclick=()=>evLoad();
+    M.querySelectorAll('[data-stop-url]').forEach(b=>b.onclick=async()=>{try{await api(b.dataset.stopUrl,{});stat('сигнал остановки отправлен','ok');await evLoad();}catch(e){fail(e);}});
+    M.querySelectorAll('[data-run-auto]').forEach(b=>b.onclick=async()=>{try{await api('/api/automation/run',{id:b.dataset.runAuto});stat('задача запущена в фоне','ok');setTimeout(()=>evLoad(),800);}catch(e){fail(e);}});
+    M.querySelectorAll('[data-ra]').forEach(box=>box.querySelectorAll('[data-rf]').forEach(inp=>inp.onchange=async()=>{const f=inp.dataset.rf,v=inp.type==='checkbox'?inp.checked:+inp.value;
+      try{await api('/api/automation',{id:box.dataset.ra,[f]:v});stat('настройка задачи сохранена','ok');await evLoad();}catch(e){fail(e);}}));
   }else if(EV.tab==='sys'){
     M.innerHTML=D.system.map(e=>`<div class="evit ${e.level==='warn'?'warn':''} ${e.new?'new':''}"><span class="lv"></span><div class="bd"><b>${esc(e.title)}</b>${e.body?`<p>${esc(e.body)}</p>`:''}</div><span class="t">${evAgo(e.t)}</span></div>`).join('')||'<p class="mut" style="padding:20px 4px">Пока ничего — здесь появятся итоги ночных прогонов, обучения, перекраски и недельные отчёты.</p>';
   }else{
@@ -6495,7 +6541,7 @@ function evSide(){const D=EV.data,E=$('evAuto');if(!D)return;const ro=document.b
     <div class="flex"><label><input type="checkbox" data-f="enabled" ${a.enabled?'checked':''} ${ro?'disabled':''}> включена</label><label data-tip="Делать самой, не спрашивая. Без галочки — задача появится в «Нужно решение» с кнопкой"><input type="checkbox" data-f="auto" ${a.auto?'checked':''} ${ro||!a.enabled?'disabled':''}> без вопросов</label>
     ${a.weekday!=null?`<label>день <select data-f="weekday" ${ro?'disabled':''}>${WD.map((d,i)=>`<option value="${i}" ${a.weekday===i?'selected':''}>${d}</option>`).join('')}</select></label>`:''}
     ${a.hour!=null?`<label>в <select data-f="hour" ${ro?'disabled':''}>${[...Array(24).keys()].map(h=>`<option value="${h}" ${a.hour===h?'selected':''}>${String(h).padStart(2,'0')}:00</option>`).join('')}</select></label>`:''}</div>
-    <div class="last">${a.last_run?`последний раз ${esc(a.last_run)} — ${esc(a.last_result||'')}`:'ещё не запускалась'}</div></div>`).join('')+`<small class="mut">Время — ${esc(D.tz)} (Баку). Задачи выполняет сервер — компьютер может спать.</small>`;
+    <div class="last">${a.next_run?`следующий: ${esc(a.next_run)} · `:''}${a.last_run?`последний раз ${esc(a.last_run)} — ${esc(a.last_result||'')}`:'ещё не запускалась'}</div></div>`).join('')+`<small class="mut">Время — ${esc(D.tz)} (Баку). Задачи выполняет сервер — компьютер может спать.</small>`;
   E.querySelectorAll('.evau').forEach(box=>box.querySelectorAll('[data-f]').forEach(inp=>inp.onchange=async()=>{const f=inp.dataset.f,v=inp.type==='checkbox'?inp.checked:+inp.value;
     try{const j=await api('/api/automation',{id:box.dataset.a,[f]:v});EV.data.automations=j.automations;evSide();stat('задача «'+j.automations.find(x=>x.id===box.dataset.a).title+'» сохранена','ok');}catch(e){fail(e);}}));}
 async function evReport(){const E=$('evRep');try{EV.rep=await api('/api/events/report?days='+EV.repDays);}catch(e){E.innerHTML='';return;}const r=EV.rep;
