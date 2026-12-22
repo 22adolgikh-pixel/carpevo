@@ -1752,7 +1752,20 @@ def install_extensions(
     @router.get("/api/studio_ext.js")
     def api_studio_ext_js():
         p = Path(__file__).resolve().parent / "static" / "studio_ext.js"
-        return Response(content=p.read_text(encoding="utf-8"), media_type="application/javascript")
+        source = p.read_text(encoding="utf-8")
+        review = p.with_name("border_review.js")
+        if review.is_file():
+            study = p.parent.parent / "experiments" / "qara_border.json"
+            preset = None
+            if study.is_file():
+                try:
+                    preset = json.loads(study.read_bytes())
+                except (ValueError, OSError):
+                    pass  # a missing study must not disable the editor
+            source += "\n;window.CPSBorderPreset=" + json.dumps(preset) + ";\n"
+            source += review.read_text(encoding="utf-8")
+        return Response(content=source, media_type="application/javascript",
+                        headers={"Cache-Control": "no-cache"})
 
     @router.get("/api/m_ext.js")
     def api_m_ext_js():

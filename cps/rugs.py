@@ -1333,6 +1333,30 @@ def install(app, DATA, D_WORK):
         with _lock:
             r = load(rid)
             if not r: return JSONResponse({"error": "нет такого ковра"}, 404)
+            # The band editor only updates one draft. Compare under the card lock
+            # so an edit between its GET and POST cannot replace someone else's work.
+            if "borderDraft" in b:
+                layout = r.get("layout") or {}
+                if b.get("baseLayout") != layout:
+                    return JSONResponse({"error": "Разметка изменилась. Обновите карточку."}, 409)
+                draft = b["borderDraft"]
+                bands = layout.get("bands") or {}
+                layer = draft.get("layer") if isinstance(draft, dict) else None
+                if (type(layer) is not int or not 0 <= layer < len(bands.get("rings") or [])
+                        or draft.get("side") not in ("top", "bot", "left", "right")
+                        or len(json.dumps(draft)) > 120000):
+                    return JSONResponse({"error": "Некорректный слой каймы"}, 400)
+                rows = draft.get("rows")
+                if (not isinstance(rows, list) or not rows or not isinstance(rows[0], str)
+                        or not rows[0] or len(rows) * len(rows[0]) > 65536
+                        or any(not isinstance(row, str) or len(row) != len(rows[0])
+                               or not row.isascii() or not row.isdigit() for row in rows)):
+                    return JSONResponse({"error": "Некорректная сетка каймы"}, 400)
+                key = draft["side"] + "_" + str(layer)
+                layout.setdefault("borderDrafts", {})[key] = draft
+                r["updated"], r["updated_by"] = now, who
+                save(r)
+                return api_rug(rid)
             try: rot0 = rug_rot(r)                                               # v12.57: поворот не должен меняться от первой рамки
             except Exception: rot0 = None
             for k in ("title", "museum", "inv", "url", "license", "place", "date", "school", "composition", "technique", "size", "notes", "status"):
@@ -1348,6 +1372,8 @@ def install(app, DATA, D_WORK):
             if "layout" in b:
                 old_l = r.get("layout") or {}; new_l = b["layout"] if isinstance(b["layout"], dict) else None
                 if new_l is not None:                                            # T-039: граница поля ставится отдельным запросом (/m, Студия) — старая копия layout в редакторе её не стирает
+                    if "borderDrafts" in old_l:
+                        new_l["borderDrafts"] = old_l["borderDrafts"]
                     for k in ("field", "mesh_bad"):
                         if k in old_l and k not in new_l: new_l[k] = old_l[k]
                 r["layout"] = new_l
