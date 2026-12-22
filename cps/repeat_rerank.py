@@ -25,12 +25,14 @@ try:
     from cps import field_lattice as FL
     from cps import knot_scale as KS
     from cps import repeat_ensemble as RE
+    from cps.repeat_refs import _variant_refs
     from cps import rug_match as RM
 except ImportError:
     import band_zone as BZ
     import field_lattice as FL
     import knot_scale as KS
     import repeat_ensemble as RE
+    from repeat_refs import _variant_refs
     import rug_match as RM
 
 CONFIDENT_THR = 0.80
@@ -980,8 +982,8 @@ def find_hybrid_repeats(
     for i, b in enumerate(boxes or ()):
         lbl = str(ref_ids[i]) if (ref_ids and i < len(ref_ids)) else ""
         _add_ex(b, lbl)
-    for b in (variant_boxes or ()):
-        _add_ex(b, str(ref_ids[0]) if ref_ids else "")
+    for b, label in _variant_refs(boxes, variant_boxes, ref_ids):
+        _add_ex(b, label)
 
     all_ex = all_ex[:12]
     ex_refs = ex_refs[:12]
