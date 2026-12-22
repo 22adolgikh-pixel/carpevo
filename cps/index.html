@@ -1122,7 +1122,11 @@ async function api0(path,body,method){
   const opt=body===undefined&&!method?{}:{method:method||'POST',headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)};
   const r=await fetch(path,opt);
   if(r.status===401){location.reload();throw new Error('нужен вход');}
-  if(!r.ok){const t=await r.text();let m=null;try{m=JSON.parse(t).error}catch(e){}throw new Error(m||(path+' → '+r.status+' '+t.slice(0,200)));}
+  if(!r.ok){const t=await r.text();let m=null;try{m=JSON.parse(t).error}catch(e){}
+    if(!m&&(r.status===502||r.status===503||r.status===504||/<html|<!doctype/i.test(t))){
+      m=(r.status===504)?`Сервер не успел ответить (504)${typeof R!=='undefined'&&R&&R.busyHeavy?' — идёт расчёт: '+R.busyHeavy:''}`:`Ошибка сервера (${r.status})`;
+    }
+    throw new Error(m||(path+' → '+r.status+' '+t.slice(0,200)));}
   return r.json();
 }
 /* v11.16: долгие расчёты (поиск повторов) приходят как {pending:id} — опрашиваем, пока не будет готово */
