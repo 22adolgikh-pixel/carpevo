@@ -1,0 +1,38 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Qaraqaşlı · Конструкция каймы</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f7f3ea;color:#282421;font:15px/1.45 system-ui,sans-serif}main{max-width:1380px;margin:auto;padding:22px 4vw 38px}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{border-bottom:1px solid #c4b8a6;margin-bottom:24px}h1{font:44px Georgia;margin:8px 0 16px}small,.muted{color:#6d6255}small{font-size:12px;letter-spacing:.08em;font-weight:650}button,select{color:inherit;font:inherit;border:1px solid #c8bba8;background:transparent;padding:7px 11px;border-radius:6px;cursor:pointer}button.active,button:hover{color:#fff;background:#902d23;border-color:#902d23}article{display:grid;grid-template-columns:36% 60%;gap:4%}#rug{width:100%;max-height:76vh}#section{width:100%;margin:12px 0 0}svg{display:block}#list{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:15px}#list button{display:flex;align-items:center;justify-content:space-between;gap:4px;text-align:left;font-size:14px}#list b{white-space:nowrap;font-size:13px}h2{font:27px Georgia;margin:18px 0 8px}p{margin:6px 0}#details{border-top:1px solid #c4b8a6;margin-top:20px}#grid{width:100%;max-height:168px;margin:12px 0}#section [data-i]{cursor:pointer}footer{border-top:1px solid #c4b8a6;padding-top:12px;margin-top:22px;font-size:13px;color:#6d6255}input{accent-color:#902d23}#rugbox{text-align:center}#rugbox p{font-size:13px}#source{color:#902d23;font-size:14px}#units{font-size:12px;color:#6d6255}nav{justify-content:flex-start;gap:6px}nav button{font-size:14px}#hint{color:#902d23;font-weight:600}
+@media(max-width:760px){article{display:block}#rug{max-height:50vh}#rugbox{margin-bottom:28px}#list button{font-size:12px;padding:7px}#list b{font-size:11px}h1{font-size:35px}nav button{padding:6px}header{gap:0}#list{grid-template-columns:1fr}}
+</style><main><header><div><small>CARPEVO &nbsp; / &nbsp; ГУБА &nbsp; / &nbsp; РАБОЧАЯ СХЕМА</small><h1>Qaraqaşlı</h1></div><span>Конструкция каймы &nbsp; · &nbsp; 8 полос</span></header>
+<article><div id="rugbox"><svg id="rug" viewBox="0 0 1590 2600" xmlns="http://www.w3.org/2000/svg">__RUG__<g id="focus"></g></svg><p>Пропорции 1590 × 2600 &nbsp; · &nbsp; Поле скрыто</p>
+<label><input type=checkbox id="highlight" checked> Выделить полосу на ковре</label></div>
+<div><nav id="sides"></nav><div id="section"></div><div class=row><small id="units"></small><span id="hint"></span></div>
+<div id="list"></div>
+<div id="details"><div class=row><h2 id="title"></h2><label><input type=checkbox id="mesh" checked> Сетка</label></div>
+<div class=row><span id="source"></span><select id="sub"><option value="diamond">Ромбы</option><option value="stair">Косой пунктир</option></select></div>
+<svg id="grid" xmlns="http://www.w3.org/2000/svg"></svg><div id="meta"></div><p id="note" class=muted></p></div></div></article>
+<footer>Ширина полос рассчитана по разметке Studio на выпрямленном снимке cm_423a0b4434. Шаг оценён сравнением сдвинутых участков без углов. Размеры даны в пикселях снимка. Сетка условная, соответствие узлам не установлено. Углы соединены по диагонали, фаза повторов и окраска требуют проверки. Названия и номера схем указывают на возможные соответствия.</footer></main>
+<script>
+const D=__DATA__,names=__NAMES__,keys=__KEYS__,tracks=__TRACKS__,pieces=__PIECES__,sides=['Верх','Справа','Низ','Слева'],el=id=>document.getElementById(id),f=n=>n.toFixed(1).replace('.',','),pc=n=>(100*n).toFixed(2).replace('.',',')+'%';
+let side=0,band=6;
+function btn(id,html,selected,fn){const b=document.createElement('button');b.innerHTML=html;b.className=selected?'active':'';b.onclick=fn;el(id).append(b)}
+function draw(){
+const d=D.depths[side],a=D.cuts[band],b=D.cuts[band+1],width=(b-a)*d;
+el('sides').replaceChildren();sides.forEach((s,i)=>btn('sides',s,i===side,()=>{side=i;draw()}));
+el('list').replaceChildren();names.forEach((s,i)=>btn('list','<span>0'+(i+1)+' &nbsp;'+s+'</span><b>'+f(d*(D.cuts[i+1]-D.cuts[i]))+' px</b>',band===i,()=>{band=i;draw()}));
+let body=pieces[side];
+for(let i=0;i<8;i++){let y=D.cuts[i]*d,h=(D.cuts[i+1]-D.cuts[i])*d;body+='<rect data-i="'+i+'" width="960" y="'+y+'" height="'+h+'" fill="'+(i===band?'transparent':'#171013')+'" fill-opacity=".32" stroke="'+(i===band?'#fff2b5':'none')+'" stroke-width="2"/>'}
+el('section').innerHTML='<svg viewBox="0 0 960 '+d+'" width="100%">'+body+'</svg>';el('section').querySelectorAll('[data-i]').forEach(r=>r.onclick=()=>{band=Number(r.dataset.i);draw()});
+el('units').textContent='Снаружи → к полю  ·  '+f(d)+' px';el('hint').textContent='0'+(band+1)+'  /  '+pc(b-a);
+const [t,r,u,l]=D.depths;
+function ring(k){return 'M'+l*k+' '+t*k+'H'+(1590-r*k)+'V'+(2600-u*k)+'H'+l*k+'Z'}
+el('focus').innerHTML=el('highlight').checked?'<path fill="#160d12" fill-opacity=".63" fill-rule="evenodd" d="'+ring(0)+ring(a)+ring(b)+ring(1)+'"/><path d="'+ring(a)+ring(b)+'" fill="none" stroke="#fff0ad" stroke-width="3"/>':'';
+el('sub').hidden=band!==3;
+const key=band===3?el('sub').value:keys[band],track=key==='stair'?key:tracks[band],m=D.periods[side][track],rows=D.tiles[key],w=rows[0].length,h=rows.length,n=key==='end'?40:Math.max(1,Math.round(h*4.7/w));
+el('title').textContent=names[band];el('source').textContent=D.candidates[key]?'Кандидат из банка · '+D.candidates[key]:key==='main'?'Реконструкция QAR-B01':'Условный рисунок · без атрибуции';
+let g='';for(let j=0;j<n;j++)rows.forEach((r,y)=>{for(let x=0;x<w;x++)g+='<rect x="'+(j*w+x)+'" y="'+y+'" width="1.005" height="1.005" fill="'+D.palette[Number(r[x])]+'"/>'});
+if(el('mesh').checked){let p='';for(let x=0;x<=w;x++)p+='M'+x+' 0v'+h;for(let y=0;y<=h;y++)p+='M0 '+y+'h'+w;g+='<path d="'+p+'" fill="none" stroke="#e7d2b0" stroke-opacity=".55" stroke-width=".04"/><rect x=".04" y=".04" width="'+(w-.08)+'" height="'+(h-.08)+'" fill="none" stroke="#ffecae" stroke-width=".08"/>'}
+el('grid').setAttribute('viewBox','0 0 '+w*n+' '+h);el('grid').innerHTML=g;
+el('meta').textContent='Полоса '+f(width)+' px  ·  '+w+' × '+h+' клеток'+(m?'  ·  Шаг '+m.px+' px':'  ·  Без измеренного шага');
+el('note').textContent=key==='diamond'?'Шаг указан между соседними ромбами. Ряд из четырёх цветов условный.':key==='stair'?'Это часть полосы 04, а не отдельная девятая полоса.':key==='main'?'Шаг полного цветового повтора. На краях оставлены красные разделительные линии.':key==='end'?'Условные линии перехода к тёмному полю.':'Шаг по сторонам от верхней по часовой стрелке — '+D.periods.map(q=>q[track].px).join(' / ')+' px.';
+}
+for(let id of ['highlight','mesh','sub'])el(id).onchange=draw;draw()
+</script></html>
