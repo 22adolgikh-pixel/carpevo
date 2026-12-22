@@ -1173,6 +1173,17 @@ def install_extensions(
             out["palette_spread_de"] = round(float(res["palette_spread_de"]), 2)
         return out
 
+    def _space_img(rid: str, space: str) -> Optional[str]:
+        """T-168: картинка строго той системы координат, в которой задана рамка эталона."""
+        rid = os.path.basename(rid)
+        fn = rect_path_fn if space == "rect" else img_path_fn
+        sub = "rug_rect" if space == "rect" else "rug_img"
+        try:
+            p = fn(rid) if fn else os.path.join(DATA, sub, f"{rid}.jpg")
+        except Exception:
+            return None
+        return p if p and os.path.exists(p) else None
+
     def _etalon_paths() -> List[Path]:
         paths = [Path(DATA) / "recolor_etalons.jsonl"]
         repo_et = repo_root / "data" / "recolor_etalons.jsonl"
@@ -1219,7 +1230,7 @@ def install_extensions(
         box = body.get("box") or m.get("box")
         space = "rect" if body.get("rect") and body.get("box") else "raw"
         err = RE.check_reference(palette=body.get("palette"), rows=body.get("rows"), box=box,
-                                 image_path=_resolve_rug_img(rid, {"rect": space == "rect"}), has_scheme=bool(_load_scheme_matrix(sid)))
+                                 image_path=_space_img(rid, space), has_scheme=bool(_load_scheme_matrix(sid)))
         if err:
             return JSONResponse({"ok": False, "error": err}, status_code=400)
         out_path = Path(DATA) / "recolor_etalons.jsonl"
@@ -2208,12 +2219,14 @@ def install_extensions(
             except ImportError:
                 from tools import calibrate_schemefit as _CS
             models_dir = (repo_root / "cps" / "models") if (repo_root / "cps" / "models").exists() else (Path(__file__).resolve().parent / "models")
-            et_path = Path(body["etalons_path"]) if body.get("etalons_path") else (Path(DATA) / "recolor_etalons.jsonl")
+            et_paths = [Path(body["etalons_path"])] if body.get("etalons_path") else _etalon_paths()
             return _CS.run_calibration(
-                etalons_path=et_path,
+                etalons_paths=et_paths,
+                raw_resolver=img_path_fn,
+                rect_resolver=rect_path_fn,
                 work_dir=Path(D_WORK),
                 img_dir=Path(DATA) / "rug_img",
-                rect_dir=Path(DATA) / "rect",
+                rect_dir=Path(DATA) / "rug_rect",
                 out_model=models_dir / "schemefit_calib_v1.json",
                 out_report=repo_root / "eval_out" / "t130_schemefit_calib.md",
                 force_save=bool(body.get("force")),

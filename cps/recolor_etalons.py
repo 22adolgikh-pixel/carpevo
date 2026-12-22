@@ -46,6 +46,18 @@ def read_jsonl(paths: Sequence[Any]) -> List[Dict[str, Any]]:
     return out
 
 
+def log_paths(primary: Path) -> List[Path]:
+    """Журнал и, для рабочей раскладки <repo>/cps/data, второй журнал <repo>/data."""
+    primary = Path(primary)
+    paths = [primary]
+    data = primary.resolve().parent
+    if data.name == "data" and data.parent.name == "cps":
+        second = data.parent.parent / "data" / primary.name
+        if second.resolve() != primary.resolve():
+            paths.append(second)
+    return paths
+
+
 def _s(rec: Dict[str, Any], key: str) -> str:
     return str(rec.get(key) or "")
 

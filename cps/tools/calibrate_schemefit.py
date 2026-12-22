@@ -170,16 +170,7 @@ def _resolve_scheme(rec: Dict[str, Any], work_dir: Path, bundle: Dict[str, Dict[
                 "rows": mat["rows"],
                 "palette": b.get("palette") or ["#ffffff", "#1a1a1a", "#b8b8b8"],
             }
-    # Fallback: collapse target rows into 3-layer B&W structural scheme if no work scheme on disk
-    rows = rec.get("rows") or []
-    if rows:
-        return {
-            "id": sid or "etalon",
-            "w": len(rows[0]),
-            "h": len(rows),
-            "rows": rows,
-            "palette": rec.get("palette") or ["#ffffff", "#1a1a1a"],
-        }
+    # T-168: без исходной схемы пример исключается (no_scheme) — целевые rows не могут быть входом
     return None
 
 
@@ -191,6 +182,7 @@ def _resolve_crop_and_carpet(
     rugs_dir: Optional[Path] = None,
     img_resolver: Optional[Any] = None,
     raw_resolver: Optional[Any] = None,
+    rect_resolver: Optional[Any] = None,
 ) -> Tuple[Optional[np.ndarray], Optional[np.ndarray]]:
     if rec.get("crop_rgb") is not None:
         crop = np.asarray(rec["crop_rgb"], dtype=np.uint8)
@@ -203,11 +195,21 @@ def _resolve_crop_and_carpet(
     if not rid:
         return None, None
     img_p = None
-    resolver = img_resolver
-    if rec.get("space") == "raw":  # box задана по исходному фото (T-156); старые записи — как раньше
-        resolver = raw_resolver
-        if resolver is None:
-            rect_dir = img_dir
+    # T-168: при явном space берём только своё изображение; записи без space читаются как раньше
+    space = rec.get("space")
+    if space in ("raw", "rect"):
+        resolver = raw_resolver if space == "raw" else rect_resolver
+        if space == "raw":
+            search_dirs = [img_dir]
+        else:
+            search_dirs = [rect_dir]
+            if rect_dir and rect_dir.parent / "rug_rect" != rect_dir:
+                search_dirs.insert(0, rect_dir.parent / "rug_rect")
+    else:
+        resolver = img_resolver
+        search_dirs = [rect_dir, img_dir]
+        if rect_dir and rect_dir.parent.exists() and rect_dir.parent / "rug_rect" != rect_dir:
+            search_dirs.insert(0, rect_dir.parent / "rug_rect")
     if resolver is not None:
         try:
             rp = resolver(rid)
@@ -215,12 +217,7 @@ def _resolve_crop_and_carpet(
                 img_p = Path(rp)
         except Exception:
             img_p = None
-    if img_p is None:
-        search_dirs = [rect_dir, img_dir]
-        if rect_dir and rect_dir.parent.exists():
-            alt_rect = rect_dir.parent / "rug_rect"
-            if alt_rect != rect_dir:
-                search_dirs.insert(0, alt_rect)
+    if img_p is None and not (space in ("raw", "rect") and resolver is not None):
         for d in search_dirs:
             if not d or not d.exists():
                 continue
@@ -267,6 +264,7 @@ def _prepare_sample(
     rugs_dir: Optional[Path] = None,
     img_resolver: Optional[Any] = None,
     raw_resolver: Optional[Any] = None,
+    rect_resolver: Optional[Any] = None,
     skip_reasons: Optional[Dict[str, int]] = None,
 ) -> Optional[Dict[str, Any]]:
     scheme = _resolve_scheme(rec, work_dir, bundle)
@@ -275,11 +273,12 @@ def _prepare_sample(
             skip_reasons["no_scheme"] = skip_reasons.get("no_scheme", 0) + 1
         return None
     crop_rgb, carpet_rgb = _resolve_crop_and_carpet(
-        rec, img_dir, rect_dir, rugs_dir=rugs_dir, img_resolver=img_resolver, raw_resolver=raw_resolver
+        rec, img_dir, rect_dir, rugs_dir=rugs_dir, img_resolver=img_resolver, raw_resolver=raw_resolver, rect_resolver=rect_resolver
     )
     if crop_rgb is None or carpet_rgb is None:
         if skip_reasons is not None:
-            skip_reasons["no_image"] = skip_reasons.get("no_image", 0) + 1
+            why = {"raw": "no_raw_image", "rect": "no_rect_image"}.get(rec.get("space"), "no_image")
+            skip_reasons[why] = skip_reasons.get(why, 0) + 1
         return None
     if crop_rgb.shape[0] < 4 or crop_rgb.shape[1] < 4:
         if skip_reasons is not None:
@@ -397,6 +396,7 @@ def run_calibration(
     rugs_dir: Optional[Path] = None,
     img_resolver: Optional[Any] = None,
     raw_resolver: Optional[Any] = None,
+    rect_resolver: Optional[Any] = None,
     verified_only: bool = False,
     out_model: Optional[Path] = None,
     out_report: Optional[Path] = None,
@@ -440,7 +440,7 @@ def run_calibration(
     for rec in raw_records:
         sp = _prepare_sample(
             rec, w_dir, i_dir, r_dir, bundle,
-            rugs_dir=rg_dir, img_resolver=img_resolver, raw_resolver=raw_resolver, skip_reasons=skip_reasons,
+            rugs_dir=rg_dir, img_resolver=img_resolver, raw_resolver=raw_resolver, rect_resolver=rect_resolver, skip_reasons=skip_reasons,
         )
         if sp is not None:
             samples.append(sp)
@@ -577,14 +577,14 @@ def main():
     ap.add_argument("--etalons", default=str(REPO_ROOT / "data" / "recolor_etalons.jsonl"))
     ap.add_argument("--work-dir", default=str(REPO_ROOT / "data" / "work"))
     ap.add_argument("--img-dir", default=str(REPO_ROOT / "data" / "rug_img"))
-    ap.add_argument("--rect-dir", default=str(REPO_ROOT / "data" / "rect"))
+    ap.add_argument("--rect-dir", default=str(REPO_ROOT / "data" / "rug_rect"))
     ap.add_argument("--out-model", default=str(CPS_DIR / "models" / "schemefit_calib_v1.json"))
     ap.add_argument("--out-report", default=str(REPO_ROOT / "eval_out" / "t130_schemefit_calib.md"))
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--verified-only", action="store_true", help="T-150: только явно проверенные эталоны")
     args = ap.parse_args()
     res = run_calibration(
-        etalons_path=Path(args.etalons),
+        etalons_paths=RE.log_paths(Path(args.etalons)),  # оба журнала: отзыв может лежать во втором
         work_dir=Path(args.work_dir),
         img_dir=Path(args.img_dir),
         rect_dir=Path(args.rect_dir),
