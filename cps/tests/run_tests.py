@@ -2869,7 +2869,7 @@ def t66_rug_editor_3steps(pg, ctx):
     assert not pg.is_visible('#rgLeft'), 'левый сайдбар #rgLeft должен быть скрыт на шаге 1'
     assert not pg.query_selector('#rgCenter #rgStrip'), 'нижняя лента двойников #rgStrip должна быть убрана из редактора (T-103)'
     assert pg.query_selector('#rgSide').bounding_box()['width'] >= 280, 'ширина сайдбара на шаге 1 должна быть ≥ 280 px (Figma 51:1063 — 300)'
-    assert pg.evaluate("document.querySelectorAll('#rgSteps [data-step]').length") == 3, 'в степпере должно быть 3 шага'
+    assert pg.evaluate("document.querySelectorAll('#rgSteps [data-step]').length") == 4, 'в степпере должно быть 4 шага (T-157: реконструкция)'
     assert not pg.query_selector('#rgLayAuto') and not pg.query_selector('#rgElt') and not pg.query_selector('#rgTZones'), 'старые инструменты не удалены'
     pg.evaluate("rugSetStep('patterns')"); pg.wait_for_timeout(400)
     assert pg.is_visible('#rgLeft'), 'на шаге 3 должен быть левый сайдбар элементов'
@@ -2878,6 +2878,34 @@ def t66_rug_editor_3steps(pg, ctx):
     pg.click('#rgGoStep1'); pg.wait_for_timeout(400)
     assert pg.evaluate("R.step") == 'rectify', 'кнопка перехода к шагу 1 не сработала'
     errors_ok(ctx, 't66')
+
+
+@test
+def t67_recon_tab_t157(pg, ctx):
+    """T-157: вкладка «④ Реконструкция» — создать проект, задать масштаб, после F5 всё на месте, отмена."""
+    u = ctx['url']
+    post(u + 'api/rugs/persp_1', {'layout': {'quad': [[239 / 900, 167 / 800], [624 / 900, 144 / 800], [628 / 900, 597 / 800], [325 / 900, 584 / 800]],
+                                               'quad_status': 'confirmed', 'carpet': [0, 0, 1, 1], 'bounds': [], 'rings': ['field'], 'status': 'auto',
+                                               'field': {'curves': {'left': [60] * 3, 'right': [60] * 3, 'top': [60] * 3, 'bot': [60] * 3}, 'w': 500, 'h': 700, 'status': 'confirmed'},
+                                               'bands': {'cuts': [0.5], 'rings': ['minor', 'main'], 'status': 'confirmed'}}})
+    pg.goto(u + '#rug/persp_1/recon'); pg.wait_for_timeout(2500)
+    pg.wait_for_selector('#rcCreate', timeout=8000); pg.click('#rcCreate')
+    pg.wait_for_selector('#rcSave', timeout=8000)
+    pg.fill('[data-rcax="x"] [data-rcf="period_px"]', '60'); pg.fill('[data-rcax="x"] [data-rcf="cells_per_period"]', '6')
+    pg.fill('[data-rcax="y"] [data-rcf="px_per_cell"]', '12'); pg.click('#rcSave'); pg.wait_for_timeout(900)
+    grid = "document.querySelector('[data-rcgrid=\"x\"]').getAttribute('d')"
+    d = pg.evaluate(grid)
+    pg.reload(); pg.wait_for_timeout(2500); pg.wait_for_selector('#rcSave', timeout=8000)    # сравниваем координаты на изображении, а не зум окна
+    assert pg.input_value('[data-rcax="x"] [data-rcf="px_per_cell"]') == '10', 'масштаб X не восстановился после F5'
+    assert pg.evaluate("R.step") == 'recon' and pg.evaluate(grid) == d, 'после F5 сетка сместилась'
+    pg.screenshot(path=f'{OUT}/t67_recon.png')
+    n = pg.evaluate("R.rug.marks.length")
+    bb = pg.query_selector('#rgStage').bounding_box()
+    pg.mouse.move(bb['x'] + 40, bb['y'] + 40); pg.mouse.down(); pg.mouse.move(bb['x'] + 140, bb['y'] + 140); pg.mouse.up()
+    assert pg.evaluate("R.rug.marks.length") == n, 'на вкладке реконструкции не должны создаваться рамки'
+    pg.click('#rcUndo'); pg.wait_for_timeout(900)
+    assert not pg.query_selector('[data-rcgrid]'), 'отмена не убрала масштаб'
+    errors_ok(ctx, 't67')
 
 
 def main():

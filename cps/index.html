@@ -3441,9 +3441,9 @@ function rugShapeAll(key,tag){document.querySelectorAll('.shapeall').forEach(e=>
     o.querySelectorAll('.saT').forEach(el=>el.onclick=()=>{const x=j.items[+el.dataset.i];close();rugOpen(x.rid);});
   }).catch(e=>{o.innerHTML='<span class="mut">не вышло: '+esc(e.message||e)+'</span><button class="sm" id="saX">закрыть</button>';o.querySelector('#saX').onclick=close;});}
 const RG_STEP_T={
-  az:{back:'← Bütün xalçalar',pass:'Pasport',s1:'1. Həndəsə (xalça + ara sahə)',s2:'2. Haşiyə qatları',s3:'3. Naxışlar',needQuad:'Əvvəlcə 1-ci addımda xalçanın 4 küncünü qoyun',goS1:'← 1. Həndəsəyə keç',saved:'yadda saxlanıldı',toS2:'✓ Həndəsə hazırdır → Haşiyə qatları',toS3:'✓ Hazırdır → Naxışlara keç',refine:'🎯 Çərçivəni sxemə uyğunlaşdır'},
-  en:{back:'← All carpets',pass:'Passport',s1:'1. Geometry (rug + field)',s2:'2. Border layers',s3:'3. Patterns',needQuad:'Place 4 carpet corners on Step 1 first',goS1:'← Go to Step 1: Geometry',saved:'saved',toS2:'✓ Geometry ready → Border layers',toS3:'✓ Ready → Go to Patterns',refine:'🎯 Snap box to scheme'},
-  ru:{back:'← Все ковры',pass:'Паспорт',s1:'1. Геометрия (ковёр + поле)',s2:'2. Слои каймы',s3:'3. Узоры',needQuad:'Сначала поставьте 4 угла ковра на шаге 1',goS1:'← К шагу 1: Геометрия',saved:'сохранено',toS2:'✓ Геометрия готова → Слои каймы',toS3:'✓ Готово → К узорам',refine:'🎯 Довести рамку по схеме'}
+  az:{back:'← Bütün xalçalar',pass:'Pasport',s1:'1. Həndəsə (xalça + ara sahə)',s2:'2. Haşiyə qatları',s3:'3. Naxışlar',s4:'4. Rekonstruksiya',needQuad:'Əvvəlcə 1-ci addımda xalçanın 4 küncünü qoyun',goS1:'← 1. Həndəsəyə keç',saved:'yadda saxlanıldı',toS2:'✓ Həndəsə hazırdır → Haşiyə qatları',toS3:'✓ Hazırdır → Naxışlara keç',refine:'🎯 Çərçivəni sxemə uyğunlaşdır'},
+  en:{back:'← All carpets',pass:'Passport',s1:'1. Geometry (rug + field)',s2:'2. Border layers',s3:'3. Patterns',s4:'4. Reconstruction',needQuad:'Place 4 carpet corners on Step 1 first',goS1:'← Go to Step 1: Geometry',saved:'saved',toS2:'✓ Geometry ready → Border layers',toS3:'✓ Ready → Go to Patterns',refine:'🎯 Snap box to scheme'},
+  ru:{back:'← Все ковры',pass:'Паспорт',s1:'1. Геометрия (ковёр + поле)',s2:'2. Слои каймы',s3:'3. Узоры',s4:'4. Реконструкция',needQuad:'Сначала поставьте 4 угла ковра на шаге 1',goS1:'← К шагу 1: Геометрия',saved:'сохранено',toS2:'✓ Геометрия готова → Слои каймы',toS3:'✓ Готово → К узорам',refine:'🎯 Довести рамку по схеме'}
 };
 function rgSt(k){const l=(window.CPS_I18N&&window.CPS_I18N.getLang?window.CPS_I18N.getLang():(localStorage.getItem('cps_lang')||'az'))||'az';return (RG_STEP_T[l]||RG_STEP_T.az)[k]||RG_STEP_T.ru[k]||k;}
 function rugStepRectDone(r){const L=r&&r.layout;return !!(L&&layH(L)&&['confirmed','accepted'].includes(L.quad_status));}
@@ -3467,6 +3467,7 @@ function rugSetStep(step){
   R.step=step;R.split=null;R.spSel=null;R.fldEd=null;R.joinFrom=null;
   if(step==='rectify'){R.tool='zones';R.showZones=true;R.sel=null;R.rect=false;}
   else if(step==='structure'){R.tool='box';R.showZones=true;R.sel=null;R.rect=layH(R.rug.layout);}
+  else if(step==='recon'){R.tool='hand';R.sel=null;R.rect=layH(R.rug.layout);R.recon=null;}
   else{R.tool='box';R.rect=layH(R.rug.layout);if(R.showZones==null)R.showZones=true;}
   R.fitNext=true;rugRender();
   navPush(`#rug/${encodeURIComponent(R.rug.id)}/${encodeURIComponent(step)}`);
@@ -3521,6 +3522,68 @@ async function rugSaveNow(){
   }catch(e){console.error(e);$('rgSaved')&&($('rgSaved').textContent='⚠ не сохранено');stTaskDone('rug-save','Не сохранено: '+(e.message||e),'err');}
 }
 
+// T-157: вкладка «④ Реконструкция» — проект на сервере (/api/rugs/{id}/recon), координаты — пиксели выпрямленного ковра
+const RC_T={
+  az:{title:'Rekonstruksiya',none:'Layihə hələ yaradılmayıb.',create:'Layihəni yarat',field:'Ara sahə',bands:'Haşiyə zolaqları',stRect:'Düzləndirmə dəyişib. Layihə köhnə görüntüyə bağlıdır və göstərilmir.',stLay:'İşarələmə dəyişib. Layihə əvvəlki vəziyyətdə göstərilir.',refresh:'İşarələmədən yenilə',refreshAsk:'Düzləndirmə dəyişib: miqyas sıfırlanacaq (ləğv etmək olar). Davam edək?',scale:'Miqyas (şərti xanalar)',period:'Təkrar, px',cells:'Təkrarda xana',ppc:'px / xana',ok:'təsdiqləyirəm',save:'Miqyası saxla',undo:'↶ Ləğv et',undefined:'təyin edilməyib',conditional:'şərti',confirmed:'təsdiq edilib',knots:'Düyün sıxlığı təsdiq edilməyib',noField:'Əvvəlcə ara sahənin sərhədini qoyun.'},
+  en:{title:'Reconstruction',none:'No project yet.',create:'Create project',field:'Field',bands:'Border bands',stRect:'Rectification changed. The project belongs to the old image and is not drawn.',stLay:'Markup changed. The project is shown as saved.',refresh:'Update from markup',refreshAsk:'Rectification changed: the scale will be reset (undo is possible). Continue?',scale:'Scale (conditional cells)',period:'Repeat, px',cells:'Cells per repeat',ppc:'px / cell',ok:'confirmed by me',save:'Save scale',undo:'↶ Undo',undefined:'undefined',conditional:'conditional',confirmed:'confirmed',knots:'Knot density is not confirmed',noField:'Set the field boundary first.'},
+  ru:{title:'Реконструкция',none:'Проект ещё не создан.',create:'Создать проект',field:'Поле',bands:'Полосы кайм',stRect:'Выпрямление изменилось. Проект привязан к прежнему изображению и не рисуется.',stLay:'Разметка изменилась. Проект показан, как был сохранён.',refresh:'Обновить из разметки',refreshAsk:'Выпрямление изменилось: масштаб будет сброшен (можно отменить). Продолжить?',scale:'Масштаб (условные клетки)',period:'Повтор, px',cells:'Клеток в повторе',ppc:'px / клетку',ok:'подтверждаю',save:'Сохранить масштаб',undo:'↶ Отменить',undefined:'не определён',conditional:'условный',confirmed:'подтверждён',knots:'Плотность узлов не подтверждена',noField:'Сначала поставьте границу поля.'}};
+function rcT(k){const l=(window.CPS_I18N&&window.CPS_I18N.getLang?window.CPS_I18N.getLang():(localStorage.getItem('cps_lang')||'az'))||'az';return (RC_T[l]||RC_T.az)[k]||k;}
+async function rugReconLoad(rid){
+  if(R.reconBusy===rid)return;R.reconBusy=rid;let d;
+  try{if(R.saveT)await rugSaveNow();d=await api('/api/rugs/'+encodeURIComponent(rid)+'/recon');}
+  catch(e){d={error:e.message||String(e)};}
+  finally{R.reconBusy=null;}
+  if(R.rug&&R.rug.id===rid&&R.step==='recon'){R.recon={rid,d};rugSide();rugDraw();}
+}
+async function rugReconSend(body){
+  const rid=R.rug.id,p=R.recon.d.project;
+  try{const d=await api('/api/rugs/'+encodeURIComponent(rid)+'/recon',{...body,base_rev:p?p.rev:0});
+    if(R.rug&&R.rug.id===rid){R.recon={rid,d};stat(rgSt('saved'),'ok');rugSide();rugDraw();}}
+  catch(e){fail(e);R.recon=null;rugSide();}
+}
+function rugReconPanel(E,r){
+  const S=R.recon&&R.recon.rid===r.id?R.recon.d:null;
+  if(!S){E.innerHTML=`<div class="rgrow"><span class="spin"></span></div>`;if(layH(r.layout))rugReconLoad(r.id);else E.innerHTML=`<p class="hint">${esc(rgSt('needQuad'))}</p>`;return;}
+  if(S.error){E.innerHTML=`<p class="hint">${esc(S.error)}</p>`;return;}
+  const ro=rro(),p=S.project,F=p?p.frame:S.draft,st=S.stale||{};
+  if(!F){E.innerHTML=`<p class="hint">${esc(rcT('noField'))}</p>`;return;}
+  const head=`<h4>${esc(rcT('title'))}</h4><p class="mut">${esc(rcT('field'))}: ${Math.round(F.field[2])}×${Math.round(F.field[3])} px · ${esc(rcT('bands'))}: ${F.bands.length}</p>`;
+  if(!p){E.innerHTML=head+`<p class="hint">${esc(rcT('none'))}</p>${ro?'':`<button class="pri" id="rcCreate">${esc(rcT('create'))}</button>`}`;
+    $('rcCreate')&&($('rcCreate').onclick=()=>rugReconSend({action:'create'}));return;}
+  const sc=p.scale,v=x=>x==null?'':x,dis=ro||st.rect?'disabled':'';
+  const ax=k=>{const a=sc[k];return `<fieldset data-rcax="${k}"><legend>${k.toUpperCase()} · ${esc(rcT(a.status))}</legend>
+    ${[['period_px','period'],['cells_per_period','cells'],['px_per_cell','ppc']].map(([f,t])=>`<label style="display:grid;grid-template-columns:1fr 100px;gap:8px;align-items:center;margin:4px 0"><span>${esc(rcT(t))}</span><input type="number" min="0" step="any" data-rcf="${f}" value="${v(a[f])}" style="width:100%;min-width:0" ${dis}></label>`).join('')}
+    <label class="rgrow"><input type="checkbox" data-rcf="confirmed" ${a.status==='confirmed'?'checked':''} ${dis}> ${esc(rcT('ok'))}</label></fieldset>`;};
+  E.innerHTML=head+(st.rect||st.layout?`<p class="hint" id="rcStale">⚠ ${esc(rcT(st.rect?'stRect':'stLay'))}</p>${ro?'':`<button id="rcRefresh">${esc(rcT('refresh'))}</button>`}`:'')+
+    `<h4>${esc(rcT('scale'))}</h4>${ax('x')}${ax('y')}<p class="mut">${sc.knots.confirmed?'':esc(rcT('knots'))}</p>
+    ${ro?'':`<div class="rgrow"><button class="pri" id="rcSave" ${dis}>${esc(rcT('save'))}</button><button id="rcUndo" ${S.can_undo?'':'disabled'}>${esc(rcT('undo'))}</button></div>`}`;
+  $('rcRefresh')&&($('rcRefresh').onclick=()=>{if(!st.rect||confirm(rcT('refreshAsk')))rugReconSend({action:'refresh'});});
+  $('rcUndo')&&($('rcUndo').onclick=()=>rugReconSend({action:'undo'}));
+  $('rcSave')&&($('rcSave').onclick=()=>{const scale={knots:sc.knots.confirmed?{}:sc.knots};
+    E.querySelectorAll('[data-rcax]').forEach(f=>{const a={};f.querySelectorAll('[data-rcf]').forEach(i=>a[i.dataset.rcf]=i.type==='checkbox'?i.checked:i.value);
+      const old=sc[f.dataset.rcax];if(a.period_px&&a.cells_per_period)delete a.px_per_cell;
+      else if(String(v(old.period_px))!==a.period_px||String(v(old.cells_per_period))!==a.cells_per_period){if(String(v(old.px_per_cell))===a.px_per_cell)delete a.px_per_cell;}
+      scale[f.dataset.rcax]=a;});
+    rugReconSend({action:'scale',scale});});
+}
+function rugReconSvg(){
+  const S=R.recon&&R.rug&&R.recon.rid===R.rug.id?R.recon.d:null;if(!S||S.error)return '';
+  const p=S.project,F=p?p.frame:S.draft;if(!F||(S.stale&&S.stale.rect))return '';
+  const size=p?p.rect:S.rect,kx=R.iw/size.w,ky=R.ih/size.h,sw=w=>w/R.z;
+  const box=(b,c,w,dash)=>`<rect x="${(b[0]*kx).toFixed(1)}" y="${(b[1]*ky).toFixed(1)}" width="${(b[2]*kx).toFixed(1)}" height="${(b[3]*ky).toFixed(1)}" fill="none" stroke="${c}" stroke-width="${sw(w)}" ${dash?`stroke-dasharray="${sw(6)} ${sw(4)}"`:''}/>`;
+  let h='<g id="rcOverlay" style="pointer-events:none">';
+  if(p)['x','y'].forEach(k=>{const a=p.scale[k],X=k==='x';
+    // линии клеток от угла поля; мелкая сетка прорежается (через 7 клеток и т. д.); без числа клеток — только шаг повтора
+    let step=a.px_per_cell||a.period_px;if(!step)return;
+    const scr=step*(X?kx:ky)*R.z;if(a.px_per_cell&&scr<7)step*=7*Math.max(1,Math.ceil(7/(scr*7)));else if(scr<7)return;
+    const max=X?size.w:size.h,o=X?F.field[0]:F.field[1];let d='';
+    for(let t=o-Math.floor(o/step)*step;t<=max;t+=step){const q=(t*(X?kx:ky)).toFixed(1);d+=X?`M${q} 0V${R.ih}`:`M0 ${q}H${R.iw}`;}
+    h+=`<path data-rcgrid="${k}" d="${d}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="${sw(1)}" ${a.status==='confirmed'?'':`stroke-dasharray="${sw(3)} ${sw(4)}"`}/>`;});
+  F.bands.forEach(b=>{h+=box(b.inner,'#4dd0e1',1.3,true);});
+  h+=box(F.field,'#6cb6ff',2.6,!p);
+  return h+'</g>';
+}
+
 // v11.8: значки панели инструментов редактора ковра (как у узоров — над рабочей областью посередине)
 const RG_IC={box:'<rect x="3.5" y="4.5" width="13" height="11" rx="1" stroke-dasharray="2.4 1.6"/>',
   hand:'<path d="M7 10V4.8a1.2 1.2 0 0 1 2.4 0V9m0-4.6a1.2 1.2 0 0 1 2.4 0V9m0-3.4a1.2 1.2 0 0 1 2.4 0V10m0-2a1.2 1.2 0 0 1 2.4 0v3.5a5.5 5.5 0 0 1-5.5 5.5h-.8a5 5 0 0 1-3.9-1.9L4 12.4a1.2 1.2 0 0 1 1.9-1.5L7 12"/>',
@@ -3553,6 +3616,7 @@ function rugRender(){
       <button class="rgstep ${step==='rectify'?'on':''} ${d1?'done':''}" data-step="rectify" role="tab" aria-selected="${step==='rectify'}">${d1?'✓ ':''}${esc(rgSt('s1'))}</button>
       <button class="rgstep ${step==='structure'?'on':''} ${d2?'done':''}" data-step="structure" role="tab" aria-selected="${step==='structure'}">${d2?'✓ ':''}${esc(rgSt('s2'))}</button>
       <button class="rgstep ${step==='patterns'?'on':''} ${d3?'done':''}" data-step="patterns" role="tab" aria-selected="${step==='patterns'}">${d3?'✓ ':''}${esc(rgSt('s3'))}</button>
+      <button class="rgstep ${step==='recon'?'on':''}" data-step="recon" role="tab" aria-selected="${step==='recon'}">${esc(rgSt('s4'))}</button>
     </div>
     <span class="sp"></span>
     <span class="rgright"><span id="rgSaved" class="mut" style="font-size:11px"></span>
@@ -4084,6 +4148,7 @@ function rugViewEvents(){
     if(tg.dataset&&tg.dataset.sh&&R.tool==='split'&&R.spSel!=null){R.drag={t:'sresize',h:tg.dataset.sh,i:R.spSel,b0:[...R.split[R.spSel]],p0:p};e.preventDefault();return;}
     if(tg.dataset&&tg.dataset.sp!=null&&R.tool==='split'){const i=+tg.dataset.sp,was=R.spSel===i;R.spSel=i;if(was)R.drag={t:'smove',i,b0:[...R.split[i]],p0:p};rugDraw();rugSide();e.preventDefault();return;}
     if(R.tool==='split'&&rro())return;
+    if(R.step==='recon')return;
     if(R.step==='rectify'||R.step==='structure'){if(R.fldEd&&rugRectOn()&&!rro()){
         if(tg.dataset&&tg.dataset.fnk&&tg.dataset.fni!=null){R.drag={t:'fldn',k:tg.dataset.fnk,i:+tg.dataset.fni,ed:R.fldEd};fldLoupe(true,p.u,p.v,e.clientX,e.clientY);e.preventDefault();return;}
         let fi=tg.dataset&&tg.dataset.fc!=null?+tg.dataset.fc:-1;
@@ -4326,6 +4391,7 @@ function rugDraw(){
       }
     }
   }
+  if(R.step==='recon'&&rugRectOn())h+=rugReconSvg();
   const showMarks=R.step==='patterns';
   const C=rugColors(),focus=showMarks&&sel&&R.tool!=='split'&&R.dim!==false;
   // фокус: ковёр вокруг выбранного элемента и его повторов затемняется
@@ -4378,6 +4444,7 @@ function rugSide(){
   if(R.tool==='split'){if(L)L.innerHTML='';E.dataset.step='split';rugSplitPanel(E,r);rugSbar();return;}
   if(R.step==='rectify'){if(L)L.innerHTML='';E.dataset.step='rectify';rugRectifyPanel(E,r);rugSbar();return;}
   if(R.step==='structure'){if(L)L.innerHTML='';E.dataset.step='structure';rugStructurePanel(E,r);rugSbar();return;}
+  if(R.step==='recon'){if(L)L.innerHTML='';E.dataset.step='recon';rugReconPanel(E,r);rugSbar();return;}
   if(E.dataset.step!=='patterns'||E.dataset.rug!==r.id||!$('rgPatLib')){
     E.dataset.step='patterns';E.dataset.rug=r.id;
     E.innerHTML=`<div id="rgPatLib" class="rgside-lib" style="border-top:0;padding-top:0;margin-top:0"></div>`;
