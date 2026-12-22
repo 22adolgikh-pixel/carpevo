@@ -1,0 +1,56 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qaraqaşlı · Поиск в поле</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#17191b;color:#f9f3e5;font:15px/1.45 system-ui,sans-serif}main{display:grid;grid-template-columns:355px 1fr;height:100dvh}
+aside{padding:24px;overflow:auto;background:#232629;border-right:1px solid #414344}h1{font:40px Georgia;margin:5px 0}small,.muted{color:#c3c4bf;font-size:13px}
+.eyebrow{font-size:11px;letter-spacing:2px;color:#e6ba75;font-weight:650}label{display:block;margin-top:15px}button,select{color:inherit;background:#32363a;border:1px solid #515556;border-radius:7px;padding:8px;font:inherit;cursor:pointer}select{width:100%;margin-top:5px}
+button:hover,button.on{background:#514431;border-color:#e6ba75}#list button{display:flex;width:100%;align-items:center;gap:10px;margin:5px 0;text-align:left;padding:6px 10px}button b{margin-left:auto}canvas{width:45px;height:37px;image-rendering:pixelated}
+section{position:relative;overflow:hidden;touch-action:none}#art{width:100%;height:100%;display:block;cursor:grab}nav{position:absolute;top:16px;right:16px;display:flex;gap:5px}
+input{accent-color:#e6ba75}input[type=range]{width:100%}#counter{font:33px Georgia;color:#95ebca;margin-top:16px}
+footer{margin-top:16px;font-size:12px;color:#afafa9}a{color:#ddbd87}#legend{font-size:13px;line-height:1.9}hr{border:0;border-top:1px solid #424649;margin:18px 0}
+@media(max-width:720px){main{display:flex;flex-direction:column-reverse;height:auto}section{height:60dvh;position:sticky;top:0;background:#17191b;z-index:2}aside{padding:16px}}
+</style>
+<main><aside><div class=eyebrow>CARPEVO &nbsp; / &nbsp; ГУБА</div><h1>Qaraqaşlı</h1>
+<div class=muted>Проверка поиска по пиксельным схемам</div>
+<label>Где искать<select id=mode><option value=whole>Весь ковёр</option><option value=field>Только поле</option><option value=dark selected>Поле с отделением тёмного фона</option></select></label>
+<label>Как сравнивать<select id=method><option value=regions>Цветовые области по яркости</option><option value=contrast>Контраст</option><option value=contour>Контуры</option><option value=mixed>Контуры и контраст</option></select></label>
+<label>Подсказок на схему <b id=top></b><input id=n type=range min=1 max=40 value=40></label>
+<div id=list></div>
+<div id=counter></div><div id=caption class=muted></div><hr>
+<div id=legend><span style="color:#85ffce">━</span> Подсказка совпала с разметкой<br><span style="color:#ff8695">┄</span> Пропущенная рамка эксперта</div>
+<label style="margin:5px 0;color:#ffd580"><input type=checkbox id=extras> Остальные подсказки</label>
+<label style="margin:5px 0"><input type=checkbox id=border checked> Граница поля</label>
+<p class=muted>Критерий совпадения — IoU ≥ 0,5. Учитываются 36 подтверждённых рамок с кодом схемы. Ещё 16 без кода не оценивались. Цвета миниатюр условные.</p>
+<footer>Фото <a href="https://commons.wikimedia.org/wiki/File:%C2%AB%D0%93%D0%B0%D1%80%D0%B0%D0%B3%D0%B0%D1%88%D0%BB%D1%8B%C2%BB.jpg">Urek Meniashvili</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a> · выпрямлено в Studio, рамки наложены для проверки.</footer>
+</aside>
+<section><svg id=art viewBox="0 0 440 720" xmlns="http://www.w3.org/2000/svg"><image href="data:image/jpeg;base64,__PHOTO__" width="440" height="720" preserveAspectRatio="none"/><g id=overlay></g></svg><nav><button id=plus>＋</button><button id=minus>−</button><button id=fit>Целиком</button></nav></section></main>
+<script>
+const data=__DATA__, $=id=>document.getElementById(id), svg=$('art'); let active=-1;
+function draw(){
+let mode=$('mode').value,method=$('method').value,n=+$('n').value; $('top').textContent=n;
+let layer='',total=0,count=0,other=0;
+function rect(box,col,dash='',width=1.4){let [x,y,w,h]=box;layer+='<rect x="'+x*440+'" y="'+y*720+'" width="'+w*440+'" height="'+h*720+'" fill="none" stroke="'+col+'" stroke-width="'+width+'" stroke-dasharray="'+dash+'"/>'}
+if($('border').checked){let [a,b,c,d]=data.rect;rect([a/440,b/720,(c-a)/440,(d-b)/720],'#84caff','5 3',1)}
+const list=$('list');list.replaceChildren();
+function item(i,name,num,grid){let b=document.createElement('button');b.className=i===active?'on':'';b.onclick=()=>{active=i;draw()};
+if(grid){let cv=document.createElement('canvas');cv.width=grid[0].length;cv.height=grid.length;cv.style.objectFit='contain';let ctx=cv.getContext('2d');grid.forEach((r,y)=>[...r].forEach((c,x)=>{if(c!=='.'){ctx.fillStyle=c==='1'?'#ffda92':'#da7856';ctx.fillRect(x,y,1,1)}}));b.append(cv)}
+let lab=document.createElement('span');lab.textContent=name;b.append(lab);let k=document.createElement('b');k.textContent=num;b.append(k);list.append(b)}
+let all=0;
+data.rows.forEach((r,i)=>{let found=r.ranks[mode][method],ids=Object.keys(r.truth),ok=new Set(Object.values(found).filter(x=>x<=n));all+=ok.size;
+item(i,r.name,ok.size+' / '+ids.length,r.grid);
+if(active!==-1&&i!==active)return;
+let boxes=r.proposals[mode][method].slice(0,n);count+=ok.size;total+=ids.length;other+=boxes.length-ok.size;
+if($('extras').checked)boxes.forEach((b,j)=>{if(!ok.has(j+1))rect(b,'#ffc464','2 2',.9)});
+boxes.forEach((b,j)=>{if(ok.has(j+1))rect(b,'#85ffce')});
+ids.forEach(id=>{if(!(found[id]<=n))rect(r.truth[id],'#ff8695','4 2',2)})});
+item(-1,'Все пять схем',all+' / 36');$('overlay').innerHTML=layer;$('counter').textContent=count+' из '+total;
+$('caption').textContent='Рамок найдено. Ещё '+other+' подсказок без зачтённой пары.'}
+for(let id of ['n','method','mode','extras','border'])$(id).oninput=draw;
+let view=[0,0,440,720],drag;
+function set(v){view=v;svg.setAttribute('viewBox',v.join(' '))}
+function zoom(s,cx=view[0]+view[2]/2,cy=view[1]+view[3]/2){if(view[2]*s>440)return set([0,0,440,720]);if(view[2]*s<30)return;set([cx+(view[0]-cx)*s,cy+(view[1]-cy)*s,view[2]*s,view[3]*s])}
+$('plus').onclick=()=>zoom(.7);$('minus').onclick=()=>zoom(1/.7);$('fit').onclick=()=>set([0,0,440,720]);
+svg.onwheel=e=>{e.preventDefault();let p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());zoom(e.deltaY>0?1.15:1/1.15,p.x,p.y)};
+svg.onpointerdown=e=>{svg.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,...view]};
+svg.onpointermove=e=>{if(!drag)return;let [x,y,a,b,w,h]=drag,s=svg.getScreenCTM().a;set([a+(x-e.clientX)/s,b+(y-e.clientY)/s,w,h])};svg.onpointerup=svg.onpointercancel=()=>drag=null;draw()
+</script></html>
