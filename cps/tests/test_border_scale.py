@@ -151,6 +151,82 @@ class TestKnotScale(unittest.TestCase):
         self.assertEqual(c_locked["status"], "confirmed")
         self.assertIsNotNone(c_locked["physical_density"])
 
+    def test_t171_empty_axes_not_confirmed_on_manual_lock(self):
+        """Пустые оси при manual_lock.locked=True не повышаются до confirmed."""
+        empty_ax = {"status": "undefined", "period_px": None, "px_per_cell": None}
+        c = KS.build_scale_contract(
+            rug_id="test_empty",
+            rect_version="rect_v1",
+            image_size_px=(800, 1200),
+            bands=[],
+            axis_x=empty_ax,
+            axis_y=empty_ax,
+            field_check={"checked": False, "field_conflict": False},
+            manual_lock={"locked": True, "lock_type": "manual_confirm", "locked_by": "owner", "locked_at": "2026-12-22"},
+        )
+        self.assertEqual(c["status"], "undefined")
+        self.assertEqual(c["unit"], "none")
+        self.assertIsNone(c["physical_density"])
+
+    def test_t171_conflict_blocks_physical_density(self):
+        """При конфликте поля или сторон физическая плотность узлов не выводится."""
+        ax_ok = {"status": "conditional", "period_px": 29.0, "px_per_cell": 1.45, "side_conflict": False}
+        ax_bad = {"status": "conditional", "period_px": 29.0, "px_per_cell": 1.45, "side_conflict": True}
+        fc_ok = {"checked": True, "field_conflict": False}
+        fc_bad = {"checked": True, "field_conflict": True}
+
+        c_side = KS.build_scale_contract(
+            rug_id="test_side_conflict",
+            rect_version="rect_v1",
+            image_size_px=(978, 1600),
+            bands=[],
+            axis_x=ax_bad,
+            axis_y=ax_ok,
+            field_check=fc_ok,
+            cell_to_knot_confirmed=True,
+            physical_size_cm=(120.0, 200.0),
+        )
+        self.assertIsNone(c_side["physical_density"])
+
+        c_field = KS.build_scale_contract(
+            rug_id="test_field_conflict",
+            rect_version="rect_v1",
+            image_size_px=(978, 1600),
+            bands=[],
+            axis_x=ax_ok,
+            axis_y=ax_ok,
+            field_check=fc_bad,
+            cell_to_knot_confirmed=True,
+            physical_size_cm=(120.0, 200.0),
+        )
+        self.assertIsNone(c_field["physical_density"])
+
+    def test_t171_10_vs_30_shows_options_without_averaging_to_20(self):
+        """При 10 и 30 px на противоположных сторонах возвращаются варианты, а не среднее 20 px."""
+        r_top = {"found": True, "side": "top", "period_px": 10.0, "confidence": 0.9}
+        r_bot = {"found": True, "side": "bot", "period_px": 30.0, "confidence": 0.9}
+        ax = KS.estimate_axis_scale([r_top, r_bot], cells_per_period=5)
+        self.assertTrue(ax["side_conflict"])
+        self.assertIsNone(ax["period_px"])
+        self.assertIsNone(ax["px_per_cell"])
+        self.assertEqual(len(ax["options"]), 2)
+        self.assertEqual([o["period_px"] for o in ax["options"]], [10.0, 30.0])
+
+    def test_t171_field_rotation_90_and_270(self):
+        """Для неповёрнутой схемы 8x20 при angle=90 и 270 и sx=3, sy=5 ожидается 60x40 px."""
+        marks = [
+            {"id": "m90", "scheme_id": "s_8x20", "scheme_w": 8, "scheme_h": 20, "angle": 90, "box": [0.1, 0.1, 60.0 / 1000.0, 40.0 / 1600.0]},
+            {"id": "m270", "scheme_id": "s_8x20", "scheme_w": 8, "scheme_h": 20, "angle": 270, "box": [0.2, 0.2, 60.0 / 1000.0, 40.0 / 1600.0]},
+        ]
+        res = KS.verify_field_scale(marks, (1000, 1600), sx_px_per_cell=3.0, sy_px_per_cell=5.0)
+        self.assertTrue(res["checked"])
+        self.assertEqual(res["scheme_space"], "unrotated_0deg")
+        self.assertFalse(res["field_conflict"])
+        for comp in res["comparisons"]:
+            self.assertEqual(comp["effective_cells"], [20, 8])
+            self.assertEqual(comp["predicted_px"], [60.0, 40.0])
+            self.assertTrue(comp["within_tol"])
+
 
 if __name__ == "__main__":
     unittest.main()

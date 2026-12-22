@@ -78,6 +78,6 @@ venv/bin/python3 .worktrees/research-t165/cps/tests/test_border_rapport.py -v
 venv/bin/python3 .worktrees/research-t165/cps/tests/test_knot_scale.py -v
 ```
 
-- `test_border_scale.py`: **7/7 OK** (анизотропные X/Y с точностью `< 1 px`, шум и сдвиг фазы, неоднозначность `P / 2P`, пустая/малая полосы, конфликт сторон и `N=None`, проверка поля с конфликтом и согласием, запрет вывода плотности узлов без подтверждения).
+- `test_border_scale.py`: **11/11 OK** (7 исходных тестов `T-165` + 4 проверки `T-171`: пустые оси не повышаются до `confirmed` при `manual_lock.locked=True`, конфликт поля/сторон блокирует вывод `physical_density`, конфликт `10` и `30 px` возвращает варианты `options` без усреднения в `20 px`, явное соглашение `scheme_space="unrotated_0deg"` с однократным поворотом на `90°`/`270°` — `8×20` при `sx=3, sy=5` даёт `60×40 px`).
 - `test_border_rapport.py`: **3/3 OK**.
-- `test_knot_scale.py` (`T-038`): без изменений, совместимость сохранена.
+- `test_knot_scale.py` (`T-038`): **18/18 OK**, совместимость сохранена.

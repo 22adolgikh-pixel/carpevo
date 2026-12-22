@@ -317,25 +317,53 @@ def estimate_axis_scale(
     periods = np.asarray([float(r.get("fitted_period_px") or r["period_px"]) for r in valid], dtype=np.float64)
     confs = np.asarray([float(r.get("confidence", 0.5)) for r in valid], dtype=np.float64)
     weights = np.maximum(confs, 1e-3)
-    p_axis = float(np.sum(periods * weights) / np.sum(weights))
+    p_mean = float(np.sum(periods * weights) / np.sum(weights))
     spread = float(np.max(periods) - np.min(periods)) if len(periods) > 1 else 0.0
-    side_conflict = bool(len(periods) > 1 and (spread / max(1e-6, p_axis)) > conflict_tol_frac)
+    side_conflict = bool(len(periods) > 1 and (spread / max(1e-6, p_mean)) > conflict_tol_frac)
+
+    side_options = []
+    for r, p_val in zip(valid, periods):
+        opt_px_cell = round(float(p_val) / float(cells_per_period), 4) if (cells_per_period and float(cells_per_period) > 0) else None
+        side_options.append({
+            "side": r.get("side"),
+            "period_px": round(float(p_val), 3),
+            "px_per_cell": opt_px_cell,
+            "confidence": round(float(r.get("confidence", 0.5)), 3),
+        })
+
+    if side_conflict:
+        # При конфликте сторон (напр. 10 и 30 px) не усредняем в искусственное среднее (20 px),
+        # а возвращаем варианты по сторонам для явного выбора.
+        return {
+            "status": "conditional",
+            "period_px": None,
+            "spread_px": round(spread, 3),
+            "cells_per_period": int(cells_per_period) if isinstance(cells_per_period, int) else cells_per_period,
+            "px_per_cell": None,
+            "scheme_id": scheme_id,
+            "scheme_version": scheme_version,
+            "confidence": round(float(np.mean(confs)), 3),
+            "side_conflict": True,
+            "sides_used": [r.get("side") for r in valid if r.get("side")],
+            "options": side_options,
+        }
 
     px_per_cell = None
     if cells_per_period is not None and float(cells_per_period) > 0:
-        px_per_cell = round(p_axis / float(cells_per_period), 4)
+        px_per_cell = round(p_mean / float(cells_per_period), 4)
 
     return {
         "status": "conditional",
-        "period_px": round(p_axis, 3),
+        "period_px": round(p_mean, 3),
         "spread_px": round(spread, 3),
         "cells_per_period": int(cells_per_period) if isinstance(cells_per_period, int) else cells_per_period,
         "px_per_cell": px_per_cell,
         "scheme_id": scheme_id,
         "scheme_version": scheme_version,
         "confidence": round(float(np.mean(confs)), 3),
-        "side_conflict": side_conflict,
+        "side_conflict": False,
         "sides_used": [r.get("side") for r in valid if r.get("side")],
+        "options": side_options,
     }
 
 
@@ -349,14 +377,17 @@ def verify_field_scale(
 ) -> dict[str, Any]:
     """Независимая проверка масштаба (sx, sy) по подтверждённым мотивам центрального поля.
 
-    Не подгоняет поле к кайме; вычисляет предсказанный размер мотива в rect px и сравнивает
-    с наблюдаемыми размерами размеченных экземпляров.
+    Соглашение о системе координат схемы: `scheme_w` и `scheme_h` задаются в исходной
+    (неповёрнутой, 0°) системе клеток схемы (`scheme_space="unrotated_0deg"`).
+    Поворот на `mark["angle"]` (90° или 270°) выполняется внутри этой функции ровно один раз,
+    меняя местами (scheme_w, scheme_h) -> (scheme_h, scheme_w) перед умножением на (sx, sy).
     """
     iw, ih = image_size_px
     if sx_px_per_cell is None or sy_px_per_cell is None or sx_px_per_cell <= 0 or sy_px_per_cell <= 0:
         return {
             "checked": False,
             "reason": "no_px_per_cell_scale",
+            "scheme_space": "unrotated_0deg",
             "n_marks": len(field_marks),
             "field_conflict": False,
             "comparisons": [],
@@ -376,8 +407,12 @@ def verify_field_scale(
         obs_h = float(box[3]) * ih
         if obs_w <= 1.0 or obs_h <= 1.0:
             continue
-        pred_w = float(sw) * float(sx_px_per_cell)
-        pred_h = float(sh) * float(sy_px_per_cell)
+        angle = float(m.get("angle") or 0.0) % 360.0
+        rot_90_270 = abs((angle % 180.0) - 90.0) <= 15.0
+        eff_w = int(sh) if rot_90_270 else int(sw)
+        eff_h = int(sw) if rot_90_270 else int(sh)
+        pred_w = float(eff_w) * float(sx_px_per_cell)
+        pred_h = float(eff_h) * float(sy_px_per_cell)
         err_x = (pred_w - obs_w) / obs_w
         err_y = (pred_h - obs_h) / obs_h
         err_x_list.append(abs(err_x))
@@ -385,7 +420,9 @@ def verify_field_scale(
         comparisons.append({
             "mark_id": m.get("id"),
             "scheme_id": m.get("scheme_id") or m.get("scheme"),
+            "angle_deg": round(angle, 1),
             "scheme_cells": [int(sw), int(sh)],
+            "effective_cells": [eff_w, eff_h],
             "observed_px": [round(obs_w, 1), round(obs_h, 1)],
             "predicted_px": [round(pred_w, 1), round(pred_h, 1)],
             "rel_err_x": round(err_x, 4),
@@ -397,6 +434,7 @@ def verify_field_scale(
         return {
             "checked": False,
             "reason": "no_valid_field_marks_with_scheme",
+            "scheme_space": "unrotated_0deg",
             "n_marks": 0,
             "field_conflict": False,
             "comparisons": [],
@@ -407,6 +445,7 @@ def verify_field_scale(
     field_conflict = bool(med_err_x > tol_frac or med_err_y > tol_frac)
     return {
         "checked": True,
+        "scheme_space": "unrotated_0deg",
         "n_marks": len(comparisons),
         "median_abs_rel_err_x": round(med_err_x, 4),
         "median_abs_rel_err_y": round(med_err_y, 4),
@@ -435,17 +474,23 @@ def build_scale_contract(
     locked = bool(manual_lock and manual_lock.get("locked"))
     has_scale = axis_x.get("px_per_cell") is not None and axis_y.get("px_per_cell") is not None
     has_period = axis_x.get("period_px") is not None and axis_y.get("period_px") is not None
+    has_conflict = bool(
+        axis_x.get("side_conflict")
+        or axis_y.get("side_conflict")
+        or field_check.get("field_conflict")
+    )
 
-    if locked:
+    if locked and (has_scale or has_period):
         status = "confirmed"
-    elif has_scale or has_period:
+    elif has_scale or has_period or has_conflict:
         status = "conditional"
     else:
         status = "undefined"
 
-    # Физическая плотность узлов выводится ТОЛЬКО при подтверждённом соответствии клетка<->узел и см
+    # Физическая плотность узлов выводится ТОЛЬКО при подтверждённом соответствии клетка<->узел,
+    # заданных размерах в см, наличии масштаба и отсутствии нерешённого конфликта сторон/поля.
     physical_density = None
-    if cell_to_knot_confirmed and physical_size_cm and has_scale:
+    if cell_to_knot_confirmed and physical_size_cm and has_scale and not has_conflict:
         w_cm, h_cm = physical_size_cm
         iw, ih = image_size_px
         if w_cm > 0 and h_cm > 0 and iw > 0 and ih > 0:
