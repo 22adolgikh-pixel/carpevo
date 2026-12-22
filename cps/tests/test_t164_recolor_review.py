@@ -1,4 +1,5 @@
 """T-164. Synthetic only. T164_STRICT=1 exposes known failures on 240ab23."""
+import inspect
 import json
 import os
 import tempfile
@@ -10,6 +11,12 @@ from PIL import Image
 
 from cps import knot_scale, revision_center as rc, showcase_pool as pool
 from cps.tools import calibrate_schemefit as cal
+
+
+def fixed_in_168_169(test):
+    if "rect_resolver" in inspect.signature(cal.run_calibration).parameters:
+        return test
+    return defect(test)
 
 
 def fixed_in_156(test):
@@ -107,7 +114,7 @@ class Review(ReviewFixture):
         self.assertEqual(self.run_fit()["n_etalons"], 0)
         self.assertFalse(self.ready())
 
-    @defect
+    @fixed_in_168_169
     def test_missing_source_scheme_cannot_train_on_target(self):
         self.scheme.unlink()
         self.log.write_text(json.dumps(self.record))
@@ -190,6 +197,10 @@ class Review(ReviewFixture):
 class Contract(ReviewFixture):
     """T-156 v1, 95e55d7. No simulated responses."""
     url = "/api/revision/recolors"
+
+    def run_fit(self, **kwargs):
+        # Use the same raw image the API received, without falling back to rect.
+        return super().run_fit(raw_resolver=lambda _: self.root / "raw.png", **kwargs)
 
     def setUp(self):
         super().setUp()
@@ -289,7 +300,7 @@ class Contract(ReviewFixture):
         self.assertGreaterEqual(len(self.log.read_text().splitlines()), 3)
 
 
-    @defect
+    @fixed_in_168_169
     def test_rect_reference_requires_rect(self):
         (self.rect / "r.png").unlink()
         body = dict(self.items[0], verified=True, scheme_id="s", rect=True, box=[.25, .25, .5, .5])
@@ -325,7 +336,7 @@ class Recovery(ReviewFixture):
         rec = dict(self.record, box=[.25, .25, .5, .5], space=space)
         return cal._resolve_crop_and_carpet(rec, self.raw, self.rect, **kwargs)[0]
 
-    @defect
+    @fixed_in_168_169
     def test_raw_cli(self):
         self.assertEqual(self.crop("raw").shape, (20, 40, 3))
 
@@ -336,12 +347,12 @@ class Recovery(ReviewFixture):
         for space in ("rect", None):
             self.assertEqual(self.crop(space).shape, (40, 20, 3))
 
-    @defect
+    @fixed_in_168_169
     def test_raw_missing(self):
         (self.raw / "r.png").unlink()
         self.assertTrue(self.crop("raw", raw_resolver=lambda rid: None) is None)
 
-    @defect
+    @fixed_in_168_169
     def test_rect_missing(self):
         (self.rect / "r.png").unlink()
         self.assertTrue(self.crop("rect") is None)
@@ -352,13 +363,13 @@ class Recovery(ReviewFixture):
         self.log.write_text(json.dumps(dict(self.record, purpose="reference", space="rect")))
         self.assertEqual(self.run_fit(verified_only=True)["n_etalons"], 1)
 
-    @defect
+    @fixed_in_168_169
     def test_verified_only_missing_scheme(self):
         self.log.write_text(json.dumps(dict(self.record, purpose="reference", space="rect")))
         self.scheme.unlink()
         self.assertEqual(self.run_fit(verified_only=True)["n_etalons"], 0)
 
-    @defect
+    @fixed_in_168_169
     def test_rollback_two_logs(self):
         from cps.tools import recolor_rollback as rb
         from cps import recolor_etalons as re
