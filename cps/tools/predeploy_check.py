@@ -117,6 +117,28 @@ def check_js_and_guards():
     return True
 
 
+def check_dockerignore():
+    print("[2.5/3] Checking .dockerignore vs Dockerfile.carpetpedia...")
+    df_path = CPS / "deploy" / "Dockerfile.carpetpedia"
+    di_path = ROOT / ".dockerignore"
+    if not df_path.exists() or not di_path.exists():
+        print("  SKIP: Dockerfile.carpetpedia or .dockerignore missing")
+        return True
+    df = df_path.read_text(encoding="utf-8")
+    di = {ln.strip() for ln in di_path.read_text(encoding="utf-8").splitlines()}
+    missing = []
+    for m in re.finditer(r"data/([A-Za-z0-9_.\-]+\.json)", df):
+        rel = f"data/{m.group(1)}"
+        if f"!{rel}" not in di:
+            missing.append(rel)
+    if missing:
+        for rel in missing:
+            print(f"  FAIL: {rel} copied in Dockerfile.carpetpedia but missing '!{rel}' in .dockerignore")
+        return False
+    print("  OK")
+    return True
+
+
 def check_unit_tests():
     print("[3/3] Running fast unit tests...")
     for p in (str(ROOT), str(CPS), str(CPS / "tests")):
@@ -135,6 +157,7 @@ def main():
     ok = True
     ok = check_py_compile() and ok
     ok = check_js_and_guards() and ok
+    ok = check_dockerignore() and ok
     ok = check_unit_tests() and ok
     if ok:
         print("PREDEPLOY CHECK PASSED")

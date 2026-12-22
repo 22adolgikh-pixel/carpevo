@@ -25,3 +25,7 @@
 ## Что не входит
 Перезагрузка nginx не нужна: конфиг узнаёт адрес контейнера заново (см. NGINX_EXISTING.md).
 Откат: на сервере `git checkout <прежний коммит> && docker compose -f docker-compose.existing-nginx.yml up -d --build`.
+
+## Версионирование при деплое
+- Перед каждым деплоем поднимать `#appVer` в `cps/index.html` (например, `v13.11` → `v13.12`), чтобы в левом верхнем углу студии было сразу видно, что обновление выкачено.
+- Каждый файл из `COPY data/...` в `cps/deploy/Dockerfile.carpetpedia` должен быть разрешён (`!data/...`) в корневом `.dockerignore` — это проверяет `cps/tools/predeploy_check.py`.
