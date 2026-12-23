@@ -3468,7 +3468,7 @@ function rugSetStep(step){
   R.step=step;R.split=null;R.spSel=null;R.fldEd=null;R.joinFrom=null;
   if(step==='rectify'){R.tool='zones';R.showZones=true;R.sel=null;R.rect=false;}
   else if(step==='structure'){R.tool='box';R.showZones=true;R.sel=null;R.rect=layH(R.rug.layout);}
-  else if(step==='recon'){R.tool='hand';R.sel=null;R.rect=layH(R.rug.layout);R.recon=null;R.rcAdd=false;R.rcOrig=false;R.rcSel=null;}
+  else if(step==='recon'){R.tool='hand';R.sel=null;R.rect=layH(R.rug.layout);R.recon=null;R.rcAdd=false;R.rcOrig=false;R.rcSel=null;R.rpId=null;R.rpPick=false;R.rpCache=null;}
   else{R.tool='box';R.rect=layH(R.rug.layout);if(R.showZones==null)R.showZones=true;}
   R.fitNext=true;rugRender();
   navPush(`#rug/${encodeURIComponent(R.rug.id)}/${encodeURIComponent(step)}`);
@@ -3525,9 +3525,9 @@ async function rugSaveNow(){
 
 // T-157: вкладка «④ Реконструкция» — проект на сервере (/api/rugs/{id}/recon), координаты — пиксели выпрямленного ковра
 const RC_T={
-  az:{lines:'Haşiyə xətləri',search:'Xətləri tap',addLine:'+ Xətt',addHint:'Haşiyədə lazım olan yerə klikləyin.',orig:'Orijinal',sTop:'Yuxarı',sRight:'Sağ',sBottom:'Aşağı',sLeft:'Sol',found:'tapılıb',manual:'əl ilə',locked:'bərkidilib',lock:'Bərkit',unlock:'Bərkitməni aç',del:'Sil',noLines:'Xətt yoxdur.',bandGone:'zolaq dəyişib',oldRect:'köhnə düzləndirmə',corner:'Künc sahəsi: xətti tərəfin ortasında qoyun.',title:'Rekonstruksiya',none:'Layihə hələ yaradılmayıb.',create:'Layihəni yarat',field:'Ara sahə',bands:'Haşiyə zolaqları',stRect:'Düzləndirmə dəyişib. Layihə köhnə görüntüyə bağlıdır və göstərilmir.',stLay:'İşarələmə dəyişib. Layihə əvvəlki vəziyyətdə göstərilir.',refresh:'İşarələmədən yenilə',refreshAsk:'Düzləndirmə dəyişib: miqyas sıfırlanacaq (ləğv etmək olar). Davam edək?',scale:'Miqyas (şərti xanalar)',period:'Təkrar, px',cells:'Təkrarda xana',ppc:'px / xana',ok:'təsdiqləyirəm',save:'Miqyası saxla',undo:'↶ Ləğv et',undefined:'təyin edilməyib',conditional:'şərti',confirmed:'təsdiq edilib',knots:'Düyün sıxlığı təsdiq edilməyib',newer:'Layihə Studio-nun daha yeni versiyası ilə yazılıb. Bu versiya onu dəyişmir.',sideConflict:'Tərəflər uyğun gəlmir:',fieldConflict:'Hesablama ara sahə ilə uyğun gəlmir.',noField:'Əvvəlcə ara sahənin sərhədini qoyun.'},
-  en:{lines:'Border lines',search:'Find lines',addLine:'+ Line',addHint:'Click in the border where the line should be.',orig:'Original',sTop:'Top',sRight:'Right',sBottom:'Bottom',sLeft:'Left',found:'found',manual:'manual',locked:'locked',lock:'Lock',unlock:'Unlock',del:'Delete',noLines:'No lines.',bandGone:'band changed',oldRect:'old rectification',corner:'Corner area: put the line along one side.',title:'Reconstruction',none:'No project yet.',create:'Create project',field:'Field',bands:'Border bands',stRect:'Rectification changed. The project belongs to the old image and is not drawn.',stLay:'Markup changed. The project is shown as saved.',refresh:'Update from markup',refreshAsk:'Rectification changed: the scale will be reset (undo is possible). Continue?',scale:'Scale (conditional cells)',period:'Repeat, px',cells:'Cells per repeat',ppc:'px / cell',ok:'confirmed by me',save:'Save scale',undo:'↶ Undo',undefined:'undefined',conditional:'conditional',confirmed:'confirmed',knots:'Knot density is not confirmed',newer:'The project was saved by a newer Studio. This version does not change it.',sideConflict:'Sides disagree:',fieldConflict:'The estimate disagrees with the field.',noField:'Set the field boundary first.'},
-  ru:{lines:'Линии кайм',search:'Найти линии',addLine:'+ Линия',addHint:'Кликните в кайме там, где нужна линия.',orig:'Оригинал',sTop:'Верх',sRight:'Право',sBottom:'Низ',sLeft:'Лево',found:'найдена',manual:'вручную',locked:'зафиксирована',lock:'Зафиксировать',unlock:'Снять фиксацию',del:'Удалить',noLines:'Линий нет.',bandGone:'полоса изменилась',oldRect:'прежнее выпрямление',corner:'Это угол: поставьте линию вдоль одной стороны.',title:'Реконструкция',none:'Проект ещё не создан.',create:'Создать проект',field:'Поле',bands:'Полосы кайм',stRect:'Выпрямление изменилось. Проект привязан к прежнему изображению и не рисуется.',stLay:'Разметка изменилась. Проект показан, как был сохранён.',refresh:'Обновить из разметки',refreshAsk:'Выпрямление изменилось: масштаб будет сброшен (можно отменить). Продолжить?',scale:'Масштаб (условные клетки)',period:'Повтор, px',cells:'Клеток в повторе',ppc:'px / клетку',ok:'подтверждаю',save:'Сохранить масштаб',undo:'↶ Отменить',undefined:'не определён',conditional:'условный',confirmed:'подтверждён',knots:'Плотность узлов не подтверждена',newer:'Проект записан более новой версией Studio. Эта версия его не меняет.',sideConflict:'Стороны расходятся:',fieldConflict:'Расчёт не сходится с полем.',noField:'Сначала поставьте границу поля.'}};
+  az:{rep:'Rapport',pickRug:'Xalçada seç',pickHint:'Əl ilə qoyulmuş iki xətt arasına klikləyin.',lineA:'Xətt A',lineB:'Xətt B',unroll:'Aç',needLines:'Bir tərəfdə iki əl ilə xətt lazımdır (tapılanı 🔓 ilə qəbul edin).',noStrip:'Burada iki əl ilə xətt arasında zolaq yoxdur.',rStart:'Başlanğıc',rEnd:'Son',rStep:'Addım',rPhase:'Faza',mirror:'Güzgü',mNone:'yox',mAlt:'birdən bir',mAll:'hamısı',opacity:'Qeyri-şəffaflıq',onRug:'Xalçada göstər',src:'Orijinal: başlanğıcdan sona qədər dartın',prev:'Orijinal + təkrar',copies:'tam nüsxə',rest:'kənarlarda qalıq',rebuild:'Xətlərə görə yenilə',linesChanged:'xətlər dəyişib',undo:'Geri al',close:'Bağla',lines:'Haşiyə xətləri',search:'Xətləri tap',addLine:'+ Xətt',addHint:'Haşiyədə lazım olan yerə klikləyin.',orig:'Orijinal',sTop:'Yuxarı',sRight:'Sağ',sBottom:'Aşağı',sLeft:'Sol',found:'tapılıb',manual:'əl ilə',locked:'bərkidilib',lock:'Bərkit',unlock:'Bərkitməni aç',del:'Sil',noLines:'Xətt yoxdur.',bandGone:'zolaq dəyişib',oldRect:'köhnə düzləndirmə',corner:'Künc sahəsi: xətti tərəfin ortasında qoyun.',title:'Rekonstruksiya',none:'Layihə hələ yaradılmayıb.',create:'Layihəni yarat',field:'Ara sahə',bands:'Haşiyə zolaqları',stRect:'Düzləndirmə dəyişib. Layihə köhnə görüntüyə bağlıdır və göstərilmir.',stLay:'İşarələmə dəyişib. Layihə əvvəlki vəziyyətdə göstərilir.',refresh:'İşarələmədən yenilə',refreshAsk:'Düzləndirmə dəyişib: miqyas sıfırlanacaq (ləğv etmək olar). Davam edək?',scale:'Miqyas (şərti xanalar)',period:'Təkrar, px',cells:'Təkrarda xana',ppc:'px / xana',ok:'təsdiqləyirəm',save:'Miqyası saxla',undo:'↶ Ləğv et',undefined:'təyin edilməyib',conditional:'şərti',confirmed:'təsdiq edilib',knots:'Düyün sıxlığı təsdiq edilməyib',newer:'Layihə Studio-nun daha yeni versiyası ilə yazılıb. Bu versiya onu dəyişmir.',sideConflict:'Tərəflər uyğun gəlmir:',fieldConflict:'Hesablama ara sahə ilə uyğun gəlmir.',noField:'Əvvəlcə ara sahənin sərhədini qoyun.'},
+  en:{rep:'Repeat',pickRug:'Pick on rug',pickHint:'Click between two manual lines.',lineA:'Line A',lineB:'Line B',unroll:'Unroll',needLines:'Two manual lines on one side are needed (accept a found one with 🔓).',noStrip:'No strip between two manual lines here.',rStart:'Start',rEnd:'End',rStep:'Step',rPhase:'Phase',mirror:'Mirror',mNone:'none',mAlt:'every other',mAll:'all',opacity:'Opacity',onRug:'Show on rug',src:'Original: drag from start to end',prev:'Original + repeat',copies:'full copies',rest:'left at the ends',rebuild:'Rebuild from lines',linesChanged:'lines changed',undo:'Undo',close:'Close',lines:'Border lines',search:'Find lines',addLine:'+ Line',addHint:'Click in the border where the line should be.',orig:'Original',sTop:'Top',sRight:'Right',sBottom:'Bottom',sLeft:'Left',found:'found',manual:'manual',locked:'locked',lock:'Lock',unlock:'Unlock',del:'Delete',noLines:'No lines.',bandGone:'band changed',oldRect:'old rectification',corner:'Corner area: put the line along one side.',title:'Reconstruction',none:'No project yet.',create:'Create project',field:'Field',bands:'Border bands',stRect:'Rectification changed. The project belongs to the old image and is not drawn.',stLay:'Markup changed. The project is shown as saved.',refresh:'Update from markup',refreshAsk:'Rectification changed: the scale will be reset (undo is possible). Continue?',scale:'Scale (conditional cells)',period:'Repeat, px',cells:'Cells per repeat',ppc:'px / cell',ok:'confirmed by me',save:'Save scale',undo:'↶ Undo',undefined:'undefined',conditional:'conditional',confirmed:'confirmed',knots:'Knot density is not confirmed',newer:'The project was saved by a newer Studio. This version does not change it.',sideConflict:'Sides disagree:',fieldConflict:'The estimate disagrees with the field.',noField:'Set the field boundary first.'},
+  ru:{rep:'Раппорт',pickRug:'Выбрать на ковре',pickHint:'Кликните между двумя ручными линиями.',lineA:'Линия А',lineB:'Линия Б',unroll:'Развернуть',needLines:'Нужны две ручные линии на одной стороне (найденную примите кнопкой 🔓).',noStrip:'Здесь нет полосы между двумя ручными линиями.',rStart:'Начало',rEnd:'Конец',rStep:'Шаг',rPhase:'Фаза',mirror:'Зеркальность',mNone:'нет',mAlt:'через один',mAll:'все копии',opacity:'Непрозрачность',onRug:'Показать на ковре',src:'Оригинал: протяните от начала до конца раппорта',prev:'Оригинал + повтор',copies:'целых копий',rest:'остаток по краям',rebuild:'Пересобрать по линиям',linesChanged:'линии изменились',undo:'Отменить',close:'Закрыть',lines:'Линии кайм',search:'Найти линии',addLine:'+ Линия',addHint:'Кликните в кайме там, где нужна линия.',orig:'Оригинал',sTop:'Верх',sRight:'Право',sBottom:'Низ',sLeft:'Лево',found:'найдена',manual:'вручную',locked:'зафиксирована',lock:'Зафиксировать',unlock:'Снять фиксацию',del:'Удалить',noLines:'Линий нет.',bandGone:'полоса изменилась',oldRect:'прежнее выпрямление',corner:'Это угол: поставьте линию вдоль одной стороны.',title:'Реконструкция',none:'Проект ещё не создан.',create:'Создать проект',field:'Поле',bands:'Полосы кайм',stRect:'Выпрямление изменилось. Проект привязан к прежнему изображению и не рисуется.',stLay:'Разметка изменилась. Проект показан, как был сохранён.',refresh:'Обновить из разметки',refreshAsk:'Выпрямление изменилось: масштаб будет сброшен (можно отменить). Продолжить?',scale:'Масштаб (условные клетки)',period:'Повтор, px',cells:'Клеток в повторе',ppc:'px / клетку',ok:'подтверждаю',save:'Сохранить масштаб',undo:'↶ Отменить',undefined:'не определён',conditional:'условный',confirmed:'подтверждён',knots:'Плотность узлов не подтверждена',newer:'Проект записан более новой версией Studio. Эта версия его не меняет.',sideConflict:'Стороны расходятся:',fieldConflict:'Расчёт не сходится с полем.',noField:'Сначала поставьте границу поля.'}};
 function rcT(k){const l=(window.CPS_I18N&&window.CPS_I18N.getLang?window.CPS_I18N.getLang():(localStorage.getItem('cps_lang')||'az'))||'az';return (RC_T[l]||RC_T.az)[k]||k;}
 async function rugReconLoad(rid){
   if(R.reconBusy===rid)return;R.reconBusy=rid;let d;
@@ -3565,7 +3565,7 @@ function rugReconLinesPanel(p,st,ro){
 function rugReconLinesBind(E,p){
   const q=s=>E.querySelector(s);
   q('#rcSearch')&&(q('#rcSearch').onclick=async e=>{e.target.disabled=true;await rugReconSend({action:'search'});});
-  q('#rcAdd')&&(q('#rcAdd').onclick=()=>{R.rcAdd=!R.rcAdd;rugSide();});
+  q('#rcAdd')&&(q('#rcAdd').onclick=()=>{R.rcAdd=!R.rcAdd;R.rpPick=false;rugSide();});
   q('#rcOrig')&&(q('#rcOrig').onchange=e=>{R.rcOrig=e.target.checked;rugDraw();});
   E.querySelectorAll('[data-rcl]').forEach(d=>d.onclick=e=>{
     const id=d.dataset.rcl,x=rcLines(p).find(v=>v.id===id),btn=e.target.closest('[data-rcact]'),a=btn&&btn.dataset.rcact;
@@ -3579,6 +3579,14 @@ function rugReconDown(e,pt){
   const S=R.recon&&R.recon.rid===R.rug.id?R.recon.d:null,p=S&&S.project;
   if(!p||S.readonly||(S.stale&&S.stale.rect)||rro()||e.button!==0||R.space||R.rcOrig)return false;
   const w=p.rect.w,h=p.rect.h,X=pt.u*w,Y=pt.v*h,id=e.target.dataset&&e.target.dataset.rcg;
+  if(R.rpPick){
+    const[fx,fy,fw,fh]=p.frame.field,out=[];
+    if(pt.u>=0&&pt.u<1&&pt.v>=0&&pt.v<1){if(Y<fy)out.push(['top',Y]);if(Y>=fy+fh)out.push(['bottom',Y]);if(X<fx)out.push(['left',X]);if(X>=fx+fw)out.push(['right',X]);}
+    if(!out.length)return false;
+    if(out.length>1){stat(rcT('corner'));return true;}
+    const[side,c]=out[0],l=rcManual(p,side),i=l.findIndex((g,j)=>l[j+1]&&c>=g.hi&&c<l[j+1].lo);
+    if(i<0)stat(rcT('noStrip'),'warn');else{R.rpPick=false;rcCreateStrip(p,l[i].id,l[i+1].id);}
+    return true;}
   if(R.rcAdd){
     const[fx,fy,fw,fh]=p.frame.field,out=[];
     if(pt.u>=0&&pt.u<1&&pt.v>=0&&pt.v<1){if(Y<fy)out.push(['top',Y]);if(Y>=fy+fh)out.push(['bottom',Y]);if(X<fx)out.push(['left',X]);if(X>=fx+fw)out.push(['right',X]);}
@@ -3603,12 +3611,151 @@ function rugReconLinesSvg(p,kx,ky,sw){
   return h;
 }
 
+// T-159, этап 1: раппорт на одной прямой стороне. Полоса между двумя ручными линиями разворачивается так, что
+// внешний край сверху, а s идёт по часовой стрелке. Узоры (marks) здесь не создаются
+const rcRepeats=p=>(p&&p.repeats)||[];
+const rcManual=(p,side)=>(p.guides||[]).filter(g=>!g.removed&&g.rect_key===p.rect.key&&g.side===side).sort((a,b)=>a.lo-b.lo);
+const rcCur=p=>rcRepeats(p).find(x=>x.id===R.rpId);
+const rcOpacity=(p,x)=>{const v=(p.view||{})[x.id];return v==null?0.6:v;};
+function rcRepStale(p,x){
+  if(x.rect_key!==p.rect.key)return true;
+  const g=x.guides.map(id=>(p.guides||[]).find(v=>v.id===id&&!v.removed&&v.rect_key===x.rect_key));
+  if(!g[0]||!g[1])return true;
+  const f=p.frame.field,across=x.side==='top'||x.side==='bottom',a0=across?f[0]:f[1],a1=a0+(across?f[2]:f[3]);
+  return g[0].hi!==x.d0||g[1].lo!==x.d1||Math.abs(a0-x.a0)>0.05||Math.abs(a1-x.a1)>0.05;
+}
+function rcCanvas(w,h){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c;}
+// развёрнутая полоса в rect px (ширина — длина стороны, высота — ширина каймы)
+function rcStrip(img,p,x){
+  const L=x.a1-x.a0,H=x.d1-x.d0,k=img.naturalWidth/p.rect.w,across=x.side==='top'||x.side==='bottom';
+  const t=rcCanvas(across?L:H,across?H:L);
+  t.getContext('2d').drawImage(img,(across?x.a0:x.d0)*k,(across?x.d0:x.a0)*k,(across?L:H)*k,(across?H:L)*k,0,0,t.width,t.height);
+  const c=rcCanvas(L,H),g=c.getContext('2d');
+  if(x.side==='bottom'){g.translate(c.width,c.height);g.rotate(Math.PI);}
+  else if(x.side==='right'){g.translate(0,c.height);g.rotate(-Math.PI/2);}
+  else if(x.side==='left'){g.translate(c.width,0);g.rotate(Math.PI/2);}
+  g.drawImage(t,0,0);return c;
+}
+// слой повторов: образец [start,end) в позициях start+phase+k·step; за пределы стороны не выходит
+function rcLayer(src,x){
+  const c=rcCanvas(src.width,src.height),g=c.getContext('2d'),u=x.end-x.start,at=x.start+x.phase;
+  for(let k=Math.floor((-u-at)/x.step);at+k*x.step<c.width;k++){
+    const pos=at+k*x.step,flip=x.mirror==='all'||(x.mirror==='alternate'&&Math.abs(k)%2===1);
+    g.save();g.translate(pos+(flip?u:0),0);if(flip)g.scale(-1,1);g.drawImage(src,x.start,0,u,c.height,0,0,u,c.height);g.restore();}
+  return c;
+}
+// слой повторов, повёрнутый обратно на ковёр
+function rcOnRug(img,p,x){
+  const key=[img.src,p.rect.key,x.side,x.d0,x.d1,x.a0,x.a1,x.start,x.end,x.step,x.phase,x.mirror].join('|');
+  if(R.rpCache&&R.rpCache.key===key)return R.rpCache.url;
+  const l=rcLayer(rcStrip(img,p,x),x),across=x.side==='top'||x.side==='bottom',c=rcCanvas(across?l.width:l.height,across?l.height:l.width),g=c.getContext('2d');
+  if(x.side==='bottom'){g.translate(c.width,c.height);g.rotate(Math.PI);}
+  else if(x.side==='right'){g.translate(c.width,0);g.rotate(Math.PI/2);}
+  else if(x.side==='left'){g.translate(0,c.height);g.rotate(-Math.PI/2);}
+  g.drawImage(l,0,0);R.rpCache={key,url:c.toDataURL()};return R.rpCache.url;
+}
+function rugReconRepeatSvg(p,kx,ky,sw){
+  const x=rcCur(p),img=$('rgImg');
+  if(R.rcOrig||!x||x.rect_key!==p.rect.key||!img||!img.complete||!img.naturalWidth)return '';
+  const across=x.side==='top'||x.side==='bottom',X=(across?x.a0:x.d0)*kx,Y=(across?x.d0:x.a0)*ky,W=(across?x.a1-x.a0:x.d1-x.d0)*kx,H=(across?x.d1-x.d0:x.a1-x.a0)*ky;
+  const on=R.rpOnRug!==false&&x.start!=null?`<image id="rcRepImg" href="${rcOnRug(img,p,x)}" x="${X}" y="${Y}" width="${W}" height="${H}" preserveAspectRatio="none" opacity="${rcOpacity(p,x)}" style="pointer-events:none"/>`:'';
+  return on+`<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="none" stroke="#fff" stroke-width="${sw(1.2)}" style="pointer-events:none"/>`;
+}
+function rcOpen(id){R.rpId=id;R.rpFit=true;rugSide();rugDraw();}
+async function rcCreateStrip(p,a,b){
+  const same=rcRepeats(p).find(x=>x.rect_key===p.rect.key&&x.guides.includes(a)&&x.guides.includes(b));
+  if(same){rcOpen(same.id);return;}
+  const n=p.next_repeat||0;R.rpId='r'+n;R.rpFit=true;await rugReconSend({action:'repeat_create',a,b});
+}
+function rugReconRepeatPanel(p,st,ro){
+  const can=!ro&&!st.rect,sides=Object.keys(RC_SIDES).filter(s=>rcManual(p,s).length>1);
+  const name=g=>`${g.side==='top'||g.side==='bottom'?'y':'x'} ${Math.round((g.lo+g.hi)/2)}`;
+  if(!sides.includes(R.rpSide))R.rpSide=sides[0];
+  const l=R.rpSide?rcManual(p,R.rpSide):[],opt=sel=>l.map((g,i)=>`<option value="${g.id}" ${i===sel?'selected':''}>${name(g)}</option>`).join('');
+  const make=!can?'':sides.length?`<div class="rgrow"><button id="rcPick" class="${R.rpPick?'pri':''}">${esc(rcT('pickRug'))}</button></div>
+    ${R.rpPick?`<p class="mut">${esc(rcT('pickHint'))}</p>`:''}
+    <div class="rgrow" style="gap:4px;flex-wrap:wrap"><select id="rcSide">${sides.map(s=>`<option value="${s}" ${s===R.rpSide?'selected':''}>${esc(rcT(RC_SIDES[s]))}</option>`).join('')}</select>
+    <select id="rcA" aria-label="${esc(rcT('lineA'))}">${opt(0)}</select><select id="rcB" aria-label="${esc(rcT('lineB'))}">${opt(1)}</select><button id="rcUnroll">${esc(rcT('unroll'))}</button></div>`
+    :`<p class="mut">${esc(rcT('needLines'))}</p>`;
+  const list=rcRepeats(p).map(x=>`<div class="rgrow" data-rcrep="${x.id}" style="cursor:pointer;margin:2px 0;${R.rpId===x.id?'outline:1px solid #fff;':''}">
+    <span style="flex:1">${esc(rcT(RC_SIDES[x.side]))} · ${Math.round(x.d0)}–${Math.round(x.d1)}${x.step?` · ${esc(rcT('rStep').toLowerCase())} ${x.step}`:''}${rcRepStale(p,x)?` <span class="rcmsg">⚠ ${esc(rcT(x.rect_key===p.rect.key?'linesChanged':'oldRect'))}</span>`:''}</span>
+    ${can?`<button data-rcrepdel title="${esc(rcT('del'))}" style="padding:1px 7px">✕</button>`:''}</div>`).join('');
+  return `<h4>${esc(rcT('rep'))}</h4>${make}${list}`;
+}
+function rugReconRepeatBind(E,p){
+  const q=s=>E.querySelector(s);
+  q('#rcPick')&&(q('#rcPick').onclick=()=>{R.rpPick=!R.rpPick;R.rcAdd=false;rugSide();});
+  q('#rcSide')&&(q('#rcSide').onchange=e=>{R.rpSide=e.target.value;rugSide();});
+  q('#rcUnroll')&&(q('#rcUnroll').onclick=()=>rcCreateStrip(p,q('#rcA').value,q('#rcB').value));
+  E.querySelectorAll('[data-rcrep]').forEach(d=>d.onclick=e=>{const id=d.dataset.rcrep;
+    if(e.target.closest('[data-rcrepdel]'))rugReconSend({action:'repeat_delete',id});else rcOpen(id);});
+}
+// нижняя панель: развёрнутая полоса сверху, она же с повтором снизу — в одном масштабе
+function rcDock(){
+  const D=$('rcDock');if(!D)return;
+  const S=R.recon&&R.rug&&R.recon.rid===R.rug.id?R.recon.d:null,p=S&&S.project,x=p&&!S.readonly?rcCur(p):null,img=$('rgImg');
+  if(!x||x.rect_key!==p.rect.key){D.hidden=true;D.innerHTML='';return;}
+  if(!img||!img.complete||!img.naturalWidth){img&&img.addEventListener('load',()=>{rcDock();rugDraw();},{once:true});return;}
+  const can=!rro()&&!(S.stale&&S.stale.rect),L=x.a1-x.a0,set=x.start!=null,op=rcOpacity(p,x),dis=can&&set?'':'disabled';
+  const num=(k,label,val,min,max)=>`<label>${esc(rcT(label))} <input id="rp_${k}" type="number" step="1" min="${min}" max="${max}" value="${val==null?'':val}" style="width:78px" ${k==='start'||k==='end'?(can?'':'disabled'):dis}></label>`;
+  const old=D.querySelector('#rpScroll'),keep=old?old.scrollLeft:0;
+  D.hidden=false;D.style.cssText='border-top:1px solid var(--ln);padding:6px 10px 52px;background:var(--pan);flex:none';   // снизу — место под листалку ковров
+  // целые копии внутри стороны и то, что осталось до её концов
+  const u=set?x.end-x.start:0,first=set?((x.start+x.phase)%x.step+x.step)%x.step:0,n=set&&first+u<=L?Math.floor((L-first-u)/x.step)+1:0,r1=v=>Math.round(v*10)/10;
+  D.innerHTML=`<div class="rgrow" style="flex-wrap:wrap;gap:10px;align-items:center">
+    <b>${esc(rcT('rep'))} · ${esc(rcT(RC_SIDES[x.side]))} · ${Math.round(x.d0)}–${Math.round(x.d1)} px</b>
+    ${num('start','rStart',x.start,0,L)}${num('end','rEnd',x.end,0,L)}${num('step','rStep',x.step,4,L)}${num('phase','rPhase',set?x.phase:null,-L,L)}
+    <label>${esc(rcT('mirror'))} <select id="rp_mirror" ${dis}>${[['none','mNone'],['alternate','mAlt'],['all','mAll']].map(([v,k])=>`<option value="${v}" ${x.mirror===v?'selected':''}>${esc(rcT(k))}</option>`).join('')}</select></label>
+    <label>${esc(rcT('opacity'))} <input id="rp_op" type="range" min="0" max="1" step="0.05" value="${op}" ${set?'':'disabled'}></label>
+    <label><input type="checkbox" id="rp_rug" ${R.rpOnRug!==false?'checked':''}> ${esc(rcT('onRug'))}</label>
+    <select id="rp_zoom">${[1,2,4].map(z=>`<option value="${z}" ${(R.rpZoom||1)===z?'selected':''}>×${z}</option>`).join('')}</select>
+    <button id="rp_undo" ${can&&S.can_undo?'':'disabled'}>${esc(rcT('undo'))}</button>
+    ${rcRepStale(p,x)?`<span class="rcmsg">⚠ ${esc(rcT('linesChanged'))}</span>${can?`<button id="rp_rebuild">${esc(rcT('rebuild'))}</button>`:''}`:''}
+    <button id="rp_close" title="${esc(rcT('close'))}">✕</button></div>
+    <div id="rpScroll" style="overflow:auto;max-height:36vh"><p class="mut" style="margin:4px 0 2px">${esc(rcT('src'))}</p><canvas id="rpSrc" style="display:block;cursor:ew-resize;touch-action:none"></canvas>
+    <p class="mut" style="margin:4px 0 2px">${esc(rcT('prev'))}${set?` · ${n} ${esc(rcT('copies'))} · ${esc(rcT('rest'))} ${n?r1(first):r1(L)} / ${n?r1(L-first-(n-1)*x.step-u):0} px`:''}</p><canvas id="rpPrev" style="display:block"></canvas></div>`;
+  const strip=rcStrip(img,p,x),A=D.querySelector('#rpSrc'),B=D.querySelector('#rpPrev');
+  const sc=Math.max(0.2,(D.clientWidth-24)/L)*(R.rpZoom||1);
+  [A,B].forEach(c=>{c.width=Math.round(L*sc);c.height=Math.max(1,Math.round((x.d1-x.d0)*sc));});
+  const paint=(sel)=>{const g=A.getContext('2d');g.drawImage(strip,0,0,A.width,A.height);
+    if(sel){const[a,b]=sel;g.fillStyle='rgba(255,255,255,.16)';g.fillRect(a*sc,0,(b-a)*sc,A.height);
+      g.fillStyle='#7cff6b';g.fillRect(a*sc-1,0,2,A.height);g.fillStyle='#ff5c5c';g.fillRect(b*sc-1,0,2,A.height);}};
+  const preview=opacity=>{const g=B.getContext('2d');g.globalAlpha=1;g.drawImage(strip,0,0,B.width,B.height);
+    if(set){g.globalAlpha=opacity;g.drawImage(rcLayer(strip,x),0,0,B.width,B.height);g.globalAlpha=1;}};
+  paint(set?[x.start,x.end]:null);preview(op);
+  D.querySelector('#rpScroll').scrollLeft=keep;
+  const send=body=>rugReconSend({action:'repeat_update',id:x.id,...body});
+  if(can){
+    const at=e=>Math.round(Math.max(0,Math.min(L,(e.clientX-A.getBoundingClientRect().left)/sc))*10)/10;
+    A.onpointerdown=e=>{if(e.button!==0)return;const s=at(e),near=v=>v!=null&&Math.abs(v-s)*sc<7;
+      const edge=near(x.start)?'start':near(x.end)?'end':null,fix=edge==='start'?x.end:edge==='end'?x.start:s;let cur=null;
+      A.setPointerCapture(e.pointerId);
+      A.onpointermove=m=>{const v=at(m);cur=[Math.min(fix,v),Math.max(fix,v)];paint(cur);};
+      A.onpointerup=()=>{A.onpointermove=A.onpointerup=null;
+        if(!cur||cur[1]-cur[0]<4){paint(set?[x.start,x.end]:null);return;}
+        send(edge?{start:cur[0],end:cur[1]}:{start:cur[0],end:cur[1],step:Math.round((cur[1]-cur[0])*100)/100});};};
+  }
+  ['start','end'].forEach(k=>D.querySelector('#rp_'+k).onchange=()=>{const a=D.querySelector('#rp_start').value,b=D.querySelector('#rp_end').value;
+    if(a!==''&&b!=='')send({start:+a,end:+b});});
+  ['step','phase'].forEach(k=>D.querySelector('#rp_'+k).onchange=e=>{if(e.target.value!=='')send({[k]:+e.target.value});});
+  D.querySelector('#rp_mirror').onchange=e=>send({mirror:e.target.value});
+  D.querySelector('#rp_op').oninput=e=>{preview(+e.target.value);const o=$('rcRepImg');if(o)o.setAttribute('opacity',e.target.value);};
+  D.querySelector('#rp_op').onchange=e=>{if(can)rugReconSend({action:'repeat_view',id:x.id,opacity:+e.target.value});else{(p.view=p.view||{})[x.id]=+e.target.value;}};
+  D.querySelector('#rp_rug').onchange=e=>{R.rpOnRug=e.target.checked;rugDraw();};
+  D.querySelector('#rp_zoom').onchange=e=>{R.rpZoom=+e.target.value;R.rpFit=true;rcDock();};
+  D.querySelector('#rp_undo').onclick=()=>rugReconSend({action:'undo'});
+  D.querySelector('#rp_rebuild')&&(D.querySelector('#rp_rebuild').onclick=()=>send({rebuild:true}));
+  D.querySelector('#rp_close').onclick=()=>{R.rpId=null;rugSide();rugDraw();};
+  if(R.rpFit){R.rpFit=false;rugFit();}
+}
+
 // предупреждения — .rcmsg: класс .hint студия прячет за значок «i»
 // варианты расчёта T-165 по сторонам: показываются, когда стороны расходятся (не усредняются)
 function rcT165Note(c,k){const a=c&&c.axes&&c.axes[k];if(!a||!a.side_conflict)return '';
   const o=(Array.isArray(a.options)?a.options:[]).map(v=>`${v.side||'?'}: ${v.period_px} px${v.px_per_cell?` (${v.px_per_cell} ${rcT('ppc')})`:''}`);
   return `<p class="rcmsg" data-rcopt="${k}">⚠ ${esc(rcT('sideConflict'))} ${esc(o.join(' · '))}</p>`;}
 function rugReconPanel(E,r){
+  queueMicrotask(rcDock);
   const S=R.recon&&R.recon.rid===r.id?R.recon.d:null;
   if(!S){E.innerHTML=`<div class="rgrow"><span class="spin"></span></div>`;if(layH(r.layout))rugReconLoad(r.id);else E.innerHTML=`<p class="rcmsg">${esc(rgSt('needQuad'))}</p>`;return;}
   if(S.error){E.innerHTML=`<p class="rcmsg">${esc(S.error)}</p>`;return;}
@@ -3623,11 +3770,12 @@ function rugReconPanel(E,r){
     ${[['period_px','period'],['cells_per_period','cells'],['px_per_cell','ppc']].map(([f,t])=>`<label style="display:grid;grid-template-columns:1fr 100px;gap:8px;align-items:center;margin:4px 0"><span>${esc(rcT(t))}</span><input type="number" min="0" step="any" data-rcf="${f}" value="${v(a[f])}" style="width:100%;min-width:0" ${dis}></label>`).join('')}
     ${rcT165Note(sc.t165,k)}<label class="rgrow"><input type="checkbox" data-rcf="confirmed" ${a.status==='confirmed'?'checked':''} ${dis}> ${esc(rcT('ok'))}</label></fieldset>`;};
   E.innerHTML=head+(st.rect||st.layout?`<p class="rcmsg" id="rcStale">⚠ ${esc(rcT(st.rect?'stRect':'stLay'))}</p>${ro?'':`<button id="rcRefresh">${esc(rcT('refresh'))}</button>`}`:'')+
-    rugReconLinesPanel(p,st,ro)+`<h4>${esc(rcT('scale'))}</h4>${sc.t165&&sc.t165.field_check&&sc.t165.field_check.field_conflict?`<p class="rcmsg" id="rcFieldConflict">⚠ ${esc(rcT('fieldConflict'))}</p>`:''}${ax('x')}${ax('y')}<p class="mut">${sc.knots.confirmed?'':esc(rcT('knots'))}</p>
+    rugReconLinesPanel(p,st,ro)+rugReconRepeatPanel(p,st,ro)+`<h4>${esc(rcT('scale'))}</h4>${sc.t165&&sc.t165.field_check&&sc.t165.field_check.field_conflict?`<p class="rcmsg" id="rcFieldConflict">⚠ ${esc(rcT('fieldConflict'))}</p>`:''}${ax('x')}${ax('y')}<p class="mut">${sc.knots.confirmed?'':esc(rcT('knots'))}</p>
     ${ro?'':`<div class="rgrow"><button class="pri" id="rcSave" ${dis}>${esc(rcT('save'))}</button><button id="rcUndo" ${S.can_undo?'':'disabled'}>${esc(rcT('undo'))}</button></div>`}`;
   $('rcRefresh')&&($('rcRefresh').onclick=()=>{if(!st.rect||confirm(rcT('refreshAsk')))rugReconSend({action:'refresh'});});
   $('rcUndo')&&($('rcUndo').onclick=()=>rugReconSend({action:'undo'}));
   rugReconLinesBind(E,p);
+  rugReconRepeatBind(E,p);
   $('rcSave')&&($('rcSave').onclick=()=>{const scale={knots:sc.knots.confirmed?{}:sc.knots};
     E.querySelectorAll('[data-rcax]').forEach(f=>{const a={};f.querySelectorAll('[data-rcf]').forEach(i=>a[i.dataset.rcf]=i.type==='checkbox'?i.checked:i.value);
       const old=sc[f.dataset.rcax];if(a.period_px&&a.cells_per_period)delete a.px_per_cell;
@@ -3651,7 +3799,7 @@ function rugReconSvg(){
     h+=`<path data-rcgrid="${k}" d="${d}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="${sw(1)}" ${a.status==='confirmed'?'':`stroke-dasharray="${sw(3)} ${sw(4)}"`}/>`;});
   F.bands.forEach(b=>{h+=box(b.inner,'#4dd0e1',1.3,true);});
   h+=box(F.field,'#6cb6ff',2.6,!p);
-  return h+'</g>'+(p?`<g id="rcLines">${rugReconLinesSvg(p,kx,ky,sw)}</g>`:'');
+  return h+'</g>'+(p?`<g id="rcRepeat">${rugReconRepeatSvg(p,kx,ky,sw)}</g>`:'')+(p?`<g id="rcLines">${rugReconLinesSvg(p,kx,ky,sw)}</g>`:'');
 }
 
 // v11.8: значки панели инструментов редактора ковра (как у узоров — над рабочей областью посередине)
@@ -3701,7 +3849,7 @@ function rugRender(){
   C.innerHTML=`${stepsHtml}<div id="rgView"><div id="rgStage"><img id="rgImg" src="${rugImgSrc(r)}" draggable="false"><svg id="rgSvg"></svg></div>
     <div class="rgtb" role="toolbar" aria-label="Инструменты разметки" aria-orientation="vertical">${tbHtml}</div>
     ${step!=='rectify'&&!hasQ?`<div id="rgNeedQuad" class="rgpill" style="display:flex;gap:8px;align-items:center"><span>${esc(rgSt('needQuad'))}</span><button class="sm pri2" id="rgGoStep1">${esc(rgSt('goS1'))}</button></div>`:''}
-    <div id="rgHint" class="rgpill" hidden></div></div>${step==='structure'?'<div id="rgDock" hidden><div id="rgBands"></div></div>':''}`;
+    <div id="rgHint" class="rgpill" hidden></div></div>${step==='structure'?'<div id="rgDock" hidden><div id="rgBands"></div></div>':''}${step==='recon'?'<div id="rcDock" hidden></div>':''}`;
   $('rgTField')&&($('rgTField').onclick=()=>{const b=$('rgFldDraw');if(b)b.click();else stat(R.fldEd?'граница уже редактируется':'сначала поставьте 4 угла на шаге 1','warn');});
   $('rgTLayAdd')&&($('rgTLayAdd').onclick=()=>{const b=$('rgBandAdd');if(b)b.click();else stat('сначала поставьте границу поля','warn');});
   $('rgTLayDel')&&($('rgTLayDel').onclick=()=>{const b=$('rgBandRm');if(b)b.click();else stat('выберите линию слоя на ленте','warn');});

@@ -2972,6 +2972,108 @@ def t68_recon_guides_t158(pg, ctx):
     errors_ok(ctx, 't68')
 
 
+@test
+def t69_recon_repeat_t159(pg, ctx):
+    """T-159, этап 1: полоса между двумя ручными линиями — разворот, выбор раппорта, повтор, шаг/фаза/зеркало, F5, отмена."""
+    u = ctx['url']
+    post(u + 'api/rugs/persp_1', {'layout': {'quad': [[239 / 900, 167 / 800], [624 / 900, 144 / 800], [628 / 900, 597 / 800], [325 / 900, 584 / 800]],
+                                               'quad_status': 'confirmed', 'carpet': [0, 0, 1, 1], 'bounds': [], 'rings': ['field'], 'status': 'auto',
+                                               'field': {'curves': {'left': [80] * 3, 'right': [80] * 3, 'top': [90] * 3, 'bot': [90] * 3}, 'w': 500, 'h': 700, 'status': 'confirmed'},
+                                               'bands': {'cuts': [0.5], 'rings': ['minor', 'main'], 'status': 'confirmed'}}})
+    get = lambda: pg.evaluate("fetch('/api/rugs/persp_1/recon').then(r=>r.json())")
+    send = lambda b: pg.evaluate("b=>fetch('/api/rugs/persp_1/recon').then(r=>r.json()).then(d=>fetch('/api/rugs/persp_1/recon',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...b,base_rev:d.project?d.project.rev:0})})).then(r=>r.json())", b)
+    pg.goto(u + '#rug/persp_1/recon'); pg.reload(); pg.wait_for_timeout(2500)
+    d = get()
+    if not d['project']:
+        d = send({'action': 'create'})
+    elif d['stale']['rect'] or d['stale']['layout']:
+        d = send({'action': 'refresh'})
+    for x in d['project']['repeats']:
+        send({'action': 'repeat_delete', 'id': x['id']})
+    for x in d['project']['guides']:
+        if not x['removed']:
+            send({'action': 'guide_lock', 'id': x['id'], 'locked': False}); send({'action': 'guide_delete', 'id': x['id']})
+    w, h = d['rect']['w'], d['rect']['h']
+    ids = {}
+    for side, size in (('top', h), ('right', w), ('bottom', h), ('left', w)):
+        for pos in (20, 70):
+            d = send({'action': 'guide_add', 'side': side, 'pos': pos if side in ('top', 'left') else size - pos})
+            ids.setdefault(side, []).append(d['project']['guides'][-1]['id'])
+    guides = d['project']['guides']
+    marks = pg.evaluate("R.rug.marks.length")
+    card = pg.evaluate("fetch('/api/rugs/persp_1').then(r=>r.json()).then(r=>JSON.stringify([r.layout,r.marks]))")
+    pg.reload(); pg.wait_for_selector('#rcUnroll', timeout=10000); pg.wait_for_timeout(1000)
+
+    # разворот: внешний край сверху, s по часовой стрелке; обратный поворот кладёт полосу на прежнее место
+    check = """([side])=>{const p=R.recon.d.project,x=rcCur(p),img=document.getElementById('rgImg'),k=img.naturalWidth/p.rect.w;
+      const full=rcCanvas(p.rect.w,p.rect.h),f=full.getContext('2d');f.drawImage(img,0,0,full.width,full.height);
+      const s=rcStrip(img,p,x),g=s.getContext('2d');let err=0,n=0;
+      for(let i=1;i<20;i++)for(let j=1;j<5;j++){const sx=Math.round((s.width-1)*i/20),dy=Math.round((s.height-1)*j/5);
+        const px={top:[x.a0+sx,x.d0+dy],bottom:[x.a1-1-sx,x.d1-1-dy],right:[x.d1-1-dy,x.a0+sx],left:[x.d0+dy,x.a1-1-sx]}[side];
+        const a=g.getImageData(sx,dy,1,1).data,b=f.getImageData(Math.round(px[0]),Math.round(px[1]),1,1).data;
+        err+=Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2]);n++;}
+      return err/n/3;}"""
+    for side in ('top', 'right', 'bottom', 'left'):
+        pg.select_option('#rcSide', side); pg.wait_for_timeout(200); pg.click('#rcUnroll'); pg.wait_for_selector('#rpSrc'); pg.wait_for_timeout(900)
+        x = get()['project']['repeats'][-1]
+        assert x['side'] == side and sorted(x['guides']) == ids[side], x
+        err = pg.evaluate(check, [side])
+        assert err < 12, ('разворот', side, err)
+        if side != 'top':
+            pg.click(f'[data-rcrep="{x["id"]}"] [data-rcrepdel]'); pg.wait_for_timeout(700)
+
+    # выбор на ковре: клик между двумя линиями верха открывает уже созданную полосу, не плодя копию
+    pg.click(f'[data-rcrep]'); pg.wait_for_selector('#rpSrc'); pg.wait_for_timeout(900)
+    pg.click('#rp_close'); pg.wait_for_timeout(400)
+    pg.click('#rcPick'); pg.wait_for_timeout(200)
+    pt = pg.evaluate("v=>{const b=document.getElementById('rgView').getBoundingClientRect();return [b.left+R.ox+0.5*R.iw*R.z,b.top+R.oy+v*R.ih*R.z]}", 45 / h)
+    pg.mouse.click(*pt); pg.wait_for_selector('#rpSrc'); pg.wait_for_timeout(900)
+    reps = lambda: get()['project']['repeats']
+    assert len(reps()) == 1
+    r = reps()[0]; L = r['a1'] - r['a0']
+
+    box = pg.locator('#rpSrc').bounding_box(); sc = box['width'] / L; y = box['y'] + box['height'] / 2
+    pg.mouse.move(box['x'] + 100 * sc, y); pg.mouse.down(); pg.mouse.move(box['x'] + 160 * sc, y, steps=6); pg.mouse.up(); pg.wait_for_timeout(900)
+    r = reps()[0]
+    assert abs(r['start'] - 100) < 2 and abs(r['end'] - 160) < 2 and abs(r['step'] - (r['end'] - r['start'])) < 0.02, r
+
+    def put(sel, v):
+        pg.fill(sel, str(v)); pg.dispatch_event(sel, 'change'); pg.wait_for_timeout(900)
+    put('#rp_start', 100); put('#rp_end', 160); put('#rp_step', 75); put('#rp_phase', 10)
+    pg.select_option('#rp_mirror', 'alternate'); pg.wait_for_timeout(900)
+    r = reps()[0]
+    assert (r['start'], r['end'], r['step'], r['phase'], r['mirror']) == (100, 160, 75, 10, 'alternate'), r
+
+    # копия k=0 стоит в start+phase, соседняя (k=1) — через шаг и отражена
+    err = pg.evaluate("""()=>{const p=R.recon.d.project,x=rcCur(p),img=document.getElementById('rgImg'),s=rcStrip(img,p,x),l=rcLayer(s,x);
+      const a=s.getContext('2d'),b=l.getContext('2d');let e0=0,e1=0,n=0;const y=Math.floor(s.height/2);
+      for(let i=2;i<58;i+=3){const src=a.getImageData(100+i,y,1,1).data,c0=b.getImageData(110+i,y,1,1).data,c1=b.getImageData(185+59-i,y,1,1).data;
+        for(let k=0;k<3;k++){e0+=Math.abs(src[k]-c0[k]);e1+=Math.abs(src[k]-c1[k]);}n+=3;}
+      return [e0/n,e1/n,b.getImageData(110+67,y,1,1).data[3]];}""")
+    assert err[0] < 6 and err[1] < 6 and err[2] == 0, ('копии/зеркало/зазор', err)
+
+    rev = get()['project']['rev']
+    pg.evaluate("const o=document.getElementById('rp_op');o.value='0.35';o.dispatchEvent(new Event('input'));o.dispatchEvent(new Event('change'))")
+    pg.wait_for_timeout(900)
+    assert get()['project']['view'][r['id']] == 0.35 and pg.get_attribute('#rcRepImg', 'opacity') == '0.35'
+    before = get()['project']
+    assert before['rev'] == rev + 1
+    pg.reload(); pg.wait_for_selector(f'[data-rcrep="{r["id"]}"]', timeout=10000); pg.wait_for_timeout(800)
+    pg.click(f'[data-rcrep="{r["id"]}"]'); pg.wait_for_selector('#rpSrc'); pg.wait_for_timeout(1200)
+    assert get()['project'] == before and pg.input_value('#rp_step') == '75' and pg.input_value('#rp_op') == '0.35'
+    pg.screenshot(path=f'{OUT}/t69_repeat.png')
+    pg.check('#rcOrig'); pg.wait_for_timeout(300)
+    assert not pg.query_selector('#rcRepImg'), 'оригинал: повтор остался на ковре'
+    pg.uncheck('#rcOrig'); pg.wait_for_timeout(300)
+    pg.click('#rp_undo'); pg.wait_for_timeout(900)
+    assert reps()[0]['mirror'] == 'none' and get()['project']['view'][r['id']] == 0.35
+
+    assert get()['project']['guides'] == guides, 'ручная разметка изменилась'
+    assert pg.evaluate("R.rug.marks.length") == marks
+    assert pg.evaluate("fetch('/api/rugs/persp_1').then(r=>r.json()).then(r=>JSON.stringify([r.layout,r.marks]))") == card, 'карточка изменилась'
+    errors_ok(ctx, 't69')
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     tmp = tempfile.mkdtemp(prefix='cps_test_'); app = os.path.join(tmp, 'cps')

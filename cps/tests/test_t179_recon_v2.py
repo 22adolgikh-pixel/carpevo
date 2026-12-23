@@ -111,19 +111,19 @@ def test_v1_opens_without_write_then_saves_v2_and_survives_backup(tmp_path):
     before = path.read_bytes()
     c = api(data, lay)
     d = c.get("/api/rugs/r/recon").json()
-    assert d["project"]["v"] == 2 and [b["id"] for b in d["project"]["frame"]["bands"]] == ["b0", "b1"]
+    assert d["project"]["v"] == 3 and [b["id"] for b in d["project"]["frame"]["bands"]] == ["b0", "b1"]
     assert d["stale"] == {"rect": False, "layout": False} and d["can_undo"] and not d["readonly"]
     assert path.read_bytes() == before
     d = c.post("/api/rugs/r/recon", json={"action": "undo", "base_rev": 2}).json()
     saved = json.loads(path.read_text())
-    assert saved["v"] == 2 and saved["next_band"] == 2 and saved["rev"] == 3
+    assert saved["v"] == 3 and saved["next_band"] == 2 and saved["rev"] == 3
     RB.snapshot(data, tmp_path / "copy")
     target = Path(RB.restore(tmp_path / "copy", tmp_path / "new")["data"])
     assert (target / "recon" / "r.json").read_bytes() == path.read_bytes()
     assert api(target, lay).get("/api/rugs/r/recon").json()["project"] == d["project"]
 
 
-@pytest.mark.parametrize("version", [3, "3", None])
+@pytest.mark.parametrize("version", [4, "3", None])
 def test_newer_version_is_read_only(tmp_path, version):
     (tmp_path / "recon").mkdir()
     path = tmp_path / "recon" / "r.json"

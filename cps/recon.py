@@ -24,9 +24,9 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
-VERSION = 2
+VERSION = 3
 # всё состояние проекта, которое меняют действия и возвращает отмена. Новый ключ — только сюда
-STATE_KEYS = ("rect", "frame", "scale", "guides", "candidates", "retired")
+STATE_KEYS = ("rect", "frame", "scale", "guides", "candidates", "retired", "repeats")
 SIDES = ("top", "right", "bottom", "left")
 CUT_TOL = 0.002                       # разделитель «тот же», если доля глубины каймы не изменилась
 HISTORY_MAX = 20
@@ -35,6 +35,9 @@ T165_CONTRACT = "t165_scale_v1"
 T165_MAX_CHARS = 200_000
 T158_CONTRACT = "t158_guides_v1"
 GUIDE_ACTIONS = ("guide_add", "guide_accept", "guide_move", "guide_lock", "guide_delete")
+REPEAT_ACTIONS = ("repeat_create", "repeat_update", "repeat_delete")
+MIRRORS = ("none", "alternate", "all")
+MIN_STRIP_PX, MIN_UNIT_PX = 3, 4      # уже этого полосу и раппорт не берём
 SAME_LINE_PX = 4                      # кандидат ближе этого к ручной (или удалённой) линии — это она же
 
 
@@ -150,16 +153,21 @@ def is_newer(project: Dict[str, Any]) -> bool:
 
 def upgrade(project: Dict[str, Any]) -> Dict[str, Any]:
     """v1 → v2 в памяти. На диск попадает только вместе с первым действием пользователя."""
-    if project.get("v") != 1:
+    if project.get("v") not in (1, 2):
         return project
     p = json.loads(json.dumps(project))
+    if p["v"] == 2:
+        for state in [p, *p["history"]]:
+            state["repeats"] = []
+        p.update(v=VERSION, next_repeat=0)
+        return p
     top = -1
     for state in [p, *p["history"]]:
         for b in state["frame"]["bands"]:
             b["sides"] = band_sides(b["outer"], b["inner"])
             top = max(top, int(b["id"][1:]))
-        state.update(guides=[], candidates=None, retired={})
-    p.update(v=VERSION, next_band=top + 1)
+        state.update(guides=[], candidates=None, retired={}, repeats=[])
+    p.update(v=VERSION, next_band=top + 1, next_repeat=0)
     return p
 
 
@@ -303,6 +311,82 @@ def guide_action(new: Dict[str, Any], body: Dict[str, Any], action: str) -> None
             g["removed"] = True
         else:
             guides.remove(g)
+
+
+# ---------- раппорты (T-159, этап 1: одна прямая сторона без углов) ----------
+def strip_between(new: Dict[str, Any], a_id: Any, b_id: Any) -> Dict[str, Any]:
+    """Пространство между двумя ручными линиями одной стороны: [d0, d1) поперёк, [a0, a1) вдоль без углов."""
+    key = new["rect"]["key"]
+    by_id = {g["id"]: g for g in new["guides"] if not g["removed"] and g["rect_key"] == key}
+    a, b = by_id.get(a_id), by_id.get(b_id)
+    if not a or not b or a is b:
+        raise ReconError("bad_strip", "нужны две разные ручные линии этого выпрямления", 409)
+    if a["side"] != b["side"]:
+        raise ReconError("bad_strip", "линии должны быть на одной стороне")
+    a, b = sorted((a, b), key=lambda g: g["lo"])
+    if b["lo"] - a["hi"] < MIN_STRIP_PX:
+        raise ReconError("bad_strip", "между линиями нет места для полосы")
+    a0, a1 = _span(new["frame"], a["side"])
+    return {"side": a["side"], "guides": [a["id"], b["id"]], "d0": a["hi"], "d1": b["lo"], "a0": a0, "a1": a1,
+            "rect_key": key}
+
+
+def _px(v: Any, name: str) -> float:
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        f = float("nan")
+    if not math.isfinite(f):
+        raise ReconError("bad_repeat", f"{name}: не число")
+    return round(f, 2)
+
+
+def repeat_action(new: Dict[str, Any], body: Dict[str, Any], action: str) -> None:
+    """Раппорт хранится в локальных координатах стороны: s вдоль полосы по часовой стрелке, rect px."""
+    repeats = new["repeats"]
+    if action == "repeat_create":
+        strip = strip_between(new, body.get("a"), body.get("b"))
+        n = new.get("next_repeat", 0)
+        new["next_repeat"] = n + 1
+        repeats.append(dict(strip, id=f"r{n}", start=None, end=None, step=None, phase=0, mirror="none"))
+        return
+    r = next((x for x in repeats if x["id"] == body.get("id")), None)
+    if r is None:
+        raise ReconError("no_repeat", "раппорта уже нет — обновите вкладку", 409)
+    if action == "repeat_delete":
+        repeats.remove(r)
+        return
+    if r["rect_key"] != new["rect"]["key"]:
+        raise ReconError("old_repeat", "раппорт сделан по прежнему выпрямлению — его можно только удалить", 409)
+    if body.get("rebuild"):                       # линии подвинули: взять новую полосу по тем же двум линиям
+        r.update(strip_between(new, *r["guides"]))
+        length = r["a1"] - r["a0"]
+        if r["end"] is not None and r["end"] > length:
+            r.update(start=None, end=None, step=None, phase=0)
+    length = round(r["a1"] - r["a0"], 2)
+    if "start" in body or "end" in body:
+        start, end = _px(body.get("start", r["start"]), "начало"), _px(body.get("end", r["end"]), "конец")
+        if not (0 <= start < end <= length and end - start >= MIN_UNIT_PX):
+            raise ReconError("bad_repeat", f"начало и конец — внутри стороны (0…{length:g}), не короче {MIN_UNIT_PX} px")
+        follows = r["step"] is None or abs(r["step"] - (r["end"] - r["start"])) < 0.01
+        r.update(start=start, end=end)
+        if follows:                               # шаг не меняли руками — он равен длине раппорта
+            r["step"] = round(end - start, 2)
+    if any(k in body for k in ("step", "phase", "mirror")) and r["start"] is None:
+        raise ReconError("bad_repeat", "сначала отметьте начало и конец раппорта")
+    if "step" in body:
+        step = _px(body["step"], "шаг")
+        if not MIN_UNIT_PX <= step <= length:
+            raise ReconError("bad_repeat", f"шаг — от {MIN_UNIT_PX} до {length:g} px")
+        r["step"] = step
+    if "phase" in body:
+        r["phase"] = _px(body["phase"], "фаза")
+    if r["step"]:
+        r["phase"] = round(math.fmod(r["phase"], r["step"]), 2)
+    if "mirror" in body:
+        if body["mirror"] not in MIRRORS:
+            raise ReconError("bad_repeat", "неизвестный вид зеркальности")
+        r["mirror"] = body["mirror"]
 
 
 # ---------- масштаб ----------
@@ -449,11 +533,16 @@ def apply_action(project: Optional[Dict[str, Any]], body: Dict[str, Any], *, rid
         frame = build_frame(layout, rect["w"], rect["h"])
         next_id, _ = assign_ids(frame, None, [rect["w"], rect["h"]], [rect["w"], rect["h"]], 0)
         new = {"v": VERSION, "rid": rid, "rev": 0, "rect": dict(rect), "frame": frame, "scale": empty_scale(),
-               "guides": [], "candidates": None, "retired": {}, "next_band": next_id, "history": []}
+               "guides": [], "candidates": None, "retired": {}, "repeats": [], "next_band": next_id,
+               "next_repeat": 0, "history": []}
     else:
         new = json.loads(json.dumps(project))
         history = new["history"]
-        if action == "undo":
+        if action == "repeat_view":            # прозрачность — настройка просмотра: хранится, но не в отмене
+            if not any(x["id"] == body.get("id") for x in new["repeats"]):
+                raise ReconError("no_repeat", "раппорта уже нет — обновите вкладку", 409)
+            new.setdefault("view", {})[body["id"]] = min(1.0, max(0.0, _px(body.get("opacity"), "прозрачность")))
+        elif action == "undo":
             if not history:
                 raise ReconError("nothing_to_undo", "отменять нечего", 409)
             prev = history.pop()
@@ -471,12 +560,16 @@ def apply_action(project: Optional[Dict[str, Any]], body: Dict[str, Any], *, rid
                                                     project["next_band"])
                 new["rect"], new["frame"] = dict(rect), frame
                 new["retired"] = dict(new["retired"], **gone)
-            elif action in ("search", "scale", "import_t165", *GUIDE_ACTIONS) and rect["key"] != new["rect"]["key"]:
+            elif action in ("search", "scale", "import_t165", *GUIDE_ACTIONS, "repeat_create") and rect["key"] != new["rect"]["key"]:
                 raise ReconError("rect_changed", "выпрямление изменилось — сначала обновите проект", 409)
             elif action == "search":
                 new["candidates"] = candidates_from_t158(body.get("contract"), new, rid=rid, rect=rect)
             elif action in GUIDE_ACTIONS:
                 guide_action(new, body, action)
+            elif action in REPEAT_ACTIONS:
+                if action == "repeat_update" and rect["key"] != new["rect"]["key"]:
+                    raise ReconError("rect_changed", "выпрямление изменилось — сначала обновите проект", 409)
+                repeat_action(new, body, action)
             elif action in ("scale", "import_t165"):
                 data = body.get("scale") if action == "scale" else body.get("contract")
                 if not isinstance(data, dict):
