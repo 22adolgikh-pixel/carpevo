@@ -8689,7 +8689,10 @@ def install(app, DATA, D_WORK):
     def _recon_image(rid):                                       # T-158: пиксели того же rect для поиска линий
         p = rect_path(rid)
         return cv2.imread(p) if p else None
-    _recon.install(app, DATA, load, _recon_rect, user, _recon_image)
+    try: from . import recon_schemes as _rs
+    except ImportError: import recon_schemes as _rs
+    _recon.install(app, DATA, load, _recon_rect, user, _recon_image,
+                   _rs.Catalog(D_WORK, os.path.join(HERE, "pixel_schemes_bundle_v2.json")))
     try: from . import studio_extensions as _se
     except ImportError: import studio_extensions as _se
     _se.install_extensions(app, DATA, D_WORK, load_rug=load, d_rugs=D_RUGS, img_path_fn=img_path, rect_path_fn=rect_path)
