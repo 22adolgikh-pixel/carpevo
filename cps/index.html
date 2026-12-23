@@ -1021,6 +1021,7 @@ body.red .rgstep-grp .rgstep.on{background:var(--sel);color:var(--tx);font-weigh
 .palgrid .sq{width:34px;height:34px;border-radius:6px}.palgrid .sq .bgl{display:none}
 .palgrid .sq .edp{position:absolute;left:-5px;bottom:-5px;width:16px;height:16px;border-radius:4px;background:var(--pan2);border:1px solid var(--ln2);color:var(--tx);font-size:9px;line-height:14px;text-align:center;display:none;cursor:pointer}
 .palgrid .sq:hover .edp,.palgrid .sq.on .edp{display:block}
+.rcmsg{color:#e8b04a;font-size:12px;margin:6px 0}
 </style></head><body>
 <script>/* единственный прелоадер — логотип слева сверху: крутится, пока студия грузится */(function(){window.__cpsBoot=true;const t0=Date.now();const done=()=>{clearInterval(w);window.__cpsBoot=false;if(typeof cpsLogoPreloaderSync==='function')cpsLogoPreloaderSync();};const w=setInterval(()=>{if((typeof S!=='undefined'&&S.figures&&S.figures.length&&Date.now()-t0>500)||Date.now()-t0>8000)done();},200);if(typeof cpsLogoPreloaderSync==='function')cpsLogoPreloaderSync();})();</script>
 
@@ -3524,9 +3525,9 @@ async function rugSaveNow(){
 
 // T-157: вкладка «④ Реконструкция» — проект на сервере (/api/rugs/{id}/recon), координаты — пиксели выпрямленного ковра
 const RC_T={
-  az:{title:'Rekonstruksiya',none:'Layihə hələ yaradılmayıb.',create:'Layihəni yarat',field:'Ara sahə',bands:'Haşiyə zolaqları',stRect:'Düzləndirmə dəyişib. Layihə köhnə görüntüyə bağlıdır və göstərilmir.',stLay:'İşarələmə dəyişib. Layihə əvvəlki vəziyyətdə göstərilir.',refresh:'İşarələmədən yenilə',refreshAsk:'Düzləndirmə dəyişib: miqyas sıfırlanacaq (ləğv etmək olar). Davam edək?',scale:'Miqyas (şərti xanalar)',period:'Təkrar, px',cells:'Təkrarda xana',ppc:'px / xana',ok:'təsdiqləyirəm',save:'Miqyası saxla',undo:'↶ Ləğv et',undefined:'təyin edilməyib',conditional:'şərti',confirmed:'təsdiq edilib',knots:'Düyün sıxlığı təsdiq edilməyib',noField:'Əvvəlcə ara sahənin sərhədini qoyun.'},
-  en:{title:'Reconstruction',none:'No project yet.',create:'Create project',field:'Field',bands:'Border bands',stRect:'Rectification changed. The project belongs to the old image and is not drawn.',stLay:'Markup changed. The project is shown as saved.',refresh:'Update from markup',refreshAsk:'Rectification changed: the scale will be reset (undo is possible). Continue?',scale:'Scale (conditional cells)',period:'Repeat, px',cells:'Cells per repeat',ppc:'px / cell',ok:'confirmed by me',save:'Save scale',undo:'↶ Undo',undefined:'undefined',conditional:'conditional',confirmed:'confirmed',knots:'Knot density is not confirmed',noField:'Set the field boundary first.'},
-  ru:{title:'Реконструкция',none:'Проект ещё не создан.',create:'Создать проект',field:'Поле',bands:'Полосы кайм',stRect:'Выпрямление изменилось. Проект привязан к прежнему изображению и не рисуется.',stLay:'Разметка изменилась. Проект показан, как был сохранён.',refresh:'Обновить из разметки',refreshAsk:'Выпрямление изменилось: масштаб будет сброшен (можно отменить). Продолжить?',scale:'Масштаб (условные клетки)',period:'Повтор, px',cells:'Клеток в повторе',ppc:'px / клетку',ok:'подтверждаю',save:'Сохранить масштаб',undo:'↶ Отменить',undefined:'не определён',conditional:'условный',confirmed:'подтверждён',knots:'Плотность узлов не подтверждена',noField:'Сначала поставьте границу поля.'}};
+  az:{title:'Rekonstruksiya',none:'Layihə hələ yaradılmayıb.',create:'Layihəni yarat',field:'Ara sahə',bands:'Haşiyə zolaqları',stRect:'Düzləndirmə dəyişib. Layihə köhnə görüntüyə bağlıdır və göstərilmir.',stLay:'İşarələmə dəyişib. Layihə əvvəlki vəziyyətdə göstərilir.',refresh:'İşarələmədən yenilə',refreshAsk:'Düzləndirmə dəyişib: miqyas sıfırlanacaq (ləğv etmək olar). Davam edək?',scale:'Miqyas (şərti xanalar)',period:'Təkrar, px',cells:'Təkrarda xana',ppc:'px / xana',ok:'təsdiqləyirəm',save:'Miqyası saxla',undo:'↶ Ləğv et',undefined:'təyin edilməyib',conditional:'şərti',confirmed:'təsdiq edilib',knots:'Düyün sıxlığı təsdiq edilməyib',sideConflict:'Tərəflər uyğun gəlmir:',fieldConflict:'Hesablama ara sahə ilə uyğun gəlmir.',noField:'Əvvəlcə ara sahənin sərhədini qoyun.'},
+  en:{title:'Reconstruction',none:'No project yet.',create:'Create project',field:'Field',bands:'Border bands',stRect:'Rectification changed. The project belongs to the old image and is not drawn.',stLay:'Markup changed. The project is shown as saved.',refresh:'Update from markup',refreshAsk:'Rectification changed: the scale will be reset (undo is possible). Continue?',scale:'Scale (conditional cells)',period:'Repeat, px',cells:'Cells per repeat',ppc:'px / cell',ok:'confirmed by me',save:'Save scale',undo:'↶ Undo',undefined:'undefined',conditional:'conditional',confirmed:'confirmed',knots:'Knot density is not confirmed',sideConflict:'Sides disagree:',fieldConflict:'The estimate disagrees with the field.',noField:'Set the field boundary first.'},
+  ru:{title:'Реконструкция',none:'Проект ещё не создан.',create:'Создать проект',field:'Поле',bands:'Полосы кайм',stRect:'Выпрямление изменилось. Проект привязан к прежнему изображению и не рисуется.',stLay:'Разметка изменилась. Проект показан, как был сохранён.',refresh:'Обновить из разметки',refreshAsk:'Выпрямление изменилось: масштаб будет сброшен (можно отменить). Продолжить?',scale:'Масштаб (условные клетки)',period:'Повтор, px',cells:'Клеток в повторе',ppc:'px / клетку',ok:'подтверждаю',save:'Сохранить масштаб',undo:'↶ Отменить',undefined:'не определён',conditional:'условный',confirmed:'подтверждён',knots:'Плотность узлов не подтверждена',sideConflict:'Стороны расходятся:',fieldConflict:'Расчёт не сходится с полем.',noField:'Сначала поставьте границу поля.'}};
 function rcT(k){const l=(window.CPS_I18N&&window.CPS_I18N.getLang?window.CPS_I18N.getLang():(localStorage.getItem('cps_lang')||'az'))||'az';return (RC_T[l]||RC_T.az)[k]||k;}
 async function rugReconLoad(rid){
   if(R.reconBusy===rid)return;R.reconBusy=rid;let d;
@@ -3541,21 +3542,26 @@ async function rugReconSend(body){
     if(R.rug&&R.rug.id===rid){R.recon={rid,d};stat(rgSt('saved'),'ok');rugSide();rugDraw();}}
   catch(e){fail(e);R.recon=null;rugSide();}
 }
+// предупреждения — .rcmsg: класс .hint студия прячет за значок «i»
+// варианты расчёта T-165 по сторонам: показываются, когда стороны расходятся (не усредняются)
+function rcT165Note(c,k){const a=c&&c.axes&&c.axes[k];if(!a||!a.side_conflict)return '';
+  const o=(Array.isArray(a.options)?a.options:[]).map(v=>`${v.side||'?'}: ${v.period_px} px${v.px_per_cell?` (${v.px_per_cell} ${rcT('ppc')})`:''}`);
+  return `<p class="rcmsg" data-rcopt="${k}">⚠ ${esc(rcT('sideConflict'))} ${esc(o.join(' · '))}</p>`;}
 function rugReconPanel(E,r){
   const S=R.recon&&R.recon.rid===r.id?R.recon.d:null;
-  if(!S){E.innerHTML=`<div class="rgrow"><span class="spin"></span></div>`;if(layH(r.layout))rugReconLoad(r.id);else E.innerHTML=`<p class="hint">${esc(rgSt('needQuad'))}</p>`;return;}
-  if(S.error){E.innerHTML=`<p class="hint">${esc(S.error)}</p>`;return;}
+  if(!S){E.innerHTML=`<div class="rgrow"><span class="spin"></span></div>`;if(layH(r.layout))rugReconLoad(r.id);else E.innerHTML=`<p class="rcmsg">${esc(rgSt('needQuad'))}</p>`;return;}
+  if(S.error){E.innerHTML=`<p class="rcmsg">${esc(S.error)}</p>`;return;}
   const ro=rro(),p=S.project,F=p?p.frame:S.draft,st=S.stale||{};
-  if(!F){E.innerHTML=`<p class="hint">${esc(rcT('noField'))}</p>`;return;}
+  if(!F){E.innerHTML=`<p class="rcmsg">${esc(rcT('noField'))}</p>`;return;}
   const head=`<h4>${esc(rcT('title'))}</h4><p class="mut">${esc(rcT('field'))}: ${Math.round(F.field[2])}×${Math.round(F.field[3])} px · ${esc(rcT('bands'))}: ${F.bands.length}</p>`;
-  if(!p){E.innerHTML=head+`<p class="hint">${esc(rcT('none'))}</p>${ro?'':`<button class="pri" id="rcCreate">${esc(rcT('create'))}</button>`}`;
+  if(!p){E.innerHTML=head+`<p class="rcmsg">${esc(rcT('none'))}</p>${ro?'':`<button class="pri" id="rcCreate">${esc(rcT('create'))}</button>`}`;
     $('rcCreate')&&($('rcCreate').onclick=()=>rugReconSend({action:'create'}));return;}
   const sc=p.scale,v=x=>x==null?'':x,dis=ro||st.rect?'disabled':'';
   const ax=k=>{const a=sc[k];return `<fieldset data-rcax="${k}"><legend>${k.toUpperCase()} · ${esc(rcT(a.status))}</legend>
     ${[['period_px','period'],['cells_per_period','cells'],['px_per_cell','ppc']].map(([f,t])=>`<label style="display:grid;grid-template-columns:1fr 100px;gap:8px;align-items:center;margin:4px 0"><span>${esc(rcT(t))}</span><input type="number" min="0" step="any" data-rcf="${f}" value="${v(a[f])}" style="width:100%;min-width:0" ${dis}></label>`).join('')}
-    <label class="rgrow"><input type="checkbox" data-rcf="confirmed" ${a.status==='confirmed'?'checked':''} ${dis}> ${esc(rcT('ok'))}</label></fieldset>`;};
-  E.innerHTML=head+(st.rect||st.layout?`<p class="hint" id="rcStale">⚠ ${esc(rcT(st.rect?'stRect':'stLay'))}</p>${ro?'':`<button id="rcRefresh">${esc(rcT('refresh'))}</button>`}`:'')+
-    `<h4>${esc(rcT('scale'))}</h4>${ax('x')}${ax('y')}<p class="mut">${sc.knots.confirmed?'':esc(rcT('knots'))}</p>
+    ${rcT165Note(sc.t165,k)}<label class="rgrow"><input type="checkbox" data-rcf="confirmed" ${a.status==='confirmed'?'checked':''} ${dis}> ${esc(rcT('ok'))}</label></fieldset>`;};
+  E.innerHTML=head+(st.rect||st.layout?`<p class="rcmsg" id="rcStale">⚠ ${esc(rcT(st.rect?'stRect':'stLay'))}</p>${ro?'':`<button id="rcRefresh">${esc(rcT('refresh'))}</button>`}`:'')+
+    `<h4>${esc(rcT('scale'))}</h4>${sc.t165&&sc.t165.field_check&&sc.t165.field_check.field_conflict?`<p class="rcmsg" id="rcFieldConflict">⚠ ${esc(rcT('fieldConflict'))}</p>`:''}${ax('x')}${ax('y')}<p class="mut">${sc.knots.confirmed?'':esc(rcT('knots'))}</p>
     ${ro?'':`<div class="rgrow"><button class="pri" id="rcSave" ${dis}>${esc(rcT('save'))}</button><button id="rcUndo" ${S.can_undo?'':'disabled'}>${esc(rcT('undo'))}</button></div>`}`;
   $('rcRefresh')&&($('rcRefresh').onclick=()=>{if(!st.rect||confirm(rcT('refreshAsk')))rugReconSend({action:'refresh'});});
   $('rcUndo')&&($('rcUndo').onclick=()=>rugReconSend({action:'undo'}));

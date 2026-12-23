@@ -28,6 +28,7 @@ VERSION = 1
 HISTORY_MAX = 20
 RINGS = ("main", "minor", "guard", "field")
 T165_CONTRACT = "t165_scale_v1"
+T165_MAX_CHARS = 200_000
 
 
 class ReconError(ValueError):
@@ -102,6 +103,8 @@ def _num(v: Any, name: str) -> Optional[float]:
 
 
 def make_axis(a: Dict[str, Any], name: str) -> Dict[str, Any]:
+    if not isinstance(a, dict):
+        raise ReconError("bad_scale", f"{name}: нужен объект")
     period = _num(a.get("period_px"), name + ".period_px")
     cells = _num(a.get("cells_per_period"), name + ".cells_per_period")
     ppc = _num(a.get("px_per_cell"), name + ".px_per_cell")
@@ -113,12 +116,17 @@ def make_axis(a: Dict[str, Any], name: str) -> Dict[str, Any]:
     return {"period_px": period, "cells_per_period": cells, "px_per_cell": ppc, "status": status}
 
 
-def make_scale(data: Dict[str, Any]) -> Dict[str, Any]:
+def make_scale(data: Dict[str, Any], prev: Dict[str, Any]) -> Dict[str, Any]:
+    """Ручной ввод. Расчёт T-165, если он был импортирован, остаётся рядом как происхождение."""
     out = empty_scale()
     out["source"] = "manual"
+    if "t165" in prev:
+        out["t165"] = prev["t165"]
     for k in ("x", "y"):
         out[k] = make_axis(data.get(k) or {}, k)
     kn = data.get("knots") or {}
+    if not isinstance(kn, dict):
+        raise ReconError("bad_scale", "knots: нужен объект")
     kx, ky = _num(kn.get("x_per_cell"), "knots.x"), _num(kn.get("y_per_cell"), "knots.y")
     if kn.get("confirmed"):
         if not (kx and ky and out["x"]["status"] == "confirmed" and out["y"]["status"] == "confirmed"):
@@ -127,19 +135,42 @@ def make_scale(data: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
-def scale_from_t165(contract: Dict[str, Any], w: int, h: int) -> Dict[str, Any]:
-    """Расчёт T-165 → масштаб проекта. Всегда условный: подтверждает только человек."""
+def scale_from_t165(contract: Dict[str, Any], prev: Dict[str, Any], *, rid: str,
+                    rect: Dict[str, Any]) -> Dict[str, Any]:
+    """Расчёт T-165 → масштаб проекта.
+
+    Расчёт принимается только для этого ковра и этого выпрямления (`rect_version` = `rect.key`).
+    Подтверждённые человеком оси и узлы не меняются; остальные оси становятся условными.
+    Весь расчёт (варианты по сторонам, конфликты, ручная фиксация, схема) сохраняется в `t165` как есть.
+    """
     if contract.get("version") != T165_CONTRACT:
         raise ReconError("bad_contract", "неизвестная версия расчёта масштаба")
-    if list(contract.get("image_size_px") or []) != [w, h]:
+    if contract.get("rug_id") != rid:
+        raise ReconError("contract_rug", "расчёт сделан для другого ковра", 409)
+    if contract.get("rect_version") != rect["key"]:
+        raise ReconError("contract_rect", "расчёт сделан по другой версии выпрямления", 409)
+    if contract.get("image_size_px") != [rect["w"], rect["h"]]:
         raise ReconError("size_mismatch", "расчёт сделан по изображению другого размера", 409)
-    axes = contract.get("axes") or {}
+    axes = contract.get("axes")
+    if not isinstance(axes, dict) or not all(isinstance(axes.get(k) or {}, dict) for k in ("x", "y")) \
+            or not isinstance(contract.get("field_check") or {}, dict):
+        raise ReconError("bad_contract", "в расчёте нет осей или они повреждены")
+    try:
+        raw = json.dumps(contract, ensure_ascii=False, allow_nan=False)
+    except ValueError:
+        raise ReconError("bad_contract", "в расчёте есть нечисловые значения")
+    if len(raw) > T165_MAX_CHARS:
+        raise ReconError("bad_contract", "расчёт слишком большой")
     out = empty_scale()
     out["source"] = T165_CONTRACT
+    out["t165"] = json.loads(raw)
+    out["knots"] = dict(prev["knots"])
     for k in ("x", "y"):
+        if prev[k]["status"] == "confirmed":
+            out[k] = dict(prev[k])
+            continue
         a = axes.get(k) or {}
         out[k] = make_axis({f: a.get(f) for f in ("period_px", "cells_per_period", "px_per_cell")}, k)
-        out[k]["side_conflict"] = bool(a.get("side_conflict"))
     return out
 
 
@@ -172,6 +203,8 @@ def stale_flags(project: Dict[str, Any], rect: Dict[str, Any], layout: Dict[str,
 def apply_action(project: Optional[Dict[str, Any]], body: Dict[str, Any], *, rid: str,
                  rect: Dict[str, Any], layout: Dict[str, Any], user: str) -> Dict[str, Any]:
     """Чистая функция: вернуть новую версию проекта. base_rev защищает от записи поверх чужой правки."""
+    if not isinstance(body, dict):
+        raise ReconError("bad_action", "нужен объект запроса")
     action = body.get("action")
     rev = project["rev"] if project else 0
     base = body.get("base_rev")
@@ -207,7 +240,8 @@ def apply_action(project: Optional[Dict[str, Any]], body: Dict[str, Any], *, rid
                 data = body.get("scale") if action == "scale" else body.get("contract")
                 if not isinstance(data, dict):
                     raise ReconError("bad_scale", "нет данных масштаба")
-                scale = make_scale(data) if action == "scale" else scale_from_t165(data, rect["w"], rect["h"])
+                scale = (make_scale(data, project["scale"]) if action == "scale"
+                         else scale_from_t165(data, project["scale"], rid=rid, rect=rect))
                 scale["ver"] = project["scale"]["ver"] + 1
                 new["scale"] = scale
             else:

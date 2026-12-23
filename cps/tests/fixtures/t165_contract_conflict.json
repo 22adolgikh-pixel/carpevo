@@ -1,0 +1,87 @@
+{
+ "version": "t165_scale_v1",
+ "rug_id": "r",
+ "rect_version": "fb624a93bebd2631",
+ "image_size_px": [
+  1000,
+  1600
+ ],
+ "status": "conditional",
+ "unit": "none",
+ "axes": {
+  "x": {
+   "status": "conditional",
+   "period_px": null,
+   "spread_px": 20.0,
+   "cells_per_period": 5,
+   "px_per_cell": null,
+   "scheme_id": "s1",
+   "scheme_version": "v2",
+   "confidence": 0.9,
+   "side_conflict": true,
+   "sides_used": [
+    "top",
+    "bot"
+   ],
+   "options": [
+    {
+     "side": "top",
+     "period_px": 10.0,
+     "px_per_cell": 2.0,
+     "confidence": 0.9
+    },
+    {
+     "side": "bot",
+     "period_px": 30.0,
+     "px_per_cell": 6.0,
+     "confidence": 0.9
+    }
+   ]
+  },
+  "y": {
+   "status": "conditional",
+   "period_px": 15.0,
+   "spread_px": 0.0,
+   "cells_per_period": 5,
+   "px_per_cell": 3.0,
+   "scheme_id": "s1",
+   "scheme_version": "v2",
+   "confidence": 0.9,
+   "side_conflict": false,
+   "sides_used": [
+    "left",
+    "right"
+   ],
+   "options": [
+    {
+     "side": "left",
+     "period_px": 15.0,
+     "px_per_cell": 3.0,
+     "confidence": 0.9
+    },
+    {
+     "side": "right",
+     "period_px": 15.0,
+     "px_per_cell": 3.0,
+     "confidence": 0.9
+    }
+   ]
+  }
+ },
+ "bands": [],
+ "field_check": {
+  "checked": true,
+  "field_conflict": true
+ },
+ "cycles": {
+  "geometric_repeat_cells": null,
+  "color_cycle_cells": null
+ },
+ "manual_lock": {
+  "locked": true,
+  "lock_type": "period",
+  "locked_by": "test",
+  "locked_at": 1700000000
+ },
+ "physical_density": null
+}

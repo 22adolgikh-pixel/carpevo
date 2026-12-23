@@ -2905,6 +2905,18 @@ def t67_recon_tab_t157(pg, ctx):
     assert pg.evaluate("R.rug.marks.length") == n, 'на вкладке реконструкции не должны создаваться рамки'
     pg.click('#rcUndo'); pg.wait_for_timeout(900)
     assert not pg.query_selector('[data-rcgrid]'), 'отмена не убрала масштаб'
+    # T-173: расчёт T-165 с расхождением сторон виден после F5, отмена убирает
+    d = pg.evaluate("fetch('/api/rugs/persp_1/recon').then(r=>r.json())")
+    c = json.load(open(os.path.join(HERE, 'fixtures', 't165_contract_conflict.json')))
+    c.update(rug_id='persp_1', rect_version=d['rect']['key'], image_size_px=[d['rect']['w'], d['rect']['h']])
+    post(u + 'api/rugs/persp_1/recon', {'action': 'import_t165', 'contract': c, 'base_rev': d['project']['rev']})
+    pg.reload(); pg.wait_for_timeout(2500); pg.wait_for_selector('#rcFieldConflict', timeout=8000)
+    assert pg.is_visible('[data-rcopt="x"]')
+    opt = pg.inner_text('[data-rcopt="x"]')
+    assert '10 px' in opt and '30 px' in opt, 'не показаны варианты сторон: ' + opt
+    pg.screenshot(path=f'{OUT}/t67_t165.png')
+    pg.click('#rcUndo'); pg.wait_for_timeout(900)
+    assert not pg.query_selector('#rcFieldConflict'), 'отмена не убрала расчёт'
     errors_ok(ctx, 't67')
 
 

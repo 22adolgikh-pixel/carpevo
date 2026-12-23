@@ -53,15 +53,49 @@ def test_bad_numbers_rejected(bad):
         act(p, rect, "scale", scale={"x": {"px_per_cell": bad}})
 
 
-def test_t165_import_is_never_confirmed():
+def contract(rect, **kw):
+    """Настоящий ответ build_scale_contract из PR #61 @ 2496136: X — 10/30 px, конфликт поля, ручная фиксация."""
+    c = json.loads((Path(__file__).parent / "fixtures" / "t165_contract_conflict.json").read_text())
+    c.update(rect_version=rect["key"], **kw)
+    return c
+
+
+@pytest.mark.parametrize("change,code", [({"rug_id": "other"}, "contract_rug"), ({"rug_id": None}, "contract_rug"),
+                                         ({"rect_version": "obsolete"}, "contract_rect"), ({"rect_version": None}, "contract_rect"),
+                                         ({"image_size_px": [500, 800]}, "size_mismatch"), ({"axes": {"x": 1}}, "bad_contract"),
+                                         ({"field_check": {"v": float("nan")}}, "bad_contract")])
+def test_foreign_or_broken_contract_changes_nothing(change, code):
     p, rect = make()
-    contract = {"version": "t165_scale_v1", "image_size_px": [1000, 1600],
-                "axes": {"x": {"period_px": 80, "cells_per_period": 8, "px_per_cell": 10, "status": "confirmed"},
-                         "y": {"period_px": None}}}
-    p = act(p, rect, "import_t165", contract=contract)
-    assert p["scale"]["x"]["status"] == "conditional" and p["scale"]["y"]["status"] == "undefined"
-    with pytest.raises(recon.ReconError):
-        act(p, rect, "import_t165", contract=dict(contract, image_size_px=[500, 800]))
+    before = json.dumps(p)
+    c = contract(rect)
+    c.update(change)
+    with pytest.raises(recon.ReconError) as e:
+        act(p, rect, "import_t165", contract=c)
+    assert e.value.code == code and json.dumps(p) == before
+
+
+def test_t165_variants_conflict_lock_survive_import_manual_save_and_undo():
+    p, rect = make()
+    c = contract(rect)
+    q = act(p, rect, "import_t165", contract=c)
+    assert q["scale"]["t165"] == c                                   # всё происхождение как есть
+    assert [o["period_px"] for o in q["scale"]["t165"]["axes"]["x"]["options"]] == [10, 30]
+    assert q["scale"]["t165"]["field_check"]["field_conflict"] and q["scale"]["t165"]["manual_lock"]["locked"]
+    assert q["scale"]["x"]["status"] == "undefined" and q["scale"]["x"]["px_per_cell"] is None   # не среднее 20
+    assert q["scale"]["y"]["status"] == "conditional" and q["scale"]["y"]["px_per_cell"] == 3     # фиксация не подтверждает
+    m = act(q, rect, "scale", scale={"x": {"px_per_cell": 2, "confirmed": True}, "y": {"px_per_cell": 3}})
+    assert m["scale"]["source"] == "manual" and m["scale"]["t165"] == c
+    assert act(m, rect, "undo")["scale"] == q["scale"]
+    assert "t165" not in act(q, rect, "undo")["scale"]
+
+
+def test_import_never_changes_confirmed_axis_or_knots():
+    p, rect = make()
+    ax = {"px_per_cell": 7, "confirmed": True}
+    p = act(p, rect, "scale", scale={"x": ax, "y": ax, "knots": {"x_per_cell": 1, "y_per_cell": 1, "confirmed": True}})
+    q = act(p, rect, "import_t165", contract=contract(rect))
+    assert (q["scale"]["x"], q["scale"]["y"], q["scale"]["knots"]) == (p["scale"]["x"], p["scale"]["y"], p["scale"]["knots"])
+    assert q["scale"]["t165"]["axes"]["x"]["side_conflict"]
 
 
 def test_changed_rect_keeps_project_until_explicit_refresh():
@@ -97,6 +131,10 @@ def test_api_persists_and_leaves_card_untouched(tmp_path):
     d = c.get("/api/rugs/r/recon").json()
     assert d["project"]["rev"] == 1 and d["stale"] == {"rect": False, "layout": False}
     assert c.post("/api/rugs/r/recon", json={"action": "create", "base_rev": 0}).status_code == 409
+    imported = contract(d["rect"])
+    assert c.post("/api/rugs/r/recon", json={"action": "import_t165", "base_rev": 1, "contract": imported}).status_code == 200
+    assert c.get("/api/rugs/r/recon").json()["project"]["scale"]["t165"] == imported
+    assert c.post("/api/rugs/r/recon", json=[1]).status_code == 400
     assert c.get("/api/rugs/zz/recon").status_code == 404
     assert json.dumps(rug) == before
     (tmp_path / "recon" / "r.json").write_text("{")                # битый файл не затирается
