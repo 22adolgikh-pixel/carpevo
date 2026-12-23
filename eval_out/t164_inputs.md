@@ -16,11 +16,13 @@ PR #69 ccf338e от #62 ba49d34. Прежнее расхождение в сос
 
 В cps/tools/calibrate_schemefit.py функция inspect_calibration_dataset проверяет доступность изображения, но в usable_entries отсутствует отпечаток его пикселей. В cps/rugs.py калибровка получает raw_resolver=img_path с поиском в библиотеке. В cps/latif_next_actions.py функция _schemefit_freshness передаёт только каталоги. Следствия — пропуск нужной перекалибровки и повторный запрос сразу после успешного прогона.
 
-## Повтор на копии с тестовой фикстурой из #58
+## Повтор на копии с реализацией #58 и cps/tests/test_t164_recolor_review.py из #59
 
 ```bash
 PYTHONPATH=.:cps:cps/tests python -m pytest -qs eval_out/t164_mixed.py eval_out/t164_inputs.py
 PYTHONPATH=.:cps:cps/tests T164_STRICT=1 T164_REQUIRE_API=1 python -m pytest -q eval_out/t164_{safety,mixed}.py cps/tests/test_{t164_recolor_review,t166_schemefit_response,t168_t169,t170_mission,border_scale,border_guides,rug_assembler,t157_recon,t174_recon_backup,audit_t155,t178_dataset_freshness,latif_next_actions,schemefit_calib}.py
 ```
+
+Повтор семи сценариев вместе дал 5 passed, 2 failed. В отдельном прогоне 14 тестов T-156 очистка временных папок отложена на 6 секунд для фоновых потоков.
 
 Критерии T-180 в [заданиях](../ops/ASSIGNMENTS.md). До проверки не использовать один флаг calib_fresh для окончательной приёмки фотографий.
