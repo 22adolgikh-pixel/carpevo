@@ -27,7 +27,8 @@ def act(p, rect, action, layout=LAYOUT, **kw):
 def test_frame_in_rect_pixels():
     p, _ = make()
     assert p["frame"]["field"] == [100, 160, 800, 1280]
-    assert p["frame"]["bands"][0] == {"id": "b0", "ring": "minor", "outer": [0, 0, 1000, 1600], "inner": [50, 80, 900, 1440]}
+    assert p["frame"]["bands"][0] == {"id": "b0", "ring": "minor", "outer": [0, 0, 1000, 1600], "inner": [50, 80, 900, 1440],
+                                     "sides": {"top": [0, 80], "right": [950, 1000], "bottom": [1520, 1600], "left": [0, 50]}}
 
 
 def test_axes_are_independent_and_roundtrip():
