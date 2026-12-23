@@ -48,11 +48,13 @@ def check_project(path: Path) -> None:
         ok = (p["rid"] == path.stem and isinstance(p["rev"], int) and p["rev"] >= 1
               and isinstance(p["history"], list)
               and all({"rect", "frame", "scale"} <= set(s) for s in [p, *p["history"]])
-              # v2/v3: тот же список, что recon.STATE_KEYS; более новые версии копируем как есть
-              and (p.get("v") not in (2, 3) or (isinstance(p["next_band"], int) and all(
+              # v2–v4: тот же список, что recon.STATE_KEYS; более новые версии копируем как есть
+              and (p.get("v") not in (2, 3, 4) or (isinstance(p["next_band"], int) and all(
                   {"guides", "candidates", "retired"} <= set(s) for s in [p, *p["history"]])))
-              and (p.get("v") != 3 or (isinstance(p["next_repeat"], int) and all(
-                  "repeats" in s for s in [p, *p["history"]]))))
+              and (p.get("v") not in (3, 4) or (isinstance(p["next_repeat"], int) and all(
+                  "repeats" in s for s in [p, *p["history"]])))
+              and (p.get("v") != 4 or (isinstance(p["next_link"], int) and all(
+                  "links" in s for s in [p, *p["history"]]))))
     except (OSError, ValueError, KeyError, TypeError):
         ok = False
     if not ok:

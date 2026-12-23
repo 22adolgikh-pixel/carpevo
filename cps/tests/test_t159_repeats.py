@@ -119,7 +119,7 @@ def test_v2_project_upgrades_in_memory_and_backs_up(tmp_path):
     path.write_text(json.dumps(p))
     RB.check_project(path)
     u = recon.upgrade(p)
-    assert u["v"] == 3 and u["repeats"] == [] and all(h["repeats"] == [] for h in u["history"])
+    assert u["v"] == 4 and u["links"] == [] and u["repeats"] == [] and all(h["repeats"] == [] for h in u["history"])
     assert u["guides"] == p["guides"] and p["v"] == 2
     q = act(act(u, "repeat_create", a="g0", b="g1"), "undo")
     assert q["repeats"] == [] and q["guides"] == p["guides"]
@@ -128,3 +128,80 @@ def test_v2_project_upgrades_in_memory_and_backs_up(tmp_path):
     path.write_text(json.dumps({k: v for k, v in q.items() if k != "repeats"}))
     with pytest.raises(RuntimeError):
         RB.check_project(path)
+
+
+# ---------- один узор на несколько сторон ----------
+def _around():
+    """Проект с двумя линиями на каждой стороне; справа — лишняя полоса у поля, чтобы номера не совпадали."""
+    rect = {"key": "k1", "w": 1000, "h": 1600}
+    layout = {"field": {"curves": {"left": [200], "right": [200], "top": [200], "bot": [200]}, "w": 1000, "h": 1600}}
+    p = recon.apply_action(None, {"action": "create", "base_rev": 0}, rid="x", rect=rect, layout=layout, user="u")
+    def act(body, scheme=None):
+        nonlocal p
+        p = recon.apply_action(p, dict(body, base_rev=p["rev"]), rid="x", rect=rect, layout=layout, user="u",
+                               scheme=scheme)
+        return p
+    ids = {}
+    for side, size in (("top", 1600), ("right", 1000), ("bottom", 1600), ("left", 1000)):
+        far = side in ("right", "bottom")
+        for d in (30, 70) + ((120, 150) if side == "right" else ()):
+            act({"action": "guide_add", "side": side, "pos": size - d if far else d})
+            ids.setdefault((side, d), p["guides"][-1]["id"])
+    return act, ids, lambda: p
+
+
+def _scheme(fid):
+    unit = ["1111", "1..1", "1..1", "1221", "1111", "...."]
+    return {"id": fid, "rows": unit * 6, "w": 4, "h": 36, "local": False, "rapport": None,
+            "palette": ["#ffffff", "#000000", "#ff0000"], "name": "t", "source": "s"} if fid == "s1" else None
+
+
+def _pair(ids, side):
+    a, b = ids[(side, 30)], ids[(side, 70)]
+    return (b, a) if side in ("right", "bottom") else (a, b)
+
+
+def test_strips_matched_by_depth_not_by_index():
+    act, ids, get = _around()
+    a, b = _pair(ids, "top")
+    m = recon.match_strips(get(), a, b)
+    assert len(m["sides"]["right"]["options"]) > len(m["sides"]["top"]["options"])
+    for side in ("right", "bottom", "left"):
+        assert m["sides"][side]["status"] == "matched" and set(m["sides"][side]["best"]) == set(_pair(ids, side))
+
+
+def test_link_apply_edit_one_side_and_undo():
+    act, ids, get = _around()
+    sides = [dict(zip(("a", "b"), _pair(ids, s))) for s in ("top", "right", "bottom", "left")]
+    body = {"action": "link_apply", "source": {"kind": "scheme", "id": "s1"}, "sides": sides}
+    p = act(body, _scheme)
+    assert len(p["links"]) == 1 and len(p["repeats"]) == 4 and p["links"][0]["source"]["period"] == 6
+    before = {r["side"]: r for r in p["repeats"]}
+    depth = before["top"]["d1"] - before["top"]["d0"]
+    assert before["top"]["step"] == round(6 * depth / 4, 2) and before["top"]["a0"] == 200 and before["top"]["a1"] == 800
+    assert before["right"]["a1"] == 1400                                   # свой span стороны, не верхний
+    p = act({"action": "repeat_update", "id": before["right"]["id"], "phase": 5, "mirror": "alternate"})
+    after = {r["side"]: r for r in p["repeats"]}
+    assert after["right"]["phase"] == 5 and all(after[s] == before[s] for s in ("top", "bottom", "left"))
+    lid = p["links"][0]["id"]
+    p = act({"action": "link_update", "id": lid, "cycle": ["#00ff00", "#0000ff"]})
+    assert p["links"][0]["cycle"] == ["#00ff00", "#0000ff"] and {r["side"]: r for r in p["repeats"]} == after
+    p = act(dict(body, id=lid, sides=sides[:1], source=None), _scheme)     # одна сторона — остальные не сброшены
+    assert {r["side"]: r for r in p["repeats"]} == after
+    for _ in range(4):
+        p = act({"action": "undo"})
+    assert p["repeats"] == [] and p["links"] == [] and len(p["guides"]) == 10
+
+
+def test_link_checks():
+    act, ids, get = _around()
+    one = [dict(zip(("a", "b"), _pair(ids, "top")))]
+    with pytest.raises(recon.ReconError) as e:
+        act({"action": "link_apply", "source": {"kind": "scheme", "id": "nope"}, "sides": one}, _scheme)
+    assert e.value.code == "no_matrix"
+    with pytest.raises(recon.ReconError):
+        act({"action": "link_apply", "source": {"kind": "scheme", "id": "s1"}, "sides": one * 2}, _scheme)
+    p = act({"action": "link_apply", "source": dict(one[0], kind="photo", s0=10, s1=58), "sides": one})
+    assert p["repeats"][0]["step"] == 48
+    p = act({"action": "repeat_delete", "id": p["repeats"][0]["id"]})
+    assert p["links"] == []

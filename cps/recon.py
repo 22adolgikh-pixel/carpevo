@@ -16,6 +16,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import threading
 import time
 from typing import Any, Callable, Dict, List, Optional
@@ -24,9 +25,9 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
-VERSION = 3
+VERSION = 4
 # всё состояние проекта, которое меняют действия и возвращает отмена. Новый ключ — только сюда
-STATE_KEYS = ("rect", "frame", "scale", "guides", "candidates", "retired", "repeats")
+STATE_KEYS = ("rect", "frame", "scale", "guides", "candidates", "retired", "repeats", "links")
 SIDES = ("top", "right", "bottom", "left")
 CUT_TOL = 0.002                       # разделитель «тот же», если доля глубины каймы не изменилась
 HISTORY_MAX = 20
@@ -37,6 +38,8 @@ T158_CONTRACT = "t158_guides_v1"
 GUIDE_ACTIONS = ("guide_add", "guide_accept", "guide_move", "guide_lock", "guide_delete")
 REPEAT_ACTIONS = ("repeat_create", "repeat_update", "repeat_delete")
 MIRRORS = ("none", "alternate", "all")
+LINK_ACTIONS = ("link_apply", "link_update", "link_delete")
+HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 MIN_STRIP_PX, MIN_UNIT_PX = 3, 4      # уже этого полосу и раппорт не берём
 SAME_LINE_PX = 4                      # кандидат ближе этого к ручной (или удалённой) линии — это она же
 
@@ -152,22 +155,25 @@ def is_newer(project: Dict[str, Any]) -> bool:
 
 
 def upgrade(project: Dict[str, Any]) -> Dict[str, Any]:
-    """v1 → v2 в памяти. На диск попадает только вместе с первым действием пользователя."""
-    if project.get("v") not in (1, 2):
+    """v1–v3 → текущая схема в памяти. На диск попадает только вместе с первым действием пользователя."""
+    if project.get("v") not in (1, 2, 3):
         return project
     p = json.loads(json.dumps(project))
-    if p["v"] == 2:
+    if p["v"] >= 2:
         for state in [p, *p["history"]]:
-            state["repeats"] = []
-        p.update(v=VERSION, next_repeat=0)
+            state.setdefault("repeats", [])
+            state.setdefault("links", [])
+        p.setdefault("next_repeat", 0)
+        p.setdefault("next_link", 0)
+        p["v"] = VERSION
         return p
     top = -1
     for state in [p, *p["history"]]:
         for b in state["frame"]["bands"]:
             b["sides"] = band_sides(b["outer"], b["inner"])
             top = max(top, int(b["id"][1:]))
-        state.update(guides=[], candidates=None, retired={}, repeats=[])
-    p.update(v=VERSION, next_band=top + 1, next_repeat=0)
+        state.update(guides=[], candidates=None, retired={}, repeats=[], links=[])
+    p.update(v=VERSION, next_band=top + 1, next_repeat=0, next_link=0)
     return p
 
 
@@ -355,6 +361,7 @@ def repeat_action(new: Dict[str, Any], body: Dict[str, Any], action: str) -> Non
         raise ReconError("no_repeat", "раппорта уже нет — обновите вкладку", 409)
     if action == "repeat_delete":
         repeats.remove(r)
+        _drop_empty_links(new)
         return
     if r["rect_key"] != new["rect"]["key"]:
         raise ReconError("old_repeat", "раппорт сделан по прежнему выпрямлению — его можно только удалить", 409)
@@ -364,6 +371,9 @@ def repeat_action(new: Dict[str, Any], body: Dict[str, Any], action: str) -> Non
         if r["end"] is not None and r["end"] > length:
             r.update(start=None, end=None, step=None, phase=0)
     length = round(r["a1"] - r["a0"], 2)
+    linked = bool(r.get("link"))
+    if linked and ("start" in body or "end" in body):
+        raise ReconError("bad_repeat", "образец этой стороны общий — меняйте его в связи узора")
     if "start" in body or "end" in body:
         start, end = _px(body.get("start", r["start"]), "начало"), _px(body.get("end", r["end"]), "конец")
         if not (0 <= start < end <= length and end - start >= MIN_UNIT_PX):
@@ -372,7 +382,7 @@ def repeat_action(new: Dict[str, Any], body: Dict[str, Any], action: str) -> Non
         r.update(start=start, end=end)
         if follows:                               # шаг не меняли руками — он равен длине раппорта
             r["step"] = round(end - start, 2)
-    if any(k in body for k in ("step", "phase", "mirror")) and r["start"] is None:
+    if any(k in body for k in ("step", "phase", "mirror")) and r["start"] is None and not linked:
         raise ReconError("bad_repeat", "сначала отметьте начало и конец раппорта")
     if "step" in body:
         step = _px(body["step"], "шаг")
@@ -387,6 +397,156 @@ def repeat_action(new: Dict[str, Any], body: Dict[str, Any], action: str) -> Non
         if body["mirror"] not in MIRRORS:
             raise ReconError("bad_repeat", "неизвестный вид зеркальности")
         r["mirror"] = body["mirror"]
+
+
+# ---------- один узор на несколько сторон (T-159) ----------
+def strips(project: Dict[str, Any], side: str) -> List[Dict[str, Any]]:
+    """Полосы стороны — промежутки между соседними ручными линиями, по порядку от края ковра.
+
+    `depth` — середина полосы, `width` — ширина; обе в долях отступа поля на этой стороне.
+    """
+    w, h, key = project["rect"]["w"], project["rect"]["h"], project["rect"]["key"]
+    margin = _margins(project["frame"], w, h)[side]
+    lines = sorted((g for g in project["guides"]
+                    if not g["removed"] and g["rect_key"] == key and g["side"] == side), key=lambda g: g["lo"])
+    out = []
+    for a, b in zip(lines, lines[1:]):
+        d0, d1 = a["hi"], b["lo"]
+        if d1 - d0 < MIN_STRIP_PX or margin <= 0:
+            continue
+        mid = (d0 + d1) / 2
+        if side in ("right", "bottom"):
+            mid = _across(side, w, h) - mid
+        out.append({"a": a["id"], "b": b["id"], "d0": d0, "d1": d1,
+                    "depth": round(mid / margin, 4), "width": round((d1 - d0) / margin, 4)})
+    out.sort(key=lambda x: x["depth"])
+    return out
+
+
+def match_strips(project: Dict[str, Any], a_id: str, b_id: str) -> Dict[str, Any]:
+    """Соответствия выбранной полосе на всех сторонах по относительной глубине и ширине, не по номеру.
+
+    `best` = None, когда подходящей полосы нет или две почти равны, — тогда выбирает человек.
+    """
+    origin = strip_between(project, a_id, b_id)
+    own = next((x for x in strips(project, origin["side"]) if {x["a"], x["b"]} == {a_id, b_id}), None)
+    if own is None:
+        raise ReconError("bad_strip", "между этими линиями есть другие — выберите соседние", 409)
+    sides = {}
+    for side in SIDES:
+        options = strips(project, side)
+        cost = lambda x: abs(x["depth"] - own["depth"]) + abs(x["width"] - own["width"])
+        ranked = sorted(options, key=cost)
+        best, status = None, "none"
+        if side == origin["side"]:
+            best, status = own, "origin"
+        elif ranked and cost(ranked[0]) <= 0.2:
+            if len(ranked) > 1 and cost(ranked[1]) - cost(ranked[0]) < 0.06:
+                status = "ambiguous"
+            else:
+                best, status = ranked[0], "matched"
+        elif ranked:
+            status = "ambiguous"
+        sides[side] = {"options": options, "best": best and [best["a"], best["b"]], "status": status}
+    return {"ok": True, "origin": {"side": origin["side"], "a": a_id, "b": b_id}, "sides": sides}
+
+
+def _drop_empty_links(new: Dict[str, Any]) -> None:
+    used = {r.get("link") for r in new["repeats"]}
+    new["links"] = [x for x in new["links"] if x["id"] in used]
+
+
+def _colors(v: Any, name: str, least: int, most: int) -> List[str]:
+    if not isinstance(v, list) or not least <= len(v) <= most or not all(isinstance(c, str) and HEX.match(c) for c in v):
+        raise ReconError("bad_link", f"{name}: нужны цвета вида #rrggbb ({least}–{most})")
+    return [c.lower() for c in v]
+
+
+def _source(new: Dict[str, Any], src: Any, scheme: Optional[Callable[[str], Optional[dict]]]) -> "tuple[dict, list]":
+    """Образец связи → (запись в проекте, палитра). Матрица схемы копируется в проект, оригинал не трогается."""
+    if not isinstance(src, dict):
+        raise ReconError("bad_link", "не выбран образец")
+    if src.get("kind") == "scheme":
+        x = scheme(str(src.get("id"))) if scheme else None
+        if not x:
+            raise ReconError("no_matrix", f"у схемы {src.get('id')} нет матрицы", 404)
+        try: from . import recon_schemes
+        except ImportError: import recon_schemes
+        return (dict(recon_schemes.tile(x), kind="scheme", id=x["id"], name=x["name"], source=x["source"],
+                     local=x["local"]), _colors([str(c) for c in x["palette"]], "палитра схемы", 1, 10))
+    if src.get("kind") == "photo":
+        strip = strip_between(new, src.get("a"), src.get("b"))
+        s0, s1 = _px(src.get("s0"), "начало"), _px(src.get("s1"), "конец")
+        if not (0 <= s0 < s1 <= strip["a1"] - strip["a0"] + 0.01 and s1 - s0 >= MIN_UNIT_PX):
+            raise ReconError("bad_link", "фрагмент фото должен лежать внутри полосы")
+        return dict(strip, kind="photo", s0=s0, s1=s1), []
+    raise ReconError("bad_link", "неизвестный вид образца")
+
+
+def link_action(new: Dict[str, Any], body: Dict[str, Any], action: str,
+                scheme: Optional[Callable[[str], Optional[dict]]]) -> None:
+    """Связь «один образец — до четырёх сторон». У каждой стороны свои линии, шаг, фаза и зеркальность."""
+    links, repeats = new["links"], new["repeats"]
+    link = next((x for x in links if x["id"] == body.get("id")), None)
+    if action != "link_apply" or body.get("id") is not None:
+        if link is None:
+            raise ReconError("no_link", "связи узора уже нет — обновите вкладку", 409)
+    if action == "link_delete":
+        new["repeats"] = [r for r in repeats if r.get("link") != link["id"]]
+        links.remove(link)
+        return
+    if action == "link_update":
+        if "palette" in body:
+            link["palette"] = _colors(body["palette"], "палитра", len(link["palette"]) or 1, len(link["palette"]) or 1)
+        if "cycle" in body:
+            link["cycle"] = _colors(body["cycle"], "цикл цвета", 0, 8)
+        if "flip" in body:
+            link["flip"] = bool(body["flip"])
+        return
+
+    targets = body.get("sides")
+    if not isinstance(targets, list) or not 1 <= len(targets) <= 4 or not all(isinstance(t, dict) for t in targets):
+        raise ReconError("bad_link", "не выбраны стороны")
+    chosen = [(strip_between(new, t.get("a"), t.get("b")), t) for t in targets]
+    if len({s["side"] for s, _ in chosen}) != len(chosen):
+        raise ReconError("bad_link", "на каждой стороне — только одна полоса")
+    if link is None:
+        source, palette = _source(new, body.get("source"), scheme)
+        n = new.get("next_link", 0)
+        new["next_link"] = n + 1
+        link = {"id": f"l{n}", "source": source, "palette": palette, "cycle": [], "flip": bool(body.get("flip"))}
+        links.append(link)
+    elif body.get("source") is not None:            # новый образец — стороны и их поправки остаются
+        link["source"], link["palette"] = _source(new, body["source"], scheme)
+    src = link["source"]
+    for strip, t in chosen:
+        length, depth = round(strip["a1"] - strip["a0"], 2), strip["d1"] - strip["d0"]
+        old = next((r for r in new["repeats"] if r.get("link") == link["id"] and r["side"] == strip["side"]), None)
+        keep = old if old and old["guides"] == strip["guides"] else None
+        natural = (src["period"] * depth / src["depth"] if src["kind"] == "scheme"
+                   else (src["s1"] - src["s0"]) * depth / (src["d1"] - src["d0"]))
+        rec = dict(strip, start=None, end=None, link=link["id"],
+                   step=keep["step"] if keep else round(min(length, max(MIN_UNIT_PX, natural)), 2),
+                   phase=keep["phase"] if keep else 0, mirror=keep["mirror"] if keep else "none")
+        if "step" in t:
+            step = _px(t["step"], "шаг")
+            if not MIN_UNIT_PX <= step <= length:
+                raise ReconError("bad_repeat", f"шаг — от {MIN_UNIT_PX} до {length:g} px")
+            rec["step"] = step
+        if "phase" in t:
+            rec["phase"] = _px(t["phase"], "фаза")
+        rec["phase"] = round(math.fmod(rec["phase"], rec["step"]), 2)
+        if "mirror" in t:
+            if t["mirror"] not in MIRRORS:
+                raise ReconError("bad_repeat", "неизвестный вид зеркальности")
+            rec["mirror"] = t["mirror"]
+        # на этой полосе и у этой связи на этой стороне остаётся одна запись
+        gone = [r for r in new["repeats"] if r is old or set(r["guides"]) == set(strip["guides"])]
+        rec["id"] = keep["id"] if keep else f"r{new['next_repeat']}"
+        if not keep:
+            new["next_repeat"] += 1
+        new["repeats"] = [r for r in new["repeats"] if r not in gone] + [rec]
+    _drop_empty_links(new)
 
 
 # ---------- масштаб ----------
@@ -511,7 +671,8 @@ def stale_flags(project: Dict[str, Any], rect: Dict[str, Any], layout: Dict[str,
 
 
 def apply_action(project: Optional[Dict[str, Any]], body: Dict[str, Any], *, rid: str,
-                 rect: Dict[str, Any], layout: Dict[str, Any], user: str) -> Dict[str, Any]:
+                 rect: Dict[str, Any], layout: Dict[str, Any], user: str,
+                 scheme: Optional[Callable[[str], Optional[dict]]] = None) -> Dict[str, Any]:
     """Чистая функция: вернуть новую версию проекта. base_rev защищает от записи поверх чужой правки."""
     if not isinstance(body, dict):
         raise ReconError("bad_action", "нужен объект запроса")
@@ -533,15 +694,17 @@ def apply_action(project: Optional[Dict[str, Any]], body: Dict[str, Any], *, rid
         frame = build_frame(layout, rect["w"], rect["h"])
         next_id, _ = assign_ids(frame, None, [rect["w"], rect["h"]], [rect["w"], rect["h"]], 0)
         new = {"v": VERSION, "rid": rid, "rev": 0, "rect": dict(rect), "frame": frame, "scale": empty_scale(),
-               "guides": [], "candidates": None, "retired": {}, "repeats": [], "next_band": next_id,
-               "next_repeat": 0, "history": []}
+               "guides": [], "candidates": None, "retired": {}, "repeats": [], "links": [], "next_band": next_id,
+               "next_repeat": 0, "next_link": 0, "history": []}
     else:
         new = json.loads(json.dumps(project))
         history = new["history"]
         if action == "repeat_view":            # прозрачность — настройка просмотра: хранится, но не в отмене
-            if not any(x["id"] == body.get("id") for x in new["repeats"]):
+            ids = [x["id"] for x in new["repeats"] if body.get("id") in (x["id"], x.get("link"))]   # или вся связь
+            if not ids:
                 raise ReconError("no_repeat", "раппорта уже нет — обновите вкладку", 409)
-            new.setdefault("view", {})[body["id"]] = min(1.0, max(0.0, _px(body.get("opacity"), "прозрачность")))
+            for i in ids:
+                new.setdefault("view", {})[i] = min(1.0, max(0.0, _px(body.get("opacity"), "прозрачность")))
         elif action == "undo":
             if not history:
                 raise ReconError("nothing_to_undo", "отменять нечего", 409)
@@ -560,7 +723,7 @@ def apply_action(project: Optional[Dict[str, Any]], body: Dict[str, Any], *, rid
                                                     project["next_band"])
                 new["rect"], new["frame"] = dict(rect), frame
                 new["retired"] = dict(new["retired"], **gone)
-            elif action in ("search", "scale", "import_t165", *GUIDE_ACTIONS, "repeat_create") and rect["key"] != new["rect"]["key"]:
+            elif action in ("search", "scale", "import_t165", *GUIDE_ACTIONS, "repeat_create", "link_apply") and rect["key"] != new["rect"]["key"]:
                 raise ReconError("rect_changed", "выпрямление изменилось — сначала обновите проект", 409)
             elif action == "search":
                 new["candidates"] = candidates_from_t158(body.get("contract"), new, rid=rid, rect=rect)
@@ -570,6 +733,8 @@ def apply_action(project: Optional[Dict[str, Any]], body: Dict[str, Any], *, rid
                 if action == "repeat_update" and rect["key"] != new["rect"]["key"]:
                     raise ReconError("rect_changed", "выпрямление изменилось — сначала обновите проект", 409)
                 repeat_action(new, body, action)
+            elif action in LINK_ACTIONS:
+                link_action(new, body, action, scheme)
             elif action in ("scale", "import_t165"):
                 data = body.get("scale") if action == "scale" else body.get("contract")
                 if not isinstance(data, dict):
@@ -613,7 +778,7 @@ def save_project(data_dir: str, project: Dict[str, Any]) -> None:
 
 def install(app, data_dir: str, load_rug: Callable[[str], Optional[dict]],
             rect_meta: Callable[[str], Optional[dict]], user_of: Callable[[Any], str],
-            rect_image: Optional[Callable[[str], Any]] = None) -> None:
+            rect_image: Optional[Callable[[str], Any]] = None, schemes: Any = None) -> None:
     lock = threading.Lock()
 
     def context(rid: str):
@@ -655,6 +820,25 @@ def install(app, data_dir: str, load_rug: Callable[[str], Optional[dict]],
         except ReconError as e:
             return fail(e)
 
+    @app.get("/api/rugs/{rid}/recon/match")
+    def api_recon_match(rid: str, a: str, b: str):
+        try:
+            project = load_project(data_dir, rid)
+            if project is None or is_newer(project):
+                raise ReconError("no_project", "проект ещё не создан", 409)
+            project = upgrade(project)
+            if project["rect"]["key"] != context(rid)[0]["key"]:
+                raise ReconError("rect_changed", "выпрямление изменилось — сначала обновите проект", 409)
+            return match_strips(project, a, b)
+        except ReconError as e:
+            return fail(e)
+
+    @app.get("/api/recon/schemes")
+    def api_recon_schemes(q: str = "", offset: int = 0):
+        if not schemes:
+            return {"ok": True, "total": 0, "offset": 0, "items": [], "missing_matrix": False}
+        return schemes.search(q, offset)
+
     @app.post("/api/rugs/{rid}/recon")
     async def api_recon_post(rid: str, request: Request):
         body = await request.json()
@@ -682,7 +866,8 @@ def install(app, data_dir: str, load_rug: Callable[[str], Optional[dict]],
                     raise ReconError("contract_rect", "выпрямление изменилось во время поиска", 409)
             with lock:
                 new = apply_action(load_project(data_dir, rid), body, rid=os.path.basename(rid),
-                                   rect=rect, layout=layout, user=user_of(request))
+                                   rect=rect, layout=layout, user=user_of(request),
+                                   scheme=schemes.get if schemes else None)
                 save_project(data_dir, new)
             return view(new, rect, layout)
 

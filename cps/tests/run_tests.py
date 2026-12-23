@@ -3113,6 +3113,62 @@ def main():
     sys.exit(1 if fail else 0)
 
 
+
+@test
+def t70_recon_strips_step2_t159(pg, ctx):
+    """T-159 на шаге ②: подсветка и выбор полосы, схема из каталога, предпросмотр четырёх сторон, применить, F5, ④, фаза одной стороны, отмена."""
+    u = ctx['url']
+    post(u + 'api/rugs/persp_1', {'layout': {'quad': [[239 / 900, 167 / 800], [624 / 900, 144 / 800], [628 / 900, 597 / 800], [325 / 900, 584 / 800]],
+                                               'quad_status': 'confirmed', 'carpet': [0, 0, 1, 1], 'bounds': [], 'rings': ['field'], 'status': 'auto',
+                                               'field': {'curves': {'left': [80] * 3, 'right': [80] * 3, 'top': [90] * 3, 'bot': [90] * 3}, 'w': 500, 'h': 700, 'status': 'confirmed'},
+                                               'bands': {'cuts': [0.5], 'rings': ['minor', 'main'], 'status': 'confirmed'}}})
+    get = lambda: pg.evaluate("fetch('/api/rugs/persp_1/recon').then(r=>r.json())")
+    send = lambda b: pg.evaluate("b=>fetch('/api/rugs/persp_1/recon').then(r=>r.json()).then(d=>fetch('/api/rugs/persp_1/recon',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...b,base_rev:d.project?d.project.rev:0})})).then(r=>r.json())", b)
+    pg.goto(u + '#rug/persp_1/structure'); pg.reload(); pg.wait_for_timeout(2500)
+    d = get()
+    if not d['project']:
+        d = send({'action': 'create'})
+    elif d['stale']['rect'] or d['stale']['layout']:
+        d = send({'action': 'refresh'})
+    for x in d['project']['repeats']:
+        send({'action': 'repeat_delete', 'id': x['id']})
+    for x in d['project']['guides']:
+        if not x['removed']:
+            send({'action': 'guide_lock', 'id': x['id'], 'locked': False}); send({'action': 'guide_delete', 'id': x['id']})
+    w, h = d['rect']['w'], d['rect']['h']
+    for side, size in (('top', h), ('right', w), ('bottom', h), ('left', w)):
+        for pos in (20, 60):
+            d = send({'action': 'guide_add', 'side': side, 'pos': pos if side in ('top', 'left') else size - pos})
+    card = pg.evaluate("fetch('/api/rugs/persp_1').then(r=>r.json()).then(r=>JSON.stringify([r.layout,r.marks]))")
+    pg.reload(); pg.wait_for_selector('[data-s2mode="strips"]', timeout=10000)
+    pg.click('[data-s2mode="strips"]'); pg.wait_for_selector('#s2Lines', timeout=10000); pg.wait_for_timeout(1500)
+    at = lambda X, Y: pg.evaluate("([X,Y])=>{const p=R.recon.d.project,b=document.getElementById('rgView').getBoundingClientRect();return [b.left+R.ox+X/p.rect.w*R.iw*R.z,b.top+R.oy+Y/p.rect.h*R.ih*R.z];}", [X, Y])
+    pg.mouse.move(*at(w / 2, 40))
+    assert pg.evaluate("document.querySelectorAll('#rcHover rect').length") == 1, 'подсветка полосы'
+    pg.mouse.click(*at(w / 2, 40)); pg.wait_for_selector('#s2Q')
+    pg.fill('#s2Q', 't148_f02'); pg.wait_for_selector('[data-scheme="t148_f02"]'); pg.click('[data-scheme="t148_f02"]')
+    pg.wait_for_selector('#s2All'); pg.click('#s2All')
+    assert pg.evaluate("document.querySelectorAll('#rgSvg image[data-rcdraft]').length") == 4, 'предпросмотр четырёх сторон'
+    assert not get()['project']['repeats'], 'предпросмотр не сохраняет'
+    pg.click('#s2Apply'); pg.wait_for_selector('#rp_phase'); pg.wait_for_timeout(500)
+    p = get()['project']
+    assert len(p['repeats']) == 4 and p['links'][0]['source']['id'] == 't148_f02'
+    pg.screenshot(path=os.path.join(OUT, 't70_applied.png'))
+    pg.reload(); pg.wait_for_timeout(1500)
+    pg.goto(u + '#rug/persp_1/recon'); pg.wait_for_selector('[data-rcrep]'); pg.wait_for_timeout(1500)
+    before = {x['side']: x for x in get()['project']['repeats']}
+    pg.click('[data-rcrep="%s"]' % before['right']['id']); pg.wait_for_selector('#rp_phase')
+    pg.fill('#rp_phase', '7'); pg.press('#rp_phase', 'Tab'); pg.wait_for_timeout(1000)
+    after = {x['side']: x for x in get()['project']['repeats']}
+    assert after['right']['phase'] == 7 and all(after[s] == before[s] for s in ('top', 'bottom', 'left'))
+    pg.click('#rp_edit'); pg.wait_for_selector('#s2Canvas'); pg.wait_for_timeout(1000)
+    assert pg.evaluate("[R.step,R.s2,R.sel2.side]") == ['structure', 'strips', 'right']
+    pg.click('#rp_undo'); pg.wait_for_timeout(1000)
+    assert {x['side']: x for x in get()['project']['repeats']} == before
+    assert pg.evaluate("fetch('/api/rugs/persp_1').then(r=>r.json()).then(r=>JSON.stringify([r.layout,r.marks]))") == card
+    pg.click('[data-s2mode="layers"]'); pg.wait_for_selector('#rgBands .rgband', timeout=15000)   # прежние слои на месте
+
+
 @test
 def t03e_v1302_polish(pg, ctx):
     """v13.02: прелоадер-GIF, карточки без овалов и чёрной подложки, нижняя панель — плавающие кнопки, Источники не пустые."""
