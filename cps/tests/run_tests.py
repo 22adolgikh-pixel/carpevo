@@ -3141,7 +3141,9 @@ def t70_recon_strips_step2_t159(pg, ctx):
             d = send({'action': 'guide_add', 'side': side, 'pos': pos if side in ('top', 'left') else size - pos})
     card = pg.evaluate("fetch('/api/rugs/persp_1').then(r=>r.json()).then(r=>JSON.stringify([r.layout,r.marks]))")
     pg.reload(); pg.wait_for_selector('[data-s2mode="strips"]', timeout=10000)
-    pg.click('[data-s2mode="strips"]'); pg.wait_for_selector('#s2Lines', timeout=10000); pg.wait_for_timeout(1500)
+    pg.goto(u + '#rug/persp_1/structure/strips')
+    pg.reload()
+    pg.wait_for_selector('#s2Lines', timeout=10000); pg.wait_for_timeout(1500)
     at = lambda X, Y: pg.evaluate("([X,Y])=>{const p=R.recon.d.project,b=document.getElementById('rgView').getBoundingClientRect();return [b.left+R.ox+X/p.rect.w*R.iw*R.z,b.top+R.oy+Y/p.rect.h*R.ih*R.z];}", [X, Y])
     pg.mouse.move(*at(w / 2, 40))
     assert pg.evaluate("document.querySelectorAll('#rcHover rect').length") == 1, 'подсветка полосы'
@@ -3155,10 +3157,18 @@ def t70_recon_strips_step2_t159(pg, ctx):
     assert pg.evaluate("document.querySelectorAll('#s2List [data-scheme]').length") == 1
     pg.fill('#s2Q', 't148_f02'); pg.wait_for_selector('[data-scheme="t148_f02"]'); pg.click('[data-scheme="t148_f02"]')
     pg.wait_for_selector('#s2All'); pg.click('#s2All')
+    pg.fill('#s2Pitch', '1')
+    assert pg.is_disabled('#s2Apply')
+    pg.fill('#s2Pitch', '47.5')
+    assert pg.evaluate("rcDraft(rcProject()).sides.every(s=>s.step===47.5)")
+    pg.click('#s2Natural')
+    assert pg.evaluate("rcDraft(rcProject()).sides[0].step!==47.5")
+    pg.fill('#s2Pitch', '47.5')
     assert pg.evaluate("document.querySelectorAll('#rgSvg image[data-rcdraft]').length") == 4, 'предпросмотр четырёх сторон'
     assert not get()['project']['repeats'], 'предпросмотр не сохраняет'
     pg.click('#s2Apply'); pg.wait_for_selector('#rp_phase'); pg.wait_for_timeout(500)
     p = get()['project']
+    assert all(x['step']==47.5 for x in p['repeats'])
     assert len(p['repeats']) == 4 and p['links'][0]['source']['id'] == 't148_f02'
     pg.screenshot(path=os.path.join(OUT, 't70_applied.png'))
     pg.reload(); pg.wait_for_timeout(1500)
