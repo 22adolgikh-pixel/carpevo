@@ -24,7 +24,11 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
-VERSION = 1
+VERSION = 2
+# всё состояние проекта, которое меняют действия и возвращает отмена. Новый ключ — только сюда
+STATE_KEYS = ("rect", "frame", "scale", "guides", "candidates", "retired")
+SIDES = ("top", "right", "bottom", "left")
+CUT_TOL = 0.002                       # разделитель «тот же», если доля глубины каймы не изменилась
 HISTORY_MAX = 20
 RINGS = ("main", "minor", "guard", "field")
 T165_CONTRACT = "t165_scale_v1"
@@ -61,6 +65,13 @@ def field_margins(layout: Dict[str, Any]) -> Optional[List[float]]:
     return [avg("left") / fw, avg("top") / fh, avg("right") / fw, avg("bot") / fh]
 
 
+def band_sides(outer: List[float], inner: List[float]) -> Dict[str, List[float]]:
+    """Полоса на каждой стороне: полуинтервал [lo, hi) поперёк стороны в rect px (y — top/bottom, x — left/right)."""
+    (ox, oy, ow, oh), (ix, iy, iw, ih) = outer, inner
+    r = lambda a, b: [round(a, 2), round(b, 2)]
+    return {"top": r(oy, iy), "right": r(ix + iw, ox + ow), "bottom": r(iy + ih, oy + oh), "left": r(ox, ix)}
+
+
 def build_frame(layout: Dict[str, Any], w: int, h: int) -> Dict[str, Any]:
     """Поле и полосы кайм [x, y, ширина, высота] в rect px из layout.field и layout.bands."""
     m = field_margins(layout)
@@ -80,7 +91,73 @@ def build_frame(layout: Dict[str, Any], w: int, h: int) -> Dict[str, Any]:
         for i in range(len(edges) - 1):
             bands.append({"id": f"b{i}", "ring": rings[i] if i < len(rings) and rings[i] in RINGS else "minor",
                           "outer": box(edges[i]), "inner": box(edges[i + 1])})
+            bands[-1]["sides"] = band_sides(bands[-1]["outer"], bands[-1]["inner"])
     return {"field": box(1.0), "bands": bands}
+
+
+# ---------- постоянные ID полос ----------
+def _cuts(frame: Dict[str, Any], w: int, h: int) -> List[float]:
+    """Доли глубины каймы у внутренних разделителей, восстановленные из прямоугольников."""
+    fw, fh = frame["field"][2], frame["field"][3]
+    out = []
+    for b in frame["bands"][1:]:
+        bw, bh = b["outer"][2], b["outer"][3]
+        out.append((w - bw) / (w - fw) if w - fw > h - fh else (h - bh) / (h - fh))
+    return out
+
+
+def assign_ids(new: Dict[str, Any], old: Optional[Dict[str, Any]], size: List[int], old_size: List[int],
+               next_id: int) -> "tuple[int, Dict[str, List[str]]]":
+    """Дать полосам `new` ID. Возвращает (следующий номер, {снятый ID: ID полос на его месте}).
+
+    Опоры — разделители, оставшиеся на месте. Между соседними опорами: полос столько же — ID сохраняются
+    (границу подвинули); число изменилось (разделили, слили) — всем новые ID, старые не переносятся.
+    """
+    nb = new["bands"]
+    ob = old["bands"] if old else []
+    anchors = [(0, 0)]
+    if ob and nb:
+        oc, nc = _cuts(old, *old_size), _cuts(new, *size)
+        j = 0
+        for i, c in enumerate(oc):
+            while j < len(nc) and nc[j] < c - CUT_TOL:
+                j += 1
+            if j < len(nc) and abs(nc[j] - c) <= CUT_TOL:
+                anchors.append((i + 1, j + 1))
+                j += 1
+    anchors.append((len(ob), len(nb)))
+    retired: Dict[str, List[str]] = {}
+    for (o0, n0), (o1, n1) in zip(anchors, anchors[1:]):
+        if o1 - o0 == n1 - n0:
+            for k in range(n1 - n0):
+                nb[n0 + k]["id"] = ob[o0 + k]["id"]
+        else:
+            for k in range(n0, n1):
+                nb[k]["id"] = f"b{next_id}"
+                next_id += 1
+            for k in range(o0, o1):
+                retired[ob[k]["id"]] = [b["id"] for b in nb[n0:n1]]
+    return next_id, retired
+
+
+# ---------- версии схемы ----------
+def is_newer(project: Dict[str, Any]) -> bool:
+    return not isinstance(project.get("v"), int) or project["v"] > VERSION
+
+
+def upgrade(project: Dict[str, Any]) -> Dict[str, Any]:
+    """v1 → v2 в памяти. На диск попадает только вместе с первым действием пользователя."""
+    if project.get("v") != 1:
+        return project
+    p = json.loads(json.dumps(project))
+    top = -1
+    for state in [p, *p["history"]]:
+        for b in state["frame"]["bands"]:
+            b["sides"] = band_sides(b["outer"], b["inner"])
+            top = max(top, int(b["id"][1:]))
+        state.update(guides=[], candidates=None, retired={})
+    p.update(v=VERSION, next_band=top + 1)
+    return p
 
 
 # ---------- масштаб ----------
@@ -191,13 +268,17 @@ def cell_to_px(project: Dict[str, Any], cx: float, cy: float) -> Optional[List[f
 
 
 # ---------- проект ----------
+def _geometry(frame: Optional[Dict[str, Any]]):
+    return frame and (frame["field"], [(b["ring"], b["outer"], b["inner"]) for b in frame["bands"]])
+
+
 def stale_flags(project: Dict[str, Any], rect: Dict[str, Any], layout: Dict[str, Any]) -> Dict[str, bool]:
     rect_changed = project["rect"]["key"] != rect["key"]
     try:
         frame = build_frame(layout, project["rect"]["w"], project["rect"]["h"])
     except ReconError:
         frame = None
-    return {"rect": rect_changed, "layout": not rect_changed and frame != project["frame"]}
+    return {"rect": rect_changed, "layout": not rect_changed and _geometry(frame) != _geometry(project["frame"])}
 
 
 def apply_action(project: Optional[Dict[str, Any]], body: Dict[str, Any], *, rid: str,
@@ -206,6 +287,10 @@ def apply_action(project: Optional[Dict[str, Any]], body: Dict[str, Any], *, rid
     if not isinstance(body, dict):
         raise ReconError("bad_action", "нужен объект запроса")
     action = body.get("action")
+    if project is not None:
+        if is_newer(project):
+            raise ReconError("newer_version", "проект записан более новой версией Studio — только просмотр", 409)
+        project = upgrade(project)
     rev = project["rev"] if project else 0
     base = body.get("base_rev")
     if base != rev:
@@ -216,8 +301,10 @@ def apply_action(project: Optional[Dict[str, Any]], body: Dict[str, Any], *, rid
     if action == "create":
         if project is not None:
             raise ReconError("exists", "проект уже есть", 409)
-        new = {"v": VERSION, "rid": rid, "rev": 0, "rect": dict(rect),
-               "frame": build_frame(layout, rect["w"], rect["h"]), "scale": empty_scale(), "history": []}
+        frame = build_frame(layout, rect["w"], rect["h"])
+        next_id, _ = assign_ids(frame, None, [rect["w"], rect["h"]], [rect["w"], rect["h"]], 0)
+        new = {"v": VERSION, "rid": rid, "rev": 0, "rect": dict(rect), "frame": frame, "scale": empty_scale(),
+               "guides": [], "candidates": None, "retired": {}, "next_band": next_id, "history": []}
     else:
         new = json.loads(json.dumps(project))
         history = new["history"]
@@ -225,15 +312,20 @@ def apply_action(project: Optional[Dict[str, Any]], body: Dict[str, Any], *, rid
             if not history:
                 raise ReconError("nothing_to_undo", "отменять нечего", 409)
             prev = history.pop()
-            new.update(rect=prev["rect"], frame=prev["frame"], scale=prev["scale"])
+            new.update({k: prev[k] for k in STATE_KEYS})     # next_band не откатывается: ID не переиспользуются
         else:
-            history.append({k: json.loads(json.dumps(project[k])) for k in ("rect", "frame", "scale")})
+            history.append({k: json.loads(json.dumps(project[k])) for k in STATE_KEYS})
             del history[:-HISTORY_MAX]
             if action == "refresh":
                 if rect["key"] != new["rect"]["key"]:      # пиксели другие — старые px неприменимы
                     new["scale"] = dict(empty_scale(), ver=new["scale"]["ver"] + 1)
-                new["rect"] = dict(rect)
-                new["frame"] = build_frame(layout, rect["w"], rect["h"])
+                    new["candidates"] = None               # ручные guides остаются, помеченные прежним rect_key
+                frame = build_frame(layout, rect["w"], rect["h"])
+                new["next_band"], gone = assign_ids(frame, project["frame"], [rect["w"], rect["h"]],
+                                                    [project["rect"]["w"], project["rect"]["h"]],
+                                                    project["next_band"])
+                new["rect"], new["frame"] = dict(rect), frame
+                new["retired"] = dict(new["retired"], **gone)
             elif action in ("scale", "import_t165"):
                 if rect["key"] != new["rect"]["key"]:
                     raise ReconError("rect_changed", "выпрямление изменилось — сначала обновите проект", 409)
@@ -291,7 +383,13 @@ def install(app, data_dir: str, load_rug: Callable[[str], Optional[dict]],
         return rect_info(meta), rug.get("layout") or {}
 
     def view(project, rect, layout):
-        out = {"ok": True, "rect": rect, "project": None, "draft": None, "stale": None, "can_undo": False}
+        out = {"ok": True, "rect": rect, "project": None, "draft": None, "stale": None, "can_undo": False,
+               "readonly": False}
+        if project is not None and is_newer(project):
+            out["readonly"] = True
+            out["project"] = {k: v for k, v in project.items() if k != "history"}
+            return out
+        project = project and upgrade(project)
         if project is None:
             try:
                 out["draft"] = build_frame(layout, rect["w"], rect["h"])
