@@ -52,6 +52,9 @@ python cps/tools/recon_backup.py verify   --from ~/private/recon
 python cps/tools/recon_backup.py restore  --from ~/private/recon --root /пустая/папка
 ```
 
+После слияния с PR #58 примените `cps/tools/t174_recolor_backup.patch` (`git apply`): общий снимок T-169 начнёт
+брать `recon/` и изображения ковров с проектом. До этого проекты копирует только `recon_backup.py`.
+
 Копия делается вручную. `restore.py` проекты из GitHub не восстанавливает (их там нет): на хостинге без постоянного
 диска они пропадут при перезапуске. Автоматический приватный бэкап — после решения владельца, где он будет.
 

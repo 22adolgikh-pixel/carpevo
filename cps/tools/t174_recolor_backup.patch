@@ -1,0 +1,17 @@
+diff --git a/cps/tools/recolor_backup.py b/cps/tools/recolor_backup.py
+index 1decaeb..e9a2040 100644
+--- a/cps/tools/recolor_backup.py
++++ b/cps/tools/recolor_backup.py
+@@ -71,10 +71,11 @@ def sources(data: Path) -> Dict[str, Path]:
+         add("_repo_data/" + LOG, logs[1])
+     if data.name == "data" and data.parent.name == "cps":
+         add("_models/schemefit_calib_v1.json", data.parent / "models" / "schemefit_calib_v1.json")
+-    for sub in ("rugs", "work"):
++    for sub in ("rugs", "work", "recon"):
+         for p in sorted((data / sub).glob("*.json")):
+             add(f"{sub}/{p.name}", p)
+     used = {str(r.get("rid") or "") for r in RE.read_jsonl(logs + [data / "recolor_reviews.jsonl"])}
++    used |= {p.stem for p in (data / "recon").glob("*.json")}      # T-174: изображения ковров с проектом реконструкции
+     lib = {}
+     for card in _cards(data):
+         rid = str(card["id"])
