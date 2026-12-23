@@ -173,6 +173,64 @@ class TestT178DatasetFreshness(unittest.TestCase):
                 f.write(json.dumps(dict(recs[0], purpose="revoked", ts=1700000030)) + "\n")
             self.assertFalse(LNA._schemefit_freshness(root, root)["calib_fresh"])
 
+    def test_t180_pixel_change_lib_img_disappear_return_and_no_raw_fallback(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            work, img_dir, rect_dir, rugs_dir, marks, entries, _ = _setup_fixture(root, n_verified=2)
+            # Сохраним копию raw вне img_dir (имитация lib_img через raw_resolver)
+            lib_raw = root / "lib_raw_r0.png"
+            arr = np.zeros((32, 32, 3), dtype=np.uint8)
+            arr[:, :16] = [180, 40, 40]
+            arr[:, 16:] = [30, 50, 140]
+            raw_bytes = None
+            Image.fromarray(arr).save(lib_raw)
+            raw_bytes = lib_raw.read_bytes()
+
+            raw_entries = [dict(e, space="raw") for e in entries]
+            log = root / "recolor_etalons.jsonl"
+            (rugs_dir / "r0.json").write_text(json.dumps({"id": "r0", "marks": marks[:2]}), encoding="utf-8")
+            log.write_text("".join(json.dumps(e) + "\n" for e in raw_entries), encoding="utf-8")
+            model_p = root / "schemefit_calib_v1.json"
+
+            # 1. Калибровка с lib_img вне img_dir: оба эталона на одном фото -> хэшируется ровно 1 раз
+            res = CS.run_calibration(
+                etalons_path=log, work_dir=work, img_dir=img_dir, rect_dir=rect_dir, rugs_dir=rugs_dir,
+                raw_resolver=lambda _: lib_raw, verified_only=True,
+                out_model=model_p, out_report=root / "rep.md",
+            )
+            self.assertEqual(res["n_etalons"], 2)
+            self.assertEqual(res["unique_images_hashed"], 1)
+            self.assertTrue(LNA._schemefit_freshness(root, root)["calib_fresh"])
+
+            # 2. Замена пикселей при тех же пути и размере -> устаревает
+            Image.new("RGB", (32, 32), "green").save(lib_raw)
+            self.assertFalse(LNA._schemefit_freshness(root, root)["calib_fresh"])
+
+            # 3. Возврат исходных пикселей -> снова актуально
+            lib_raw.write_bytes(raw_bytes)
+            self.assertTrue(LNA._schemefit_freshness(root, root)["calib_fresh"])
+
+            # 4. Исчезновение файла -> устаревает, возврат -> снова актуально
+            lib_raw.unlink()
+            st_miss = LNA._schemefit_freshness(root, root)
+            self.assertFalse(st_miss["calib_fresh"])
+            self.assertEqual(st_miss["skip_reasons"].get("no_raw_image"), 2)
+            lib_raw.write_bytes(raw_bytes)
+            self.assertTrue(LNA._schemefit_freshness(root, root)["calib_fresh"])
+
+            # 5. Запрет подмены raw вместо rect: если rect исчез, а raw есть -> устаревает
+            rect_entries = [dict(e, space="rect") for e in entries]
+            log.write_text("".join(json.dumps(e) + "\n" for e in rect_entries), encoding="utf-8")
+            CS.run_calibration(
+                etalons_path=log, work_dir=work, img_dir=img_dir, rect_dir=rect_dir, rugs_dir=rugs_dir,
+                verified_only=True, out_model=model_p, out_report=root / "rep.md",
+            )
+            self.assertTrue(LNA._schemefit_freshness(root, root)["calib_fresh"])
+            (rect_dir / "r0.png").unlink()
+            st_rect_miss = LNA._schemefit_freshness(root, root)
+            self.assertFalse(st_rect_miss["calib_fresh"])
+            self.assertEqual(st_rect_miss["skip_reasons"].get("no_rect_image"), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

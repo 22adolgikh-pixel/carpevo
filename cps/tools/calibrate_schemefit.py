@@ -175,29 +175,24 @@ def _resolve_scheme(rec: Dict[str, Any], work_dir: Path, bundle: Dict[str, Dict[
     return None
 
 
-def _resolve_crop_and_carpet(
+def _resolve_image_path(
     rec: Dict[str, Any],
     img_dir: Path,
     rect_dir: Path,
     *,
-    rugs_dir: Optional[Path] = None,
     img_resolver: Optional[Any] = None,
     raw_resolver: Optional[Any] = None,
     rect_resolver: Optional[Any] = None,
-) -> Tuple[Optional[np.ndarray], Optional[np.ndarray]]:
-    if rec.get("crop_rgb") is not None:
-        crop = np.asarray(rec["crop_rgb"], dtype=np.uint8)
-        carp = np.asarray(rec["carpet_rgb"], dtype=np.uint8) if rec.get("carpet_rgb") is not None else crop
-        return crop, carp
-    if rec.get("crop_path") and Path(rec["crop_path"]).exists():
-        crop = np.asarray(Image.open(rec["crop_path"]).convert("RGB"))
-        return crop, crop
+    source_paths: Optional[Dict[str, str]] = None,
+) -> Optional[Path]:
+    """T-168/T-180: единый поиск пути изображения с учётом `space` (без подмены raw на rect)."""
     rid = str(rec.get("rid") or "").strip()
     if not rid:
-        return None, None
-    img_p = None
-    # T-168: при явном space берём только своё изображение; записи без space читаются как раньше
+        return None
     space = rec.get("space")
+    space_key = space if space in ("raw", "rect") else ""
+    img_p: Optional[Path] = None
+
     if space in ("raw", "rect"):
         resolver = raw_resolver if space == "raw" else rect_resolver
         if space == "raw":
@@ -211,6 +206,7 @@ def _resolve_crop_and_carpet(
         search_dirs = [rect_dir, img_dir]
         if rect_dir and rect_dir.parent.exists() and rect_dir.parent / "rug_rect" != rect_dir:
             search_dirs.insert(0, rect_dir.parent / "rug_rect")
+
     if resolver is not None:
         try:
             rp = resolver(rid)
@@ -218,6 +214,11 @@ def _resolve_crop_and_carpet(
                 img_p = Path(rp)
         except Exception:
             img_p = None
+    elif source_paths:
+        rec_p = source_paths.get(f"{rid}:{space_key}")
+        if rec_p and Path(rec_p).exists():
+            img_p = Path(rec_p)
+
     if img_p is None and not (space in ("raw", "rect") and resolver is not None):
         for d in search_dirs:
             if not d or not d.exists():
@@ -229,9 +230,15 @@ def _resolve_crop_and_carpet(
                     break
             if img_p is not None:
                 break
-    if img_p is None:
-        return None, None
-    rgb = np.asarray(Image.open(img_p).convert("RGB"))
+    return img_p
+
+
+def _crop_from_rgb(
+    rgb: np.ndarray,
+    rec: Dict[str, Any],
+    rid: str,
+    rugs_dir: Optional[Path] = None,
+) -> Tuple[np.ndarray, np.ndarray]:
     H, W = rgb.shape[:2]
     box = rec.get("box") or []
     if (not isinstance(box, (list, tuple)) or len(box) != 4) and rugs_dir and rugs_dir.exists():
@@ -253,6 +260,38 @@ def _resolve_crop_and_carpet(
         y1 = min(H, max(y0 + 4, int(round((by + bh) * H))))
         return rgb[y0:y1, x0:x1], rgb
     return rgb, rgb
+
+
+def _resolve_crop_and_carpet(
+    rec: Dict[str, Any],
+    img_dir: Path,
+    rect_dir: Path,
+    *,
+    rugs_dir: Optional[Path] = None,
+    img_resolver: Optional[Any] = None,
+    raw_resolver: Optional[Any] = None,
+    rect_resolver: Optional[Any] = None,
+    source_paths: Optional[Dict[str, str]] = None,
+) -> Tuple[Optional[np.ndarray], Optional[np.ndarray]]:
+    if rec.get("crop_rgb") is not None:
+        crop = np.asarray(rec["crop_rgb"], dtype=np.uint8)
+        carp = np.asarray(rec["carpet_rgb"], dtype=np.uint8) if rec.get("carpet_rgb") is not None else crop
+        return crop, carp
+    if rec.get("crop_path") and Path(rec["crop_path"]).exists():
+        with Image.open(rec["crop_path"]) as im:
+            crop = np.asarray(im.convert("RGB"))
+        return crop, crop
+    rid = str(rec.get("rid") or "").strip()
+    img_p = _resolve_image_path(
+        rec, img_dir, rect_dir,
+        img_resolver=img_resolver, raw_resolver=raw_resolver, rect_resolver=rect_resolver,
+        source_paths=source_paths,
+    )
+    if img_p is None:
+        return None, None
+    with Image.open(img_p) as im:
+        rgb = np.asarray(im.convert("RGB"))
+    return _crop_from_rgb(rgb, rec, rid, rugs_dir=rugs_dir)
 
 
 def _prepare_sample(
@@ -410,6 +449,14 @@ def _collect_raw_records(
     return raw_records, state
 
 
+def _sha256_rgb(rgb: np.ndarray) -> str:
+    h, w = rgb.shape[:2]
+    st = hashlib.sha256()
+    st.update(f"{w}x{h}:".encode("ascii"))
+    st.update(np.ascontiguousarray(rgb, dtype=np.uint8).tobytes())
+    return st.hexdigest()
+
+
 def inspect_calibration_dataset(
     *,
     etalons_paths: Sequence[Path],
@@ -421,14 +468,14 @@ def inspect_calibration_dataset(
     img_resolver: Optional[Any] = None,
     raw_resolver: Optional[Any] = None,
     rect_resolver: Optional[Any] = None,
+    source_paths: Optional[Dict[str, str]] = None,
     verified_only: bool = False,
     records_override: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
-    """T-178: Вычислить фактический состав и SHA-256 отпечаток пригодной выборки калибровки.
+    """T-178/T-180: Вычислить фактический состав и SHA-256 отпечаток пригодной выборки калибровки.
 
-    Использует те же правила отбора, что и `run_calibration`, но без запуска `fit_scheme_to_crop`.
-    Не считает пропуск невалидной записи поводом для бесконечной калибровки; причины пропуска
-    возвращает отдельно в `skip_reasons`.
+    Включает содержимое фактически используемого изображения (декодируется и хэшируется
+    один раз на уникальный путь источника за проход). Не подменяет raw на rect.
     """
     w_dir = work_dir or (REPO_ROOT / "data" / "work")
     i_dir = img_dir or (REPO_ROOT / "data" / "rug_img")
@@ -446,6 +493,9 @@ def inspect_calibration_dataset(
     skip_reasons: Dict[str, int] = {}
     usable_entries: List[Dict[str, Any]] = []
     usable_ts: List[float] = []
+    resolved_sources: Dict[str, str] = {}
+    # Кэш декодирования и хэша пикселей: один раз на уникальный путь источника за проход
+    img_cache: Dict[Path, Tuple[np.ndarray, str]] = {}
     n_verified = 0
     n_legacy = 0
 
@@ -460,14 +510,40 @@ def inspect_calibration_dataset(
         if scheme is None:
             skip_reasons["no_scheme"] = skip_reasons.get("no_scheme", 0) + 1
             continue
-        crop_rgb, carpet_rgb = _resolve_crop_and_carpet(
-            rec, i_dir, r_dir, rugs_dir=rg_dir,
-            img_resolver=img_resolver, raw_resolver=raw_resolver, rect_resolver=rect_resolver,
-        )
-        if crop_rgb is None or carpet_rgb is None:
-            why = {"raw": "no_raw_image", "rect": "no_rect_image"}.get(rec.get("space"), "no_image")
-            skip_reasons[why] = skip_reasons.get(why, 0) + 1
-            continue
+
+        rid = str(rec.get("rid") or "").strip()
+        space = rec.get("space")
+        space_key = space if space in ("raw", "rect") else ""
+        image_sha = ""
+        if rec.get("crop_rgb") is not None:
+            crop_rgb = np.asarray(rec["crop_rgb"], dtype=np.uint8)
+            image_sha = _sha256_rgb(crop_rgb)
+        elif rec.get("crop_path") and Path(rec["crop_path"]).exists():
+            cp = Path(rec["crop_path"]).resolve()
+            if cp not in img_cache:
+                with Image.open(cp) as im:
+                    rgb = np.asarray(im.convert("RGB"))
+                img_cache[cp] = (rgb, _sha256_rgb(rgb))
+            crop_rgb, image_sha = img_cache[cp]
+        else:
+            img_p = _resolve_image_path(
+                rec, i_dir, r_dir,
+                img_resolver=img_resolver, raw_resolver=raw_resolver, rect_resolver=rect_resolver,
+                source_paths=source_paths,
+            )
+            if img_p is None:
+                why = {"raw": "no_raw_image", "rect": "no_rect_image"}.get(space, "no_image")
+                skip_reasons[why] = skip_reasons.get(why, 0) + 1
+                continue
+            rp = img_p.resolve()
+            if rp not in img_cache:
+                with Image.open(rp) as im:
+                    rgb = np.asarray(im.convert("RGB"))
+                img_cache[rp] = (rgb, _sha256_rgb(rgb))
+            rgb, image_sha = img_cache[rp]
+            resolved_sources[f"{rid}:{space_key}"] = str(rp)
+            crop_rgb, _ = _crop_from_rgb(rgb, rec, rid, rugs_dir=rg_dir)
+
         if crop_rgb.shape[0] < 4 or crop_rgb.shape[1] < 4:
             skip_reasons["bad_crop"] = skip_reasons.get("bad_crop", 0) + 1
             continue
@@ -481,14 +557,15 @@ def inspect_calibration_dataset(
         else:
             n_legacy += 1
         usable_entries.append({
-            "rid": str(rec.get("rid") or ""),
+            "rid": rid,
             "mark_id": str(rec.get("mark_id") or ""),
             "scheme_id": str(rec.get("scheme_id") or ""),
             "purpose": str(rec.get("purpose") or ""),
             "source": str(rec.get("source") or "jsonl"),
-            "space": str(rec.get("space") or ""),
+            "space": space_key,
             "ts": ts_val,
             "box": norm_box,
+            "image_sha": image_sha,
             "payload_sha": _sha256_json({"rows": rec.get("rows") or [], "palette": rec.get("palette") or []}),
             "scheme_sha": _sha256_json({
                 "w": scheme.get("w"),
@@ -508,6 +585,8 @@ def inspect_calibration_dataset(
         "n_verified": n_verified,
         "n_legacy": n_legacy,
         "skip_reasons": skip_reasons,
+        "resolved_sources": resolved_sources,
+        "unique_images_hashed": len(img_cache),
         "latest_usable_ts": max(usable_ts) if usable_ts else 0.0,
         "latest_revoked_ts": max(revoked_ts) if revoked_ts else 0.0,
     }
@@ -677,12 +756,14 @@ def run_calibration(
             "dataset_fingerprint": ds_info["dataset_fingerprint"],
             "skip_reasons": ds_info["skip_reasons"],
             "dataset_dirs": dataset_dirs,
+            "resolved_sources": ds_info["resolved_sources"],
             "last_check": {
                 "ts": now,
                 "n_etalons": len(samples),
                 "verified_only": bool(verified_only),
                 "dataset_fingerprint": ds_info["dataset_fingerprint"],
                 "skip_reasons": ds_info["skip_reasons"],
+                "resolved_sources": ds_info["resolved_sources"],
                 "baseline_mean_de00": round(base_mean, 4),
                 "loo_mean_de00": round(loo_mean, 4),
                 "best_candidate_params": best_candidate_params,
@@ -745,12 +826,14 @@ def run_calibration(
             "dataset_fingerprint": ds_info["dataset_fingerprint"],
             "skip_reasons": ds_info["skip_reasons"],
             "dataset_dirs": dataset_dirs,
+            "resolved_sources": ds_info["resolved_sources"],
             "last_check": {
                 "ts": now,
                 "n_etalons": len(samples),
                 "verified_only": bool(verified_only),
                 "dataset_fingerprint": ds_info["dataset_fingerprint"],
                 "skip_reasons": ds_info["skip_reasons"],
+                "resolved_sources": ds_info["resolved_sources"],
                 "baseline_mean_de00": round(base_mean, 4),
                 "loo_mean_de00": round(loo_mean, 4),
                 "best_candidate_params": best_candidate_params,
@@ -805,6 +888,8 @@ def run_calibration(
         "verified_only": bool(verified_only),
         "dataset_fingerprint": ds_info["dataset_fingerprint"],
         "skip_reasons": ds_info["skip_reasons"],
+        "resolved_sources": ds_info["resolved_sources"],
+        "unique_images_hashed": ds_info["unique_images_hashed"],
         "model_path": str(model_p) if model_p.exists() else None,
         "report": str(report_p),
     }

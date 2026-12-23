@@ -346,12 +346,17 @@ def _schemefit_freshness(
         if not dirs.get("rect_dir") and not rect_d.exists() and (data_dir / "rect").exists():
             rect_d = data_dir / "rect"
 
+        source_paths = last_check.get("resolved_sources") or calib.get("resolved_sources")
+        if not isinstance(source_paths, dict):
+            source_paths = None
+
         current = _CS.inspect_calibration_dataset(
             etalons_paths=et_paths,
             work_dir=_dir("work_dir", "work"),
             img_dir=_dir("img_dir", "rug_img"),
             rect_dir=rect_d,
             rugs_dir=_dir("rugs_dir", "rugs"),
+            source_paths=source_paths,
             verified_only=verified_only,
         )
         et_total = recolor_etalons_count if recolor_etalons_count is not None else current["usable_count"]
