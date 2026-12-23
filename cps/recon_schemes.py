@@ -7,10 +7,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from typing import Any, Dict, List, Optional
-
-BORDER_RATIO = 2.2          # длиннее этого по одной оси — считаем полосой (для списка без поиска)
-
 
 def _text(v: Any) -> str:
     if isinstance(v, dict):
@@ -23,6 +21,7 @@ class Catalog:
         self.work_dir, self.bundle_path = work_dir, bundle_path
         self._bundle: Optional[Dict[str, dict]] = None
         self._work: Dict[str, tuple] = {}
+        self._tiles: Dict[tuple, dict] = {}
 
     def _bundled(self) -> Dict[str, dict]:
         if self._bundle is None:
@@ -63,49 +62,72 @@ class Catalog:
         if not rows:
             return None
         meta = w.get("meta") or {}
+        # номера Studio (table/fig) и лист нужны классификатору Керимова: по ним он берёт номер таблицы в книге
+        kerimov = bool(re.fullmatch(r"t\d+_f\d+", fid))
+        num = lambda key, alt: w.get(key) if w.get(key) is not None else _int(b.get(alt))
         return {"id": fid, "rows": [str(r) for r in rows], "w": max(len(r) for r in rows), "h": len(rows),
                 "local": local, "rapport": w.get("rapport") if local else None,
                 "palette": (w.get("palette") if local else None) or b.get("palette") or ["#f5f0e6", "#1a1a1a"],
-                "name": meta.get("name") or b.get("name_book") or b.get("name") or "",
+                "sheet": w.get("sheet") or ("kerimov_vol1_patterns" if kerimov else ""),
+                "table": num("table", "cps_table"), "fig": num("fig", "cps_fig"),
+                "kt": w.get("kt"), "kg": w.get("kg"),
+                "name": meta.get("name") or b.get("name_book") or "",
+                "name_az": meta.get("name_az") or b.get("name_az") or b.get("name") or "",
+                "translation": meta.get("translation") or _text(b.get("translation")),
+                "site_id": meta.get("site_id") or "",
                 "source": meta.get("source") or _text((b.get("source_i18n") or {}).get("ru")),
-                "carpet": meta.get("carpet") or b.get("carpet") or "",
-                "_hay": " ".join(_text(v) for v in (fid, meta.get("name"), meta.get("name_az"), meta.get("source"),
-                                                    meta.get("translation"), meta.get("carpet"), b.get("names"),
-                                                    b.get("name_book"), b.get("source_i18n"),
-                                                    b.get("translation"), b.get("carpet"))).lower()}
+                "carpet": meta.get("carpet") or _text(b.get("carpet"))}
 
-    def search(self, q: str = "", offset: int = 0, limit: int = 24) -> Dict[str, Any]:
-        q = str(q or "").strip().lower()
-        hits: List[dict] = []
+    def _tile(self, x: Dict[str, Any]) -> Dict[str, Any]:
+        key = (x["id"], x["local"], self._work.get(x["id"], (None,))[0])
+        if key not in self._tiles:
+            self._tiles[key] = tile(x)
+        return self._tiles[key]
+
+    def index(self) -> Dict[str, Any]:
+        """Все схемы с матрицей без самих матриц: по этому списку редактор ищет и фильтрует."""
+        items, missing = [], []
         for fid in self.ids():
             x = self.get(fid)
             if not x:
+                missing.append(fid)
                 continue
-            if q:
-                if q not in x["_hay"]:
-                    continue
-            elif max(x["w"], x["h"]) < BORDER_RATIO * min(x["w"], x["h"]):
-                continue
-            hits.append(x)
-        hits.sort(key=lambda x: (x["id"].lower() != q, q not in x["id"].lower(), x["id"]))
-        offset = max(0, int(offset))
-        items = [dict({k: v for k, v in x.items() if k not in ("_hay", "rapport", "rows")}, tile=tile(x))
-                 for x in hits[offset:offset + limit]]
-        # точный ID без матрицы — сказать об этом прямо, а не вернуть пустой список
-        missing = bool(q) and not hits and (self._local(q) is not None or q in self._bundled())
-        return {"ok": True, "total": len(hits), "offset": offset, "items": items, "missing_matrix": missing}
+            t = self._tile(x)
+            items.append(dict({k: v for k, v in x.items() if k not in ("rows", "rapport", "palette")},
+                              depth=t["depth"], period=t["period"], repeats=t["period"] < max(x["w"], x["h"])))
+        return {"ok": True, "items": items, "no_matrix": missing}
+
+    def items(self, ids: List[str]) -> Dict[str, Any]:
+        """Матрицы-раппорты для показа выбранной страницы списка."""
+        out = []
+        for fid in ids[:48]:
+            x = self.get(fid)
+            if x:
+                out.append({"id": x["id"], "palette": x["palette"], "tile": self._tile(x), "local": x["local"],
+                            "name": x["name"], "source": x["source"]})
+        return {"ok": True, "items": out}
+
+
+def _int(v: Any) -> Optional[int]:
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return None
 
 
 def _period(lines: List[str]) -> int:
     """Наименьший повтор вдоль длинной оси: ≥97 % совпавших клеток. Нет — вся длина."""
     n = len(lines)
+    width = len(lines[0]) if lines else 0
     for p in range(2, n // 2 + 1):
-        same = total = 0
+        allowed, wrong = 0.03 * (n - p) * width, 0
         for i in range(n - p):
             a, b = lines[i], lines[i + p]
-            total += max(len(a), len(b))
-            same += sum(x == y for x, y in zip(a, b))
-        if total and same >= 0.97 * total:
+            if a != b:
+                wrong += sum(x != y for x, y in zip(a, b))
+                if wrong > allowed:
+                    break
+        else:
             return p
     return n
 

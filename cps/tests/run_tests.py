@@ -3146,6 +3146,13 @@ def t70_recon_strips_step2_t159(pg, ctx):
     pg.mouse.move(*at(w / 2, 40))
     assert pg.evaluate("document.querySelectorAll('#rcHover rect').length") == 1, 'подсветка полосы'
     pg.mouse.click(*at(w / 2, 40)); pg.wait_for_selector('#s2Q')
+    # семейства по ширине (классификатор Керимова), фильтры и поиск по исправленному номеру книги
+    pg.wait_for_selector('#s2List [data-scheme]')
+    fit = pg.get_attribute('[data-fit]', 'data-fit').split()
+    shown = pg.evaluate("[...document.querySelectorAll('#s2List [data-scheme]')].map(d=>d.dataset.family)")
+    assert shown and set(shown) <= set(fit), (fit, shown)
+    pg.fill('#s2Q', '147.2'); pg.wait_for_selector('#s2List [data-scheme="t148_f02"]')
+    assert pg.evaluate("document.querySelectorAll('#s2List [data-scheme]').length") == 1
     pg.fill('#s2Q', 't148_f02'); pg.wait_for_selector('[data-scheme="t148_f02"]'); pg.click('[data-scheme="t148_f02"]')
     pg.wait_for_selector('#s2All'); pg.click('#s2All')
     assert pg.evaluate("document.querySelectorAll('#rgSvg image[data-rcdraft]').length") == 4, 'предпросмотр четырёх сторон'

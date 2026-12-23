@@ -833,11 +833,13 @@ def install(app, data_dir: str, load_rug: Callable[[str], Optional[dict]],
         except ReconError as e:
             return fail(e)
 
+    @app.get("/api/recon/schemes/index")
+    def api_recon_scheme_index():
+        return schemes.index() if schemes else {"ok": True, "items": [], "no_matrix": []}
+
     @app.get("/api/recon/schemes")
-    def api_recon_schemes(q: str = "", offset: int = 0):
-        if not schemes:
-            return {"ok": True, "total": 0, "offset": 0, "items": [], "missing_matrix": False}
-        return schemes.search(q, offset)
+    def api_recon_schemes(ids: str = ""):
+        return schemes.items([x for x in ids.split(",") if x]) if schemes else {"ok": True, "items": []}
 
     @app.post("/api/rugs/{rid}/recon")
     async def api_recon_post(rid: str, request: Request):

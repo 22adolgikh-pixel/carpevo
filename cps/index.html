@@ -3514,7 +3514,7 @@ function rugSetStep(step){
   R.step=step;R.split=null;R.spSel=null;R.fldEd=null;R.joinFrom=null;
   if(step==='rectify'){R.tool='zones';R.showZones=true;R.sel=null;R.rect=false;}
   else if(step==='structure'){R.s2=rcModeGet();R.tool=R.s2==='strips'?'hand':'box';R.showZones=true;R.sel=null;R.rect=layH(R.rug.layout);
-    R.recon=null;R.rcAdd=false;R.rpPick=false;R.rcOrig=false;R.rcSel=null;R.rpId=null;R.sel2=null;R.src2=null;R.frag=null;R.match=null;R.matchPick={};R.draftOn={};R.draftFlip=false;R.s2tab='scheme';}
+    R.recon=null;R.rcAdd=false;R.rpPick=false;R.rcOrig=false;R.rcSel=null;R.rpId=null;R.sel2=null;R.src2=null;R.frag=null;R.match=null;R.matchPick={};R.draftOn={};R.draftFlip=false;R.s2tab='scheme';R.idx=null;R.tiles=null;R.catQ='';R.photoP=undefined;R.fam='fit';R.catN=0;R.onlyNear=false;R.onlyRep=false;}
   else if(step==='recon'){R.tool='hand';R.sel=null;R.rect=layH(R.rug.layout);R.recon=null;R.rcAdd=false;R.rcOrig=false;R.rcSel=null;R.rpId=null;R.rpPick=false;R.rpCache=null;}
   else{R.tool='box';R.rect=layH(R.rug.layout);if(R.showZones==null)R.showZones=true;}
   R.fitNext=true;rugRender();
@@ -3805,9 +3805,9 @@ function rcDock(){
 
 // ---------- T-159: редактор кайм на шаге ② — полоса, схема или фрагмент фото, «по кругу», предпросмотр ----------
 // Проект один и тот же с ④ (R.recon): вкладки ничего друг у друга не копируют
-Object.assign(RC_T.ru,{s2Layers:'Поле и слои',s2Strips:'Кайма и узор',s2Hint:'Наведите на промежуток между двумя линиями и кликните по полосе.',s2Lines:'Линии',s2Strip:'Полоса',s2None:'Полоса не выбрана.',s2Schemes:'Схемы бордюров',s2Photo:'Фрагмент фото',s2Search:'ID, название или «табл. 147»',s2PhotoHint:'Протяните по развёрнутой полосе от начала до конца мотива.',s2Found:'найдено',s2More:'ещё',s2NoMatrix:'У этой схемы нет матрицы.',s2NoLocal:'в локальной копии (data/work) матрицы нет — взята из набора',s2Local:'матрица из локальной копии',s2Round:'По кругу',s2Matched:'подобрано',s2Ambig:'неоднозначно — выберите полосу',s2NoStrips:'нет полос',s2Origin:'выбранная',s2Skip:'— не заполнять —',s2One:'Только эта сторона',s2All:'Все подобранные',s2Preview:'Предпросмотр на ковре (не сохранено)',s2Apply:'Применить',s2Cancel:'Отмена',s2Links:'Узоры по кругу',s2Edit:'② Кайма',s2Palette:'Палитра',s2Cycle:'Цикл цвета тела',s2Flip:'Перевернуть по глубине',s2Partial:'неполных',s2Grid:'Сетка схемы',s2Depth:'глубина',s2Width:'ширина',s2Zoom:'Масштаб',s2Create:'Создайте проект, чтобы работать с полосами.'});
-Object.assign(RC_T.en,{s2Layers:'Field and layers',s2Strips:'Border and motif',s2Hint:'Hover between two lines and click the strip.',s2Lines:'Lines',s2Strip:'Strip',s2None:'No strip selected.',s2Schemes:'Border schemes',s2Photo:'Photo fragment',s2Search:'ID, name or “table 147”',s2PhotoHint:'Drag on the unrolled strip from the start to the end of the motif.',s2Found:'found',s2More:'more',s2NoMatrix:'This scheme has no matrix.',s2NoLocal:'no matrix in the local copy (data/work) — taken from the bundle',s2Local:'matrix from the local copy',s2Round:'All around',s2Matched:'matched',s2Ambig:'ambiguous — choose the strip',s2NoStrips:'no strips',s2Origin:'selected',s2Skip:'— leave empty —',s2One:'This side only',s2All:'All matched',s2Preview:'Preview on the rug (not saved)',s2Apply:'Apply',s2Cancel:'Cancel',s2Links:'Motifs around',s2Edit:'② Border',s2Palette:'Palette',s2Cycle:'Body colour cycle',s2Flip:'Flip in depth',s2Partial:'partial',s2Grid:'Scheme grid',s2Depth:'depth',s2Width:'width',s2Zoom:'Zoom',s2Create:'Create a project to work with strips.'});
-Object.assign(RC_T.az,{s2Layers:'Sahə və qatlar',s2Strips:'Haşiyə və naxış',s2Hint:'İki xətt arasındakı zolağın üstünə gəlib klikləyin.',s2Lines:'Xətlər',s2Strip:'Zolaq',s2None:'Zolaq seçilməyib.',s2Schemes:'Haşiyə sxemləri',s2Photo:'Foto parçası',s2Search:'ID, ad və ya «147»',s2PhotoHint:'Açılmış zolaqda motivin əvvəlindən sonuna qədər dartın.',s2Found:'tapılıb',s2More:'daha',s2NoMatrix:'Bu sxemin matrisi yoxdur.',s2NoLocal:'yerli nüsxədə (data/work) matris yoxdur — toplusundan götürülüb',s2Local:'matris yerli nüsxədən',s2Round:'Bütün tərəflər',s2Matched:'uyğunlaşdırılıb',s2Ambig:'birmənalı deyil — zolağı seçin',s2NoStrips:'zolaq yoxdur',s2Origin:'seçilən',s2Skip:'— doldurma —',s2One:'Yalnız bu tərəf',s2All:'Uyğun olanların hamısı',s2Preview:'Xalçada ilkin baxış (yadda saxlanmayıb)',s2Apply:'Tətbiq et',s2Cancel:'Ləğv et',s2Links:'Dövrə naxışları',s2Edit:'② Haşiyə',s2Palette:'Palitra',s2Cycle:'Gövdə rənginin dövrü',s2Flip:'Dərinliyə görə çevir',s2Partial:'natamam',s2Grid:'Sxem toru',s2Depth:'dərinlik',s2Width:'en',s2Zoom:'Miqyas',s2Create:'Zolaqlarla işləmək üçün layihə yaradın.'});
+Object.assign(RC_T.ru,{kBook:'кн.',kHint:'кандидат для Qaraqaşlı',kNoRep:'повтор в матрице не найден',kWidth:'Ширина полосы',kFit:'Семейства по ширине (подсказка)',kEdge:'Все каймы',kAll:'Весь каталог',kPhotoP:'Раппорт на фото, px',kNear:'только близкие по пропорции и раппорту (±30%)',kOnlyRep:'только с повтором в матрице',s2Layers:'Поле и слои',s2Strips:'Кайма и узор',s2Hint:'Наведите на промежуток между двумя линиями и кликните по полосе.',s2Lines:'Линии',s2Strip:'Полоса',s2None:'Полоса не выбрана.',s2Schemes:'Схемы бордюров',s2Photo:'Фрагмент фото',s2Search:'ID, название или «табл. 147»',s2PhotoHint:'Протяните по развёрнутой полосе от начала до конца мотива.',s2Found:'найдено',s2More:'ещё',s2NoMatrix:'У этой схемы нет матрицы.',s2NoLocal:'в локальной копии (data/work) матрицы нет — взята из набора',s2Local:'матрица из локальной копии',s2Round:'По кругу',s2Matched:'подобрано',s2Ambig:'неоднозначно — выберите полосу',s2NoStrips:'нет полос',s2Origin:'выбранная',s2Skip:'— не заполнять —',s2One:'Только эта сторона',s2All:'Все подобранные',s2Preview:'Предпросмотр на ковре (не сохранено)',s2Apply:'Применить',s2Cancel:'Отмена',s2Links:'Узоры по кругу',s2Edit:'② Кайма',s2Palette:'Палитра',s2Cycle:'Цикл цвета тела',s2Flip:'Перевернуть по глубине',s2Partial:'неполных',s2Grid:'Сетка схемы',s2Depth:'глубина',s2Width:'ширина',s2Zoom:'Масштаб',s2Create:'Создайте проект, чтобы работать с полосами.'});
+Object.assign(RC_T.en,{kBook:'book',kHint:'Qaraqaşlı candidate',kNoRep:'no repeat found in the matrix',kWidth:'Strip width',kFit:'Families by width (hint)',kEdge:'All borders',kAll:'Whole catalog',kPhotoP:'Repeat on photo, px',kNear:'only close in shape and repeat (±30%)',kOnlyRep:'only with a repeat in the matrix',s2Layers:'Field and layers',s2Strips:'Border and motif',s2Hint:'Hover between two lines and click the strip.',s2Lines:'Lines',s2Strip:'Strip',s2None:'No strip selected.',s2Schemes:'Border schemes',s2Photo:'Photo fragment',s2Search:'ID, name or “table 147”',s2PhotoHint:'Drag on the unrolled strip from the start to the end of the motif.',s2Found:'found',s2More:'more',s2NoMatrix:'This scheme has no matrix.',s2NoLocal:'no matrix in the local copy (data/work) — taken from the bundle',s2Local:'matrix from the local copy',s2Round:'All around',s2Matched:'matched',s2Ambig:'ambiguous — choose the strip',s2NoStrips:'no strips',s2Origin:'selected',s2Skip:'— leave empty —',s2One:'This side only',s2All:'All matched',s2Preview:'Preview on the rug (not saved)',s2Apply:'Apply',s2Cancel:'Cancel',s2Links:'Motifs around',s2Edit:'② Border',s2Palette:'Palette',s2Cycle:'Body colour cycle',s2Flip:'Flip in depth',s2Partial:'partial',s2Grid:'Scheme grid',s2Depth:'depth',s2Width:'width',s2Zoom:'Zoom',s2Create:'Create a project to work with strips.'});
+Object.assign(RC_T.az,{kBook:'kitab',kHint:'Qaraqaşlı üçün namizəd',kNoRep:'matrisdə təkrar tapılmayıb',kWidth:'Zolağın eni',kFit:'Enə görə ailələr (ipucu)',kEdge:'Bütün haşiyələr',kAll:'Bütün kataloq',kPhotoP:'Fotoda təkrar, px',kNear:'yalnız nisbət və təkrarı yaxın olanlar (±30%)',kOnlyRep:'yalnız matrisdə təkrarı olanlar',s2Layers:'Sahə və qatlar',s2Strips:'Haşiyə və naxış',s2Hint:'İki xətt arasındakı zolağın üstünə gəlib klikləyin.',s2Lines:'Xətlər',s2Strip:'Zolaq',s2None:'Zolaq seçilməyib.',s2Schemes:'Haşiyə sxemləri',s2Photo:'Foto parçası',s2Search:'ID, ad və ya «147»',s2PhotoHint:'Açılmış zolaqda motivin əvvəlindən sonuna qədər dartın.',s2Found:'tapılıb',s2More:'daha',s2NoMatrix:'Bu sxemin matrisi yoxdur.',s2NoLocal:'yerli nüsxədə (data/work) matris yoxdur — toplusundan götürülüb',s2Local:'matris yerli nüsxədən',s2Round:'Bütün tərəflər',s2Matched:'uyğunlaşdırılıb',s2Ambig:'birmənalı deyil — zolağı seçin',s2NoStrips:'zolaq yoxdur',s2Origin:'seçilən',s2Skip:'— doldurma —',s2One:'Yalnız bu tərəf',s2All:'Uyğun olanların hamısı',s2Preview:'Xalçada ilkin baxış (yadda saxlanmayıb)',s2Apply:'Tətbiq et',s2Cancel:'Ləğv et',s2Links:'Dövrə naxışları',s2Edit:'② Haşiyə',s2Palette:'Palitra',s2Cycle:'Gövdə rənginin dövrü',s2Flip:'Dərinliyə görə çevir',s2Partial:'natamam',s2Grid:'Sxem toru',s2Depth:'dərinlik',s2Width:'en',s2Zoom:'Miqyas',s2Create:'Zolaqlarla işləmək üçün layihə yaradın.'});
 const rcS2=()=>R.step==='structure'&&R.s2==='strips';
 const rcOn=()=>R.step==='recon'||rcS2();
 function rcModeGet(){try{return localStorage.getItem('cps_s2mode')==='strips'?'strips':'layers';}catch(e){return 'layers';}}
@@ -3835,7 +3835,7 @@ function rcHover(e){
   g.innerHTML=`<rect data-hover="${x.side}:${x.a}:${x.b}" x="${X*kx}" y="${Y*ky}" width="${W*kx}" height="${H*ky}" fill="#ffd54a" fill-opacity=".28" stroke="#ffd54a" stroke-width="${2/R.z}"/>`;
 }
 function rcSelect(x){
-  R.sel2={side:x.side,a:x.a,b:x.b};R.frag=null;R.match=null;R.matchPick={};R.rpId=null;R.draftOn={[x.side]:true};
+  R.sel2={side:x.side,a:x.a,b:x.b};R.frag=null;R.photoP=undefined;R.fam='fit';R.catN=K_PAGE;R.match=null;R.matchPick={};R.rpId=null;R.draftOn={[x.side]:true};
   if(R.src2&&R.src2.kind==='photo')R.src2=null;
   rcMatch();rugSide();rugDraw();
 }
@@ -3928,28 +3928,87 @@ function rcRepeatsSvg(p,kx,ky,sw){
   return h;
 }
 
-// каталог схем: запрос к серверу; миниатюра — один раппорт, повторённый в строку
-async function rcSchemes(q,offset){
-  R.cat={q,loading:true,items:offset&&R.cat?R.cat.items:[],total:0};
-  const seq=R.catSeq=(R.catSeq||0)+1;
-  try{const d=await api(`/api/recon/schemes?q=${encodeURIComponent(q)}&offset=${offset||0}`);if(seq!==R.catSeq)return;
-    R.cat={q,loading:false,items:(offset?R.cat.items:[]).concat(d.items),total:d.total,missing:d.missing_matrix};}
-  catch(e){if(seq!==R.catSeq)return;R.cat={q,loading:false,items:[],total:0,error:e.message||String(e)};}
+// каталог схем. Семейство и номер по книге — классификатор Керимова из каталога узоров (kGet/kMatch);
+// список приходит без матриц, матрицы — только для показанных строк
+const K_PAGE=16,K_NEAR=1.3;
+async function rcSchemeIndex(){
+  if(R.idx&&(R.idx.loading||R.idx.items))return;
+  R.idx={loading:true};
+  try{const d=await api('/api/recon/schemes/index');R.idx={items:d.items,noMatrix:new Set(d.no_matrix)};}
+  catch(e){R.idx={error:e.message||String(e)};}
   rcCatalog();
+}
+// раппорт на фото, px: наименьший сдвиг вдоль полосы, при котором она лучше всего совпадает сама с собой
+function rcPeriod(strip){
+  const W=strip.width,H=strip.height,d=strip.getContext('2d').getImageData(0,0,W,H).data;let best=0,bp=0;
+  for(let P=8;P<=Math.min(240,W/3);P++){let e=0,n=0;
+    for(let y=1;y<H-1;y+=2)for(let i=0;i+P<W;i+=2){const a=(y*W+i)*4,b=a+P*4;e+=Math.abs(d[a]-d[b])+Math.abs(d[a+1]-d[b+1])+Math.abs(d[a+2]-d[b+2]);n++;}
+    e/=n||1;if(!bp||e<best*0.97){best=e;bp=P;}}
+  return bp||null;
+}
+// подсказка по ширине: доля полосы в отступе поля своей стороны. Это эвристика Studio, в книге таких размеров нет
+function rcWidthFamilies(p,x){
+  const f=p.frame.field,m={top:f[1],left:f[0],right:p.rect.w-f[0]-f[2],bottom:p.rect.h-f[1]-f[3]}[x.side],rel=(x.d1-x.d0)/(m||1);
+  return {rel,keys:rel<0.09?['su','bead']:rel<0.15?['bead','chain','entry']:rel<0.22?['small','entry','chain']:rel<0.3?['small','main']:['main']};
+}
+const rcRugHinted=()=>/(qara|gara)(g|ğ|q)a(ş|s|sh)l|[кг]арагашл/i.test(`${R.rug&&R.rug.title||''} ${R.rug&&R.rug.composition||''}`);
+// отобранный и отсортированный список для выбранной полосы
+function rcCandidates(p,x){
+  const q=(R.catQ||'').trim(),H=x.d1-x.d0,P=R.photoP,fit=rcWidthFamilies(p,x),fam=R.fam||'fit';
+  let list=R.idx.items.map(it=>{const k=kGet(it),nat=it.period*H/it.depth;return {it,k,nat,ratio:P?nat/P:null};});
+  if(q)list=list.filter(c=>kMatch(c.it,q));          // поиск смотрит во всём каталоге, фильтры не мешают
+  else{
+    list=list.filter(c=>fam==='all'||(fam==='fit'?fit.keys.includes(c.k.key):fam==='edge'?KEDGE.includes(c.k.key):c.k.key===fam));
+    if(R.onlyNear&&P)list=list.filter(c=>Math.max(c.ratio,1/c.ratio)<=K_NEAR);
+    if(R.onlyRep)list=list.filter(c=>c.it.repeats);
+  }
+  const hint=c=>rcRugHinted()&&c.k.hint?0:1,off=c=>c.ratio?Math.abs(Math.log(c.ratio)):0,exact=c=>c.it.id===q.toLowerCase()||c.k.ref===q?0:1;
+  return list.sort((a,b)=>exact(a)-exact(b)||hint(a)-hint(b)||b.it.repeats-a.it.repeats||off(a)-off(b)||a.it.id.localeCompare(b.it.id,undefined,{numeric:true}));
 }
 function rcThumb(cv,it){const t=rcTileCanvas(it.tile,it.palette),w=cv.width,h=cv.height,g=cv.getContext('2d'),u=t.width*h/t.height;g.imageSmoothingEnabled=false;
   for(let x=0;x<w;x+=u)g.drawImage(t,x,0,u,h);}
+async function rcTiles(ids){
+  R.tiles=R.tiles||{};const need=ids.filter(i=>!R.tiles[i]);if(!need.length)return false;
+  need.forEach(i=>R.tiles[i]={wait:true});
+  try{const d=await api('/api/recon/schemes?ids='+need.map(encodeURIComponent).join(','));d.items.forEach(t=>R.tiles[t.id]=t);}
+  catch(e){need.forEach(i=>delete R.tiles[i]);fail(e);return false;}
+  return true;
+}
 function rcCatalog(){
-  const E=$('s2List');if(!E)return;const c=R.cat;
-  if(!c||(c.loading&&!c.items.length)){E.innerHTML='<span class="spin"></span>';return;}
+  const E=$('s2List'),p=rcProject(),x=rcSelStrip(p);if(!E||!x)return;const c=R.idx;
+  if(!c||c.loading){E.innerHTML='<span class="spin"></span>';return;}
   if(c.error){E.innerHTML=`<p class="rcmsg">${esc(c.error)}</p>`;return;}
-  E.innerHTML=`${c.missing?`<p class="rcmsg" data-nomatrix>⚠ ${esc(rcT('s2NoMatrix'))}</p>`:''}<p class="mut" style="margin:2px 0">${esc(rcT('s2Found'))}: ${c.total}</p>`+
-    c.items.map((it,i)=>`<div data-scheme="${esc(it.id)}" style="cursor:pointer;margin:4px 0;padding:3px;border:1px solid ${R.src2&&R.src2.kind==='scheme'&&R.src2.scheme.id===it.id?'#7cff6b':'var(--ln)'};border-radius:5px">
-      <canvas width="260" height="34" style="width:100%;height:34px;display:block"></canvas><small>${esc(it.id)} · ${esc(it.name)}${it.source?` · ${esc(it.source)}`:''}</small></div>`).join('')+
-    (c.items.length<c.total?`<button id="s2More">${esc(rcT('s2More'))}</button>`:'');
-  E.querySelectorAll('[data-scheme]').forEach((d,i)=>{rcThumb(d.querySelector('canvas'),c.items[i]);
-    d.onclick=()=>{R.src2={kind:'scheme',scheme:c.items[i]};R.rpId=null;rugSide();rugDraw();};});
-  const m=E.querySelector('#s2More');if(m)m.onclick=()=>rcSchemes(c.q,c.items.length);
+  const list=rcCandidates(p,x),shown=list.slice(0,R.catN||K_PAGE),q=(R.catQ||'').trim().toLowerCase();
+  const gone=!list.length&&c.noMatrix.has(q),px=v=>Math.round(v*10)/10;
+  E.innerHTML=`${gone?`<p class="rcmsg" data-nomatrix>⚠ ${esc(rcT('s2NoMatrix'))}</p>`:''}<p class="mut" style="margin:2px 0">${esc(rcT('s2Found'))}: ${list.length}</p>`+
+    shown.map(({it,k,nat,ratio})=>{const on=R.src2&&R.src2.kind==='scheme'&&R.src2.scheme.id===it.id;
+      return `<div data-scheme="${esc(it.id)}" data-family="${k.key}" style="cursor:pointer;margin:4px 0;padding:3px;border:1px solid ${on?'#7cff6b':'var(--ln)'};border-radius:5px">
+      <canvas width="260" height="34" style="width:100%;height:34px;display:block"></canvas>
+      <small><b>${esc(it.id)}</b>${k.ref?` · ${esc(rcT('kBook'))} ${esc(k.ref)}`:''} · ${esc(KF[k.key])}${k.why&&k.why!=='Подпись'?` <span class="mut">(${esc(k.why)})</span>`:''} · ${esc(it.name_az||it.name)}${rcRugHinted()&&k.hint?` · <span style="color:#7cff6b">${esc(rcT('kHint'))}</span>`:''}
+      <br><span class="${ratio&&Math.max(ratio,1/ratio)>K_NEAR?'rcmsg':'mut'}">${esc(rcT('rep'))} ${px(nat)} px${ratio?` · ×${ratio.toFixed(2)}`:''}${it.repeats?'':` · ${esc(rcT('kNoRep'))}`}</span></small></div>`;}).join('')+
+    (shown.length<list.length?`<button id="s2More">${esc(rcT('s2More'))}</button>`:'');
+  const draw=()=>E.querySelectorAll('[data-scheme]').forEach(d=>{const t=(R.tiles||{})[d.dataset.scheme];if(t&&t.tile)rcThumb(d.querySelector('canvas'),t);});
+  draw();rcTiles(shown.map(v=>v.it.id)).then(got=>{if(got)rcCatalog();});
+  E.querySelectorAll('[data-scheme]').forEach(d=>d.onclick=async()=>{const id=d.dataset.scheme;await rcTiles([id]);const t=R.tiles[id];if(!t||!t.tile)return;
+    R.src2={kind:'scheme',scheme:t};R.rpId=null;rugSide();rugDraw();});
+  const m=E.querySelector('#s2More');if(m)m.onclick=()=>{R.catN=(R.catN||K_PAGE)+K_PAGE;rcCatalog();};
+}
+function rcFilters(p,x){
+  const fit=rcWidthFamilies(p,x),fam=R.fam||'fit';
+  const opt=(v,l)=>`<option value="${v}" ${fam===v?'selected':''}>${esc(l)}</option>`;
+  return `<p class="mut" data-fit="${fit.keys.join(' ')}" style="margin:6px 0 2px">${esc(rcT('kWidth'))} ${Math.round(fit.rel*100)}% → ${fit.keys.map(k=>esc(KF[k])).join(', ')}</p>
+    <select id="s2Fam" style="width:100%">${opt('fit',rcT('kFit'))}${opt('edge',rcT('kEdge'))}${opt('all',rcT('kAll'))}${KEDGE.map(k=>opt(k,KF[k])).join('')}</select>
+    <label class="rgrow" style="gap:6px;margin-top:4px">${esc(rcT('kPhotoP'))} <input id="s2P" type="number" min="4" step="0.5" value="${R.photoP||''}" style="width:80px"></label>
+    <label class="rgrow"><input type="checkbox" id="s2Near" ${R.onlyNear?'checked':''}> ${esc(rcT('kNear'))}</label>
+    <label class="rgrow"><input type="checkbox" id="s2Rep" ${R.onlyRep?'checked':''}> ${esc(rcT('kOnlyRep'))}</label>`;
+}
+function rcFilterBind(){
+  const set=()=>{R.catN=K_PAGE;rcCatalog();};
+  $('s2Q').oninput=e=>{clearTimeout(R.catT);R.catT=setTimeout(()=>{R.catQ=e.target.value;set();},200);};
+  $('s2Fam').onchange=e=>{R.fam=e.target.value;set();};
+  $('s2P').onchange=e=>{R.photoP=+e.target.value||null;set();};
+  $('s2Near').onchange=e=>{R.onlyNear=e.target.checked;set();};
+  $('s2Rep').onchange=e=>{R.onlyRep=e.target.checked;set();};
 }
 
 function rcStripPanel(E,r){
@@ -3964,6 +4023,7 @@ function rcStripPanel(E,r){
   if(st.rect){done(`<p class="rcmsg" id="rcStale">⚠ ${esc(rcT('stRect'))}</p>${ro?'':`<button id="rcRefresh">${esc(rcT('refresh'))}</button>`}`);
     $('rcRefresh')&&($('rcRefresh').onclick=()=>{if(confirm(rcT('refreshAsk')))rugReconSend({action:'refresh'});});return;}
   const x=rcSelStrip(p),src=R.src2,tab=R.s2tab||'scheme',draft=rcDraft(p);
+  if(x&&R.photoP===undefined){const im=$('rgImg');if(im&&im.complete&&im.naturalWidth)R.photoP=rcPeriod(rcStrip(im,p,x));}
   const label=v=>`${Math.round(v.d0)}–${Math.round(v.d1)} px`;
   let round='';
   if(x&&src&&(src.kind==='scheme'||R.frag)){
@@ -3987,7 +4047,7 @@ function rcStripPanel(E,r){
     ${x?`<div id="s2Scroll" style="overflow-x:auto"><canvas id="s2Canvas" style="display:block;touch-action:none"></canvas></div>
       <div class="rgrow" style="gap:4px"><button data-s2tab="scheme" class="${tab==='scheme'?'pri':''}">${esc(rcT('s2Schemes'))}</button><button data-s2tab="photo" class="${tab==='photo'?'pri':''}">${esc(rcT('s2Photo'))}</button></div>
       ${info}${round}
-      ${tab==='scheme'?`<input id="s2Q" type="search" placeholder="${esc(rcT('s2Search'))}" value="${esc(R.cat?R.cat.q:'')}" style="width:100%;margin:6px 0"><div id="s2List"></div>`:`<p class="mut">${esc(rcT('s2PhotoHint'))}</p>`}`
+      ${tab==='scheme'?`${rcFilters(p,x)}<input id="s2Q" type="search" placeholder="${esc(rcT('s2Search'))}" value="${esc(R.catQ||'')}" style="width:100%;margin:6px 0"><div id="s2List"></div>`:`<p class="mut">${esc(rcT('s2PhotoHint'))}</p>`}`
       :`<p class="mut">${esc(rcT('s2None'))}</p>`}
     ${links?`<h4>${esc(rcT('s2Links'))}</h4>${links}`:''}
     ${S.can_undo&&!ro?`<div class="rgrow" style="margin-top:8px"><button id="rcUndo">${esc(rcT('undo'))}</button></div>`:''}`);
@@ -3999,8 +4059,7 @@ function rcStripPanel(E,r){
   if(!x)return;
   E.querySelectorAll('[data-s2tab]').forEach(b=>b.onclick=()=>{R.s2tab=b.dataset.s2tab;R.src2=R.s2tab==='photo'?{kind:'photo'}:null;R.frag=null;rugSide();rugDraw();});
   rcStripCanvas(p,x,tab);
-  if(tab==='scheme'){const q=$('s2Q');q.oninput=()=>{clearTimeout(R.catT);R.catT=setTimeout(()=>rcSchemes(q.value,0),250);};
-    if(!R.cat)rcSchemes('',0);else rcCatalog();}
+  if(tab==='scheme'){rcFilterBind();rcSchemeIndex();rcCatalog();}
   E.querySelectorAll('[data-on]').forEach(c=>c.onchange=()=>{R.draftOn[c.dataset.on]=c.checked;rugSide();rugDraw();});
   E.querySelectorAll('[data-pick]').forEach(c=>c.onchange=()=>{R.matchPick[c.dataset.pick]=c.value;R.draftOn[c.dataset.pick]=!!c.value;rugSide();rugDraw();});
   $('s2One')&&($('s2One').onclick=()=>{R.draftOn={[x.side]:true};rugSide();rugDraw();});
