@@ -2404,7 +2404,51 @@ async function renameFigure(nid){const F=S.fig;if(!nid||nid===F.id)return;if(!/^
   await saveFigure(true);await api('/api/rename/'+encodeURIComponent(F.id),{new_id:nid});F.id=nid;await refreshFigures();$('cur').textContent=nid;stat('переименовано','ok');}
 
 /* ============================ 4. КАТАЛОГ ============================ */
-const TYPEF={'':()=>true,bw:f=>!f.color&&!f.photo,color:f=>!!f.color&&!f.photo,border:f=>!!f.border&&!f.photo,photo:f=>!!f.photo};
+// Kerimov II, pp. 123–126. Reference numbers are book numbers, not Studio IDs.
+// Snapshot of book_map.json and references in legend.csv, tables 130–132.
+const [KBOOK,KLINKS]=[{"1":[1,{}],"2":[2,{}],"3":[3,{}],"4":[4,{}],"5":[5,{}],"6":[6,{}],"7":[7,{}],"8":[8,{}],"9":[9,{"3":4,"4":3}],"10":[10,{"5":6,"6":5}],"11":[11,{}],"12":[12,{}],"13":[13,{"6":7,"7":6}],"14":[14,{}],"15":[15,{}],"16":[16,{"5":6,"6":5}],"17":[17,{}],"18":[18,{}],"19":[19,{"8":9,"9":8}],"20":[20,{}],"21":[21,{}],"22":[22,{}],"23":[23,{}],"24":[24,{}],"25":[25,{}],"26":[26,{}],"27":[27,{"13":14,"14":13}],"28":[28,{}],"29":[29,{"6":8,"7":6,"10":7,"8":9,"9":10}],"30":[30,{}],"31":[31,{"12":13,"13":12}],"32":[32,{"2":3,"3":2}],"33":[33,{}],"34":[34,{}],"35":[35,{}],"36":[36,{}],"37":[37,{}],"38":[38,{}],"39":[39,{}],"40":[40,{}],"41":[41,{}],"42":[42,{}],"43":[43,{}],"44":[44,{}],"45":[45,{}],"46":[46,{"9":8,"10":9,"12":10,"8":11,"11":12}],"47":[47,{}],"48":[48,{}],"49":[49,{}],"50":[50,{}],"51":[51,{"5":6,"6":5}],"52":[52,{}],"53":[53,{}],"54":[54,{}],"55":[55,{}],"56":[56,{}],"57":[57,{}],"58":[58,{}],"59":[59,{}],"60":[60,{}],"61":[61,{}],"62":[62,{}],"63":[63,{}],"70":[70,{}],"71":[71,{"6":7,"7":6}],"72":[72,{}],"73":[73,{}],"74":[74,{"7":8,"8":9,"9":7}],"75":[75,{}],"76":[76,{}],"77":[77,{}],"78":[78,{}],"79":[79,{}],"80":[80,{}],"81":[81,{}],"82":[82,{}],"83":[83,{}],"84":[84,{}],"85":[85,{}],"86":[86,{}],"87":[87,{}],"88":[88,{}],"89":[89,{"1":4,"2":1,"3":2,"4":3,"5":6,"6":5}],"90":[90,{}],"91":[91,{}],"92":[92,{}],"93":[93,{}],"94":[94,{}],"95":[95,{}],"96":[96,{"5":6,"6":7,"7":8,"8":5}],"97":[97,{}],"98":[98,{}],"99":[99,{}],"100":[100,{}],"101":[101,{}],"102":[102,{}],"103":[103,{}],"104":[104,{}],"105":[105,{}],"106":[106,{}],"107":[107,{}],"108":[108,{}],"109":[109,{}],"110":[110,{}],"111":[111,{}],"112":[112,{}],"113":[113,{}],"114":[114,{}],"115":[115,{}],"116":[116,{}],"117":[117,{}],"118":[118,{}],"119":[119,{}],"120":[120,{}],"121":[121,{}],"122":[122,{}],"123":[123,{}],"124":[124,{}],"125":[125,{}],"126":[126,{}],"127":[127,{}],"128":[128,{}],"129":[129,{}],"131":[130,{"1":11,"2":12,"3":13,"4":14,"5":15,"6":16,"7":17,"8":18,"9":19,"10":20,"11":21,"12":22,"13":23,"14":24,"15":25,"16":26,"17":1,"18":2,"19":3,"20":4,"21":5,"22":6,"23":7,"24":8,"25":9,"26":10}],"132":[131,{}],"133":[132,{}],"134":[133,{}],"135":[134,{}],"136":[135,{}],"137":[136,{}],"138":[137,{}],"139":[138,{}],"140":[139,{}],"141":[140,{}],"142":[141,{}],"143":[142,{}],"144":[143,{}],"145":[144,{}],"146":[145,{}],"147":[146,{}],"148":[147,{}],"149":[148,{}],"150":[149,{}],"151":[150,{}],"152":[151,{}],"153":[152,{}],"154":[153,{}],"155":[154,{}],"156":[155,{}],"157":[156,{"2":3,"3":2}],"158":[157,{}],"159":[158,{}],"160":[159,{}],"161":[160,{}],"162":[161,{}],"163":[162,{}],"164":[163,{}],"166":[164,{"5":4,"6":5,"4":6,"7":8,"9":7,"8":9}],"167":[165,{"3":4,"4":3}],"168":[166,{}],"169":[167,{}],"170":[168,{}],"171":[169,{"3":4,"4":3}],"172":[170,{"4":5,"5":6,"6":4}],"173":[171,{}],"174":[172,{}],"175":[173,{}],"176":[174,{}],"177":[175,{}],"178":[176,{}],"179":[177,{}],"180":[178,{}],"181":[179,{}],"182":[180,{}],"183":[181,{}],"184":[182,{}],"185":[183,{}],"186":[184,{}],"187":[185,{}],"188":[186,{}],"189":[187,{}],"190":[188,{}],"191":[189,{}],"192":[190,{}],"193":[191,{"1":2,"2":3,"3":4,"4":5,"5":6,"6":7,"7":8,"8":1}],"194":[192,{}],"195":[193,{}],"196":[194,{}],"197":[195,{}],"198":[196,{}],"199":[197,{}],"200":[198,{}],"201":[199,{}],"202":[200,{}],"203":[201,{}],"205":[202,{}],"206":[203,{}],"207":[204,{}],"208":[205,{}],"209":[206,{}],"210":[207,{}],"211":[208,{}],"212":[209,{}],"213":[210,{}],"214":[211,{}],"215":[212,{}],"216":[213,{}],"217":[214,{}],"218":[215,{}],"219":[216,{}],"221":[217,{}],"222":[218,{}],"223":[219,{}],"224":[220,{}],"225":[221,{}],"226":[222,{}],"227":[223,{}],"228":[224,{}],"229":[225,{}],"230":[226,{}],"231":[227,{}],"232":[228,{}],"233":[229,{}],"234":[230,{}],"235":[231,{}],"236":[232,{}],"237":[233,{}],"238":[234,{}],"239":[235,{}],"240":[236,{}],"241":[237,{}],"242":[238,{"2":3,"3":2}],"243":[239,{"1":3,"2":1,"3":2}]},{"134.1":["130.1"],"134.2":["130.2"],"134.3":["130.3"],"134.6":["130.4"],"134.8":["130.5"],"134.5":["130.6"],"134.10":["130.7"],"134.11":["130.8"],"134.15":["130.9"],"134.19":["130.10"],"135.2":["130.11"],"135.7":["130.12"],"135.9":["130.13"],"136.3":["130.14"],"136.7":["130.15"],"136.9":["130.16"],"137.4":["130.17"],"137.7":["130.18"],"137.8":["130.19"],"138.1":["130.20"],"138.2":["130.21"],"138.3":["130.22"],"138.5":["130.23"],"138.8":["130.24"],"139.7":["130.25"],"140.3":["130.26"],"141.1":["131.1"],"141.2":["131.2","131.3"],"141.3":["131.4"],"141.7":["131.5"],"142.2":["131.6"],"144.1":["131.7"],"144.5":["131.8","131.9"],"144.6":["131.10"],"140.6":["131.11","131.14"],"146.2":["131.12"],"1.3":["131.13"],"147.2":["131.15"],"148.6":["131.16"],"148.1":["131.17"],"150.2":["131.18"],"150.3":["131.19"],"155.3":["132.1"],"155.4":["132.2"],"149.1":["132.3","132.4"],"149.2":["132.5"],"149.3":["132.6"],"149.4":["132.7"],"151.6":["132.8"],"156.6":["132.9"],"154.2":["132.10","132.11","132.12","132.13","132.14"],"152.4":["132.15"],"153.5":["132.16"]}];
+const KF={su:'Су · линии',bead:'Аламунджук · бусины',entry:'Медахил',chain:'Зенджире',small:'Малая кайма',main:'Основная кайма',edge:'Прочие каймы',med:'Медальоны',corner:'Углы',buta:'Бута',flora:'Растения и цветы',bird:'Птицы',animal:'Другие животные',human:'Люди',object:'Предметы',geo:'Геометрия',whole:'Ковры и изделия',other:'Без семейства'};
+const KALIASES={su:'su линия обводка',bead:'сичандиши мышиные зубки alamuncuq аламунджук пунктир',entry:'медахил mədaxil medaxil',chain:'зенджир zəncirə галун',small:'балахашие бала хашийе bala haşiyə',main:'анахашие серединная кайма ana haşiyə ara haşiyə',med:'гёль göl',corner:'künc',buta:'buta'};
+const KEDGE=['su','bead','entry','chain','small','main','edge'];
+function kNorm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ə/g,'e').replace(/ı/g,'i').replace(/ё/g,'е').replace(/[^a-zа-я0-9]+/g,' ').trim()}
+function kInfo(f){
+ const ker=/kerimov_vol1/i.test(f.sheet||''), b=ker&&(KBOOK[f.table]||(f.table>=64&&f.table<=69?[Number(f.table),{}]:null));
+ const n=f.kt??(b?b[0]:null), g=f.kg??(b?(b[1][f.fig]||f.fig):null);
+ const ref=n&&g?n+'.'+g:'', links=KLINKS[ref]||[];
+ const from=(a,i)=>a===130?(i<=10?'bead':i<=24?'entry':'chain'):a===131?(i<=5?'chain':i<=16?'small':'main'):a===132?'main':'';
+ let key=from(n,g), why=key?'Подпись':'';
+ const linked=[...new Set(links.map(x=>from(...x.split('.').map(Number))))];
+ if(!key&&linked.length===1&&n>=130){key=linked[0];why='Ссылка '+links.join(', ')}
+ if(!key&&n>=133&&n<=158){
+  key=n===133?'su':n===134?'bead':n<=138?'entry':n<=141?'chain':n<=147?'small':'main';
+  why='По таблице · проверить';
+ }
+ const s=[f.name_az,f.name,f.translation].join(' ').toLowerCase();
+ if(!key&&n>=199){key='whole';why='По таблице · проверить'}
+ if(!key){
+  for(const [k,re] of [
+   ['edge',/haşiy|кайм|бордюр|медахил|зенджир|джаг(?: |$)|ala haş|ələm/],
+   ['corner',/кунч|угол поля|künc|угловой/],['med',/медальон|\bgöl\b|гёль/],
+   ['buta',/бута|buta/],['bird',/птиц|птич|утк|павлин|петух|куриц|сокол|орёл|голубь|quş/],
+   ['human',/человек|всадник|женщин|реб[её]нок|мужчин/],
+   ['animal',/животн|дракон|овц|баран|верблюд|рыб|лошад|собак|олен|змея|змеи|кошк|конь|бык|лев |коз[аы]|бабочк/],
+   ['object',/ваза|цветочниц|кувшин|подсвечник|канделябр|горшок|топор|ножниц|серьг|чаш[аик]|гребень|чайник|зеркало|гюльдан/],
+   ['flora',/цвето[кч]|цветы|розетк|дерев|растен|лист|гранат|ветк|ветв|виноград|яблок|бутон|gül|çiçək|ağac/],
+   ['geo',/ромб|квадрат|треугол|восьмиугол|звезд|звёзд|зигзаг|крест|полос[аы]|реш[её]тк/]
+  ])if(re.test(s)){key=k;why='По названию · проверить';break}
+ }
+ if(!key&&ker&&n>=159&&n<=163){key='edge';why='По таблице · проверить'}
+ if(!key){key='other';why='Нужна сверка'}
+ const hint=({ '147.2':1,'191.3':1,'135.4':1,'147.6':1,'149.1':1,'150.1':1 })[ref];
+ const az=/карагашлы|гарагашлы|qara[ğq]aşlı/i.test(f.carpet||'');
+ const search=kNorm([f.id,f.name_az,f.name,f.translation,f.site_id,f.carpet,/alma ələm/i.test(f.name_az||'')?'алма элям алма алем':'',KF[key],KALIASES[key],ref,ref&&('табл '+n+' рис '+g),az||hint?'qaraqaşlı карагашлы гарагашлы garagashli':'',hint?'кандидат':'',KEDGE.includes(key)?'бордюр кайма':''].join(' '));
+ return {key,why,ref,search,hint,az}
+}
+const kCache=new WeakMap();
+function kGet(f){if(!kCache.has(f))kCache.set(f,kInfo(f));return kCache.get(f)}
+function kMatch(f,q){if(/^t\d+_f\d+$/i.test(q.trim()))return f.id===q.trim().toLowerCase();if(/^\d+\.\d+$/.test(q.trim()))return kGet(f).ref===q.trim();const s=kGet(f).search;return kNorm(q).split(' ').every(x=>s.includes(x))}
+
+const TYPEF={'':()=>true,bw:f=>!f.color&&!f.photo,color:f=>!!f.color&&!f.photo,border:f=>(!!f.border||KEDGE.includes(kGet(f).key))&&!f.photo,photo:f=>!!f.photo};
 const TYPEL=[['','все'],['bw','узор ЧБ'],['color','узор цветной'],['border','бордюр'],['photo','фото']];
 function viewSwitch(noUpl){
   const nq=S.figures.filter(f=>f.auto&&f.size&&!f.done&&!f.photo).length;
@@ -2419,14 +2463,15 @@ const DIFFL=[['','любая'],['simple','простой'],['medium','средн
 const DIFFRU={simple:'простой',medium:'средний',complex:'сложный',ultra:'ультра'};
 const CSORT={'':['как в таблице',()=>0],name:['по названию',(a,b)=>String(dispName(a)||a.id).localeCompare(String(dispName(b)||b.id),'ru')],todo:['сначала не принятые',(a,b)=>(!!a.done)-(!!b.done)]};
 function patOk(f){const q=norm(S.catQ);
-  return srcOk(f)&&(!q||[f.id,f.name_az,f.name,f.translation,f.site_id].some(v=>norm(v).includes(q)))&&TYPEF[S.catType||''](f)&&(!S.catDiff||f.diff_est===S.catDiff)&&(!S.catRev||f.review)&&(!S.catNoSite||!f.site_id);}
+  return srcOk(f)&&(!S.kFamily||kGet(f).key===S.kFamily)&&(!q||kMatch(f,S.catQ))&&TYPEF[S.catType||''](f)&&(!S.catDiff||f.diff_est===S.catDiff)&&(!S.catRev||f.review)&&(!S.catNoSite||!f.site_id);}
 function catList(){return S.figures.filter(f=>patOk(f)&&(!S.catAuto||f.auto)&&(!S.catOnly||f.done)).sort((CSORT[S.catSort||'']||CSORT[''])[1]);}
-function patResetAll(){S.catQ='';S.catType='';S.catDiff='';S.catRev=S.catAuto=S.catNoSite=S.catOnly=false;S.fsrc=null;S.ftab=null;patTree();patRender();}
+function patResetAll(){S.kFamily='';S.catQ='';S.catType='';S.catDiff='';S.catRev=S.catAuto=S.catNoSite=S.catOnly=false;S.fsrc=null;S.ftab=null;patTree();patRender();}
 function patRender(){S.mode==='queue'?renderQueue():S.mode==='cat'&&renderCatalog();}
 function patChips(){const C=$('patChips');if(!C)return;const ch=[];
   const add=(l,k)=>ch.push(`<span class="rgfch">${esc(l)}<button data-pclr="${k}" aria-label="снять: ${esc(l)}">✕</button></span>`);
   if(S.fsrc)add('Источник: '+srcTitle(S.fsrc)+(S.ftab!=null?' · табл. '+S.ftab:''),'src');
   if(S.catQ)add('Поиск: «'+S.catQ+'»','q');
+  if(S.kFamily)add(KF[S.kFamily],'family');
   if(S.catType)add('Тип: '+(TYPEL.find(x=>x[0]===S.catType)||['',S.catType])[1],'type');
   if(S.catDiff)add('Сложность: '+(DIFFRU[S.catDiff]||S.catDiff),'diff');
   if(S.catRev)add('⚠ на пересмотр','rev');
@@ -2435,7 +2480,7 @@ function patChips(){const C=$('patChips');if(!C)return;const ch=[];
   C.innerHTML=ch.join('')+(ch.length?'<button class="sm" id="patChipsAll">сбросить всё</button>':'');
   const A=$('patChipsAll');if(A)A.onclick=patResetAll;
   C.querySelectorAll('[data-pclr]').forEach(b=>b.onclick=()=>{const k=b.dataset.pclr;
-    if(k==='src'){S.fsrc=null;S.ftab=null;}else if(k==='q')S.catQ='';else if(k==='type')S.catType='';else if(k==='diff')S.catDiff='';
+    if(k==='family')S.kFamily='';else if(k==='src'){S.fsrc=null;S.ftab=null;}else if(k==='q')S.catQ='';else if(k==='type')S.catType='';else if(k==='diff')S.catDiff='';
     else if(k==='rev')S.catRev=false;else if(k==='auto')S.catAuto=false;else if(k==='only')S.catOnly=false;else if(k==='nosite')S.catNoSite=false;
     patTree();patRender();});}
 /* «Вид»: размер карточек и ссылки на файлы; запоминается в браузере */
@@ -2479,6 +2524,7 @@ function renderCatalog(){
   C.innerHTML=patBar(figs.length)+`<div class="pstat">${figs.length} из ${S.figures.length} · ${done} готово</div>
   <div class="pcards"><div class="cards">${figs.map(f=>`<div class="card" data-id="${esc(f.id)}"><div class="im"><img loading="lazy" src="${f.size?('/out/'+encodeURIComponent(f.id)+'_x12.png'):('/api/crop/'+encodeURIComponent(f.id))}?t=${Math.round(f.t)}"></div>
     <div class="t"><span class="dot ${f.done?'done':(f.size?'mid':'')}" style="display:inline-block;margin-right:5px"></span>${esc(dispName(f)||f.id)}${f.name_az_auto?'<small data-tip="черновик из кириллицы — проверьте">черн.</small>':''}${f.auto?` <span class="dchip" style="background:var(--yel)" data-tip="автооцифровка, ещё не проверена · уверенность ${Math.round((f.auto_conf??0)*100)}%">⚡</span>`:''}${f.review?' <span class="dchip rev" data-tip="отмечено на пересмотр">⚠</span>':''}</div>
+    <div class="mut" title="${esc(kGet(f).why)}">${esc(KF[kGet(f).key])} ${kGet(f).ref?'· '+kGet(f).ref:''} ${kGet(f).hint?'· кандидат Qaraqaşlı':''}</div>
     <div class="m">${esc(f.id)}${f.translation?' · '+esc(f.translation):''}${f.carpet?' · '+esc(f.carpet):''}${f.size?' · '+f.size[0]+'×'+f.size[1]:''}${f.colors?' · '+f.colors+' цв.':''}</div>
     <div class="m">${f.site_id?'→ '+esc(f.site_id):'<span style="color:var(--bad)">нет привязки к сайту</span>'}</div>
     ${f.size?`<div class="m files">${[['.png','PNG','1 узел = 1 пиксель, фон прозрачный'],['_x12.png','×12','крупно, фон прозрачный, без сетки'],['_bg.png','×12 фон','крупно, с цветом фона'],['_grid.png','сетка','сетка отдельным прозрачным слоем'],['.svg','SVG','векторный']].map(([suf,l,tp])=>`<a href="/out/${encodeURIComponent(f.id)}${suf}?t=${Math.round(f.t)}" target="_blank" data-tip="${tp}">${l}</a>`).join(' · ')} · <a href="#" data-pbr-open="${esc(f.id)}" data-tip="Объёмный 2.5D-ворс (PBR Wool Pile)">🧶 2.5D</a> · <a href="/api/open/export/${encodeURIComponent(f.id)}.svg" download="${esc(f.id)}.svg">SVG&nbsp;v2</a> · <a href="/api/open/export/${encodeURIComponent(f.id)}.json" download="${esc(f.id)}.json">JSON</a></div>`:''}</div>`).join('')}</div>${figs.length?'':'<div class="info">Ничего не найдено по этим фильтрам. <button class="sm" id="patEmptyReset">сбросить всё</button></div>'}</div>`;
@@ -7264,18 +7310,21 @@ function patTree(){const L=$('left');if(!L)return;S.srcOpen=S.srcOpen||new Set()
   const F=S.figures.filter(srcOk),base=Q?F.filter(f=>f.auto&&f.size&&!f.done&&!f.photo):F;
   const G=(key,title,body)=>`<details class="fg" data-pfold="${key}" ${S.fold[key]?'':'open'}><summary>${title}</summary>${body}</details>`;
   const opt=(attr,val,label,n,cur)=>`<button class="pn ${cur?'cur':''}" ${attr}="${val}"><span class="ch"></span><span class="nm">${label}</span><span class="c">${n}</span></button>`;
+  const kCounts={};for(const f of base.filter(TYPEF[S.catType||''])){const k=kGet(f).key;kCounts[k]=(kCounts[k]||0)+1}
+  const kPanel='<select id="kFamily" aria-label="Семейство узора" style="width:100%"><option value="">Все семейства</option>'+Object.entries(KF).map(([k,l])=>`<option value="${k}" ${S.kFamily===k?'selected':''}>${l} · ${kCounts[k]||0}</option>`).join('')+'</select>';
   const typeH=`<div class="ptree">${TYPEL.map(([k,l])=>opt('data-ft',k,l,base.filter(TYPEF[k]).length,(S.catType||'')===k)).join('')}</div>`;
   const diffH=`<div class="ptree">${DIFFL.map(([k,l])=>opt('data-fd',k,l,k?base.filter(f=>f.diff_est===k).length:base.length,(S.catDiff||'')===k)).join('')}</div>`;
   const stH=`<div class="ptree">${(Q?[]:[opt('data-fs','only','Принято (готово)',F.filter(f=>f.done).length,S.catOnly),opt('data-fs','auto','⚡ Не проверены (автооцифровка)',F.filter(f=>f.auto).length,S.catAuto)]).concat([opt('data-fs','rev','⚠ На пересмотр',base.filter(f=>f.review).length,S.catRev),opt('data-fs','nosite','Без привязки к сайту',base.filter(f=>!f.site_id).length,S.catNoSite)]).join('')}</div>`;
   const thr=S.qThr??0.25;
   const massH=Q?G('mass','Массовое принятие',`<div class="fl-pad"><label class="fl" data-tip="Риск = 1 − уверенность + флаги + нарушения симметрии. Ниже порога — рисунок, скорее всего, верен.">Порог риска ≤ <b id="qThrV">${thr.toFixed(2)}</b><input type="range" id="qThr" min="0.05" max="0.8" step="0.05" value="${thr}"></label><button class="sm" id="qPickAll" data-tip="выделить все карточки, которые сейчас видны (с учётом источника и фильтров)">выбрать все показанные (${qItems().length})</button> <button class="sm" id="qPickSure">выбрать надёжные (${qItems().filter(f=>qrisk(f)<=thr).length})</button></div>`):'';
-  const act=!!(S.fsrc||S.catQ||S.catType||S.catDiff||S.catRev||S.catNoSite||(!Q&&(S.catAuto||S.catOnly)));
+  const act=!!(S.kFamily||S.fsrc||S.catQ||S.catType||S.catDiff||S.catRev||S.catNoSite||(!Q&&(S.catAuto||S.catOnly)));
   L.innerHTML=`<div class="fhead"><b>Фильтры</b><span class="sp"></span><button class="lnk" id="patFReset" ${act?'':'hidden'}>сбросить всё</button></div>`+
-    G('src','Источник',srcH)+G('type','Тип рисунка',typeH)+G('diff','Сложность',diffH)+G('st','Статус и привязка',stH)+massH;
+    G('src','Источник',srcH)+G('type','Тип рисунка',typeH)+G('family','Семейство',kPanel)+G('diff','Сложность',diffH)+G('st','Статус и привязка',stH)+massH;
   const re=()=>{patTree();patRender();};
   L.querySelectorAll('[data-tog]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const k=e.dataset.tog;S.srcOpen.has(k)?S.srcOpen.delete(k):S.srcOpen.add(k);patTree();});
   L.querySelectorAll('.pn[data-src]').forEach(b=>b.onclick=()=>{const k=b.dataset.src||null,t=b.dataset.tab;
     if(t!=null){S.fsrc=k;S.ftab=t==='—'?null:t;}else if(S.fsrc===k&&S.ftab==null&&k){S.fsrc=null;}else{S.fsrc=k;S.ftab=null;if(k)S.srcOpen.add(k);}re();});
+  L.querySelector('#kFamily').onchange=e=>{S.kFamily=e.target.value;re()};
   L.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>{S.catType=b.dataset.ft;re();});
   L.querySelectorAll('[data-fd]').forEach(b=>b.onclick=()=>{S.catDiff=b.dataset.fd;re();});
   L.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{const k=b.dataset.fs,m={only:'catOnly',auto:'catAuto',rev:'catRev',nosite:'catNoSite'}[k];S[m]=!S[m];re();});
