@@ -8679,6 +8679,14 @@ def install(app, DATA, D_WORK):
         "invalidate_mission_cache": _invalidate_mission_cache,
     }
     threading.Thread(target=repair_parts, daemon=True).start()   # после того как определены img_path и остальное
+    try: from . import recon as _recon
+    except ImportError: import recon as _recon
+    def _recon_rect(rid):                                        # T-157: выпрямление, к которому привязан проект реконструкции
+        if not rect_path(rid): return None
+        try:
+            with open(os.path.join(D_RECT, os.path.basename(rid) + ".q.json"), encoding="utf-8") as f: return json.load(f)
+        except (OSError, ValueError): return None
+    _recon.install(app, DATA, load, _recon_rect, user)
     try: from . import studio_extensions as _se
     except ImportError: import studio_extensions as _se
     _se.install_extensions(app, DATA, D_WORK, load_rug=load, d_rugs=D_RUGS, img_path_fn=img_path, rect_path_fn=rect_path)
