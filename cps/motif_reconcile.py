@@ -10,6 +10,11 @@ import json
 import os
 import time
 from pathlib import Path
+
+try:
+    from . import recolor_etalons as RE
+except ImportError:
+    import recolor_etalons as RE
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 try:
@@ -442,7 +447,8 @@ def apply_reconcile_action(
                 vrows = vrec.get("rows")
                 vpal = vrec.get("palette")
                 if isinstance(vrows, list) and vrows and isinstance(vpal, list) and vpal:
-                    target["recolor"] = {"palette": [str(c) for c in vpal], "rows": [str(rw) for rw in vrows]}
+                    # T-156: перенос раскраски варианта — палитра проекта, не эталон
+                    target["recolor"] = RE.style_coloring(target.get("recolor"), vpal, vrows)
         target["status"] = "confirmed"
         target["certainty"] = "sure"
         target["confirmed_by"] = who

@@ -845,7 +845,7 @@ select{--chv:var(--mut)}
 /* v12.96: раздел «Источники» */
 #srScr{position:fixed;left:64px;right:0;top:48px;bottom:0;display:none;grid-template-columns:248px 1fr 300px;background:var(--bg);z-index:21}
 /* T-136 + T-138 + T-139: Центр ревизии (#rcnScr) */
-#rcnScr{position:fixed;left:64px;right:0;top:48px;bottom:0;display:none;grid-template-rows:auto minmax(0,1fr);background:var(--bg);z-index:21}
+#rcnScr{position:fixed;left:64px;right:0;top:48px;bottom:0;display:none;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);background:var(--bg);z-index:21}
 #rcnTop{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 16px;min-height:48px;background:var(--pan);border-bottom:1px solid var(--ln)}
 #rcnTop h2{margin:0 8px 0 0;font-size:14px;font-weight:700;white-space:nowrap}
 #rcnTop .rcntabs{display:flex;gap:0;align-items:stretch;align-self:stretch}
@@ -853,9 +853,9 @@ select{--chv:var(--mut)}
 #rcnTop .rcntabs button:hover{color:var(--tx);background:var(--pan2)}
 #rcnTop .rcntabs button.cur{background:var(--sel);color:var(--tx);border-bottom-color:var(--acc);font-weight:500}
 #rcnScr .rcnbody{display:grid;grid-template-columns:320px 1fr;min-height:0}
-#rcnScr .rcnbody.notnav{grid-template-columns:1fr}
+#rcnScr .rcnbody.notnav{grid-template-columns:minmax(0,1fr)}
 #rcnScr .rcnbody.notnav #rcnNav{display:none}
-#rcnScr .rcngrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+#rcnScr .rcngrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px}
 #rcnScr .rcnpair{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}
 #rcnScr .rcnpair-side{display:flex;flex-direction:column;gap:4px;min-width:0;background:#111318;border:1px solid var(--ln);border-radius:var(--r-sm);padding:6px}
 #rcnScr .rcnpair-side img{width:100%;height:125px;object-fit:contain;border-radius:4px;background:#0a0b0e}
@@ -912,7 +912,7 @@ select{--chv:var(--mut)}
 #rcnScr .rcncrop.chk{border-color:var(--on);box-shadow:0 0 0 1px var(--on)}
 #rcnScr .rcn-chk{position:absolute;top:14px;left:14px;width:18px;height:18px;z-index:2;accent-color:var(--on);cursor:pointer}
 #rcnBulkBar{position:sticky;top:-18px;z-index:12;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;margin:0 0 12px;background:var(--bg);border-bottom:1px solid var(--ln);box-shadow:0 4px 12px rgba(0,0,0,.35)}
-#rcnBulkBar .rcn-subflt{display:inline-flex;gap:0;border-bottom:1px solid var(--ln);margin-right:6px}
+#rcnBulkBar .rcn-subflt{display:inline-flex;flex-wrap:wrap;max-width:100%;gap:0;border-bottom:1px solid var(--ln);margin-right:6px}
 #rcnBulkBar .rcn-subflt button{min-height:28px;height:28px;padding:0 10px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--mut);font-size:12px}
 #rcnBulkBar .rcn-subflt button.cur{background:var(--sel);color:var(--tx);font-weight:600;border-bottom-color:var(--acc)}
 #rcnScr .rcncrop .rcnthumb{width:100%;height:140px;object-fit:contain;background:#111;border-radius:var(--r-sm)}
@@ -4893,8 +4893,12 @@ async function rugRecolorOpen(m,opts){
       </div>
       <div class="rc-foot">
         <div id="rcStatusNote" class="mut" style="font-size:11px;min-height:14px"></div>
-        ${schIdx>=0&&schIdx<schMarks.length-1?`<button class="pri" id="rcSaveNextBtn" title="Сохранить и перейти к следующему узору (⌘Enter)">✓ Сохранить и следующий</button>
-        <button id="rcSaveBtn" ${m&&r?'':'disabled'}>✓ Сохранить раскраску</button>`:`<button class="pri" id="rcSaveBtn" title="⌘Enter" ${m&&r?'':'disabled'}>✓ Сохранить раскраску</button>`}
+        ${schIdx>=0&&schIdx<schMarks.length-1?`<button class="pri" id="rcSaveNextBtn" title="⌘Enter">${esc(rcT('saveNext'))}</button>
+        <button id="rcSaveBtn" ${m&&r?'':'disabled'}>${esc(rcT('save'))}</button>`:`<button class="pri" id="rcSaveBtn" title="⌘Enter" ${m&&r?'':'disabled'}>${esc(rcT('save'))}</button>`}
+        <small class="mut">${esc(rcT('styleNote'))}</small>
+        ${m&&r&&m.recolor&&m.recolor.purpose==='style'?`<button class="sm" id="rcRevertBtn">${esc(rcT('revert'))}</button>`:''}
+        <button id="rcRefBtn" ${m&&r?'':'disabled'} title="${esc(rcT('refHelp'))}">${esc(rcT('toRef'))}</button>
+        <small class="mut">${esc(rcT('refHelp'))}</small>
       </div>
     </aside>
   </div>`;
@@ -5165,7 +5169,7 @@ async function rugRecolorOpen(m,opts){
     m.box=b.map(v=>+v.toFixed(5));delete m.poly;rugSaveSoon();rugDraw();reloadOrig();
   });
 
-  const updSaveBtn=()=>{const b=$('rcSaveBtn');if(!b)return;const cnt=sameMarks.filter(x=>selMarkIds.has(x.id)).length||1;b.textContent=cnt>1?`✓ Сохранить в ${cnt} отмеч. (и ML)`:'✓ Сохранить раскраску';};
+  const updSaveBtn=()=>{const b=$('rcSaveBtn');if(!b)return;const cnt=sameMarks.filter(x=>selMarkIds.has(x.id)).length||1;b.textContent=cnt>1?rcT('saveN').replace('{n}',cnt):rcT('save');};
   updSaveBtn();
   $('rcSelAllSame')&&($('rcSelAllSame').onclick=()=>{sameMarks.forEach(x=>selMarkIds.add(x.id));$('rcBody').querySelectorAll('.rc-same-chk').forEach(c=>c.checked=true);updSaveBtn();});
   $('rcSelNoneSame')&&($('rcSelNoneSame').onclick=()=>{selMarkIds.clear();selMarkIds.add(m.id);$('rcBody').querySelectorAll('.rc-same-chk').forEach(c=>c.checked=(c.dataset.id===m.id));updSaveBtn();});
@@ -5456,12 +5460,38 @@ async function rugRecolorOpen(m,opts){
     try{
       if(R.rug&&R.rug.id===curR.id)await rugSaveNow();
       else if(curR&&curR.marks)await api('/api/rugs/'+encodeURIComponent(curR.id),{marks:curR.marks.map(x=>({id:x.id,box:x.box,zone:x.zone,motif:x.motif,motif_text:x.motif_text,scheme:x.scheme,scheme_variant:x.scheme_variant||'',group:x.group,certainty:x.certainty,status:x.status,note:x.note,angle:x.angle||0,flip:x.flip||0,machine:x.machine||0,score:x.score||0,xfer:x.xfer||'',variant:x.variant||'',partial:x.partial?1:0,poly:x.poly||null,recolor:x.recolor||null}))});
-      const sv=await api('/api/rugs/'+encodeURIComponent(curR.id)+'/recolor_save',{mark_id:m.id,scheme:effScheme,box:getRbox(),angle:m.angle||0,flip:m.flip||0,palette:pal,rows:outRows,who:(window.ME&&ME.name)||'studio'});
-      if(sv&&sv.etalon_count!=null)updMissionUI(sv.etalon_count,sv.target,true);
-      await refreshMission(true);
-      if($('rcStatusNote'))$('rcStatusNote').textContent=`✓ Сохранено в ${targets.length} узор(а) и эталоны ML${sv&&sv.etalon_count!=null?` (${sv.etalon_count} / ${sv.target||15})`:''}`;
-      stat(`✓ раскраска сохранена (${targets.length} узор.)`,'ok');if(R.on)rugSide();}catch(e){fail(e);}
+      // T-156: сервер пометил раскраску как палитру проекта — берём назначение обратно в открытый ковёр
+      await rcPull(curR);
+      if($('rcStatusNote'))$('rcStatusNote').textContent=`${rcT('savedStyle')} (${targets.length})`;
+      stat(rcT('savedStyle'),'ok');if(R.on)rugSide();}catch(e){fail(e);}
   };
+  const rcPull=async cur=>{
+    const fresh=await api('/api/rugs/'+encodeURIComponent(cur.id));
+    const by={};(fresh.marks||[]).forEach(x=>by[x.id]=x.recolor||null);
+    [cur,R.rug,r].forEach(obj=>{if(obj&&obj.id===cur.id)(obj.marks||[]).forEach(x=>{if(x.id in by){if(by[x.id])x.recolor=by[x.id];else delete x.recolor;}});});
+  };
+  $('rcRefBtn')&&($('rcRefBtn').onclick=async()=>{
+    if(!r||!m||!curParentId||!confirm(rcT('refHelp')+'\n\n'+rcT('refConfirm')))return;
+    try{
+      if(R.saveT)await rugSaveNow();
+      const sv=await api('/api/rugs/'+encodeURIComponent(r.id)+'/recolor_save',{verified:true,rect:ro?1:0,mark_id:m.id,scheme:curParentId,box:getRbox(),angle:m.angle||0,flip:m.flip||0,palette:pal,rows:grid.map(rw=>rw.map(i2c).join('')),who:(window.ME&&ME.name)||'studio'});
+      if(sv&&sv.etalon_count!=null)updMissionUI(sv.etalon_count,sv.target,true);
+      if($('rcStatusNote'))$('rcStatusNote').textContent=`${rcT('savedRef')} (${sv.etalon_count} / ${sv.target||15})`;
+      stat(rcT('savedRef'),'ok');
+    }catch(e){fail(e);}
+  });
+  $('rcRevertBtn')&&($('rcRevertBtn').onclick=async()=>{
+    const cur=(R.rug&&R.rug.id===r.id)?R.rug:r;
+    const liveM=(cur.marks||[]).find(x=>x.id===m.id)||m;
+    liveM.recolor={revert:true};
+    try{
+      if(R.rug&&R.rug.id===cur.id)await rugSaveNow();
+      else await api('/api/rugs/'+encodeURIComponent(cur.id),{marks:cur.marks});
+      await rcPull(cur);
+      const again=((R.rug&&R.rug.id===cur.id)?R.rug:cur).marks.find(x=>x.id===m.id);
+      close();if(again)await rugRecolorOpen(again,opts);
+    }catch(e){fail(e);}
+  });
   $('rcSaveBtn')&&($('rcSaveBtn').onclick=doSave);
   $('rcSaveNextBtn')&&($('rcSaveNextBtn').onclick=async()=>{await doSave();if(schIdx>=0&&schIdx<schMarks.length-1)switchToMark(schMarks[schIdx+1]);});
   drawSch();setRcTool(mode);setCurHex(curColor);
@@ -7024,7 +7054,7 @@ const RCN={
   zone:'all',q:'',sel:null,selVariant:'',groups:[],counts:{all:0,field:0,border:0,dispute:0},loading:false,age:0.15,cflt:'pending',strictLayout:true,
   twStatus:'pending',twQ:'',twPairs:[],twCounts:{all:0,pending:0,resolved:0},twOff:0,twTotal:0,twLim:120,
   schFlt:'pending',schQ:'',schItems:[],schCounts:{all:0,pending:0,baku_shirvan:0,confirmed:0},schOff:0,schTotal:0,schLim:120,
-  rcStatus:'pending',rcQ:'',rcItems:[],rcCounts:{all:0,pending:0,etalon:0,bad:0},rcOff:0,rcTotal:0,rcLim:80,
+  rcStatus:'pending',rcQ:'',rcItems:[],rcCounts:{all:0,pending:0,etalon:0,bad:0},rcOff:0,rcTotal:0,rcLim:24,
   shSchool:'',shPool:null,
   _seq:0,error:null,
   lastIdx:null
@@ -7081,11 +7111,12 @@ async function rcnLoad(){
       RCN.schCounts=d.counts||{all:RCN.schItems.length,pending:0,baku_shirvan:0,confirmed:0};
       RCN.schTotal=d.total!=null?d.total:RCN.schItems.length;
     }else if(RCN.tab==='recolors'){
-      const qs=new URLSearchParams({rect_hires:String(rh),status:RCN.rcStatus||'pending',limit:String(RCN.rcLim||80),offset:String(RCN.rcOff||0)});
+      const qs=new URLSearchParams({rect_hires:String(rh),status:RCN.rcStatus||'pending',limit:String(RCN.rcLim||24),offset:String(RCN.rcOff||0)});
       if(RCN.rcQ&&RCN.rcQ.trim())qs.set('q',RCN.rcQ.trim());
       const d=await api('/api/revision/recolors?'+qs.toString());
       if(seq!==RCN._seq)return;
       RCN.rcItems=d.items||[];
+      RCN.rcUndo=d.undo||null;
       RCN.rcCounts=d.counts||{all:RCN.rcItems.length,pending:0,etalon:0,bad:0};
       RCN.rcTotal=d.total!=null?d.total:RCN.rcItems.length;
     }else if(RCN.tab==='showcase'){
@@ -7524,69 +7555,133 @@ function rcnDrawPreviewCanvas(cv,preview){
     }
   }
 }
+const RC_RU={"pending":"Ожидают","accepted":"Похоже","fix":"Исправить","shape":"Форма","skipped":"Пропущенные","etalon":"Эталоны","bad":"Мимо","all":"Все","search":"поиск схемы, ковра…","selAll":"Выбрать видимые","selNone":"Снять","selected":"выбрано","accept":"≈ Похоже","fixBtn":"✎ Исправить","shapeBtn":"▦ Форма верна","skip":"Пропустить","undo":"↶ Отменить","retry":"Повторить только неудавшиеся","toRef":"☆ В эталон…","revoke":"Отозвать эталон","help":"Быстрая оценка относится только к предсказанию: эталоны и карточки ковров не меняются. Клавиши: A похоже, F исправить, H форма, S пропустить, Ctrl+Z отмена.","refHelp":"Эталон — только точный образец: области, контур и цвета совпадают с фото. По нему настраивается калибровка. Если есть сомнения, отложите.","refConfirm":"Я сверил с фото. Записать в эталоны?","revokeConfirm":"Убрать этот эталон из отбора? История сохранится.","reason":"Причина (по желанию)","r_none":"не указана","r_form":"форма","r_outline":"контур","r_background":"фон","r_color":"цвет","r_scheme":"схема","noPred":"предсказания пока нет — обновите","kindLegacy":"старая запись","kindRef":"проверен","saved":"Записано","failed":"не прошло","undone":"Отменено","empty":"Пар по этому фильтру нет.","crop":"Кроп","loading":"Загружаю пары…","save":"✓ Сохранить раскраску","saveNext":"✓ Сохранить и следующий","saveN":"✓ Сохранить в {n} отмеч.","styleNote":"«Сохранить» — это палитра проекта, не эталон.","revert":"↶ Прежняя палитра","savedStyle":"✓ Палитра проекта сохранена","savedRef":"✓ Записано в эталоны"};
+let RC_DICT={};
+function rcT(k){return RC_DICT['rc.'+k]||RC_RU[k]||k;}
+// тот же словарь и то же правило выбора языка, что у static/studio_ext.js (по умолчанию ru)
+async function rcLoadLang(lang){try{const res=await fetch('/api/i18n/studio/'+lang+'.json',{cache:'no-store'});if(res.ok)RC_DICT=await res.json();}catch(e){}
+  if(typeof RCN!=='undefined'&&RCN.on&&RCN.tab==='recolors')rcnRender();}
+rcLoadLang(localStorage.getItem('cps_studio_ext_lang')||'ru');
+const RC_ACT={accept:'quick.accept',fix:'quick.fix',shape:'shape',skip:'skip'};
+const RC_REASONS=['','form','outline','background','color','scheme'];
+function rcnBatchId(){return 'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+async function rcnReview(action,list,reason){
+  if(!list.length||RCN.rcBusy)return;
+  RCN.rcBusy=true;
+  // повтор после обрыва связи идёт с тем же batch — сервер не запишет дважды
+  const key=action+'|'+(reason||'')+'|'+list.map(x=>x.ver+':'+((x.review&&x.review.id)||'')).join(',');
+  if(!RCN.rcPend||RCN.rcPend.key!==key)RCN.rcPend={key,batch:rcnBatchId()};
+  try{
+    const res=await api('/api/revision/recolors/review',{batch:RCN.rcPend.batch,action,reason:action==='quick.fix'?(reason||''):'',
+      items:list.map(x=>({rid:x.rid,mark_id:x.mark_id,scheme:x.scheme,ver:x.ver,prev:(x.review&&x.review.id)||null}))});
+    RCN.rcPend=null;
+    const bad=(res.results||[]).filter(x=>!x.ok);
+    RCN.rcFailed=bad.length?{action,reason,keys:bad.map(x=>x.rid+'|'+x.mark_id),errors:[...new Set(bad.map(x=>x.error))]}:null;
+    stat(rcT('saved')+': '+(res.saved+res.duplicates)+(bad.length?` · ${rcT('failed')}: ${bad.length} (${RCN.rcFailed.errors.join(', ')})`:''),bad.length?'err':'ok');
+    await rcnLoad();
+  }catch(e){fail(e);}finally{RCN.rcBusy=false;}
+}
+async function rcnUndo(){
+  const u=RCN.rcUndo;if(!u||RCN.rcBusy)return;
+  RCN.rcBusy=true;
+  try{const res=await api('/api/revision/recolors/review/undo',{batch:u.batch});RCN.rcFailed=null;
+    stat(rcT('undone')+': '+res.undone,'ok');await rcnLoad();}catch(e){fail(e);}finally{RCN.rcBusy=false;}
+}
+function rcnSelectedItems(){
+  return [...document.querySelectorAll('#rcnScr .rcn-chk:checked')].map(c=>(RCN.rcItems||[])[+c.dataset.idx]).filter(x=>x&&x.rateable);
+}
+function rcnRecolorKey(e){
+  if(!(typeof RCN!=='undefined'&&RCN.on&&RCN.tab==='recolors')||!$('modal').hidden)return;
+  const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&ae.type!=='checkbox')return;
+  if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'){e.preventDefault();e.stopImmediatePropagation();rcnUndo();return;}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const act={KeyA:'accept',KeyF:'fix',KeyH:'shape',KeyS:'skip'}[e.code];if(!act)return;
+  let list=rcnSelectedItems();
+  if(!list.length){const card=ae&&ae.closest&&ae.closest('.rcncrop');const it=card&&(RCN.rcItems||[])[+card.dataset.idx];if(it&&it.rateable)list=[it];}
+  e.preventDefault();e.stopImmediatePropagation();
+  if(list.length)rcnReview(RC_ACT[act],list,($('rcnReason')||{}).value||'');
+}
+window.addEventListener('keydown',rcnRecolorKey,true);
+$('langSel')&&$('langSel').addEventListener('change',e=>rcLoadLang(e.target.value));
 function rcnRenderRecolors(M,ro){
-  const c=RCN.rcCounts||{all:0,pending:0,etalon:0,bad:0};
+  const c=RCN.rcCounts||{};
   const items=RCN.rcItems||[];
+  const reasonOpts=RC_REASONS.map(x=>`<option value="${x}">${esc(rcT('r_'+(x||'none')))}</option>`).join('');
+  const failed=RCN.rcFailed;
   M.innerHTML=`<div id="rcnBulkBar">
-      <div class="rcn-subflt" role="tablist" aria-label="Статус раскрасок">
-        <button data-rcs="pending" class="${RCN.rcStatus==='pending'?'cur':''}">Ожидают (${c.pending||0})</button>
-        <button data-rcs="etalon" class="${RCN.rcStatus==='etalon'?'cur':''}">Эталоны (${c.etalon||0})</button>
-        <button data-rcs="bad" class="${RCN.rcStatus==='bad'?'cur':''}">Мимо (${c.bad||0})</button>
-        <button data-rcs="all" class="${RCN.rcStatus==='all'?'cur':''}">Все (${c.all||0})</button>
+      <div class="rcn-subflt" role="tablist">
+        ${['pending','accepted','fix','shape','skipped','etalon','bad','all'].map(k=>`<button data-rcs="${k}" class="${RCN.rcStatus===k?'cur':''}">${esc(rcT(k))} (${c[k]||0})</button>`).join('')}
       </div>
-      <input id="rcnRcQ" value="${esc(RCN.rcQ)}" placeholder="поиск схемы, ковра…" style="width:200px">
+      <input id="rcnRcQ" value="${esc(RCN.rcQ)}" placeholder="${esc(rcT('search'))}" style="width:180px">
       <span class="sp"></span>
-      ${ro?'':`<button class="sm" id="rcnSelAll">Выбрать все (${items.length})</button>
-      <button class="sm" id="rcnSelNone">Снять</button>
-      <span class="mut" id="rcnSelCnt" style="font-size:12px">выбрано: 0</span>
-      <button class="sm pri2" id="rcnRcGood" disabled>👍 В эталон</button>
-      <button class="sm" id="rcnRcBad" disabled>👎 Мимо</button>`}
+      ${ro?'':`<button class="sm" id="rcnSelAll">${esc(rcT('selAll'))}</button>
+      <button class="sm" id="rcnSelNone">${esc(rcT('selNone'))}</button>
+      <span class="mut" id="rcnSelCnt" aria-live="polite" style="font-size:12px"></span>
+      <button class="sm pri2" id="rcnRcGood" disabled>${esc(rcT('accept'))}</button>
+      <button class="sm" id="rcnRcFix" disabled>${esc(rcT('fixBtn'))}</button>
+      <select id="rcnReason" aria-label="${esc(rcT('reason'))}" title="${esc(rcT('reason'))}">${reasonOpts}</select>
+      <button class="sm" id="rcnRcShape" disabled>${esc(rcT('shapeBtn'))}</button>
+      <button class="sm" id="rcnRcSkip" disabled>${esc(rcT('skip'))}</button>
+      <button class="sm" id="rcnRcUndo" ${RCN.rcUndo?'':'disabled'}>${esc(rcT('undo'))}${RCN.rcUndo?' ('+RCN.rcUndo.n+')':''}</button>
+      ${failed?`<button class="sm" id="rcnRcRetry">${esc(rcT('retry'))} (${failed.keys.length})</button>`:''}`}
+      <small class="mut" style="flex-basis:100%">${esc(rcT('help'))}</small>
     </div>
-    <div class="rcngrid">${RCN.loading&&!items.length?'<p class="mut">Загружаю пары автораскраски SchemeFit…</p>':
-      items.map((it,idx)=>`<div class="rcncrop" data-idx="${idx}">
-        ${ro?'':`<input type="checkbox" class="rcn-chk" data-idx="${idx}" title="Shift+клик — выделить диапазон">`}
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-left:${ro?0:24}px">
+    <div class="rcngrid">${RCN.loading&&!items.length?`<p class="mut">${esc(rcT('loading'))}</p>`:
+      items.map((it,idx)=>{const can=!ro&&it.rateable,isRef=it.status==='etalon';
+        const tag=it.review?rcT(it.status)+(it.review.reason?' · '+rcT('r_'+it.review.reason):''):(isRef?rcT(it.etalon_kind==='reference'?'kindRef':'kindLegacy'):(it.preview&&it.preview.r2?`R² ${Number(it.preview.r2).toFixed(2)}`:''));
+        return `<div class="rcncrop" data-idx="${idx}" tabindex="0">
+        ${can?`<input type="checkbox" class="rcn-chk" data-idx="${idx}" aria-label="${esc((it.scheme_name||it.scheme)+' · '+(it.rug_title||it.rid))}">`:''}
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-left:${can?24:0}px">
           <b style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(it.scheme_name||it.scheme)}</b>
-          <span class="rcn-sim">${it.preview&&it.preview.r2?`R² ${Number(it.preview.r2).toFixed(2)}`:esc(it.status)}</span>
+          <span class="rcn-sim">${esc(tag)}</span>
         </div>
         <div class="rcnpair">
           <div class="rcnpair-side">
             <img loading="lazy" src="${esc(it.crop_url)}" alt="">
-            <small>Кроп · ${esc(it.rug_title||it.rid)}</small>
+            <small>${esc(rcT('crop'))} · ${esc(it.rug_title||it.rid)}</small>
           </div>
           <div class="rcnpair-side">
             <canvas class="rcn-rc-cv" data-rcv="${idx}"></canvas>
-            <small>SchemeFit · ${esc(it.scheme)}</small>
+            <small>${it.rateable||isRef?'SchemeFit · '+esc(it.scheme):esc(rcT('noPred'))}</small>
           </div>
         </div>
         <div class="rcnacts">
-          ${ro?'':`<button class="sm pri2" data-rc-act="etalon" data-idx="${idx}">👍 В эталон</button>`}
-          ${ro?'':`<button class="sm" data-rc-act="bad" data-idx="${idx}">👎 Мимо</button>`}
-          <button class="sm" data-rc-pbr="${idx}" title="Открыть живой 2.5D-ворс этой раскраски">🧶 2.5D ворс</button>
-          <button class="sm" data-rc-edit="${idx}" title="Открыть редактор раскраски">🎨</button>
+          ${can?`<button class="sm pri2" data-rc-act="accept" data-idx="${idx}">${esc(rcT('accept'))}</button>
+          <button class="sm" data-rc-act="fix" data-idx="${idx}">${esc(rcT('fixBtn'))}</button>
+          <button class="sm" data-rc-act="shape" data-idx="${idx}">${esc(rcT('shapeBtn'))}</button>
+          <button class="sm" data-rc-act="skip" data-idx="${idx}">${esc(rcT('skip'))}</button>
+          <button class="sm" data-rc-ref="${idx}" title="${esc(rcT('refHelp'))}">${esc(rcT('toRef'))}</button>`:''}
+          ${!ro&&isRef?`<button class="sm" data-rc-revoke="${idx}">${esc(rcT('revoke'))}</button>`:''}
+          <button class="sm" data-rc-pbr="${idx}" title="2.5D">🧶 2.5D</button>
+          <button class="sm" data-rc-edit="${idx}" title="🎨">🎨</button>
         </div>
-      </div>`).join('')||'<p class="mut">Пар для ревизии раскрасок по текущим фильтрам нет.</p>'}</div>${rcnPagerHtml(RCN.rcOff||0,RCN.rcLim||80,RCN.rcTotal||0)}`;
-  rcnBindPager(M,'rcOff',RCN.rcLim||80,RCN.rcTotal||0);
+      </div>`;}).join('')||`<p class="mut">${esc(rcT('empty'))}</p>`}</div>${rcnPagerHtml(RCN.rcOff||0,RCN.rcLim||24,RCN.rcTotal||0)}`;
+  rcnBindPager(M,'rcOff',RCN.rcLim||24,RCN.rcTotal||0);
   M.querySelectorAll('[data-rcv]').forEach(cv=>{const it=items[+cv.dataset.rcv];if(it&&it.preview)rcnDrawPreviewCanvas(cv,it.preview);});
-  M.querySelectorAll('[data-rcs]').forEach(b=>b.onclick=()=>{RCN.rcStatus=b.dataset.rcs;RCN.rcOff=0;rcnLoad();});
+  M.querySelectorAll('[data-rcs]').forEach(b=>b.onclick=()=>{RCN.rcStatus=b.dataset.rcs;RCN.rcOff=0;RCN.rcFailed=null;rcnLoad();});
   const qi=$('rcnRcQ');if(qi){let t=null;qi.oninput=()=>{RCN.rcQ=qi.value;RCN.rcOff=0;clearTimeout(t);t=setTimeout(rcnLoad,220);};}
-  const upd=rcnBindShiftSelect(M,ro,sel=>{
-    if($('rcnRcGood'))$('rcnRcGood').disabled=!sel.length;
-    if($('rcnRcBad'))$('rcnRcBad').disabled=!sel.length;
+  rcnBindShiftSelect(M,ro,sel=>{
+    if($('rcnSelCnt'))$('rcnSelCnt').textContent=rcT('selected')+': '+sel.length;
+    ['rcnRcGood','rcnRcFix','rcnRcShape','rcnRcSkip'].forEach(id=>{if($(id))$(id).disabled=!sel.length;});
+    if($('rcnRcGood'))$('rcnRcGood').textContent=rcT('accept')+(sel.length?' ('+sel.length+')':'');
   });
-  const sendRecolors=async(action,list)=>{
-    if(!list.length)return;
-    if($('rcnRcGood'))$('rcnRcGood').disabled=true;
-    if($('rcnRcBad'))$('rcnRcBad').disabled=true;
-    try{const res=await api('/api/revision/recolors/bulk',{action,items:list});
-      stat((action==='etalon'?'Добавлено в эталоны: ':'Отклонено: ')+(res.updated||list.length),'ok');
-      await rcnLoad();
-    }catch(e){upd();fail(e);}
-  };
-  const payloadOf=it=>({rid:it.rid,mark_id:it.mark_id,scheme:it.scheme,palette:(it.preview&&it.preview.palette)||[],rows:(it.preview&&it.preview.rows)||[]});
-  $('rcnRcGood')&&($('rcnRcGood').onclick=()=>sendRecolors('etalon',[...M.querySelectorAll('.rcn-chk:checked')].map(c=>payloadOf(items[+c.dataset.idx]))));
-  $('rcnRcBad')&&($('rcnRcBad').onclick=()=>sendRecolors('bad',[...M.querySelectorAll('.rcn-chk:checked')].map(c=>payloadOf(items[+c.dataset.idx]))));
-  M.querySelectorAll('[data-rc-act]').forEach(b=>b.onclick=()=>{b.disabled=true;sendRecolors(b.dataset.rcAct,[payloadOf(items[+b.dataset.idx])]);});
+  if(failed){const keys=new Set(failed.keys);M.querySelectorAll('.rcn-chk').forEach(ch=>{const it=items[+ch.dataset.idx];if(it&&keys.has(it.rid+'|'+it.mark_id)){ch.checked=true;ch.dispatchEvent(new Event('change'));}});}
+  const reason=()=>($('rcnReason')||{}).value||'';
+  [['rcnRcGood','accept'],['rcnRcFix','fix'],['rcnRcShape','shape'],['rcnRcSkip','skip']].forEach(([id,a])=>{$(id)&&($(id).onclick=()=>rcnReview(RC_ACT[a],rcnSelectedItems(),reason()));});
+  $('rcnRcUndo')&&($('rcnRcUndo').onclick=rcnUndo);
+  $('rcnRcRetry')&&($('rcnRcRetry').onclick=()=>{const keys=new Set(failed.keys);rcnReview(failed.action,(RCN.rcItems||[]).filter(it=>it.rateable&&keys.has(it.rid+'|'+it.mark_id)),failed.reason);});
+  M.querySelectorAll('[data-rc-act]').forEach(b=>b.onclick=()=>rcnReview(RC_ACT[b.dataset.rcAct],[items[+b.dataset.idx]],reason()));
+  M.querySelectorAll('[data-rc-ref]').forEach(b=>b.onclick=async()=>{
+    const it=items[+b.dataset.rcRef];if(!it||!confirm(rcT('refHelp')+'\n\n'+rcT('refConfirm')))return;
+    b.disabled=true;
+    try{await api('/api/revision/recolors/bulk',{action:'etalon',verified:true,items:[{rid:it.rid,mark_id:it.mark_id,scheme:it.scheme,palette:it.preview.palette,rows:it.preview.rows}]});
+      stat(rcT('savedRef'),'ok');await rcnLoad();}catch(e){b.disabled=false;fail(e);}
+  });
+  M.querySelectorAll('[data-rc-revoke]').forEach(b=>b.onclick=async()=>{
+    const it=items[+b.dataset.rcRevoke];if(!it||!confirm(rcT('revokeConfirm')))return;
+    b.disabled=true;
+    try{await api('/api/rugs/'+encodeURIComponent(it.rid)+'/recolor_revoke',{mark_id:it.mark_id,scheme:it.scheme});await rcnLoad();}catch(e){b.disabled=false;fail(e);}
+  });
   M.querySelectorAll('[data-rc-pbr]').forEach(b=>b.onclick=()=>{
     const it=items[+b.dataset.rcPbr];if(!it)return;
     openPbrPreview(it.scheme,{title:`${it.scheme_name||it.scheme} · ${it.rug_title||it.rid}`,rows:(it.preview&&it.preview.rows)||null,palette:(it.preview&&it.preview.palette)||null});

@@ -5,6 +5,11 @@ import json
 import os
 import time
 from pathlib import Path
+
+try:
+    from . import recolor_etalons as RE
+except ImportError:
+    import recolor_etalons as RE
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 CPS_DIR = Path(__file__).resolve().parent
@@ -172,34 +177,8 @@ def load_micro_counts(micro_path: Path) -> Dict[str, Any]:
 
 def load_recolor_etalon_timestamps(paths: Sequence[Path]) -> List[float]:
     """Return deduplicated etalon timestamps across given jsonl paths."""
-    seen: set[Tuple[str, str, str]] = set()
-    out: List[float] = []
-    seen_paths: set[Path] = set()
-    for p in paths:
-        rp = p.resolve()
-        if rp in seen_paths or not p.exists():
-            continue
-        seen_paths.add(rp)
-        try:
-            with p.open("r", encoding="utf-8") as f:
-                for ln in f:
-                    s = ln.strip()
-                    if not s:
-                        continue
-                    try:
-                        e = json.loads(s)
-                    except Exception:
-                        continue
-                    k = (str(e.get("rid") or ""), str(e.get("mark_id") or ""), str(e.get("scheme_id") or ""))
-                    if k != ("", "", ""):
-                        if k in seen:
-                            continue
-                        seen.add(k)
-                    t_val = parse_ts(e.get("ts") or e.get("t")) or float(p.stat().st_mtime)
-                    out.append(t_val)
-        except OSError:
-            pass
-    return out
+    fallback = max((p.stat().st_mtime for p in paths if p.exists()), default=0.0)
+    return [parse_ts(e.get("ts") or e.get("t")) or float(fallback) for e in RE.load_state(paths).records]
 
 
 def _artifact_timestamp(models_dir: Path, spec: Dict[str, Any], override_ts: Optional[float] = None) -> Tuple[Optional[float], Optional[str], bool]:

@@ -28,8 +28,10 @@ if str(CPS_DIR) not in sys.path:
     sys.path.insert(0, str(CPS_DIR))
 
 try:
+    from cps import recolor_etalons as RE
     from cps import scheme_fit as SF
 except ImportError:
+    import recolor_etalons as RE
     import scheme_fit as SF
 
 
@@ -84,31 +86,8 @@ def scheme_de00(
 
 
 def load_etalons_multi(paths: Sequence[Path]) -> List[Dict[str, Any]]:
-    by_key: Dict[Tuple[str, str, str], Dict[str, Any]] = {}
-    anon: List[Dict[str, Any]] = []
-    seen_paths: set[Path] = set()
-    for etalons_path in paths:
-        rp = etalons_path.resolve()
-        if rp in seen_paths or not etalons_path.exists():
-            continue
-        seen_paths.add(rp)
-        with etalons_path.open("r", encoding="utf-8") as f:
-            for ln in f:
-                s = ln.strip()
-                if not s:
-                    continue
-                try:
-                    rec = json.loads(s)
-                except Exception:
-                    continue
-                if not isinstance(rec, dict) or not rec.get("rows") or not rec.get("palette"):
-                    continue
-                k = (str(rec.get("rid") or ""), str(rec.get("mark_id") or ""), str(rec.get("scheme_id") or ""))
-                if k == ("", "", ""):
-                    anon.append(rec)
-                else:
-                    by_key[k] = rec
-    return list(by_key.values()) + anon
+    """T-156: действующие записи (legacy + явные эталоны) без отозванных, заменённых и стилизаций."""
+    return [r for r in RE.load_state(paths).records if r.get("rows") and r.get("palette")]
 
 
 def load_etalons(etalons_path: Path) -> List[Dict[str, Any]]:
@@ -127,8 +106,8 @@ def _scan_rugs_manual_recolors(rugs_dir: Optional[Path]) -> List[Dict[str, Any]]
             continue
         rid = str(r.get("id") or p.stem)
         for m in (r.get("marks") or []):
-            rc = m.get("recolor")
-            if not isinstance(rc, dict) or not rc.get("rows") or not rc.get("palette"):
+            rc = RE.mark_coloring(m)  # стилизация проекта сюда не попадает
+            if not rc:
                 continue
             out.append({
                 "rid": rid,
@@ -191,16 +170,7 @@ def _resolve_scheme(rec: Dict[str, Any], work_dir: Path, bundle: Dict[str, Dict[
                 "rows": mat["rows"],
                 "palette": b.get("palette") or ["#ffffff", "#1a1a1a", "#b8b8b8"],
             }
-    # Fallback: collapse target rows into 3-layer B&W structural scheme if no work scheme on disk
-    rows = rec.get("rows") or []
-    if rows:
-        return {
-            "id": sid or "etalon",
-            "w": len(rows[0]),
-            "h": len(rows),
-            "rows": rows,
-            "palette": rec.get("palette") or ["#ffffff", "#1a1a1a"],
-        }
+    # T-168: без исходной схемы пример исключается (no_scheme) — целевые rows не могут быть входом
     return None
 
 
@@ -211,6 +181,8 @@ def _resolve_crop_and_carpet(
     *,
     rugs_dir: Optional[Path] = None,
     img_resolver: Optional[Any] = None,
+    raw_resolver: Optional[Any] = None,
+    rect_resolver: Optional[Any] = None,
 ) -> Tuple[Optional[np.ndarray], Optional[np.ndarray]]:
     if rec.get("crop_rgb") is not None:
         crop = np.asarray(rec["crop_rgb"], dtype=np.uint8)
@@ -223,19 +195,29 @@ def _resolve_crop_and_carpet(
     if not rid:
         return None, None
     img_p = None
-    if img_resolver is not None:
+    # T-168: при явном space берём только своё изображение; записи без space читаются как раньше
+    space = rec.get("space")
+    if space in ("raw", "rect"):
+        resolver = raw_resolver if space == "raw" else rect_resolver
+        if space == "raw":
+            search_dirs = [img_dir]
+        else:
+            search_dirs = [rect_dir]
+            if rect_dir and rect_dir.parent / "rug_rect" != rect_dir:
+                search_dirs.insert(0, rect_dir.parent / "rug_rect")
+    else:
+        resolver = img_resolver
+        search_dirs = [rect_dir, img_dir]
+        if rect_dir and rect_dir.parent.exists() and rect_dir.parent / "rug_rect" != rect_dir:
+            search_dirs.insert(0, rect_dir.parent / "rug_rect")
+    if resolver is not None:
         try:
-            rp = img_resolver(rid)
+            rp = resolver(rid)
             if rp and Path(rp).exists():
                 img_p = Path(rp)
         except Exception:
             img_p = None
-    if img_p is None:
-        search_dirs = [rect_dir, img_dir]
-        if rect_dir and rect_dir.parent.exists():
-            alt_rect = rect_dir.parent / "rug_rect"
-            if alt_rect != rect_dir:
-                search_dirs.insert(0, alt_rect)
+    if img_p is None and not (space in ("raw", "rect") and resolver is not None):
         for d in search_dirs:
             if not d or not d.exists():
                 continue
@@ -281,6 +263,8 @@ def _prepare_sample(
     *,
     rugs_dir: Optional[Path] = None,
     img_resolver: Optional[Any] = None,
+    raw_resolver: Optional[Any] = None,
+    rect_resolver: Optional[Any] = None,
     skip_reasons: Optional[Dict[str, int]] = None,
 ) -> Optional[Dict[str, Any]]:
     scheme = _resolve_scheme(rec, work_dir, bundle)
@@ -289,11 +273,12 @@ def _prepare_sample(
             skip_reasons["no_scheme"] = skip_reasons.get("no_scheme", 0) + 1
         return None
     crop_rgb, carpet_rgb = _resolve_crop_and_carpet(
-        rec, img_dir, rect_dir, rugs_dir=rugs_dir, img_resolver=img_resolver
+        rec, img_dir, rect_dir, rugs_dir=rugs_dir, img_resolver=img_resolver, raw_resolver=raw_resolver, rect_resolver=rect_resolver
     )
     if crop_rgb is None or carpet_rgb is None:
         if skip_reasons is not None:
-            skip_reasons["no_image"] = skip_reasons.get("no_image", 0) + 1
+            why = {"raw": "no_raw_image", "rect": "no_rect_image"}.get(rec.get("space"), "no_image")
+            skip_reasons[why] = skip_reasons.get(why, 0) + 1
         return None
     if crop_rgb.shape[0] < 4 or crop_rgb.shape[1] < 4:
         if skip_reasons is not None:
@@ -410,6 +395,9 @@ def run_calibration(
     rect_dir: Optional[Path] = None,
     rugs_dir: Optional[Path] = None,
     img_resolver: Optional[Any] = None,
+    raw_resolver: Optional[Any] = None,
+    rect_resolver: Optional[Any] = None,
+    verified_only: bool = False,
     out_model: Optional[Path] = None,
     out_report: Optional[Path] = None,
     samples_override: Optional[List[Dict[str, Any]]] = None,
@@ -432,24 +420,31 @@ def run_calibration(
     if samples_override is not None:
         raw_records = list(samples_override)
     else:
+        state = RE.load_state(et_list)
         raw_records = load_etalons_multi(et_list)
         # Also include any manual mark recolors in data/rugs/*.json not already in recolor_etalons.jsonl
         seen_keys = {(str(r.get("rid") or ""), str(r.get("mark_id") or ""), str(r.get("scheme_id") or "")) for r in raw_records}
         for mr in _scan_rugs_manual_recolors(rg_dir):
             mk = (mr["rid"], mr["mark_id"], mr["scheme_id"])
-            if mk not in seen_keys:
+            # явный эталон или отзыв перекрывает раскраску из карточки той же метки
+            if mk not in seen_keys and (mr["rid"], mr["mark_id"]) not in state.decided:
                 raw_records.append(mr)
                 seen_keys.add(mk)
 
+    if verified_only:
+        raw_records = [r for r in raw_records if r.get("purpose") == "reference"]
+
     skip_reasons: Dict[str, int] = {}
     samples: List[Dict[str, Any]] = []
+    n_verified = 0
     for rec in raw_records:
         sp = _prepare_sample(
             rec, w_dir, i_dir, r_dir, bundle,
-            rugs_dir=rg_dir, img_resolver=img_resolver, skip_reasons=skip_reasons,
+            rugs_dir=rg_dir, img_resolver=img_resolver, raw_resolver=raw_resolver, rect_resolver=rect_resolver, skip_reasons=skip_reasons,
         )
         if sp is not None:
             samples.append(sp)
+            n_verified += rec.get("purpose") == "reference"
 
     now = int(time.time())
     if len(samples) < 2:
@@ -467,6 +462,8 @@ def run_calibration(
             "status": "insufficient_etalons",
             "raw_etalons": len(raw_records),
             "n_etalons": len(samples),
+            "n_verified": n_verified,
+            "n_legacy": len(samples) - n_verified,
             "skipped_reasons": skip_reasons,
             "improved": False,
             "report": str(report_p),
@@ -561,6 +558,8 @@ def run_calibration(
         "ok": True,
         "status": "calibrated" if saved else "not_improved",
         "n_etalons": len(samples),
+        "n_verified": n_verified,
+        "n_legacy": len(samples) - n_verified,
         "improved": bool(improved),
         "saved": bool(saved),
         "baseline_mean_de00": round(base_mean, 4),
@@ -578,19 +577,21 @@ def main():
     ap.add_argument("--etalons", default=str(REPO_ROOT / "data" / "recolor_etalons.jsonl"))
     ap.add_argument("--work-dir", default=str(REPO_ROOT / "data" / "work"))
     ap.add_argument("--img-dir", default=str(REPO_ROOT / "data" / "rug_img"))
-    ap.add_argument("--rect-dir", default=str(REPO_ROOT / "data" / "rect"))
+    ap.add_argument("--rect-dir", default=str(REPO_ROOT / "data" / "rug_rect"))
     ap.add_argument("--out-model", default=str(CPS_DIR / "models" / "schemefit_calib_v1.json"))
     ap.add_argument("--out-report", default=str(REPO_ROOT / "eval_out" / "t130_schemefit_calib.md"))
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--verified-only", action="store_true", help="T-150: только явно проверенные эталоны")
     args = ap.parse_args()
     res = run_calibration(
-        etalons_path=Path(args.etalons),
+        etalons_paths=RE.log_paths(Path(args.etalons)),  # оба журнала: отзыв может лежать во втором
         work_dir=Path(args.work_dir),
         img_dir=Path(args.img_dir),
         rect_dir=Path(args.rect_dir),
         out_model=Path(args.out_model),
         out_report=Path(args.out_report),
         force_save=args.force,
+        verified_only=args.verified_only,
     )
     print(json.dumps(res, ensure_ascii=False, indent=2))
 

@@ -277,6 +277,7 @@ class TestRevisionCenterAndShowcase(unittest.TestCase):
             # Bulk "etalon" on rug_hi_a + "bad" on rug_hi_b
             r_et = client.post("/api/revision/recolors/bulk", json={
                 "action": "etalon",
+                "verified": True,
                 "items": [{
                     "rid": "rug_hi_a",
                     "mark_id": "m_hi_1",
@@ -332,7 +333,10 @@ class TestRevisionCenterAndShowcase(unittest.TestCase):
             # Save recolor etalon for rug_hi_a -> checklist jumps to 7/7 (100% ready!)
             client.post("/api/revision/recolors/bulk", json={
                 "action": "etalon",
-                "items": [{"rid": "rug_hi_a", "mark_id": "m_hi_1", "scheme": "t01_f01"}],
+                "verified": True,
+                "items": [{"rid": "rug_hi_a", "mark_id": "m_hi_1", "scheme": "t01_f01",
+                           # T-156: сервер не достраивает эталон сам — только то, что проверил человек
+                           "palette": ["#f5f0e6", "#9a2b25"], "rows": ["0110", "1111", "1111", "0110"]}],
             })
             # Add rug_hi_c too
             r_add2 = client.post("/api/showcase/pool", json={"action": "add", "rid": "rug_hi_c"})
@@ -434,8 +438,8 @@ class TestRevisionCenterAndShowcase(unittest.TestCase):
             "✗ Другой",
             "Баку vs Ширван",
             "✓ Принять выбранные (T-115)",
-            "👍 В эталон",
-            "👎 Мимо",
+            "rcnRcGood",  # T-156: пакетная кнопка «Похоже»
+            "data-rc-ref",  # T-156: поштучное «В эталон»
             "🧶 2.5D ворс",
             'id="rgShowcaseBtn"',
             "async function showcaseLoad(",

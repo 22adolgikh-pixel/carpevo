@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+
+from PIL import Image
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -91,7 +93,13 @@ class TestStudioExtensionsRouterT067(unittest.TestCase):
                 "file_name": "guba_01.jpg",
                 "source_id": "azcarpetmuseum",
                 "layout": {"field": {"x": 0.2, "y": 0.2, "w": 0.6, "h": 0.6}},
+                "marks": [{"id": "m1", "box": [0.3, 0.3, 0.2, 0.2], "status": "confirmed", "scheme": "t001_f01"}],
             }), encoding="utf-8")
+            # T-156: эталону нужны фото с кропом и существующая схема
+            (data_dir / "rug_img").mkdir(exist_ok=True)
+            Image.new("RGB", (400, 400), (150, 40, 40)).save(data_dir / "rug_img" / "r100.jpg")
+            (work_dir / "t001_f01.json").write_text(json.dumps({
+                "id": "t001_f01", "matrix": {"w": 2, "h": 2, "rows": ["01", "10"]}, "palette": ["#fff", "#111"]}), encoding="utf-8")
 
             app = FastAPI()
             studio_extensions.install_extensions(app, str(data_dir), str(work_dir), d_rugs=str(rugs_dir))
@@ -140,7 +148,7 @@ class TestStudioExtensionsRouterT067(unittest.TestCase):
             # T-097 recolor ML export & T-101 auto_decompose & /roadmap
             rs = client.post(
                 "/api/rugs/r100/recolor_save",
-                json={"scheme": "t001_f01", "rows": ["01", "10"], "palette": ["#fff", "#111"], "who": "tester"},
+                json={"scheme": "t001_f01", "mark_id": "m1", "verified": True, "rows": ["01", "10"], "palette": ["#ffffff", "#111111"], "who": "tester"},
             )
             self.assertEqual(rs.status_code, 200)
             self.assertTrue(rs.json()["saved"])
