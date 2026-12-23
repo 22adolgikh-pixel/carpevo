@@ -513,24 +513,67 @@ def run_calibration(
     loo_med = float(np.median(loo_meds))
 
     improved = (loo_mean + 1e-4 < base_mean) or (abs(loo_mean - base_mean) <= 1e-4 and loo_med + 1e-4 < base_med)
-    chosen_params = final_cfg if (improved or force_save) else dict(SF.DEFAULT_CALIB)
-    model_p.parent.mkdir(parents=True, exist_ok=True)
-    payload = {
-        "v": 1,
-        "trained_ts": now,
-        "n_etalons": len(samples),
-        "improved": bool(improved),
-        "status": "calibrated" if (improved or force_save) else "checked_default_optimal",
-        "baseline_mean_de00": round(base_mean, 4),
-        "baseline_median_de00": round(base_med, 4),
-        "loo_mean_de00": round(loo_mean, 4),
-        "loo_median_de00": round(loo_med, 4),
-        "full_mean_de00": round(full_mean, 4),
-        "params": {k: round(float(chosen_params[k]), 4) for k in SF.DEFAULT_CALIB},
-    }
-    model_p.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    SF.load_calibration(model_p, force_reload=True)
-    saved = True
+    best_candidate_params = {k: round(float(final_cfg[k]), 4) for k in SF.DEFAULT_CALIB}
+    default_params = {k: round(float(SF.DEFAULT_CALIB[k]), 4) for k in SF.DEFAULT_CALIB}
+
+    existing_model: Optional[Dict[str, Any]] = None
+    if model_p.exists():
+        try:
+            existing_model = json.loads(model_p.read_text(encoding="utf-8"))
+        except Exception:
+            existing_model = None
+
+    if improved or force_save:
+        deployed_params = dict(best_candidate_params)
+        status = "calibrated"
+        model_p.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "v": 1,
+            "trained_ts": now,
+            "n_etalons": len(samples),
+            "improved": bool(improved),
+            "forced": bool(force_save and not improved),
+            "status": status,
+            "baseline_mean_de00": round(base_mean, 4),
+            "baseline_median_de00": round(base_med, 4),
+            "loo_mean_de00": round(loo_mean, 4),
+            "loo_median_de00": round(loo_med, 4),
+            "full_mean_de00": round(full_mean, 4),
+            "params": deployed_params,
+            "best_candidate_params": best_candidate_params,
+        }
+        model_p.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        SF.load_calibration(model_p, force_reload=True)
+        saved = True
+    elif isinstance(existing_model, dict) and isinstance(existing_model.get("params"), dict):
+        # При отсутствии выигрыша не затираем ранее принятую модель без force_save
+        deployed_params = {
+            k: round(float(existing_model["params"].get(k, SF.DEFAULT_CALIB[k])), 4)
+            for k in SF.DEFAULT_CALIB
+        }
+        status = "not_improved_kept_existing"
+        saved = False
+    else:
+        deployed_params = dict(default_params)
+        status = "checked_default_optimal"
+        model_p.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "v": 1,
+            "trained_ts": now,
+            "n_etalons": len(samples),
+            "improved": False,
+            "status": status,
+            "baseline_mean_de00": round(base_mean, 4),
+            "baseline_median_de00": round(base_med, 4),
+            "loo_mean_de00": round(loo_mean, 4),
+            "loo_median_de00": round(loo_med, 4),
+            "full_mean_de00": round(full_mean, 4),
+            "params": deployed_params,
+            "best_candidate_params": best_candidate_params,
+        }
+        model_p.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        SF.load_calibration(model_p, force_reload=True)
+        saved = True
 
     report_p.parent.mkdir(parents=True, exist_ok=True)
     lines = [
@@ -539,11 +582,16 @@ def run_calibration(
         f"- Etalons evaluated: `{len(samples)}` (source: `{et_p}`)",
         f"- Baseline (`DEFAULT_CALIB`): mean ΔE₀₀ = `{base_mean:.2f}`, median ΔE₀₀ = `{base_med:.2f}`",
         f"- Calibrated (LOO): mean ΔE₀₀ = `{loo_mean:.2f}`, median ΔE₀₀ = `{loo_med:.2f}`",
-        f"- Improved on LOO: `{improved}` · Model saved: `{saved}` (`{model_p}`)",
+        f"- Improved on LOO: `{improved}` · Status: `{status}` · Model saved: `{saved}` (`{model_p}`)",
         "",
-        "## Selected Parameters",
+        "## Deployed Parameters",
         "```json",
-        json.dumps(final_cfg, ensure_ascii=False, indent=2),
+        json.dumps(deployed_params, ensure_ascii=False, indent=2),
+        "```",
+        "",
+        "## Best Full-Set Candidate",
+        "```json",
+        json.dumps(best_candidate_params, ensure_ascii=False, indent=2),
         "```",
         "",
         "## Per-Etalon Leave-One-Out ΔE₀₀",
@@ -556,7 +604,7 @@ def run_calibration(
 
     return {
         "ok": True,
-        "status": "calibrated" if saved else "not_improved",
+        "status": status,
         "n_etalons": len(samples),
         "n_verified": n_verified,
         "n_legacy": len(samples) - n_verified,
@@ -566,8 +614,10 @@ def run_calibration(
         "baseline_median_de00": round(base_med, 4),
         "loo_mean_de00": round(loo_mean, 4),
         "loo_median_de00": round(loo_med, 4),
-        "params": final_cfg,
-        "model_path": str(model_p) if saved else None,
+        "params": deployed_params,
+        "deployed_params": deployed_params,
+        "best_candidate_params": best_candidate_params,
+        "model_path": str(model_p) if model_p.exists() else None,
         "report": str(report_p),
     }
 
