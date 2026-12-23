@@ -33,6 +33,9 @@ HISTORY_MAX = 20
 RINGS = ("main", "minor", "guard", "field")
 T165_CONTRACT = "t165_scale_v1"
 T165_MAX_CHARS = 200_000
+T158_CONTRACT = "t158_guides_v1"
+GUIDE_ACTIONS = ("guide_add", "guide_accept", "guide_move", "guide_lock", "guide_delete")
+SAME_LINE_PX = 4                      # кандидат ближе этого к ручной (или удалённой) линии — это она же
 
 
 class ReconError(ValueError):
@@ -158,6 +161,148 @@ def upgrade(project: Dict[str, Any]) -> Dict[str, Any]:
         state.update(guides=[], candidates=None, retired={})
     p.update(v=VERSION, next_band=top + 1)
     return p
+
+
+# ---------- направляющие (T-158) ----------
+def _across(side: str, w: int, h: int) -> int:
+    """Размер rect поперёк стороны."""
+    return h if side in ("top", "bottom") else w
+
+
+def _margins(frame: Dict[str, Any], w: int, h: int) -> Dict[str, float]:
+    x, y, fw, fh = frame["field"]
+    return {"left": x, "top": y, "right": w - x - fw, "bottom": h - y - fh}
+
+
+def _in_border(side: str, c: float, margins: Dict[str, float], w: int, h: int, slack: float = 0) -> bool:
+    size, m = _across(side, w, h), margins[side] + slack
+    return 0 <= c < min(m, size) if side in ("top", "left") else max(size - m, 0) <= c < size
+
+
+def band_at(frame: Dict[str, Any], side: str, c: float) -> Optional[str]:
+    for b in frame["bands"]:
+        lo, hi = b["sides"][side]
+        if lo <= c < hi:
+            return b["id"]
+    return None
+
+
+def _span(frame: Dict[str, Any], side: str) -> List[float]:
+    """Вдоль стороны — без углов: протяжённость поля."""
+    x, y, fw, fh = frame["field"]
+    return [x, round(x + fw, 2)] if side in ("top", "bottom") else [y, round(y + fh, 2)]
+
+
+def _same_line(c: float, side: str, guides: List[Dict[str, Any]], rect_key: str) -> bool:
+    for g in guides:
+        if g["side"] != side or g["rect_key"] != rect_key:
+            continue
+        for seg in (g, g.get("origin")):
+            if seg and abs((seg["lo"] + seg["hi"]) / 2 - c) <= SAME_LINE_PX:
+                return True
+    return False
+
+
+def candidates_from_t158(contract: Dict[str, Any], project: Dict[str, Any], *, rid: str,
+                         rect: Dict[str, Any]) -> Dict[str, Any]:
+    """Результат детектора T-158 → кандидаты проекта. Только для этого ковра, выпрямления и размера."""
+    if not isinstance(contract, dict) or contract.get("version") != T158_CONTRACT:
+        raise ReconError("bad_contract", "неизвестная версия поиска линий")
+    if contract.get("rug_id") != rid:
+        raise ReconError("contract_rug", "поиск сделан для другого ковра", 409)
+    if contract.get("rect_version") != rect["key"]:
+        raise ReconError("contract_rect", "поиск сделан по другой версии выпрямления", 409)
+    if contract.get("image_size_px") != [rect["w"], rect["h"]]:
+        raise ReconError("size_mismatch", "поиск сделан по изображению другого размера", 409)
+    w, h, frame = rect["w"], rect["h"], project["frame"]
+    margins, items = _margins(frame, w, h), []
+    try:
+        for key, info in contract["sides"].items():
+            side = "bottom" if key == "bot" else key
+            if side not in SIDES:
+                raise ValueError(side)
+            across = side in ("top", "bottom")
+            win = info.get("window_box_px")
+            for g in info.get("guides") or []:
+                box = g["rect_box_px"]
+                lo, hi = (box[1], box[3]) if across else (box[0], box[2])
+                c = (lo + hi) / 2
+                # +2 px: внутренняя граница каймы лежит ровно на краю поля
+                if not _in_border(side, c, margins, w, h, 2) or _same_line(c, side, project["guides"], rect["key"]):
+                    continue
+                items.append({"id": f"c{project['rev'] + 1}_{len(items)}", "side": side, "kind": g["kind"],
+                              "lo": int(lo), "hi": int(hi),
+                              "a0": int(win[0 if across else 1]), "a1": int(win[2 if across else 3]),
+                              "confidence": float(g["confidence"]), "continuity": float(g["continuity"]),
+                              "period_px": g.get("period_px"), "band_id": band_at(frame, side, c)})
+    except (KeyError, TypeError, ValueError, IndexError, AttributeError):
+        raise ReconError("bad_contract", "результат поиска повреждён")
+    return {"rect_key": rect["key"], "contract": T158_CONTRACT, "items": items}
+
+
+def guide_action(new: Dict[str, Any], body: Dict[str, Any], action: str) -> None:
+    """Ручные правки направляющих. Удалённая найденная линия остаётся пометкой removed, чтобы
+    повторный поиск её не вернул."""
+    w, h, key = new["rect"]["w"], new["rect"]["h"], new["rect"]["key"]
+    frame, guides = new["frame"], new["guides"]
+    found = (new["candidates"] or {}).get("items") or []
+
+    def position(side: str, width: int) -> "tuple[int, int]":
+        try:
+            pos = float(body.get("pos"))
+        except (TypeError, ValueError):
+            pos = float("nan")
+        if not math.isfinite(pos):
+            raise ReconError("bad_guide", "не задано положение линии")
+        lo = int(round(pos - width / 2))
+        if not _in_border(side, lo + width / 2, _margins(frame, w, h), w, h, 2) or lo < 0 or lo + width > _across(side, w, h):
+            raise ReconError("bad_guide", "линия должна лежать в кайме своей стороны")
+        return lo, lo + width
+
+    def create(source: Dict[str, Any], **kw) -> Dict[str, Any]:
+        n = new.get("next_guide", 0)
+        new["next_guide"] = n + 1
+        g = {"id": f"g{n}", "side": source["side"], "kind": source["kind"], "lo": source["lo"], "hi": source["hi"],
+             "a0": source["a0"], "a1": source["a1"], "locked": False, "removed": False, "rect_key": key,
+             "origin": None, **kw}
+        g["band_id"] = band_at(frame, g["side"], (g["lo"] + g["hi"]) / 2)
+        guides.append(g)
+        return g
+
+    if action == "guide_add":
+        side = body.get("side")
+        if side not in SIDES:
+            raise ReconError("bad_guide", "неизвестная сторона")
+        lo, hi = position(side, 2)
+        a0, a1 = _span(frame, side)
+        create({"side": side, "kind": "manual", "lo": lo, "hi": hi, "a0": a0, "a1": a1})
+        return
+
+    gid = body.get("id")
+    cand = next((c for c in found if c["id"] == gid), None)
+    g = next((x for x in guides if x["id"] == gid and not x["removed"]), None)
+    if cand is None and g is None:
+        raise ReconError("no_guide", "линии уже нет — обновите вкладку", 409)
+    if g is not None and g["rect_key"] != key and action != "guide_delete":
+        raise ReconError("old_guide", "линия поставлена по прежнему выпрямлению — её можно только удалить", 409)
+    if g is not None and g["locked"] and action in ("guide_move", "guide_delete"):
+        raise ReconError("locked", "линия зафиксирована — сначала снимите фиксацию", 409)
+    if cand is not None:                              # первая правка кандидата делает его ручной записью
+        new["candidates"]["items"] = [c for c in found if c is not cand]
+        g = create(cand, origin={"lo": cand["lo"], "hi": cand["hi"]})
+
+    if action == "guide_accept":
+        g["locked"] = True
+    elif action == "guide_lock":
+        g["locked"] = bool(body.get("locked"))
+    elif action == "guide_move":
+        g["lo"], g["hi"] = position(g["side"], g["hi"] - g["lo"])
+        g["band_id"] = band_at(frame, g["side"], (g["lo"] + g["hi"]) / 2)
+    elif action == "guide_delete":
+        if g["origin"] and g["rect_key"] == key:
+            g["removed"] = True
+        else:
+            guides.remove(g)
 
 
 # ---------- масштаб ----------
@@ -326,9 +471,13 @@ def apply_action(project: Optional[Dict[str, Any]], body: Dict[str, Any], *, rid
                                                     project["next_band"])
                 new["rect"], new["frame"] = dict(rect), frame
                 new["retired"] = dict(new["retired"], **gone)
+            elif action in ("search", "scale", "import_t165", *GUIDE_ACTIONS) and rect["key"] != new["rect"]["key"]:
+                raise ReconError("rect_changed", "выпрямление изменилось — сначала обновите проект", 409)
+            elif action == "search":
+                new["candidates"] = candidates_from_t158(body.get("contract"), new, rid=rid, rect=rect)
+            elif action in GUIDE_ACTIONS:
+                guide_action(new, body, action)
             elif action in ("scale", "import_t165"):
-                if rect["key"] != new["rect"]["key"]:
-                    raise ReconError("rect_changed", "выпрямление изменилось — сначала обновите проект", 409)
                 data = body.get("scale") if action == "scale" else body.get("contract")
                 if not isinstance(data, dict):
                     raise ReconError("bad_scale", "нет данных масштаба")
@@ -370,7 +519,8 @@ def save_project(data_dir: str, project: Dict[str, Any]) -> None:
 
 
 def install(app, data_dir: str, load_rug: Callable[[str], Optional[dict]],
-            rect_meta: Callable[[str], Optional[dict]], user_of: Callable[[Any], str]) -> None:
+            rect_meta: Callable[[str], Optional[dict]], user_of: Callable[[Any], str],
+            rect_image: Optional[Callable[[str], Any]] = None) -> None:
     lock = threading.Lock()
 
     def context(rid: str):
@@ -416,8 +566,27 @@ def install(app, data_dir: str, load_rug: Callable[[str], Optional[dict]],
     async def api_recon_post(rid: str, request: Request):
         body = await request.json()
 
+        def detect(rect, project):
+            """Поиск линий считает сервер по своему rect; присланный клиентом результат не используется."""
+            if project is None or project.get("rect", {}).get("key") != rect["key"]:
+                raise ReconError("rect_changed", "сначала создайте или обновите проект", 409)
+            img = rect_image(rid) if rect_image else None
+            if img is None or list(img.shape[1::-1]) != [rect["w"], rect["h"]]:
+                raise ReconError("no_image", "нет выпрямленного изображения нужного размера", 409)
+            try: from . import border_guides
+            except ImportError: import border_guides
+            w, h, (x, y, fw, fh) = rect["w"], rect["h"], project["frame"]["field"]
+            # детектор берёт один отступ на пару сторон: даём больший, лишнее отсекает candidates_from_t158
+            bounds = {"ix": max(x, w - x - fw) / w, "iy": max(y, h - y - fh) / h}
+            return border_guides.detect_rug_guides(img, rug_id=os.path.basename(rid), rect_version=rect["key"],
+                                                   field_bounds=bounds)
+
         def work():
             rect, layout = context(rid)
+            if isinstance(body, dict) and body.get("action") == "search":
+                body["contract"] = detect(rect, load_project(data_dir, rid))
+                if context(rid)[0] != rect:          # выпрямление перестроили во время поиска
+                    raise ReconError("contract_rect", "выпрямление изменилось во время поиска", 409)
             with lock:
                 new = apply_action(load_project(data_dir, rid), body, rid=os.path.basename(rid),
                                    rect=rect, layout=layout, user=user_of(request))

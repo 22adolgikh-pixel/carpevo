@@ -2920,6 +2920,58 @@ def t67_recon_tab_t157(pg, ctx):
     errors_ok(ctx, 't67')
 
 
+@test
+def t68_recon_guides_t158(pg, ctx):
+    """T-158: линии кайм на «④ Реконструкция» — поиск, ручное добавление, перенос, фиксация, удаление, F5, отмена."""
+    u = ctx['url']
+    post(u + 'api/rugs/persp_1', {'layout': {'quad': [[239 / 900, 167 / 800], [624 / 900, 144 / 800], [628 / 900, 597 / 800], [325 / 900, 584 / 800]],
+                                               'quad_status': 'confirmed', 'carpet': [0, 0, 1, 1], 'bounds': [], 'rings': ['field'], 'status': 'auto',
+                                               'field': {'curves': {'left': [80] * 3, 'right': [80] * 3, 'top': [90] * 3, 'bot': [90] * 3}, 'w': 500, 'h': 700, 'status': 'confirmed'},
+                                               'bands': {'cuts': [0.5], 'rings': ['minor', 'main'], 'status': 'confirmed'}}})
+    get = lambda: pg.evaluate("fetch('/api/rugs/persp_1/recon').then(r=>r.json())")
+    pg.goto(u + '#rug/persp_1/recon'); pg.reload(); pg.wait_for_timeout(2500)
+    d = get()
+    if not d['project']:
+        pg.click('#rcCreate')
+    elif d['stale']['rect'] or d['stale']['layout']:
+        pg.once('dialog', lambda x: x.accept()); pg.click('#rcRefresh')
+    pg.wait_for_selector('#rcSearch', timeout=8000)
+    mine = lambda: [g for g in get()['project']['guides'] if not g['removed']]
+
+    def screen(v_img, u_img=0.5):
+        return pg.evaluate("([u,v])=>{const b=document.getElementById('rgView').getBoundingClientRect();"
+                           "return [b.left+R.ox+u*R.iw*R.z, b.top+R.oy+v*R.ih*R.z]}", [u_img, v_img])
+    h = get()['project']['rect']['h']
+    marks = pg.evaluate("R.rug.marks.length")
+    pg.click('#rcAdd'); x, y = screen(20 / h); pg.mouse.click(x, y); pg.wait_for_timeout(900)
+    g = mine()[0]
+    assert g['side'] == 'top' and abs((g['lo'] + g['hi']) / 2 - 20) <= 2, g
+    x, y = screen((g['lo'] + g['hi']) / 2 / h); _, y1 = screen(40 / h)
+    pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x, y1, steps=5); pg.mouse.up(); pg.wait_for_timeout(900)
+    g = mine()[0]
+    assert abs((g['lo'] + g['hi']) / 2 - 40) <= 2, ('перенос', g)
+    row = f'[data-rcl="{g["id"]}"]'
+    pg.click(row + ' [data-rcact="lock"]'); pg.wait_for_timeout(900)
+    assert mine()[0]['locked'] and pg.is_disabled(row + ' [data-rcact="del"]')
+    pg.click('#rcSearch'); pg.wait_for_timeout(2000)
+    assert mine() == [dict(g, locked=True)], 'повторный поиск изменил ручную линию'
+    before = get()['project']
+    assert before['candidates'] is not None
+    pg.reload(); pg.wait_for_timeout(2500); pg.wait_for_selector(row, timeout=8000)
+    assert get()['project'] == before and pg.query_selector(f'line[data-rcg="{g["id"]}"]')
+    pg.screenshot(path=f'{OUT}/t68_guides.png')
+    pg.check('#rcOrig'); pg.wait_for_timeout(300)
+    assert not pg.query_selector('#rcOverlay') and not pg.query_selector('line[data-rcg]'), 'оригинал: наложение осталось'
+    pg.uncheck('#rcOrig')
+    pg.click(row + ' [data-rcact="lock"]'); pg.wait_for_timeout(900)
+    pg.click(row + ' [data-rcact="del"]'); pg.wait_for_timeout(900)
+    assert not mine()
+    pg.click('#rcUndo'); pg.wait_for_timeout(900)
+    assert mine()[0]['id'] == g['id'], 'отмена не вернула линию'
+    assert pg.evaluate("R.rug.marks.length") == marks, 'на вкладке реконструкции не должны создаваться рамки'
+    errors_ok(ctx, 't68')
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     tmp = tempfile.mkdtemp(prefix='cps_test_'); app = os.path.join(tmp, 'cps')
