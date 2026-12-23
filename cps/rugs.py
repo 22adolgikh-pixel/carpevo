@@ -104,7 +104,7 @@ def heavy(fn, name="", ui=False):
     heavy_q[w] -= 1; heavy_q[r] = name
     if not ui:   # v12.13: фоновый расчёт ждёт свободную память (до 20 мин), иначе система убивает процесс
         import health as _H; t0 = time.time()
-        while _H._sys_mb()[1] < _H.GATE_MIN_AVAIL_MB and time.time() - t0 < 1200: time.sleep(15)
+        while _H.memory_low() and time.time() - t0 < 1200: time.sleep(15)
         heavy_q["since"] = int(time.time())
     else:
         heavy_q["ui_since"] = int(time.time())

@@ -24,6 +24,13 @@ def _rss_mb():
 
 
 def _sys_mb():
+    if sys.platform == "darwin":
+        try:
+            import psutil
+            vm = psutil.virtual_memory()
+            return vm.total >> 20, vm.available >> 20
+        except Exception:
+            return 0, 0
     try:
         d = {}
         with open("/proc/meminfo") as f:
@@ -161,12 +168,21 @@ GATE_MIN_AVAIL_MB = int(os.environ.get("CPS_GATE_MIN_AVAIL", "3500"))
 GATE_WAIT_S = 45 * 60
 
 
+def memory_low():
+    total, available = _sys_mb()
+    # An unavailable macOS probe is not evidence of zero free memory.
+    # Keep the existing Linux gate even on a failed /proc read.
+    if sys.platform == "darwin" and total == 0:
+        return False
+    return available < GATE_MIN_AVAIL_MB
+
+
 def gated(fn, name=""):
     """Обёртка тяжёлой задачи: один запуск за раз; перед стартом ждёт, пока MemAvailable ≥ порога (до 45 мин, потом пропуск)"""
     def run(*a, **k):
         t0 = time.time()
         with _gate_lock:
-            while _sys_mb()[1] < GATE_MIN_AVAIL_MB:
+            while memory_low():
                 if time.time() - t0 > GATE_WAIT_S: print("gate: пропуск", name or getattr(fn, "__name__", "?"), "— мало памяти"); return None
                 time.sleep(20)
             return fn(*a, **k)
