@@ -138,6 +138,48 @@ class Recovery(Tmp):
         with self.assertRaises(ValueError):
             BK.restore(self.backup, target)  # не в пустую папку
 
+    def test_t177_interrupt_repeat_and_unrelated_part(self):
+        out = self.root / "out"
+        (out / "copy.part").mkdir(parents=True)
+        (out / "copy.part" / "keep.txt").write_text("x")
+        (out / "root.part").mkdir()
+        (out / "root.part" / "keep.txt").write_text("x")
+        real = BK.shutil.copy2
+        for dest, run in ((out / "copy", lambda: BK.snapshot(self.data, out / "copy")),
+                          (out / "root", lambda: BK.restore(out / "copy", out / "root"))):
+            calls = []
+
+            def dies_on_second(src, dst):
+                calls.append(src)
+                if len(calls) == 2:
+                    raise KeyboardInterrupt
+                return real(src, dst)
+
+            with patch.object(BK.shutil, "copy2", dies_on_second):
+                with self.assertRaises(KeyboardInterrupt):
+                    run()
+            self.assertFalse(dest.exists())
+            self.assertEqual(list(out.glob(".*.part-*")), [])
+            run()
+            with self.assertRaises(ValueError):
+                run()
+        for name in ("copy.part", "root.part"):
+            self.assertEqual((out / name / "keep.txt").read_text(), "x")
+
+    def test_t177_reconstruction_projects_are_in_private_backup(self):
+        (self.data / "recon").mkdir()
+        (self.data / "rug_rect").mkdir()
+        project = {"v": 1, "rid": "q", "rev": 3, "history": [{"rect": {}, "frame": {}, "scale": {}}]}
+        (self.data / "recon" / "q.json").write_text(json.dumps(project))
+        (self.data / "rugs" / "q.json").write_text(json.dumps({"id": "q", "marks": []}))  # раскрасок нет
+        for rel in ("rug_img/q.jpg", "rug_rect/q.jpg", "rug_rect/q.q.json"):
+            (self.data / rel).write_bytes(b"x")
+        BK.snapshot(self.data, self.backup)
+        BK.restore(self.backup, self.root / "restored")
+        got = self.root / "restored" / "cps" / "data"
+        for rel in ("recon/q.json", "rugs/q.json", "rug_img/q.jpg", "rug_rect/q.jpg", "rug_rect/q.q.json"):
+            self.assertEqual((got / rel).read_bytes(), (self.data / rel).read_bytes(), rel)
+
     def test_damaged_or_public_backup_is_refused(self):
         BK.snapshot(self.data, self.backup)
         (self.backup / "rugs" / "r.json").write_text("{}")
