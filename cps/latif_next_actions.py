@@ -296,7 +296,13 @@ def _schemefit_freshness(
     *,
     recolor_etalons_count: Optional[int] = None,
 ) -> Dict[str, Any]:
-    """Единая проверка актуальности SchemeFit по обоим журналам эталонов (с учётом отзывов)."""
+    """Единая проверка актуальности SchemeFit по фактическому составу пригодной выборки (T-178).
+
+    Для моделей с `dataset_fingerprint` (в `last_check` или корне файла) сверяется SHA-256
+    фактической пригодной выборки по тем же правилам отбора (`verified_only`, два журнала,
+    ручные раскраски, схемы, изображения, замены и отзывы). Для старых моделей без
+    `dataset_fingerprint` сохраняется проверка T-176 по датам и числу образцов.
+    """
     et_paths = RE.log_paths(data_dir / "recolor_etalons.jsonl")
     st = RE.load_state(et_paths)
     fallback = max((p.stat().st_mtime for p in et_paths if p.exists()), default=0.0)
@@ -309,7 +315,6 @@ def _schemefit_freshness(
         parse_ts(e.get("ts") or e.get("t")) or float(fallback)
         for e in getattr(st, "revoked_records", [])
     ]
-    et_total = recolor_etalons_count if recolor_etalons_count is not None else len(et_ts)
     latest_et = max(et_ts) if et_ts else 0.0
     latest_rev = max(revoked_ts) if revoked_ts else 0.0
     latest_change = max(latest_et, latest_rev)
@@ -319,6 +324,53 @@ def _schemefit_freshness(
     if calib and not calib_ts and (models_dir / "schemefit_calib_v1.json").exists():
         calib_ts = float((models_dir / "schemefit_calib_v1.json").stat().st_mtime)
 
+    last_check = (calib or {}).get("last_check") if isinstance((calib or {}).get("last_check"), dict) else {}
+    checked_fp = last_check.get("dataset_fingerprint") or (calib or {}).get("dataset_fingerprint")
+
+    if calib and checked_fp:
+        try:
+            from cps.tools import calibrate_schemefit as _CS
+        except ImportError:
+            from tools import calibrate_schemefit as _CS
+
+        verified_only = bool(last_check.get("verified_only", calib.get("verified_only", False)))
+        dirs = calib.get("dataset_dirs") if isinstance(calib.get("dataset_dirs"), dict) else {}
+
+        def _dir(key: str, default_name: str) -> Path:
+            raw = dirs.get(key)
+            if raw:
+                return Path(raw)
+            return data_dir / default_name
+
+        rect_d = _dir("rect_dir", "rug_rect")
+        if not dirs.get("rect_dir") and not rect_d.exists() and (data_dir / "rect").exists():
+            rect_d = data_dir / "rect"
+
+        current = _CS.inspect_calibration_dataset(
+            etalons_paths=et_paths,
+            work_dir=_dir("work_dir", "work"),
+            img_dir=_dir("img_dir", "rug_img"),
+            rect_dir=rect_d,
+            rugs_dir=_dir("rugs_dir", "rugs"),
+            verified_only=verified_only,
+        )
+        et_total = recolor_etalons_count if recolor_etalons_count is not None else current["usable_count"]
+        calib_fresh = current["dataset_fingerprint"] == checked_fp
+        return {
+            "calib": calib,
+            "calib_ts": calib_ts,
+            "et_ts": et_ts,
+            "et_total": et_total,
+            "latest_et": current["latest_usable_ts"] or latest_et,
+            "latest_revoked_ts": current["latest_revoked_ts"] or latest_rev,
+            "calib_fresh": calib_fresh,
+            "dataset_fingerprint": current["dataset_fingerprint"],
+            "checked_fingerprint": checked_fp,
+            "verified_only": verified_only,
+            "skip_reasons": current["skip_reasons"],
+        }
+
+    et_total = recolor_etalons_count if recolor_etalons_count is not None else len(et_ts)
     n_calib = int((calib or {}).get("n_etalons") or 0)
     count_ok = (n_calib == et_total) if et_total > 0 else (n_calib >= 0)
     calib_fresh = bool(calib) and (calib_ts >= latest_change) and count_ok
@@ -330,6 +382,10 @@ def _schemefit_freshness(
         "latest_et": latest_et,
         "latest_revoked_ts": latest_rev,
         "calib_fresh": calib_fresh,
+        "dataset_fingerprint": None,
+        "checked_fingerprint": None,
+        "verified_only": None,
+        "skip_reasons": {},
     }
 
 

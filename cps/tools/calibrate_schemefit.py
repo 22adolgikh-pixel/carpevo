@@ -11,6 +11,7 @@ Measures mean and median CIEDE2000 (ΔE00) before and after LOO calibration, wri
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 import time
@@ -386,6 +387,132 @@ def _candidate_configs() -> List[Dict[str, float]]:
     return cfgs
 
 
+def _sha256_json(obj: Any) -> str:
+    raw = json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _collect_raw_records(
+    et_list: Sequence[Path],
+    rg_dir: Optional[Path],
+    *,
+    verified_only: bool = False,
+) -> Tuple[List[Dict[str, Any]], Any]:
+    state = RE.load_state(et_list)
+    raw_records = load_etalons_multi(et_list)
+    seen_keys = {(str(r.get("rid") or ""), str(r.get("mark_id") or ""), str(r.get("scheme_id") or "")) for r in raw_records}
+    if not verified_only and rg_dir and rg_dir.exists():
+        for mr in _scan_rugs_manual_recolors(rg_dir):
+            mk = (mr["rid"], mr["mark_id"], mr["scheme_id"])
+            if mk not in seen_keys and (mr["rid"], mr["mark_id"]) not in state.decided:
+                raw_records.append(mr)
+                seen_keys.add(mk)
+    return raw_records, state
+
+
+def inspect_calibration_dataset(
+    *,
+    etalons_paths: Sequence[Path],
+    work_dir: Optional[Path] = None,
+    img_dir: Optional[Path] = None,
+    rect_dir: Optional[Path] = None,
+    rugs_dir: Optional[Path] = None,
+    bundle_path: Optional[Path] = None,
+    img_resolver: Optional[Any] = None,
+    raw_resolver: Optional[Any] = None,
+    rect_resolver: Optional[Any] = None,
+    verified_only: bool = False,
+    records_override: Optional[List[Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """T-178: Вычислить фактический состав и SHA-256 отпечаток пригодной выборки калибровки.
+
+    Использует те же правила отбора, что и `run_calibration`, но без запуска `fit_scheme_to_crop`.
+    Не считает пропуск невалидной записи поводом для бесконечной калибровки; причины пропуска
+    возвращает отдельно в `skip_reasons`.
+    """
+    w_dir = work_dir or (REPO_ROOT / "data" / "work")
+    i_dir = img_dir or (REPO_ROOT / "data" / "rug_img")
+    r_dir = rect_dir or (REPO_ROOT / "data" / "rug_rect")
+    rg_dir = rugs_dir or (i_dir.parent / "rugs")
+    b_path = bundle_path or (CPS_DIR / "pixel_schemes_bundle_v2.json")
+    bundle = _load_bundle_schemes(b_path)
+
+    if records_override is not None:
+        raw_records = list(records_override)
+        state = RE.load_state(etalons_paths)
+    else:
+        raw_records, state = _collect_raw_records(etalons_paths, rg_dir, verified_only=verified_only)
+
+    skip_reasons: Dict[str, int] = {}
+    usable_entries: List[Dict[str, Any]] = []
+    usable_ts: List[float] = []
+    n_verified = 0
+    n_legacy = 0
+
+    for rec in raw_records:
+        if verified_only and rec.get("purpose") != "reference":
+            skip_reasons["legacy_excluded_verified_only"] = skip_reasons.get("legacy_excluded_verified_only", 0) + 1
+            continue
+        if not rec.get("rows") or not rec.get("palette"):
+            skip_reasons["empty_payload"] = skip_reasons.get("empty_payload", 0) + 1
+            continue
+        scheme = _resolve_scheme(rec, w_dir, bundle)
+        if scheme is None:
+            skip_reasons["no_scheme"] = skip_reasons.get("no_scheme", 0) + 1
+            continue
+        crop_rgb, carpet_rgb = _resolve_crop_and_carpet(
+            rec, i_dir, r_dir, rugs_dir=rg_dir,
+            img_resolver=img_resolver, raw_resolver=raw_resolver, rect_resolver=rect_resolver,
+        )
+        if crop_rgb is None or carpet_rgb is None:
+            why = {"raw": "no_raw_image", "rect": "no_rect_image"}.get(rec.get("space"), "no_image")
+            skip_reasons[why] = skip_reasons.get(why, 0) + 1
+            continue
+        if crop_rgb.shape[0] < 4 or crop_rgb.shape[1] < 4:
+            skip_reasons["bad_crop"] = skip_reasons.get("bad_crop", 0) + 1
+            continue
+
+        box = rec.get("box") or []
+        norm_box = [round(float(x), 5) for x in box] if isinstance(box, (list, tuple)) and len(box) == 4 else []
+        ts_val = float(rec.get("ts") or rec.get("t") or 0.0)
+        usable_ts.append(ts_val)
+        if rec.get("purpose") == "reference":
+            n_verified += 1
+        else:
+            n_legacy += 1
+        usable_entries.append({
+            "rid": str(rec.get("rid") or ""),
+            "mark_id": str(rec.get("mark_id") or ""),
+            "scheme_id": str(rec.get("scheme_id") or ""),
+            "purpose": str(rec.get("purpose") or ""),
+            "source": str(rec.get("source") or "jsonl"),
+            "space": str(rec.get("space") or ""),
+            "ts": ts_val,
+            "box": norm_box,
+            "payload_sha": _sha256_json({"rows": rec.get("rows") or [], "palette": rec.get("palette") or []}),
+            "scheme_sha": _sha256_json({
+                "w": scheme.get("w"),
+                "h": scheme.get("h"),
+                "rows": (scheme.get("matrix") or {}).get("rows") or scheme.get("rows") or [],
+            }),
+        })
+
+    usable_entries.sort(key=lambda e: (e["rid"], e["mark_id"], e["scheme_id"], e["source"], e["payload_sha"]))
+    fingerprint = _sha256_json({"verified_only": bool(verified_only), "usable": usable_entries})
+    revoked_ts = [float(r.get("ts") or r.get("t") or 0.0) for r in getattr(state, "revoked_records", [])]
+
+    return {
+        "dataset_fingerprint": fingerprint,
+        "verified_only": bool(verified_only),
+        "usable_count": len(usable_entries),
+        "n_verified": n_verified,
+        "n_legacy": n_legacy,
+        "skip_reasons": skip_reasons,
+        "latest_usable_ts": max(usable_ts) if usable_ts else 0.0,
+        "latest_revoked_ts": max(revoked_ts) if revoked_ts else 0.0,
+    }
+
+
 def run_calibration(
     *,
     etalons_path: Optional[Path] = None,
@@ -419,20 +546,29 @@ def run_calibration(
 
     if samples_override is not None:
         raw_records = list(samples_override)
-    else:
         state = RE.load_state(et_list)
-        raw_records = load_etalons_multi(et_list)
-        # Also include any manual mark recolors in data/rugs/*.json not already in recolor_etalons.jsonl
-        seen_keys = {(str(r.get("rid") or ""), str(r.get("mark_id") or ""), str(r.get("scheme_id") or "")) for r in raw_records}
-        for mr in _scan_rugs_manual_recolors(rg_dir):
-            mk = (mr["rid"], mr["mark_id"], mr["scheme_id"])
-            # явный эталон или отзыв перекрывает раскраску из карточки той же метки
-            if mk not in seen_keys and (mr["rid"], mr["mark_id"]) not in state.decided:
-                raw_records.append(mr)
-                seen_keys.add(mk)
+        ds_info = inspect_calibration_dataset(
+            etalons_paths=et_list, work_dir=w_dir, img_dir=i_dir, rect_dir=r_dir, rugs_dir=rg_dir,
+            img_resolver=img_resolver, raw_resolver=raw_resolver, rect_resolver=rect_resolver,
+            verified_only=verified_only, records_override=raw_records,
+        )
+    else:
+        raw_records, state = _collect_raw_records(et_list, rg_dir, verified_only=verified_only)
+        ds_info = inspect_calibration_dataset(
+            etalons_paths=et_list, work_dir=w_dir, img_dir=i_dir, rect_dir=r_dir, rugs_dir=rg_dir,
+            img_resolver=img_resolver, raw_resolver=raw_resolver, rect_resolver=rect_resolver,
+            verified_only=verified_only, records_override=raw_records,
+        )
 
     if verified_only:
         raw_records = [r for r in raw_records if r.get("purpose") == "reference"]
+
+    dataset_dirs = {
+        "work_dir": str(w_dir),
+        "img_dir": str(i_dir),
+        "rect_dir": str(r_dir),
+        "rugs_dir": str(rg_dir),
+    }
 
     skip_reasons: Dict[str, int] = {}
     samples: List[Dict[str, Any]] = []
@@ -513,24 +649,116 @@ def run_calibration(
     loo_med = float(np.median(loo_meds))
 
     improved = (loo_mean + 1e-4 < base_mean) or (abs(loo_mean - base_mean) <= 1e-4 and loo_med + 1e-4 < base_med)
-    chosen_params = final_cfg if (improved or force_save) else dict(SF.DEFAULT_CALIB)
-    model_p.parent.mkdir(parents=True, exist_ok=True)
-    payload = {
-        "v": 1,
-        "trained_ts": now,
-        "n_etalons": len(samples),
-        "improved": bool(improved),
-        "status": "calibrated" if (improved or force_save) else "checked_default_optimal",
-        "baseline_mean_de00": round(base_mean, 4),
-        "baseline_median_de00": round(base_med, 4),
-        "loo_mean_de00": round(loo_mean, 4),
-        "loo_median_de00": round(loo_med, 4),
-        "full_mean_de00": round(full_mean, 4),
-        "params": {k: round(float(chosen_params[k]), 4) for k in SF.DEFAULT_CALIB},
-    }
-    model_p.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    SF.load_calibration(model_p, force_reload=True)
-    saved = True
+    best_candidate_params = {k: round(float(final_cfg[k]), 4) for k in SF.DEFAULT_CALIB}
+    default_params = {k: round(float(SF.DEFAULT_CALIB[k]), 4) for k in SF.DEFAULT_CALIB}
+
+    # принятая модель = не дефолтные параметры; load_calibration понимает и плоский формат
+    previous = SF.load_calibration(model_p, force_reload=True)  # нет файла или он битый → дефолт
+
+    if improved or force_save:
+        deployed_params = dict(best_candidate_params)
+        status = "calibrated"
+        model_p.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "v": 1,
+            "trained_ts": now,
+            "n_etalons": len(samples),
+            "improved": bool(improved),
+            "forced": bool(force_save and not improved),
+            "status": status,
+            "baseline_mean_de00": round(base_mean, 4),
+            "baseline_median_de00": round(base_med, 4),
+            "loo_mean_de00": round(loo_mean, 4),
+            "loo_median_de00": round(loo_med, 4),
+            "full_mean_de00": round(full_mean, 4),
+            "params": deployed_params,
+            "best_candidate_params": best_candidate_params,
+            "verified_only": bool(verified_only),
+            "dataset_fingerprint": ds_info["dataset_fingerprint"],
+            "skip_reasons": ds_info["skip_reasons"],
+            "dataset_dirs": dataset_dirs,
+            "last_check": {
+                "ts": now,
+                "n_etalons": len(samples),
+                "verified_only": bool(verified_only),
+                "dataset_fingerprint": ds_info["dataset_fingerprint"],
+                "skip_reasons": ds_info["skip_reasons"],
+                "baseline_mean_de00": round(base_mean, 4),
+                "loo_mean_de00": round(loo_mean, 4),
+                "best_candidate_params": best_candidate_params,
+            },
+        }
+        model_p.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        SF.load_calibration(model_p, force_reload=True)
+        saved = True
+    elif previous != SF.DEFAULT_CALIB:
+        # При отсутствии выигрыша не затираем ранее принятую модель без force_save
+        deployed_params = {k: round(float(previous[k]), 4) for k in SF.DEFAULT_CALIB}
+        status = "not_improved_kept_existing"
+        saved = False  # параметры не заменены
+        old = json.loads(model_p.read_text(encoding="utf-8"))
+        old = old if isinstance(old.get("params"), dict) else {}
+        payload = {
+            **old,
+            "v": 1,
+            "trained_ts": now,
+            "n_etalons": len(samples),
+            "status": status,
+            "params": deployed_params,
+            "verified_only": bool(verified_only),
+            "dataset_fingerprint": ds_info["dataset_fingerprint"],
+            "skip_reasons": ds_info["skip_reasons"],
+            "dataset_dirs": dataset_dirs,
+            "accepted_ts": old.get("accepted_ts", old.get("trained_ts")),
+            "accepted_n_etalons": old.get("accepted_n_etalons", old.get("n_etalons")),
+            "last_check": {
+                "ts": now,
+                "n_etalons": len(samples),
+                "verified_only": bool(verified_only),
+                "dataset_fingerprint": ds_info["dataset_fingerprint"],
+                "skip_reasons": ds_info["skip_reasons"],
+                "baseline_mean_de00": round(base_mean, 4),
+                "loo_mean_de00": round(loo_mean, 4),
+                "best_candidate_params": best_candidate_params,
+            },
+        }
+        model_p.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        SF.load_calibration(model_p, force_reload=True)
+    else:
+        deployed_params = dict(default_params)
+        status = "checked_default_optimal"
+        model_p.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "v": 1,
+            "trained_ts": now,
+            "n_etalons": len(samples),
+            "improved": False,
+            "status": status,
+            "baseline_mean_de00": round(base_mean, 4),
+            "baseline_median_de00": round(base_med, 4),
+            "loo_mean_de00": round(loo_mean, 4),
+            "loo_median_de00": round(loo_med, 4),
+            "full_mean_de00": round(full_mean, 4),
+            "params": deployed_params,
+            "best_candidate_params": best_candidate_params,
+            "verified_only": bool(verified_only),
+            "dataset_fingerprint": ds_info["dataset_fingerprint"],
+            "skip_reasons": ds_info["skip_reasons"],
+            "dataset_dirs": dataset_dirs,
+            "last_check": {
+                "ts": now,
+                "n_etalons": len(samples),
+                "verified_only": bool(verified_only),
+                "dataset_fingerprint": ds_info["dataset_fingerprint"],
+                "skip_reasons": ds_info["skip_reasons"],
+                "baseline_mean_de00": round(base_mean, 4),
+                "loo_mean_de00": round(loo_mean, 4),
+                "best_candidate_params": best_candidate_params,
+            },
+        }
+        model_p.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        SF.load_calibration(model_p, force_reload=True)
+        saved = True
 
     report_p.parent.mkdir(parents=True, exist_ok=True)
     lines = [
@@ -539,11 +767,16 @@ def run_calibration(
         f"- Etalons evaluated: `{len(samples)}` (source: `{et_p}`)",
         f"- Baseline (`DEFAULT_CALIB`): mean ΔE₀₀ = `{base_mean:.2f}`, median ΔE₀₀ = `{base_med:.2f}`",
         f"- Calibrated (LOO): mean ΔE₀₀ = `{loo_mean:.2f}`, median ΔE₀₀ = `{loo_med:.2f}`",
-        f"- Improved on LOO: `{improved}` · Model saved: `{saved}` (`{model_p}`)",
+        f"- Improved on LOO: `{improved}` · Status: `{status}` · Model saved: `{saved}` (`{model_p}`)",
         "",
-        "## Selected Parameters",
+        "## Deployed Parameters",
         "```json",
-        json.dumps(final_cfg, ensure_ascii=False, indent=2),
+        json.dumps(deployed_params, ensure_ascii=False, indent=2),
+        "```",
+        "",
+        "## Best Full-Set Candidate",
+        "```json",
+        json.dumps(best_candidate_params, ensure_ascii=False, indent=2),
         "```",
         "",
         "## Per-Etalon Leave-One-Out ΔE₀₀",
@@ -556,7 +789,7 @@ def run_calibration(
 
     return {
         "ok": True,
-        "status": "calibrated" if saved else "not_improved",
+        "status": status,
         "n_etalons": len(samples),
         "n_verified": n_verified,
         "n_legacy": len(samples) - n_verified,
@@ -566,8 +799,13 @@ def run_calibration(
         "baseline_median_de00": round(base_med, 4),
         "loo_mean_de00": round(loo_mean, 4),
         "loo_median_de00": round(loo_med, 4),
-        "params": final_cfg,
-        "model_path": str(model_p) if saved else None,
+        "params": deployed_params,
+        "deployed_params": deployed_params,
+        "best_candidate_params": best_candidate_params,
+        "verified_only": bool(verified_only),
+        "dataset_fingerprint": ds_info["dataset_fingerprint"],
+        "skip_reasons": ds_info["skip_reasons"],
+        "model_path": str(model_p) if model_p.exists() else None,
         "report": str(report_p),
     }
 
