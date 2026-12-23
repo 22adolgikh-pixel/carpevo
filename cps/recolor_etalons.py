@@ -97,6 +97,7 @@ class State:
                     legacy[key] = rec
         self.decided: Set[Tuple[str, str]] = set(explicit)
         self.revoked: Set[Tuple[str, str]] = {k for k, r in explicit.items() if r["purpose"] == "revoked"}
+        self.revoked_records: List[Dict[str, Any]] = [r for r in explicit.values() if r["purpose"] == "revoked"]
         self.legacy = [r for k, r in legacy.items() if (k[0], k[1]) not in explicit and has_payload(r)] + [
             r for r in anon if has_payload(r)
         ]

@@ -152,6 +152,75 @@ class TestT170MissionAndLegacy(unittest.TestCase):
             self.assertEqual(goals_2nd[0]["id"], "recolor")
             self.assertFalse(na_2nd["schemefit_calibrated"])
 
+    def test_t176_revoke_after_training_and_no_infinite_loop(self):
+        """T-176: отзыв 16 -> 15 после обучения инвалидирует модель в обеих функциях
+        (в обоих журналах); повторная калибровка без выигрыша снимает устаревание."""
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            cps_data = root / "cps" / "data"
+            sec_data = root / "data"
+            cps_data.mkdir(parents=True)
+            sec_data.mkdir(parents=True)
+
+            log1 = cps_data / "recolor_etalons.jsonl"
+            log2 = sec_data / "recolor_etalons.jsonl"
+            records = [_base_record(ts=1700000000, mark_id=str(i)) for i in range(16)]
+            log1.write_text("".join(json.dumps(r) + "\n" for r in records), encoding="utf-8")
+
+            model_p = root / "schemefit_calib_v1.json"
+            model_p.write_text(
+                json.dumps({"v": 1, "n_etalons": 16, "trained_ts": 1700000010, "params": CAL.SF.DEFAULT_CALIB}),
+                encoding="utf-8",
+            )
+
+            # 1. До отзыва модель актуальна
+            goals0, _ = LNA.apply_mission_auto_transition(
+                [{"id": "recolor", "done": 16, "target": 15}],
+                data_dir=cps_data, models_dir=root, mc={}, left={},
+            )
+            na0 = LNA.build_next_actions(data_dir=cps_data, models_dir=root, mc={}, left={})
+            self.assertEqual(goals0[0]["id"], "recolor_verify")
+            self.assertTrue(na0["schemefit_calibrated"])
+
+            # 2. Отзыв в основном журнале (16 -> 15) после обучения
+            with log1.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(dict(records[0], purpose="revoked", ts=1700000030)) + "\n")
+            goals1, _ = LNA.apply_mission_auto_transition(
+                [{"id": "recolor", "done": 15, "target": 15}],
+                data_dir=cps_data, models_dir=root, mc={}, left={},
+            )
+            na1 = LNA.build_next_actions(data_dir=cps_data, models_dir=root, mc={}, left={})
+            self.assertEqual(goals1[0]["id"], "recolor")
+            self.assertFalse(na1["schemefit_calibrated"])
+            self.assertIn("calibrate_schemefit", [a["id"] for a in na1["actions"]])
+
+            # 3. Переобучение на 15 образцах без выигрыша -> старый отзыв не вызывает бесконечный цикл
+            model_p.write_text(
+                json.dumps({
+                    "v": 1, "n_etalons": 15, "trained_ts": 1700000040,
+                    "improved": False, "status": "checked_default_optimal",
+                    "params": CAL.SF.DEFAULT_CALIB,
+                }),
+                encoding="utf-8",
+            )
+            goals2, _ = LNA.apply_mission_auto_transition(
+                [{"id": "recolor", "done": 15, "target": 15}],
+                data_dir=cps_data, models_dir=root, mc={}, left={},
+            )
+            na2 = LNA.build_next_actions(data_dir=cps_data, models_dir=root, mc={}, left={})
+            self.assertEqual(goals2[0]["id"], "recolor_verify")
+            self.assertTrue(na2["schemefit_calibrated"])
+
+            # 4. Отзыв во втором журнале (data/recolor_etalons.jsonl) снова инвалидирует модель
+            log2.write_text(json.dumps(dict(records[1], purpose="revoked", ts=1700000050)) + "\n", encoding="utf-8")
+            goals3, _ = LNA.apply_mission_auto_transition(
+                [{"id": "recolor", "done": 14, "target": 15}],
+                data_dir=cps_data, models_dir=root, mc={}, left={},
+            )
+            na3 = LNA.build_next_actions(data_dir=cps_data, models_dir=root, mc={}, left={})
+            self.assertEqual(goals3[0]["id"], "recolor")
+            self.assertFalse(na3["schemefit_calibrated"])
+
 
 if __name__ == "__main__":
     unittest.main()

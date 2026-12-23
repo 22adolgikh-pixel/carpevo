@@ -296,11 +296,23 @@ def _schemefit_freshness(
     *,
     recolor_etalons_count: Optional[int] = None,
 ) -> Dict[str, Any]:
-    """Единая проверка актуальности SchemeFit по обоим журналам эталонов."""
+    """Единая проверка актуальности SchemeFit по обоим журналам эталонов (с учётом отзывов)."""
     et_paths = RE.log_paths(data_dir / "recolor_etalons.jsonl")
-    et_ts = load_recolor_etalon_timestamps(et_paths)
+    st = RE.load_state(et_paths)
+    fallback = max((p.stat().st_mtime for p in et_paths if p.exists()), default=0.0)
+    et_ts = [
+        parse_ts(e.get("ts") or e.get("t")) or float(fallback)
+        for e in st.records
+        if e.get("rows") and e.get("palette")
+    ]
+    revoked_ts = [
+        parse_ts(e.get("ts") or e.get("t")) or float(fallback)
+        for e in getattr(st, "revoked_records", [])
+    ]
     et_total = recolor_etalons_count if recolor_etalons_count is not None else len(et_ts)
     latest_et = max(et_ts) if et_ts else 0.0
+    latest_rev = max(revoked_ts) if revoked_ts else 0.0
+    latest_change = max(latest_et, latest_rev)
 
     calib = load_schemefit_calib(models_dir)
     calib_ts = parse_ts((calib or {}).get("trained_ts") or (calib or {}).get("t")) or 0.0
@@ -308,13 +320,15 @@ def _schemefit_freshness(
         calib_ts = float((models_dir / "schemefit_calib_v1.json").stat().st_mtime)
 
     n_calib = int((calib or {}).get("n_etalons") or 0)
-    calib_fresh = bool(calib) and (calib_ts >= latest_et) and (n_calib >= et_total)
+    count_ok = (n_calib == et_total) if et_total > 0 else (n_calib >= 0)
+    calib_fresh = bool(calib) and (calib_ts >= latest_change) and count_ok
     return {
         "calib": calib,
         "calib_ts": calib_ts,
         "et_ts": et_ts,
         "et_total": et_total,
         "latest_et": latest_et,
+        "latest_revoked_ts": latest_rev,
         "calib_fresh": calib_fresh,
     }
 
