@@ -18,9 +18,11 @@ import json
 import os
 import shutil
 import sys
+import tempfile
 import time
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, Iterator, List, Optional
 
 MANIFEST = "manifest.json"
 IMAGES = (".jpg", ".jpeg", ".png", ".webp", ".q.json")
@@ -66,34 +68,50 @@ def sources(data: Path) -> Dict[str, Path]:
     return out
 
 
+def require_free(dest: Path, what: str) -> None:
+    if dest.exists() and (not dest.is_dir() or any(dest.iterdir())):
+        raise ValueError(f"{what}: {dest}")
+
+
+@contextmanager
+def staging(dest: Path) -> Iterator[Path]:
+    """Новая временная папка рядом с назначением; при успехе становится им.
+
+    Удаляется только то, что создал этот запуск: чужие `*.part` и прежние попытки не трогаем.
+    После `kill -9` или отключения питания остаётся `.<имя>.part-*` с личными данными — удалить вручную.
+    """
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    part = Path(tempfile.mkdtemp(prefix=f".{dest.name}.part-", dir=dest.parent))
+    try:
+        yield part
+        if dest.exists():
+            dest.rmdir()          # только пустую: появились файлы — ошибка, а не удаление
+        os.replace(part, dest)
+    finally:
+        if part.exists():
+            shutil.rmtree(part, ignore_errors=True)
+
+
 def snapshot(data: Path, out: Path) -> Dict[str, object]:
     """Пишет во временную папку и переименовывает: прерванная копия не выглядит готовой."""
     out = Path(out).expanduser().resolve()
     if in_git(out):
         raise ValueError(f"копия с именами пользователей не должна лежать в git-репозитории: {out}")
-    if out.exists() and any(out.iterdir()):
-        raise ValueError(f"папка копии не пуста: {out}")
+    require_free(out, "папка копии не пуста")
     files = sources(data)
     if not files:
         raise ValueError(f"нет проектов реконструкции в {data}")
-    part = out.with_name(out.name + ".part")
-    if part.exists():
-        shutil.rmtree(part)
-    part.mkdir(parents=True, mode=0o700)
-    manifest = {}
-    for rel, src in files.items():
-        dst = part / rel
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dst)
-        manifest[rel] = sha(dst)
-        if manifest[rel] != sha(src):
-            shutil.rmtree(part)
-            raise RuntimeError(f"файл изменился во время копии, остановите Studio: {src}")
-    (part / MANIFEST).write_text(json.dumps({"v": 1, "ts": int(time.time()), "files": manifest},
-                                            ensure_ascii=False, indent=1), encoding="utf-8")
-    if out.exists():
-        out.rmdir()
-    os.replace(part, out)
+    with staging(out) as part:
+        manifest = {}
+        for rel, src in files.items():
+            dst = part / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+            manifest[rel] = sha(dst)
+            if manifest[rel] != sha(src):
+                raise RuntimeError(f"файл изменился во время копии, остановите Studio: {src}")
+        (part / MANIFEST).write_text(json.dumps({"v": 1, "ts": int(time.time()), "files": manifest},
+                                                ensure_ascii=False, indent=1), encoding="utf-8")
     return {"backup": str(out), "files": len(manifest),
             "projects": sum(r.startswith("recon/") for r in manifest)}
 
@@ -116,22 +134,15 @@ def verify(backup: Path) -> Dict[str, str]:
 def restore(backup: Path, root: Path) -> Dict[str, object]:
     """Только в новую или пустую папку: <root>/cps/data."""
     backup, root = Path(backup).expanduser(), Path(root).expanduser().resolve()
-    if root.exists() and any(root.iterdir()):
-        raise ValueError(f"восстановление только в пустую папку: {root}")
+    require_free(root, "восстановление только в пустую папку")
     files = verify(backup)
-    part = root.with_name(root.name + ".part")
-    if part.exists():
-        shutil.rmtree(part)
-    part.mkdir(parents=True, mode=0o700)
-    for rel, digest in files.items():
-        dst = part / "cps" / "data" / rel
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(backup / rel, dst)
-        if sha(dst) != digest:
-            raise RuntimeError(f"не совпала контрольная сумма: {rel}")
-    if root.exists():
-        root.rmdir()
-    os.replace(part, root)
+    with staging(root) as part:
+        for rel, digest in files.items():
+            dst = part / "cps" / "data" / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(backup / rel, dst)
+            if sha(dst) != digest:
+                raise RuntimeError(f"не совпала контрольная сумма: {rel}")
     return {"root": str(root), "data": str(root / "cps" / "data"), "files": len(files)}
 
 

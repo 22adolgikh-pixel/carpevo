@@ -89,3 +89,63 @@ def test_public_backup_does_not_send_projects(data, tmp_path, monkeypatch):
     assert backup.backup_once(str(tmp_path / "here"), str(data))["ok"]
     sent = git("-C", str(remote), "ls-tree", "-r", "--name-only", backup.BRANCH).split()
     assert "data/rugs/r.json" in sent and not [p for p in sent if "recon" in p]
+
+
+# T-177: временные папки
+@pytest.mark.parametrize("operation", ["snapshot", "restore"])
+def test_t177_interrupt_repeat_and_unrelated_part(data, tmp_path, monkeypatch, operation):
+    out = tmp_path / "out"
+    dest = out / "destination"
+    (out / "destination.part").mkdir(parents=True)
+    (out / "destination.part" / "keep.txt").write_text("чужое")
+    if operation == "restore":
+        RB.snapshot(data, tmp_path / "copy")
+    run = lambda: RB.snapshot(data, dest) if operation == "snapshot" else RB.restore(tmp_path / "copy", dest)
+    real, calls = RB.shutil.copy2, []
+
+    def dies_on_second(src, dst):
+        calls.append(src)
+        if len(calls) == 2:
+            raise KeyboardInterrupt
+        return real(src, dst)
+
+    monkeypatch.setattr(RB.shutil, "copy2", dies_on_second)
+    with pytest.raises(KeyboardInterrupt):
+        run()
+    assert [p.name for p in out.iterdir()] == ["destination.part"]     # ни назначения, ни своего мусора
+    monkeypatch.setattr(RB.shutil, "copy2", real)
+    run()                                                            # повтор проходит
+    assert (out / "destination.part" / "keep.txt").read_text() == "чужое"
+    assert sorted(p.name for p in out.iterdir()) == ["destination", "destination.part"]
+    before = sorted(str(p) for p in dest.rglob("*"))
+    with pytest.raises(ValueError):
+        run()                                                        # непустое назначение не трогаем
+    assert sorted(str(p) for p in dest.rglob("*")) == before
+
+
+def test_t177_file_as_destination_and_late_file(data, tmp_path, monkeypatch):
+    (tmp_path / "f").write_text("x")
+    with pytest.raises(ValueError):
+        RB.snapshot(data, tmp_path / "f")
+    assert (tmp_path / "f").read_text() == "x"
+    dest = tmp_path / "late"
+    dest.mkdir()
+    real = RB.shutil.copy2
+
+    def someone_writes(src, dst):                                    # файл появился в назначении во время копии
+        (dest / "their.txt").write_text("чужое")
+        return real(src, dst)
+
+    monkeypatch.setattr(RB.shutil, "copy2", someone_writes)
+    with pytest.raises(OSError):
+        RB.snapshot(data, dest)
+    assert [p.name for p in dest.iterdir()] == ["their.txt"]
+    assert not list(tmp_path.glob(".late.part-*"))
+
+
+def test_t177_bad_checksum_leaves_nothing(data, tmp_path):
+    RB.snapshot(data, tmp_path / "copy")
+    (tmp_path / "copy" / "rug_img" / "r.jpg").write_bytes(b"other")
+    with pytest.raises(RuntimeError):
+        RB.restore(tmp_path / "copy", tmp_path / "new")
+    assert not (tmp_path / "new").exists() and not list(tmp_path.glob(".new.part-*"))
