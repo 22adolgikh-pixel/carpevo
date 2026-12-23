@@ -8686,7 +8686,10 @@ def install(app, DATA, D_WORK):
         try:
             with open(os.path.join(D_RECT, os.path.basename(rid) + ".q.json"), encoding="utf-8") as f: return json.load(f)
         except (OSError, ValueError): return None
-    _recon.install(app, DATA, load, _recon_rect, user)
+    def _recon_image(rid):                                       # T-158: пиксели того же rect для поиска линий
+        p = rect_path(rid)
+        return cv2.imread(p) if p else None
+    _recon.install(app, DATA, load, _recon_rect, user, _recon_image)
     try: from . import studio_extensions as _se
     except ImportError: import studio_extensions as _se
     _se.install_extensions(app, DATA, D_WORK, load_rug=load, d_rugs=D_RUGS, img_path_fn=img_path, rect_path_fn=rect_path)
