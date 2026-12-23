@@ -93,6 +93,65 @@ class TestT170MissionAndLegacy(unittest.TestCase):
             self.assertEqual(st.records, [])
             self.assertEqual(st.rids(), set())
 
+    def test_t172_build_next_actions_agrees_with_mission_on_replacement_and_equal_ts(self):
+        """T-172: apply_mission_auto_transition и build_next_actions согласованы при замене,
+        одинаковом ts, переобучении без выигрыша (#65) и чтении второго журнала."""
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            cps_data = root / "cps" / "data"
+            sec_data = root / "data"
+            cps_data.mkdir(parents=True)
+            sec_data.mkdir(parents=True)
+
+            log1 = cps_data / "recolor_etalons.jsonl"
+            log2 = sec_data / "recolor_etalons.jsonl"
+            log1.write_text(
+                "\n".join(json.dumps(_base_record(ts=1700000020, mark_id=str(i))) for i in range(15)),
+                encoding="utf-8",
+            )
+            model_p = root / "schemefit_calib_v1.json"
+
+            # 1. Замена с сохранением n=15: ts=1700000020 > trained_ts=1700000010 -> оба пути требуют калибровку
+            model_p.write_text(
+                json.dumps({"v": 1, "n_etalons": 15, "trained_ts": 1700000010, "params": CAL.SF.DEFAULT_CALIB}),
+                encoding="utf-8",
+            )
+            goals, _ = LNA.apply_mission_auto_transition(
+                [{"id": "recolor", "done": 15, "target": 15}],
+                data_dir=cps_data, models_dir=root, mc={}, left={},
+            )
+            na = LNA.build_next_actions(data_dir=cps_data, models_dir=root, mc={}, left={})
+            self.assertEqual(goals[0]["id"], "recolor")
+            self.assertFalse(na["schemefit_calibrated"])
+            self.assertIn("calibrate_schemefit", [a["id"] for a in na["actions"]])
+
+            # 2. Одинаковые метки времени (trained_ts == 1700000020) и переобучение без выигрыша (#65)
+            model_p.write_text(
+                json.dumps({
+                    "v": 1, "n_etalons": 15, "trained_ts": 1700000020,
+                    "improved": False, "status": "checked_default_optimal",
+                    "params": CAL.SF.DEFAULT_CALIB,
+                }),
+                encoding="utf-8",
+            )
+            goals_eq, _ = LNA.apply_mission_auto_transition(
+                [{"id": "recolor", "done": 15, "target": 15}],
+                data_dir=cps_data, models_dir=root, mc={}, left={},
+            )
+            na_eq = LNA.build_next_actions(data_dir=cps_data, models_dir=root, mc={}, left={})
+            self.assertEqual(goals_eq[0]["id"], "recolor_verify")
+            self.assertTrue(na_eq["schemefit_calibrated"])
+
+            # 3. Замена во втором журнале (data/recolor_etalons.jsonl) с ts=1700000030 -> оба пути снова требуют калибровку
+            log2.write_text(json.dumps(_base_record(ts=1700000030, mark_id="0")), encoding="utf-8")
+            goals_2nd, _ = LNA.apply_mission_auto_transition(
+                [{"id": "recolor", "done": 15, "target": 15}],
+                data_dir=cps_data, models_dir=root, mc={}, left={},
+            )
+            na_2nd = LNA.build_next_actions(data_dir=cps_data, models_dir=root, mc={}, left={})
+            self.assertEqual(goals_2nd[0]["id"], "recolor")
+            self.assertFalse(na_2nd["schemefit_calibrated"])
+
 
 if __name__ == "__main__":
     unittest.main()
