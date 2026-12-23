@@ -69,8 +69,13 @@ def _ts(rec: Dict[str, Any]) -> float:
         return 0.0
 
 
+def has_payload(rec: Dict[str, Any]) -> bool:
+    """Эталонная запись должна содержать непустые rows и palette."""
+    return bool(rec.get("rows") and rec.get("palette"))
+
+
 class State:
-    """Действующие эталоны + пары, по которым принято явное решение."""
+    """Действующие эталоны + пары, по которым принято яное решение."""
 
     def __init__(self, records: Iterable[Dict[str, Any]]):
         legacy: Dict[Tuple[str, str, str], Dict[str, Any]] = {}
@@ -88,12 +93,15 @@ class State:
                 key = (_s(rec, "rid"), _s(rec, "mark_id"), _s(rec, "scheme_id"))
                 if key == ("", "", ""):
                     anon.append(rec)
-                else:
+                elif key not in legacy or _ts(rec) >= _ts(legacy[key]):
                     legacy[key] = rec
         self.decided: Set[Tuple[str, str]] = set(explicit)
         self.revoked: Set[Tuple[str, str]] = {k for k, r in explicit.items() if r["purpose"] == "revoked"}
-        self.legacy = [r for k, r in legacy.items() if (k[0], k[1]) not in explicit] + anon
-        self.verified = [r for r in explicit.values() if r["purpose"] == "reference"]
+        self.revoked_records: List[Dict[str, Any]] = [r for r in explicit.values() if r["purpose"] == "revoked"]
+        self.legacy = [r for k, r in legacy.items() if (k[0], k[1]) not in explicit and has_payload(r)] + [
+            r for r in anon if has_payload(r)
+        ]
+        self.verified = [r for r in explicit.values() if r["purpose"] == "reference" and has_payload(r)]
 
     @property
     def records(self) -> List[Dict[str, Any]]:

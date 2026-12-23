@@ -176,9 +176,13 @@ def load_micro_counts(micro_path: Path) -> Dict[str, Any]:
 
 
 def load_recolor_etalon_timestamps(paths: Sequence[Path]) -> List[float]:
-    """Return deduplicated etalon timestamps across given jsonl paths."""
+    """Return deduplicated etalon timestamps across given jsonl paths (excluding empty records)."""
     fallback = max((p.stat().st_mtime for p in paths if p.exists()), default=0.0)
-    return [parse_ts(e.get("ts") or e.get("t")) or float(fallback) for e in RE.load_state(paths).records]
+    return [
+        parse_ts(e.get("ts") or e.get("t")) or float(fallback)
+        for e in RE.load_state(paths).records
+        if e.get("rows") and e.get("palette")
+    ]
 
 
 def _artifact_timestamp(models_dir: Path, spec: Dict[str, Any], override_ts: Optional[float] = None) -> Tuple[Optional[float], Optional[str], bool]:
@@ -216,10 +220,7 @@ def compute_retrain_meters(
     ddir = data_dir or (REPO_ROOT / "data")
     ovr = overrides or {}
 
-    et_paths = [ddir / "recolor_etalons.jsonl"]
-    repo_et = REPO_ROOT / "data" / "recolor_etalons.jsonl"
-    if ddir.resolve() == (REPO_ROOT / "data").resolve() and repo_et not in et_paths:
-        et_paths.append(repo_et)
+    et_paths = RE.log_paths(ddir / "recolor_etalons.jsonl")
     et_ts = load_recolor_etalon_timestamps(et_paths)
 
     out: List[Dict[str, Any]] = []
@@ -289,6 +290,49 @@ def save_mission_state(data_dir: Path, state: Dict[str, Any]) -> Dict[str, Any]:
     return state
 
 
+def _schemefit_freshness(
+    data_dir: Path,
+    models_dir: Path,
+    *,
+    recolor_etalons_count: Optional[int] = None,
+) -> Dict[str, Any]:
+    """Единая проверка актуальности SchemeFit по обоим журналам эталонов (с учётом отзывов)."""
+    et_paths = RE.log_paths(data_dir / "recolor_etalons.jsonl")
+    st = RE.load_state(et_paths)
+    fallback = max((p.stat().st_mtime for p in et_paths if p.exists()), default=0.0)
+    et_ts = [
+        parse_ts(e.get("ts") or e.get("t")) or float(fallback)
+        for e in st.records
+        if e.get("rows") and e.get("palette")
+    ]
+    revoked_ts = [
+        parse_ts(e.get("ts") or e.get("t")) or float(fallback)
+        for e in getattr(st, "revoked_records", [])
+    ]
+    et_total = recolor_etalons_count if recolor_etalons_count is not None else len(et_ts)
+    latest_et = max(et_ts) if et_ts else 0.0
+    latest_rev = max(revoked_ts) if revoked_ts else 0.0
+    latest_change = max(latest_et, latest_rev)
+
+    calib = load_schemefit_calib(models_dir)
+    calib_ts = parse_ts((calib or {}).get("trained_ts") or (calib or {}).get("t")) or 0.0
+    if calib and not calib_ts and (models_dir / "schemefit_calib_v1.json").exists():
+        calib_ts = float((models_dir / "schemefit_calib_v1.json").stat().st_mtime)
+
+    n_calib = int((calib or {}).get("n_etalons") or 0)
+    count_ok = (n_calib == et_total) if et_total > 0 else (n_calib >= 0)
+    calib_fresh = bool(calib) and (calib_ts >= latest_change) and count_ok
+    return {
+        "calib": calib,
+        "calib_ts": calib_ts,
+        "et_ts": et_ts,
+        "et_total": et_total,
+        "latest_et": latest_et,
+        "latest_revoked_ts": latest_rev,
+        "calib_fresh": calib_fresh,
+    }
+
+
 def apply_mission_auto_transition(
     goals: List[Dict[str, Any]],
     *,
@@ -298,15 +342,10 @@ def apply_mission_auto_transition(
     left: Dict[str, int],
 ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
     """T-129 item 3: Check goal completion (e.g. 15/15 recolor) and auto-transition stage."""
-    calib = load_schemefit_calib(models_dir)
     state = load_mission_state(data_dir)
-    et_ts = load_recolor_etalon_timestamps([data_dir / "recolor_etalons.jsonl"])
-    latest_et = max(et_ts) if et_ts else 0.0
-    calib_ts = parse_ts((calib or {}).get("trained_ts") or (calib or {}).get("t")) or 0.0
-    if calib and not calib_ts and (models_dir / "schemefit_calib_v1.json").exists():
-        calib_ts = float((models_dir / "schemefit_calib_v1.json").stat().st_mtime)
-
-    calib_fresh = bool(calib) and (calib_ts >= latest_et or int((calib or {}).get("n_etalons") or 0) >= len(et_ts))
+    fresh = _schemefit_freshness(data_dir, models_dir)
+    calib_ts = fresh["calib_ts"]
+    calib_fresh = fresh["calib_fresh"]
     forced_stage2 = state.get("recolor_stage") == "recolor_verify"
 
     updated_goals: List[Dict[str, Any]] = []
@@ -408,16 +447,10 @@ def build_next_actions(
     left_map = left or {}
     spec_by_k = {s["k"]: s for s in MODEL_SPECS}
 
-    et_paths = [ddir / "recolor_etalons.jsonl"]
-    et_ts = load_recolor_etalon_timestamps(et_paths)
-    et_total = recolor_etalons_count if recolor_etalons_count is not None else len(et_ts)
-    latest_et_ts = max(et_ts) if et_ts else 0.0
-
-    calib = load_schemefit_calib(mdir)
-    calib_ts = parse_ts((calib or {}).get("trained_ts") or (calib or {}).get("t")) or 0.0
-    if calib and not calib_ts and (mdir / "schemefit_calib_v1.json").exists():
-        calib_ts = float((mdir / "schemefit_calib_v1.json").stat().st_mtime)
-    calib_fresh = bool(calib) and (calib_ts >= latest_et_ts or int((calib or {}).get("n_etalons") or 0) >= et_total)
+    fresh = _schemefit_freshness(ddir, mdir, recolor_etalons_count=recolor_etalons_count)
+    et_total = fresh["et_total"]
+    calib_ts = fresh["calib_ts"]
+    calib_fresh = fresh["calib_fresh"]
 
     recolor_target = int(os.environ.get("CPS_RETRAIN_RECOLOR", "15"))
     actions: List[Dict[str, Any]] = []
