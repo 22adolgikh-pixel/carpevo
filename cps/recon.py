@@ -337,6 +337,26 @@ def strip_between(new: Dict[str, Any], a_id: Any, b_id: Any) -> Dict[str, Any]:
             "rect_key": key}
 
 
+def _turns(project, strip, stops):
+    """Clip straight runs to inner edges of the adjacent bands. Missing ends retain field limits."""
+    if stops is None:
+        return
+    if not isinstance(stops, list) or len(stops) != 2:
+        raise ReconError("bad_strip", "нужны две границы поворотов")
+    sides = ("left", "right") if strip["side"] in ("top", "bottom") else ("top", "bottom")
+    for i, gid in enumerate(stops):
+        if gid is None:
+            continue
+        g = next((g for g in project["guides"] if g["id"] == gid and g["side"] == sides[i]
+                  and not g["removed"] and g["rect_key"] == strip["rect_key"]), None)
+        if not g:
+            raise ReconError("bad_strip", "проверьте линию поворота")
+        strip["a" + str(i)] = g["lo" if i == 0 else "hi"]
+    if strip["a1"] - strip["a0"] < MIN_UNIT_PX:
+        raise ReconError("bad_strip", "повороты слишком близко")
+    strip["stops"] = stops[:]
+
+
 def _px(v: Any, name: str) -> float:
     try:
         f = float(v)
@@ -367,6 +387,7 @@ def repeat_action(new: Dict[str, Any], body: Dict[str, Any], action: str) -> Non
         raise ReconError("old_repeat", "раппорт сделан по прежнему выпрямлению — его можно только удалить", 409)
     if body.get("rebuild"):                       # линии подвинули: взять новую полосу по тем же двум линиям
         r.update(strip_between(new, *r["guides"]))
+        _turns(new, r, r.get("stops"))
         length = r["a1"] - r["a0"]
         if r["end"] is not None and r["end"] > length:
             r.update(start=None, end=None, step=None, phase=0)
@@ -472,7 +493,15 @@ def _source(new: Dict[str, Any], src: Any, scheme: Optional[Callable[[str], Opti
             raise ReconError("no_matrix", f"у схемы {src.get('id')} нет матрицы", 404)
         try: from . import recon_schemes
         except ImportError: import recon_schemes
-        return (dict(recon_schemes.tile(x), kind="scheme", id=x["id"], name=x["name"], source=x["source"],
+        tile = recon_schemes.tile(x)
+        if "trim" in src:
+            trim = src["trim"]
+            if (not isinstance(trim, list) or len(trim) != 2 or
+                    any(type(n) is not int or n < 0 for n in trim) or sum(trim) >= tile["depth"]):
+                raise ReconError("bad_link", "оставьте хотя бы один ряд схемы")
+            tile = dict(tile, rows=tile["rows"][trim[0]:tile["depth"]-trim[1]],
+                        depth=tile["depth"]-sum(trim), trim=trim[:])
+        return (dict(tile, kind="scheme", id=x["id"], name=x["name"], source=x["source"],
                      local=x["local"]), _colors([str(c) for c in x["palette"]], "палитра схемы", 1, 10))
     if src.get("kind") == "photo":
         strip = strip_between(new, src.get("a"), src.get("b"))
@@ -520,6 +549,7 @@ def link_action(new: Dict[str, Any], body: Dict[str, Any], action: str,
         link["source"], link["palette"] = _source(new, body["source"], scheme)
     src = link["source"]
     for strip, t in chosen:
+        _turns(new, strip, t.get("stops"))
         length, depth = round(strip["a1"] - strip["a0"], 2), strip["d1"] - strip["d0"]
         old = next((r for r in new["repeats"] if r.get("link") == link["id"] and r["side"] == strip["side"]), None)
         keep = old if old and old["guides"] == strip["guides"] else None

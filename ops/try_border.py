@@ -28,8 +28,11 @@ def locate():
         return Path(os.environ['CARPEVO_DATA']).expanduser().resolve()
     def lsof(*args):
         return sp.run(['lsof', '-nP', *args], stdout=sp.PIPE, text=True).stdout.splitlines()
+    port = os.environ.get('CARPEVO_PORT', '8711')
+    if not port.isdecimal() or not 0 < int(port) <= 65535:
+        sys.exit('Проверьте CARPEVO_PORT')
     if shutil.which('lsof'):
-        for pid in lsof('-tiTCP:8711', '-sTCP:LISTEN'):
+        for pid in lsof(f'-tiTCP:{port}', '-sTCP:LISTEN'):
             if not pid.isdigit():
                 continue
             for line in lsof('-a','-p',pid,'-d','cwd','-Fn'):
@@ -37,7 +40,7 @@ def locate():
                     for path in (Path(line[1:])/'data',Path(line[1:])/'cps/data'):
                         if (path/proj).is_file():
                             return path.resolve()
-    sys.exit('Проект Qaraqaşlı не найден у сервера 8711. Укажите CARPEVO_DATA с путём к папке data разметки.')
+    sys.exit(f'Проект Qaraqaşlı не найден у сервера {port}. Укажите CARPEVO_DATA с путём к папке data разметки.')
 
 src = locate()
 print('Источник разметки', src, flush=True)
@@ -135,3 +138,4 @@ finally:
     if srv.poll() is None:
         srv.terminate()
         srv.wait()
+

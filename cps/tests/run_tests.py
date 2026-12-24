@@ -3157,6 +3157,13 @@ def t70_recon_strips_step2_t159(pg, ctx):
     assert pg.evaluate("document.querySelectorAll('#s2List [data-scheme]').length") == 1
     pg.fill('#s2Q', 't148_f02'); pg.wait_for_selector('[data-scheme="t148_f02"]'); pg.click('[data-scheme="t148_f02"]')
     pg.wait_for_selector('#s2All'); pg.click('#s2All')
+    pg.click('#s2Cut')
+    assert pg.evaluate('rcDraft(rcProject()).link.source.depth===17 && R.src2.scheme.tile.depth===25')
+    pg.fill('#s2Trim0', '21')
+    assert pg.is_disabled('#s2Apply')
+    pg.click('#s2Whole')
+    assert pg.evaluate('rcDraft(rcProject()).link.source.depth===25')
+    pg.click('#s2Cut')
     pg.fill('#s2Pitch', '1')
     assert pg.is_disabled('#s2Apply')
     pg.fill('#s2Pitch', '47.5')
@@ -3170,6 +3177,10 @@ def t70_recon_strips_step2_t159(pg, ctx):
     p = get()['project']
     assert all(x['step']==47.5 for x in p['repeats'])
     assert len(p['repeats']) == 4 and p['links'][0]['source']['id'] == 't148_f02'
+    assert p['links'][0]['source']['trim']==[4,4] and len(p['links'][0]['source']['rows'])==17
+    by_side = {x['side']: x for x in p['repeats']}
+    for side, lo, hi in [('top','left','right'),('bottom','left','right'),('left','top','bottom'),('right','top','bottom')]:
+        assert by_side[side]['a0']==by_side[lo]['d1'] and by_side[side]['a1']==by_side[hi]['d0']
     pg.screenshot(path=os.path.join(OUT, 't70_applied.png'))
     pg.reload(); pg.wait_for_timeout(1500)
     pg.goto(u + '#rug/persp_1/recon'); pg.wait_for_selector('[data-rcrep]'); pg.wait_for_timeout(1500)
