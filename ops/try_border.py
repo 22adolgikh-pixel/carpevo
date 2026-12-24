@@ -47,12 +47,31 @@ print('Источник разметки', src, flush=True)
 if not (src/proj).is_file() or not (src/card).is_file():
     sys.exit('Нет сохранённого проекта или карточки. Новая разметка не создана.')
 python = None
+probe = "import cv2, fastapi, uvicorn, multipart, PIL, numpy"
+errors = []
 for candidate in [sys.executable]+[str(d/v/'bin/python') for d in (src.parent,src.parent.parent,ROOT,ROOT/'cps') for v in ('.venv','venv')]:
-    if Path(candidate).is_file() and sp.run([candidate,'-c','import cv2, fastapi, uvicorn, multipart, PIL, numpy, psutil'],stderr=sp.DEVNULL).returncode==0:
+    if not Path(candidate).is_file():
+        continue
+    result = sp.run([candidate, '-c', probe], stderr=sp.PIPE, text=True)
+    if result.returncode == 0:
         python = candidate
         break
+    errors.append(candidate + ' — ' + (result.stderr.strip().splitlines() or ['ошибка Python'])[-1])
 if not python:
-    sys.exit('Запустите команду из окружения Python для Studio с psutil.')
+    print(*errors, sep='\n', flush=True)
+    if os.environ.get('CARPEVO_SETUP') != '1':
+        sys.exit('Для установки зависимостей в отдельную среду укажите CARPEVO_SETUP=1.')
+    import venv
+    folder = Path.home()/'.carpevo-trials'
+    folder.mkdir(exist_ok=True)
+    isolated = Path(tempfile.mkdtemp(prefix='venv-', dir=folder))
+    print('Создаю отдельную среду Studio', isolated, flush=True)
+    venv.create(isolated, with_pip=True)
+    python = str(isolated/'bin/python')
+    req = sp.check_output(['git', 'show', REF+':cps/requirements.txt'])
+    (isolated/'requirements.txt').write_bytes(req)
+    sp.run([python,'-m','pip','install','-r',str(isolated/'requirements.txt'),'psutil'],check=True)
+    sp.run([python,'-c',probe],check=True)
 home = Path.home()/'.carpevo-trials'
 home.mkdir(exist_ok=True)
 if any((p/'.git').exists() for p in (home.resolve(),*home.resolve().parents)):
