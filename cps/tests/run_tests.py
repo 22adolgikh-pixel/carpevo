@@ -3157,7 +3157,13 @@ def t70_recon_strips_step2_t159(pg, ctx):
     assert pg.evaluate("document.querySelectorAll('#s2List [data-scheme]').length") == 1
     pg.fill('#s2Q', 't148_f02'); pg.wait_for_selector('[data-scheme="t148_f02"]'); pg.click('[data-scheme="t148_f02"]')
     pg.wait_for_selector('#s2All'); pg.click('#s2All')
+    pg.fill('#s2P', '48'); pg.press('#s2P', 'Tab')
+    assert '48' in pg.inner_text('#s2Measured')
     pg.click('#s2Cut')
+    assert '44.71' in pg.inner_text('#s2Natural')  # 38 px × 20 / 17
+    assert '44.7 px' in pg.inner_text('[data-scheme="t148_f02"]')
+    pg.click('#s2Measured')
+    assert pg.evaluate('rcDraft(rcProject()).sides.every(s=>s.step===48)')
     assert pg.evaluate('rcDraft(rcProject()).link.source.depth===17 && R.src2.scheme.tile.depth===25')
     pg.fill('#s2Trim0', '21')
     assert pg.is_disabled('#s2Apply')

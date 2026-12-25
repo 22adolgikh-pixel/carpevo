@@ -3901,14 +3901,15 @@ function rcEnds(p,stops,a0,a1){
   const edges=stops.map(id=>p.guides.find(g=>g.id===id&&!g.removed&&g.rect_key===p.rect.key));
   return {a0:stops[0]?edges[0]?.lo:a0,a1:stops[1]?edges[1]?.hi:a1};
 }
+function rcTrimTile(tile,trim){
+  if(!trim)return tile;
+  const [a,b]=trim;
+  return {...tile,rows:tile.rows.slice(a,tile.depth-b),depth:tile.depth-a-b,trim};
+}
 function rcDraft(p){
   const x=rcSelStrip(p),src=R.src2;if(!x||!src)return null;
   let link,sample;
-  if(src.kind==='scheme'){sample=src.scheme.tile;
-    if(src.trim){
-      const [a,b]=src.trim;
-      sample={...sample,rows:sample.rows.slice(a,sample.depth-b),depth:sample.depth-a-b,trim:src.trim};
-    }
+  if(src.kind==='scheme'){sample=rcTrimTile(src.scheme.tile,src.trim);
     link={id:'draft',source:{...sample,kind:'scheme'},palette:src.scheme.palette,cycle:[],flip:!!R.draftFlip};}
   else{if(!R.frag)return null;link={id:'draft',source:{...x,kind:'photo',s0:R.frag[0],s1:R.frag[1]},palette:[],cycle:[],flip:!!R.draftFlip};}
   const sides=[];
@@ -3956,7 +3957,17 @@ function rcRepeatsSvg(p,kx,ky,sw){
 
 // каталог схем. Семейство и номер по книге — классификатор Керимова из каталога узоров (kGet/kMatch);
 // список приходит без матриц, матрицы — только для показанных строк
-const K_PAGE=16,K_NEAR=1.3;
+const K_PAGE=16;
+const rcNear=ratio=>ratio>=0.70&&ratio<=1.30;
+const rcGuardCut=(id,depth)=>id==='t148_f02'&&depth===25?[4,4]:null;
+function rcCandidate(it,H,P,selected,near){
+  // Only suggest the verified guard crop when filtering. Never change a user's selection.
+  let trim=selected?selected.trim:null;
+  const cut=rcGuardCut(it.id,it.depth);
+  if(!selected&&near&&P&&cut&&!rcNear(it.period*H/it.depth/P))trim=cut;
+  const depth=trim?it.depth-trim[0]-trim[1]:it.depth,nat=it.period*H/depth;
+  return {it,trim,nat,ratio:P?nat/P:null};
+}
 async function rcSchemeIndex(){
   if(R.idx&&(R.idx.loading||R.idx.items))return;
   R.idx={loading:true};
@@ -3975,17 +3986,22 @@ function rcPeriod(strip){
 // подсказка по ширине: доля полосы в отступе поля своей стороны. Это эвристика Studio, в книге таких размеров нет
 function rcWidthFamilies(p,x){
   const f=p.frame.field,m={top:f[1],left:f[0],right:p.rect.w-f[0]-f[2],bottom:p.rect.h-f[1]-f[3]}[x.side],rel=(x.d1-x.d0)/(m||1);
-  return {rel,keys:rel<0.09?['su','bead']:rel<0.15?['bead','chain','entry']:rel<0.22?['small','entry','chain']:rel<0.3?['small','main']:['main']};
+  const families=r=>r<0.09?['su','bead']:r<0.15?['bead','chain','entry']:r<0.22?['small','entry','chain']:r<0.3?['small','main']:['main'];
+  // One pixel of guide uncertainty must not remove a family at a threshold.
+  const px=1/(m||1);
+  return {rel,keys:[...new Set([...families(rel),...families(rel-px),...families(rel+px)])]};
 }
 const rcRugHinted=()=>/(qara|gara)(g|ğ|q)a(ş|s|sh)l|[кг]арагашл/i.test(`${R.rug&&R.rug.title||''} ${R.rug&&R.rug.composition||''}`);
 // отобранный и отсортированный список для выбранной полосы
 function rcCandidates(p,x){
   const q=(R.catQ||'').trim(),H=x.d1-x.d0,P=R.photoP,fit=rcWidthFamilies(p,x),fam=R.fam||'fit';
-  let list=R.idx.items.map(it=>{const k=kGet(it),nat=it.period*H/it.depth;return {it,k,nat,ratio:P?nat/P:null};});
+  let list=R.idx.items.map(it=>{
+    const chosen=R.src2?.scheme?.id===it.id?R.src2:null;
+    return {...rcCandidate(it,H,P,chosen,!q&&R.onlyNear),k:kGet(it)};});
   if(q)list=list.filter(c=>kMatch(c.it,q));          // поиск смотрит во всём каталоге, фильтры не мешают
   else{
     list=list.filter(c=>fam==='all'||(fam==='fit'?fit.keys.includes(c.k.key):fam==='edge'?KEDGE.includes(c.k.key):c.k.key===fam));
-    if(R.onlyNear&&P)list=list.filter(c=>Math.max(c.ratio,1/c.ratio)<=K_NEAR);
+    if(R.onlyNear&&P)list=list.filter(c=>rcNear(c.ratio));
     if(R.onlyRep)list=list.filter(c=>c.it.repeats);
   }
   const hint=c=>rcRugHinted()&&c.k.hint?0:1,off=c=>c.ratio?Math.abs(Math.log(c.ratio)):0,exact=c=>c.it.id===q.toLowerCase()||c.k.ref===q?0:1;
@@ -4007,16 +4023,16 @@ function rcCatalog(){
   const list=rcCandidates(p,x),shown=list.slice(0,R.catN||K_PAGE),q=(R.catQ||'').trim().toLowerCase();
   const gone=!list.length&&c.noMatrix.has(q),px=v=>Math.round(v*10)/10;
   E.innerHTML=`${gone?`<p class="rcmsg" data-nomatrix>⚠ ${esc(rcT('s2NoMatrix'))}</p>`:''}<p class="mut" style="margin:2px 0">${esc(rcT('s2Found'))}: ${list.length}</p>`+
-    shown.map(({it,k,nat,ratio})=>{const on=R.src2&&R.src2.kind==='scheme'&&R.src2.scheme.id===it.id;
+    shown.map(({it,k,nat,ratio,trim})=>{const on=R.src2&&R.src2.kind==='scheme'&&R.src2.scheme.id===it.id;
       return `<div data-scheme="${esc(it.id)}" data-family="${k.key}" style="cursor:pointer;margin:4px 0;padding:3px;border:1px solid ${on?'#7cff6b':'var(--ln)'};border-radius:5px">
       <canvas width="260" height="34" style="width:100%;height:34px;display:block"></canvas>
       <small><b>${esc(it.id)}</b>${k.ref?` · ${esc(rcT('kBook'))} ${esc(k.ref)}`:''} · ${esc(KF[k.key])}${k.why&&k.why!=='Подпись'?` <span class="mut">(${esc(k.why)})</span>`:''} · ${esc(it.name_az||it.name)}${rcRugHinted()&&k.hint?` · <span style="color:#7cff6b">${esc(rcT('kHint'))}</span>`:''}
-      <br><span class="${ratio&&Math.max(ratio,1/ratio)>K_NEAR?'rcmsg':'mut'}">${esc(rcT('rep'))} ${px(nat)} px${ratio?` · ×${ratio.toFixed(2)}`:''}${it.repeats?'':` · ${esc(rcT('kNoRep'))}`}</span></small></div>`;}).join('')+
+      <br><span class="${ratio&&!rcNear(ratio)?'rcmsg':'mut'}">${trim?`${trim.join('+')==='4+4'&&rcGuardCut(it.id,it.depth)?esc(rcT('cut')):'−'+trim.join(' / ')} · `:''}${esc(rcT('rep'))} ${px(nat)} px${ratio?` · ×${ratio.toFixed(2)}`:''}${it.repeats?'':` · ${esc(rcT('kNoRep'))}`}</span></small></div>`;}).join('')+
     (shown.length<list.length?`<button id="s2More">${esc(rcT('s2More'))}</button>`:'');
-  const draw=()=>E.querySelectorAll('[data-scheme]').forEach(d=>{const t=(R.tiles||{})[d.dataset.scheme];if(t&&t.tile)rcThumb(d.querySelector('canvas'),t);});
+  const draw=()=>E.querySelectorAll('[data-scheme]').forEach(d=>{const t=(R.tiles||{})[d.dataset.scheme];if(t&&t.tile)rcThumb(d.querySelector('canvas'),{...t,tile:rcTrimTile(t.tile,shown.find(c=>c.it.id===t.id)?.trim)});});
   draw();rcTiles(shown.map(v=>v.it.id)).then(got=>{if(got)rcCatalog();});
   E.querySelectorAll('[data-scheme]').forEach(d=>d.onclick=async()=>{const id=d.dataset.scheme;await rcTiles([id]);const t=R.tiles[id];if(!t||!t.tile)return;
-    R.src2={kind:'scheme',scheme:t};R.rpId=null;rugSide();rugDraw();});
+    R.src2={kind:'scheme',scheme:t,trim:shown.find(c=>c.it.id===id)?.trim||undefined};R.rpId=null;rugSide();rugDraw();});
   const m=E.querySelector('#s2More');if(m)m.onclick=()=>{R.catN=(R.catN||K_PAGE)+K_PAGE;rcCatalog();};
 }
 function rcFilters(p,x){
@@ -4028,11 +4044,20 @@ function rcFilters(p,x){
     <label class="rgrow"><input type="checkbox" id="s2Near" ${R.onlyNear?'checked':''}> ${esc(rcT('kNear'))}</label>
     <label class="rgrow"><input type="checkbox" id="s2Rep" ${R.onlyRep?'checked':''}> ${esc(rcT('kOnlyRep'))}</label>`;
 }
+function rcPitchInfo(){
+  const src=R.src2,x=rcSelStrip(rcProject()),btn=$('s2Measured'),pitch=$('s2Pitch');
+  if(!btn||!pitch||!x||!src?.scheme)return;
+  const tile=rcTrimTile(src.scheme.tile,src.trim);
+  const natural=tile.period*(x.d1-x.d0)/tile.depth;
+  $('s2Natural').textContent=rcT('autoPitch')+' · '+Number(natural.toFixed(2));
+  btn.hidden=!(R.photoP>=4&&R.photoP<=Number(pitch.max));
+  btn.textContent=btn.hidden?'':rcT('fromPhoto')+' · '+R.photoP;
+}
 function rcFilterBind(){
   const set=()=>{R.catN=K_PAGE;rcCatalog();};
   $('s2Q').oninput=e=>{R.catQ=e.target.value;set();};
   $('s2Fam').onchange=e=>{R.fam=e.target.value;set();};
-  $('s2P').onchange=e=>{R.photoP=+e.target.value||null;set();};
+  $('s2P').onchange=e=>{R.photoP=e.target.validity.valid?+e.target.value||null:null;set();rcPitchInfo();};
   $('s2Near').onchange=e=>{R.onlyNear=e.target.checked;set();};
   $('s2Rep').onchange=e=>{R.onlyRep=e.target.checked;set();};
 }
@@ -4059,10 +4084,10 @@ function rcStripPanel(E,r){
       <div class="muted">${esc(rcT('trimRows'))}</div>
       <div class="rgrow">${[0,1].map(i=>`<input type="number" id="s2Trim${i}" min="0" max="${src.scheme.tile.depth-1}" value="${src.trim?.[i]||0}" style="width:60px">`).join('')}
       <button id="s2Whole">${esc(rcT('whole'))}</button></div>
-      ${src.scheme.id==='t148_f02'&&src.scheme.tile.depth===25?`<button id="s2Cut">${esc(rcT('cut'))} · 4 + 4</button>`:''}
+      ${rcGuardCut(src.scheme.id,src.scheme.tile.depth)?`<button id="s2Cut">${esc(rcT('cut'))} · 4 + 4</button>`:''}
       <label style="display:block;margin:5px 0">${esc(rcT('pitch'))}
       <input id="s2Pitch" type="number" min="4" max="${maxPitch}" step="any" placeholder="${esc(rcT('autoPitch'))}" value="${src.pitch||''}" style="width:100%"></label>
-      <div class="rgrow">${R.photoP>=4&&R.photoP<=maxPitch?`<button id="s2Measured">${esc(rcT('fromPhoto'))} · ${Math.round(R.photoP*10)/10}</button>`:''}<button id="s2Natural">${esc(rcT('autoPitch'))}</button></div>`:'';
+      <div class="rgrow" style="flex-wrap:wrap"><button id="s2Measured" hidden></button><button id="s2Natural"></button></div>`:'';
     round=`<h4>${esc(rcT('s2Round'))}</h4>`+pitchUI+Object.keys(RC_SIDES).map(side=>{
       const m=R.match&&R.match.sides[side];if(!m)return '';const own=side===x.side,pick=own?`${x.a}:${x.b}`:R.matchPick[side];
       const note=own?rcT('s2Origin'):!m.options.length?rcT('s2NoStrips'):m.status==='matched'?rcT('s2Matched'):rcT('s2Ambig');
@@ -4100,6 +4125,7 @@ function rcStripPanel(E,r){
   E.querySelectorAll('[data-pick]').forEach(c=>c.onchange=()=>{R.matchPick[c.dataset.pick]=c.value;R.draftOn[c.dataset.pick]=!!c.value;rugSide();rugDraw();});
   const pitch=$('s2Pitch');
   if(pitch){
+    rcPitchInfo();
     $('s2Turns').onchange=e=>{src.turns=e.target.checked;rugDraw();};
     const cuts=[$('s2Trim0'),$('s2Trim1')];
     const setTrim=n=>{cuts.forEach(c=>c.value=n);pitch.oninput();};
@@ -4110,7 +4136,10 @@ function rcStripPanel(E,r){
       const trim=cuts.map(c=>c.valueAsNumber);
       cuts.forEach((c,i)=>c.max=src.scheme.tile.depth-1-(trim[1-i]||0));
       const valid=pitch.validity.valid&&cuts.every(c=>c.value!==''&&c.validity.valid);
-      if(valid)src.trim=trim.some(Boolean)?trim:undefined;
+      if(valid&&trim.some((v,i)=>v!==(src.trim?.[i]||0))){
+        src.trim=trim.some(Boolean)?trim:undefined;
+        rcPitchInfo();rcCatalog();
+      }
       $('s2Apply').disabled=ro||!valid||!draft||!draft.sides.length;
       if(valid){src.pitch=Number(pitch.value)||null;rugDraw();}};
     $('s2Natural').onclick=()=>{pitch.value='';pitch.oninput();};

@@ -16,3 +16,20 @@ assert(!kMatch(row(66,8,'alma'),'алма элям'));
 assert(!kGet({...apple,sheet:'other/page.jpg'}).ref);
 assert(!kGet(row(130,1,'')).ref);
 console.log('Kerimov checks passed');
+
+// Qaraqaşlı top run, 39..69 px. Exercise the actual Studio filter without a text query.
+const filter=html.slice(html.indexOf('const K_PAGE='),html.indexOf('function rcThumb('));
+const R={rug:{title:'Qaraqaşlı'},idx:{items:[{...apple,depth:25,period:20,repeats:true}]},onlyNear:true,photoP:48};
+const {rcCandidates,rcNear}=Function('R','kGet',filter+'\nreturn {rcCandidates,rcNear}')(R,kGet);
+const candidates=()=>rcCandidates({frame:{field:[208,201,562,1198]},rect:{w:978,h:1600}},{side:'top',d0:39,d1:69});
+assert.deepEqual([0.699,0.70,1.30,1.301].map(rcNear),[false,true,true,false]);
+assert.deepEqual(candidates()[0].trim,[4,4]);
+assert.equal(candidates()[0].nat,600/17);
+R.onlyNear=false;
+assert.equal(candidates()[0].nat,24);
+R.src2={scheme:apple,trim:[2,3]};
+assert.equal(candidates()[0].nat,30);
+R.photoP=null;
+assert.equal(candidates()[0].ratio,null);
+assert.equal(R.idx.items[0].depth,25);
+console.log('Border scale checks passed');
