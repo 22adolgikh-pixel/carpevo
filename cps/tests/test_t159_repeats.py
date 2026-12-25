@@ -119,7 +119,7 @@ def test_v2_project_upgrades_in_memory_and_backs_up(tmp_path):
     path.write_text(json.dumps(p))
     RB.check_project(path)
     u = recon.upgrade(p)
-    assert u["v"] == 4 and u["links"] == [] and u["repeats"] == [] and all(h["repeats"] == [] for h in u["history"])
+    assert u["v"] == recon.VERSION and u["links"] == [] and u["repeats"] == [] and all(h["repeats"] == [] for h in u["history"])
     assert u["guides"] == p["guides"] and p["v"] == 2
     q = act(act(u, "repeat_create", a="g0", b="g1"), "undo")
     assert q["repeats"] == [] and q["guides"] == p["guides"]
