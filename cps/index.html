@@ -3975,13 +3975,54 @@ async function rcSchemeIndex(){
   catch(e){R.idx={error:e.message||String(e)};}
   rcCatalog();
 }
-// раппорт на фото, px: наименьший сдвиг вдоль полосы, при котором она лучше всего совпадает сама с собой
 function rcPeriod(strip){
-  const W=strip.width,H=strip.height,d=strip.getContext('2d').getImageData(0,0,W,H).data;let best=0,bp=0;
-  for(let P=8;P<=Math.min(240,W/3);P++){let e=0,n=0;
-    for(let y=1;y<H-1;y+=2)for(let i=0;i+P<W;i+=2){const a=(y*W+i)*4,b=a+P*4;e+=Math.abs(d[a]-d[b])+Math.abs(d[a+1]-d[b+1])+Math.abs(d[a+2]-d[b+2]);n++;}
-    e/=n||1;if(!bp||e<best*0.97){best=e;bp=P;}}
-  return bp||null;
+  // Compare colour and contour independently. Limit samples per lag on large photos.
+  const W=strip.width,H=strip.height,max=Math.min(240,Math.floor(W/2));
+  const empty={pitch:null,cycle:null};
+  if(W<24||H<3)return empty;
+  const d=strip.getContext('2d').getImageData(0,0,W,H).data;
+  const edge=new Uint8Array(W*H),strideY=Math.max(1,Math.ceil((H-2)/16));
+  const delta=(a,b)=>Math.max(Math.abs(d[a]-d[b]),Math.abs(d[a+1]-d[b+1]),Math.abs(d[a+2]-d[b+2]));
+  for(let y=1;y<H-1;y+=strideY)for(let x=1;x<W-1;x++){
+    const j=y*W+x,i=4*j;
+    edge[j]=Math.min(72,Math.max(0,Math.max(delta(i-4,i+4),delta(i-4*W,i+4*W))-12));
+  }
+  const shape=[],rgb=[];
+  for(let p=1;p<=max;p++){
+    let a=0,b=0,n=0;
+    for(let y=1;y<H-1;y+=strideY){
+      const step=Math.max(1,Math.ceil((W-p)/420));
+      for(let x=1+y%step;x<W-p-1;x+=step){
+        const j=y*W+x;
+        a+=Math.abs(edge[j]-edge[j+p]);b+=delta(j*4,(j+p)*4);n++;
+      }
+    }
+    shape[p]=a/n;rgb[p]=b/n;
+  }
+  function peak(e,floor,limit){
+    const median=e.slice(1).sort((a,b)=>a-b)[Math.floor(max/2)];
+    if(median<floor)return null;
+    const dips=[];
+    for(let p=8;p<=limit;p++){
+      if(e[p]<e[p-2]&&e[p]<median*.62&&e[p]<e[p-1]&&(p===max||e[p]<=e[p+1]))dips.push(p);
+    }
+    const best=Math.min(...dips.map(p=>e[p]));
+    return dips.find(p=>e[p]<=best+median*.15)||null;
+  }
+  let contour=peak(shape,1.5,Math.min(max,Math.floor(W/3)));
+  const color=peak(rgb,5,max);
+  if(!contour)return empty;
+  // Half-pixel pitch: a perfect double can beat both neighbouring integer shifts.
+  if(contour%2===1&&contour>=17){
+    const lo=Math.floor(contour/2),hi=lo+1;
+    const baseline=shape.slice(1).sort((a,b)=>a-b)[Math.floor(max/2)];
+    if(Math.max(shape[lo],shape[hi])<baseline*.47&&shape[lo]<shape[lo-1]&&shape[hi]<shape[hi+1])contour/=2;
+  }
+  // A longer RGB period is evidence for a cycle only at an integer multiple of the motif.
+  const count=Math.round(color/contour);
+  const cycle=color&&count>=2&&Math.abs(color-count*contour)<=Math.max(1,count/2)
+    &&Math.min(rgb[Math.floor(contour)],rgb[Math.ceil(contour)])>rgb[color]+5?count*contour:null;
+  return {pitch:contour,cycle};
 }
 // подсказка по ширине: доля полосы в отступе поля своей стороны. Это эвристика Studio, в книге таких размеров нет
 function rcWidthFamilies(p,x){
@@ -4035,14 +4076,38 @@ function rcCatalog(){
     R.src2={kind:'scheme',scheme:t,trim:shown.find(c=>c.it.id===id)?.trim||undefined};R.rpId=null;rugSide();rugDraw();});
   const m=E.querySelector('#s2More');if(m)m.onclick=()=>{R.catN=(R.catN||K_PAGE)+K_PAGE;rcCatalog();};
 }
+Object.assign(RC_T.ru,{gridConflict:'Размеры ячейки различаются более чем на 5%. Проверьте шаг сторон.',colorLag:'Возможный цикл цвета',pitchUnknown:'Шаг не определён. Введите вручную.',previewScale:'Масштаб наложения, px/ячейку'});
+Object.assign(RC_T.en,{gridConflict:'Cell sizes differ by over 5%. Check the pitch on each side.',colorLag:'Possible colour cycle',pitchUnknown:'Pitch unknown. Enter it manually.',previewScale:'Overlay scale, px/cell'});
+Object.assign(RC_T.az,{gridConflict:'Xana ölçüləri 5%-dən çox fərqlənir. Tərəflərin addımını yoxlayın.',colorLag:'Mümkün rəng dövrü',pitchUnknown:'Addım tapılmadı. Əl ilə daxil edin.',previewScale:'Önizləmə miqyası, px/xana'});
+function rcCycleText(){
+  const m=R.periodInfo;
+  if(!R.photoP)return rcT('pitchUnknown');
+  return m?.cycle&&m.pitch===R.photoP?rcT('colorLag')+' · '+m.cycle+' px ('+Math.round(m.cycle/m.pitch)+' × '+m.pitch+')':'';
+}
 function rcFilters(p,x){
   const fit=rcWidthFamilies(p,x),fam=R.fam||'fit';
   const opt=(v,l)=>`<option value="${v}" ${fam===v?'selected':''}>${esc(l)}</option>`;
   return `<p class="mut" data-fit="${fit.keys.join(' ')}" style="margin:6px 0 2px">${esc(rcT('kWidth'))} ${Math.round(fit.rel*100)}% → ${fit.keys.map(k=>esc(KF[k])).join(', ')}</p>
     <select id="s2Fam" style="width:100%">${opt('fit',rcT('kFit'))}${opt('edge',rcT('kEdge'))}${opt('all',rcT('kAll'))}${KEDGE.map(k=>opt(k,KF[k])).join('')}</select>
     <label class="rgrow" style="gap:6px;margin-top:4px">${esc(rcT('kPhotoP'))} <input id="s2P" type="number" min="4" step="0.5" value="${R.photoP||''}" style="width:80px"></label>
+    <div class="mut" id="s2CycleInfo">${esc(rcCycleText())}</div>
     <label class="rgrow"><input type="checkbox" id="s2Near" ${R.onlyNear?'checked':''}> ${esc(rcT('kNear'))}</label>
     <label class="rgrow"><input type="checkbox" id="s2Rep" ${R.onlyRep?'checked':''}> ${esc(rcT('kOnlyRep'))}</label>`;
+}
+function rcGridCheck(sides,tile){
+  // Express every rotated tile in the same rectified X/Y axes before comparing sizes.
+  const cells=sides.map(s=>{
+    const along=s.step/tile.period,across=(s.d1-s.d0)/tile.depth;
+    const [x,y]=['top','bottom'].includes(s.side)?[along,across]:[across,along];
+    return {side:s.side,x,y};
+  });
+  const conflict=['x','y'].some(axis=>{
+    const values=cells.map(c=>c[axis]);
+    if(values.length<2)return false;
+    const mean=values.reduce((a,b)=>a+b,0)/values.length;
+    return Math.max(...values)-Math.min(...values)>mean*.05+1e-9;
+  });
+  return {cells,conflict};
 }
 function rcPitchInfo(){
   const src=R.src2,x=rcSelStrip(rcProject()),btn=$('s2Measured'),pitch=$('s2Pitch');
@@ -4050,6 +4115,10 @@ function rcPitchInfo(){
   const tile=rcTrimTile(src.scheme.tile,src.trim);
   const natural=tile.period*(x.d1-x.d0)/tile.depth;
   $('s2Natural').textContent=rcT('autoPitch')+' · '+Number(natural.toFixed(2));
+  const {cells,conflict}=rcGridCheck(rcDraft(rcProject())?.sides||[],tile);
+  const st=cells.find(c=>c.side===x.side)||cells[0];
+  $('s2Scale').textContent=st?rcT('previewScale')+' · '+rcT(RC_SIDES[st.side])+' · X '+st.x.toFixed(2)+' / Y '+st.y.toFixed(2):'';
+  $('s2GridWarning').textContent=conflict?rcT('gridConflict'):'';
   btn.hidden=!(R.photoP>=4&&R.photoP<=Number(pitch.max));
   btn.textContent=btn.hidden?'':rcT('fromPhoto')+' · '+R.photoP;
 }
@@ -4057,7 +4126,7 @@ function rcFilterBind(){
   const set=()=>{R.catN=K_PAGE;rcCatalog();};
   $('s2Q').oninput=e=>{R.catQ=e.target.value;set();};
   $('s2Fam').onchange=e=>{R.fam=e.target.value;set();};
-  $('s2P').onchange=e=>{R.photoP=e.target.validity.valid?+e.target.value||null:null;set();rcPitchInfo();};
+  $('s2P').onchange=e=>{R.photoP=e.target.validity.valid?+e.target.value||null:null;$('s2CycleInfo').textContent=rcCycleText();set();rcPitchInfo();};
   $('s2Near').onchange=e=>{R.onlyNear=e.target.checked;set();};
   $('s2Rep').onchange=e=>{R.onlyRep=e.target.checked;set();};
 }
@@ -4074,7 +4143,15 @@ function rcStripPanel(E,r){
   if(st.rect){done(`<p class="rcmsg" id="rcStale">⚠ ${esc(rcT('stRect'))}</p>${ro?'':`<button id="rcRefresh">${esc(rcT('refresh'))}</button>`}`);
     $('rcRefresh')&&($('rcRefresh').onclick=()=>{if(confirm(rcT('refreshAsk')))rugReconSend({action:'refresh'});});return;}
   const x=rcSelStrip(p),src=R.src2,tab=R.s2tab||'scheme',draft=rcDraft(p);
-  if(x&&R.photoP===undefined){const im=$('rgImg');if(im&&im.complete&&im.naturalWidth)R.photoP=rcPeriod(rcStrip(im,p,x));}
+  if(x){
+    const im=$('rgImg'),key=[p.rect.key,im?.src,x.side,x.a,x.b,x.d0,x.d1,x.a0,x.a1].join('|');
+    if(R.photoP===undefined||R.periodKey!==key){
+      R.photoP=undefined;R.periodInfo=null;
+      if(im?.complete&&im.naturalWidth){
+        R.periodInfo=rcPeriod(rcStrip(im,p,x));R.photoP=R.periodInfo.pitch;R.periodKey=key;
+      }
+    }
+  }
   const label=v=>`${Math.round(v.d0)}–${Math.round(v.d1)} px`;
   let round='';
   if(x&&src&&(src.kind==='scheme'||R.frag)){
@@ -4087,7 +4164,7 @@ function rcStripPanel(E,r){
       ${rcGuardCut(src.scheme.id,src.scheme.tile.depth)?`<button id="s2Cut">${esc(rcT('cut'))} · 4 + 4</button>`:''}
       <label style="display:block;margin:5px 0">${esc(rcT('pitch'))}
       <input id="s2Pitch" type="number" min="4" max="${maxPitch}" step="any" placeholder="${esc(rcT('autoPitch'))}" value="${src.pitch||''}" style="width:100%"></label>
-      <div class="rgrow" style="flex-wrap:wrap"><button id="s2Measured" hidden></button><button id="s2Natural"></button></div>`:'';
+      <div class="rgrow" style="flex-wrap:wrap"><button id="s2Measured" hidden></button><button id="s2Natural"></button></div><small class="mut" id="s2Scale"></small><div class="rcmsg" id="s2GridWarning"></div>`:'';
     round=`<h4>${esc(rcT('s2Round'))}</h4>`+pitchUI+Object.keys(RC_SIDES).map(side=>{
       const m=R.match&&R.match.sides[side];if(!m)return '';const own=side===x.side,pick=own?`${x.a}:${x.b}`:R.matchPick[side];
       const note=own?rcT('s2Origin'):!m.options.length?rcT('s2NoStrips'):m.status==='matched'?rcT('s2Matched'):rcT('s2Ambig');
@@ -4126,7 +4203,7 @@ function rcStripPanel(E,r){
   const pitch=$('s2Pitch');
   if(pitch){
     rcPitchInfo();
-    $('s2Turns').onchange=e=>{src.turns=e.target.checked;rugDraw();};
+    $('s2Turns').onchange=e=>{src.turns=e.target.checked;rcPitchInfo();rugDraw();};
     const cuts=[$('s2Trim0'),$('s2Trim1')];
     const setTrim=n=>{cuts.forEach(c=>c.value=n);pitch.oninput();};
     $('s2Whole').onclick=()=>setTrim(0);
@@ -4138,10 +4215,10 @@ function rcStripPanel(E,r){
       const valid=pitch.validity.valid&&cuts.every(c=>c.value!==''&&c.validity.valid);
       if(valid&&trim.some((v,i)=>v!==(src.trim?.[i]||0))){
         src.trim=trim.some(Boolean)?trim:undefined;
-        rcPitchInfo();rcCatalog();
+        rcCatalog();
       }
       $('s2Apply').disabled=ro||!valid||!draft||!draft.sides.length;
-      if(valid){src.pitch=Number(pitch.value)||null;rugDraw();}};
+      if(valid){src.pitch=Number(pitch.value)||null;rcPitchInfo();rugDraw();}};
     $('s2Natural').onclick=()=>{pitch.value='';pitch.oninput();};
     if($('s2Measured'))$('s2Measured').onclick=()=>{pitch.value=Math.round(R.photoP*10)/10;pitch.oninput();};
   }
