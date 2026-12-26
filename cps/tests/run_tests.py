@@ -3165,6 +3165,19 @@ def t70_recon_strips_step2_t159(pg, ctx):
     assert pg.evaluate("document.querySelectorAll('#s2List [data-scheme]').length") == 1
     pg.fill('#s2Q', 't148_f02'); pg.wait_for_selector('[data-scheme="t148_f02"]'); pg.click('[data-scheme="t148_f02"]')
     pg.wait_for_selector('#s2All'); pg.click('#s2All')
+    pg.check('#s2CapCorners')
+    caps = {x['side']: x for x in pg.evaluate("rcDraft(rcProject()).sides")}
+    guides = {g['id']: g for g in d['project']['guides']}
+    for edge in ('top', 'bottom'):
+        # Захватываем внешнюю направляющую целиком, включая её толщину.
+        assert caps[edge]['a0'] == guides[caps['left']['a']]['lo']
+        assert caps[edge]['a1'] == guides[caps['right']['b']]['hi']
+    for edge in ('left', 'right'):
+        assert caps[edge]['a0'] == caps['top']['d1'] and caps[edge]['a1'] == caps['bottom']['d0']
+    pg.uncheck('#s2Turns')
+    assert pg.is_disabled('#s2CapCorners')
+    pg.check('#s2Turns')
+    pg.uncheck('#s2CapCorners')
     pg.evaluate("R.periodInfo={pitch:48,cycle:192}")
     pg.fill('#s2P', '48'); pg.press('#s2P', 'Tab')
     assert '192 px' in pg.inner_text('#s2CycleInfo')
