@@ -149,3 +149,29 @@ def test_t177_bad_checksum_leaves_nothing(data, tmp_path):
     with pytest.raises(RuntimeError):
         RB.restore(tmp_path / "copy", tmp_path / "new")
     assert not (tmp_path / "new").exists() and not list(tmp_path.glob(".new.part-*"))
+
+
+@pytest.mark.parametrize("name", ["", "img/nested/original.webp"])
+def test_library_original_round_trip(data, tmp_path, name):
+    (data / "rug_img/r.jpg").unlink()
+    card = data / "rugs/r.json"
+    card.write_text(json.dumps(dict(json.loads(card.read_text()), lib_img=name)))
+    rel = Path("rug_lib") / (name or "img/r.jpg")
+    (data / rel).parent.mkdir(parents=True)
+    (data / rel).write_bytes(b"original")
+    (data / rel.parent / "other.jpg").write_bytes(b"unrelated")
+    RB.snapshot(data, tmp_path / "copy")
+    target = Path(RB.restore(tmp_path / "copy", tmp_path / "new")["data"])
+    assert (target / rel).read_bytes() == b"original"
+    assert not (target / rel.parent / "other.jpg").exists()
+
+
+@pytest.mark.parametrize("name", ["../other.jpg", "/other.jpg", "img/link.jpg"])
+def test_library_original_stays_inside_library(data, tmp_path, name):
+    (data / "rug_img/r.jpg").unlink()
+    (data / "rugs/r.json").write_text(json.dumps({"lib_img": name}))
+    (data / "rug_lib/img").mkdir(parents=True)
+    (data / "rug_lib/img/link.jpg").symlink_to(tmp_path / "other.jpg")
+    with pytest.raises(ValueError):
+        RB.snapshot(data, tmp_path / "copy")
+    assert not (tmp_path / "copy").exists()

@@ -76,6 +76,20 @@ def sources(data: Path) -> Dict[str, Path]:
                     *(f"{d}/{rid}{ext}" for d in ("rug_img", "rug_rect") for ext in IMAGES)]:
             if (data / rel).is_file():
                 out[rel] = data / rel
+        # Match rugs.img_path: imported rugs often only have a library original.
+        card = data / "rugs" / f"{rid}.json"
+        if not card.is_file() or f"rug_img/{rid}.jpg" in out:
+            continue
+        name = json.loads(card.read_text(encoding="utf-8")).get("lib_img") or f"img/{rid}.jpg"
+        if not isinstance(name, str):
+            raise ValueError(f"неверное имя изображения в карточке {rid}")
+        rel = Path(name)
+        image = data / "rug_lib" / rel
+        if (rel.is_absolute() or ".." in rel.parts or rel.suffix.lower() not in IMAGES[:-1]
+                or image.resolve() != image):
+            raise ValueError(f"недопустимый путь изображения в карточке {rid}")
+        if image.is_file():
+            out[image.relative_to(data).as_posix()] = image
     return out
 
 
