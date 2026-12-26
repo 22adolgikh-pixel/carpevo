@@ -183,6 +183,7 @@ class TestMicroMission(unittest.TestCase):
                 "rid": "rug_r2",
                 "mark_id": "m_rc1",
                 "a": "etalon",
+                "verified": True,  # T-156: эталон только после явной проверки
                 "scheme_id": "t01_f01",
                 "box": rtask["box"],
                 "palette": rtask["preview"]["palette"],

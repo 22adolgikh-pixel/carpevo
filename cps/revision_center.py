@@ -10,10 +10,14 @@ from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 try:
     from . import latif_next_actions as LNA
     from . import motif_reconcile as MR
+    from . import recolor_etalons as RE
+    from . import recolor_reviews as RR
     from . import school_struct as SS
 except ImportError:
     import latif_next_actions as LNA
     import motif_reconcile as MR
+    import recolor_etalons as RE
+    import recolor_reviews as RR
     import school_struct as SS
 
 _RECT_OK = {"confirmed", "accepted"}
@@ -37,7 +41,7 @@ _SAME_PROP_FIELDS = (
     "composition", "technique", "size", "notes", "url", "license",
 )
 
-_FIT_CACHE: Dict[Tuple[str, str, str, int], Dict[str, Any]] = {}
+_FIT_CACHE: Dict[str, Dict[str, Any]] = {}
 _T115_CLF_CACHE: Dict[str, Any] = {"mtime": None, "clf": None}
 
 
@@ -702,8 +706,7 @@ def _load_scheme_matrices(work_dir: Path, bundle_path: Optional[Path]) -> Dict[s
     return mats
 
 
-def _load_etalon_keys(data_dir: Path, repo_root: Optional[Path] = None) -> Set[Tuple[str, str]]:
-    keys: Set[Tuple[str, str]] = set()
+def etalon_paths(data_dir: Path, repo_root: Optional[Path] = None) -> List[Path]:
     paths = [data_dir / "recolor_etalons.jsonl"]
     if repo_root is not None:
         try:
@@ -711,71 +714,49 @@ def _load_etalon_keys(data_dir: Path, repo_root: Optional[Path] = None) -> Set[T
                 paths.append(repo_root / "data" / "recolor_etalons.jsonl")
         except OSError:
             pass
-    for p in paths:
-        if not p.exists():
-            continue
-        try:
-            with p.open(encoding="utf-8") as f:
-                for line in f:
-                    line = line.strip()
-                    if not line:
-                        continue
-                    try:
-                        rec = json.loads(line)
-                    except ValueError:
-                        continue
-                    rid = str(rec.get("rid") or "").strip()
-                    mid = str(rec.get("mark_id") or "").strip()
-                    sid = str(rec.get("scheme_id") or "").strip()
-                    if rid and mid:
-                        keys.add((rid, mid))
-                    if rid and sid:
-                        keys.add((rid, sid))
-        except OSError:
-            continue
-    return keys
+    return paths
+
+
+def _resolve_img(rid: str, data_dir: Optional[Path], img_path_fn: Optional[Callable[[str], Optional[str]]]) -> Optional[str]:
+    p = img_path_fn(rid) if img_path_fn is not None else None
+    if not p and data_dir is not None:
+        for ext in (".jpg", ".jpeg", ".png", ".webp"):
+            cand = data_dir / "rug_img" / f"{rid}{ext}"
+            if cand.exists():
+                p = str(cand)
+                break
+    return p if p and os.path.exists(p) else None
+
+
+def _algo_ver() -> str:
+    try:
+        from . import scheme_fit as SF
+    except ImportError:
+        import scheme_fit as SF
+    return RR.algo_version(SF.load_calibration(), SF.load_dyes())
 
 
 def _fit_preview_for_mark(
     *,
     rid: str,
     mark: Dict[str, Any],
-    scheme_id: str,
+    ver: str,
     sch_mat: Optional[Dict[str, Any]],
-    rug_updated: int,
-    img_path_fn: Optional[Callable[[str], Optional[str]]] = None,
-    data_dir: Optional[Path] = None,
+    img_path: Optional[str],
     run_fit: bool = True,
     img_cache: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    rc = mark.get("recolor")
-    if isinstance(rc, dict) and rc.get("rows") and rc.get("palette"):
-        return {
-            "palette": [str(c) for c in rc["palette"]],
-            "rows": [str(rw) for rw in rc["rows"]],
-            "r2": float(rc.get("r2") or 1.0),
-            "source": "saved",
-        }
+    """Предсказание SchemeFit. mark.recolor здесь не читается: оценивается ответ машины."""
     if not sch_mat or not sch_mat.get("rows"):
         return {"palette": ["#f5f0e6", "#1a1a1a"], "rows": ["01", "10"], "r2": 0.0, "source": "fallback"}
-
-    mid = str(mark.get("id") or "")
-    ck = (rid, mid, scheme_id, int(rug_updated or 0))
+    ck = ver
     if ck in _FIT_CACHE:
         return _FIT_CACHE[ck]
 
     preview: Optional[Dict[str, Any]] = None
     if run_fit:
-        img_p: Optional[str] = None
-        if img_path_fn is not None:
-            img_p = img_path_fn(rid)
-        if not img_p and data_dir is not None:
-            for ext in (".jpg", ".jpeg", ".png", ".webp"):
-                cand = data_dir / "rug_img" / f"{rid}{ext}"
-                if cand.exists():
-                    img_p = str(cand)
-                    break
-        if img_p and os.path.exists(img_p):
+        img_p = img_path
+        if img_p:
             try:
                 import numpy as np
                 from PIL import Image
@@ -808,7 +789,7 @@ def _fit_preview_for_mark(
                 preview = None
 
     if preview is None:
-        preview = {
+        return {
             "palette": [str(c) for c in (sch_mat.get("palette") or ["#f5f0e6", "#1a1a1a"])],
             "rows": [str(rw) for rw in (sch_mat.get("rows") or [])],
             "r2": 0.0,
@@ -835,11 +816,16 @@ def build_recolor_items(
     limit: int = 80,
     offset: int = 0,
     fit_limit: int = 24,
+    who: str = "studio",
 ) -> Dict[str, Any]:
     """Build grid of crop <-> SchemeFit recolor pairs (+ 2.5D pile preview support)."""
     rugs = _iter_active_rugs(rugs_dir, load_rug_fn)
     mats = _load_scheme_matrices(work_dir, bundle_path)
-    et_keys = _load_etalon_keys(data_dir, repo_root)
+    et = RE.load_state(etalon_paths(data_dir, repo_root))
+    et_kind = et.pair_kind()
+    active_recs = {(str(r.get("rid") or ""), str(r.get("mark_id") or "")): r for r in et.records}
+    log = RR.Log(data_dir)
+    algo = _algo_ver()
     q_norm = str(q or "").strip().lower()
     st_flt = str(status or "pending").strip().lower()
 
@@ -855,19 +841,30 @@ def build_recolor_items(
             if not sid or not isinstance(box, (list, tuple)) or len(box) != 4:
                 continue
             mid = str(m.get("id") or "")
-            is_saved = bool(isinstance(m.get("recolor"), dict) and m["recolor"].get("rows"))
-            in_et = (rid, mid) in et_keys or (rid, sid) in et_keys
+            pair = (rid, mid)
+            legacy_rc = None if pair in et.decided else RE.mark_coloring(m)
+            kind = et_kind.get(pair) or ("" if pair in et.decided else et_kind.get((rid, sid)) or "")
+            if not kind and legacy_rc:
+                kind = "legacy"
             m_votes = rc_votes.get(mid) if isinstance(rc_votes.get(mid), dict) else {}
             voted_bad = any(isinstance(v, dict) and v.get("a") == "bad" for v in m_votes.values())
 
-            if is_saved or in_et:
+            sch_mat = mats.get(sid)
+            ident = None
+            review = None
+            if pair in log.pairs:  # версию (хэш фото) считаем только там, где есть ответы
+                ident = RR.versions(rid=rid, mark=m, scheme_id=sid, scheme=sch_mat,
+                                    img_path=_resolve_img(rid, data_dir, img_path_fn), algo_ver=algo)
+                review = log.active.get(ident["ver"])
+            if kind:
                 item_status = "etalon"
+            elif review:
+                item_status = RR.STATUS[review["action"]]
             elif voted_bad:
                 item_status = "bad"
             else:
                 item_status = "pending"
 
-            sch_mat = mats.get(sid)
             sch_name = (sch_mat or {}).get("name") or sid
             if q_norm:
                 hay = " ".join([
@@ -895,6 +892,10 @@ def build_recolor_items(
                 "angle": int(m.get("angle") or 0),
                 "flip": int(m.get("flip") or 0),
                 "status": item_status,
+                "etalon_kind": kind,
+                "review": ({k: review.get(k) for k in ("id", "action", "reason", "who", "ts")} if review else None),
+                "_ident": ident,
+                "_saved": active_recs.get(pair) or active_recs.get((rid, "")) or legacy_rc,
                 "w": fl["w"],
                 "h": fl["h"],
                 "has_rect": fl["has_rect"],
@@ -903,31 +904,33 @@ def build_recolor_items(
                 "crop_url": f"/api/rugs/{rid}/crop?b={bstr}&s=180&pad=0.12",
                 "scheme_img": f"/out/{sid}_x12.png",
                 "pbr_img": f"/api/patterns/{sid}/pbr_preview.png?long_side=240",
-                "_updated": int(r.get("updated") or 0),
                 "_mark": m,
             })
 
     base_pool = [x for x in all_items if (not rect_hires or x["is_rect_hires"])]
-    counts = {
+    queue = ("pending", "skipped")  # пропущенные возвращаются в конце очереди
+    counts = {k: sum(1 for x in base_pool if x["status"] == k)
+              for k in ("accepted", "fix", "shape", "skipped", "etalon", "bad")}
+    counts.update({
         "all": len(base_pool),
-        "pending": sum(1 for x in base_pool if x["status"] == "pending"),
-        "etalon": sum(1 for x in base_pool if x["status"] == "etalon"),
-        "bad": sum(1 for x in base_pool if x["status"] == "bad"),
+        "pending": sum(1 for x in base_pool if x["status"] in queue),
+        "verified": sum(1 for x in base_pool if x["etalon_kind"] == "reference"),
+        "legacy": sum(1 for x in base_pool if x["etalon_kind"] == "legacy"),
         "all_unfiltered": len(all_items),
         "rect_hires": sum(1 for x in all_items if x["is_rect_hires"]),
-    }
+    })
+    rated = counts["accepted"] + counts["fix"]  # пропуски в долю совпадений не входят
+    counts["match_share"] = round(counts["accepted"] / rated, 4) if rated else None
 
     if st_flt == "pending":
-        filtered = [x for x in base_pool if x["status"] == "pending"]
-    elif st_flt == "etalon":
-        filtered = [x for x in base_pool if x["status"] == "etalon"]
-    elif st_flt == "bad":
-        filtered = [x for x in base_pool if x["status"] == "bad"]
+        filtered = [x for x in base_pool if x["status"] in queue]
+    elif st_flt in ("accepted", "fix", "shape", "skipped", "etalon", "bad"):
+        filtered = [x for x in base_pool if x["status"] == st_flt]
     else:
         filtered = base_pool
 
     filtered.sort(key=lambda x: (
-        0 if x["status"] == "pending" else 1,
+        {"pending": 0, "skipped": 1}.get(x["status"], 2),
         x["rid"],
         x["mark_id"],
     ))
@@ -935,24 +938,34 @@ def build_recolor_items(
     off = max(0, int(offset or 0))
     sliced = filtered[off : off + lim]
 
+    for x in all_items:
+        if x not in sliced:
+            x.pop("_mark", None)
+
     out_items: List[Dict[str, Any]] = []
     img_cache: Dict[str, Any] = {}
     fit_deadline = time.monotonic() + 8.0
-    for idx, x in enumerate(sliced):
+    fitted = 0
+    for x in sliced:
         mk = x.pop("_mark")
-        upd = x.pop("_updated")
-        allow_fit = (idx < fit_limit) and (time.monotonic() < fit_deadline)
-        x["preview"] = _fit_preview_for_mark(
-            rid=x["rid"],
-            mark=mk,
-            scheme_id=x["scheme"],
-            sch_mat=mats.get(x["scheme"]),
-            rug_updated=upd,
-            img_path_fn=img_path_fn,
-            data_dir=data_dir,
-            run_fit=allow_fit,
-            img_cache=img_cache,
-        )
+        ident = x.pop("_ident")
+        saved = x.pop("_saved")
+        sch_mat = mats.get(x["scheme"])
+        img_p = _resolve_img(x["rid"], data_dir, img_path_fn)
+        ident = ident or RR.versions(rid=x["rid"], mark=mk, scheme_id=x["scheme"], scheme=sch_mat,
+                                     img_path=img_p, algo_ver=algo)
+        x.update(ident)
+        if x["status"] == "etalon" and saved and saved.get("rows"):
+            preview = {"palette": [str(c) for c in saved["palette"]], "rows": [str(r) for r in saved["rows"]],
+                       "r2": 1.0, "source": "saved"}
+        else:
+            cached = ident["ver"] in _FIT_CACHE
+            allow_fit = cached or (fitted < fit_limit and time.monotonic() < fit_deadline)
+            preview = _fit_preview_for_mark(rid=x["rid"], mark=mk, ver=ident["ver"], sch_mat=sch_mat,
+                                            img_path=img_p, run_fit=allow_fit, img_cache=img_cache)
+            fitted += 0 if cached else 1
+        x["preview"] = preview
+        x["rateable"] = x["status"] != "etalon" and preview.get("source") == "schemefit"
         out_items.append(x)
 
     return {
@@ -963,7 +976,61 @@ def build_recolor_items(
         "offset": off,
         "limit": lim,
         "items": out_items,
+        "undo": log.last_batch(who),
     }
+
+
+def review_recolors(
+    *,
+    data_dir: Path,
+    rugs_dir: Path,
+    work_dir: Path,
+    action: str,
+    items: List[Dict[str, Any]],
+    batch: str,
+    reason: str = "",
+    who: str = "studio",
+    bundle_path: Optional[Path] = None,
+    load_rug_fn: Optional[Callable[[str], Optional[Dict[str, Any]]]] = None,
+    img_path_fn: Optional[Callable[[str], Optional[str]]] = None,
+) -> Tuple[int, Dict[str, Any]]:
+    """Быстрая оценка выбранной партии. Пишет только в recolor_reviews.jsonl."""
+    act = str(action or "").strip().lower()
+    reason = str(reason or "").strip().lower()
+    batch = str(batch or "").strip()
+    if act not in RR.ACTIONS:
+        return 400, {"ok": False, "error": "invalid_review_action"}
+    if reason not in RR.REASONS or (reason and act != "quick.fix"):
+        return 400, {"ok": False, "error": "invalid_reason"}
+    if not batch or len(batch) > 64:
+        return 400, {"ok": False, "error": "batch_required"}
+    if not isinstance(items, list) or not items or len(items) > 300:
+        return 400, {"ok": False, "error": "items_required"}
+
+    mats = _load_scheme_matrices(work_dir, bundle_path)
+    algo = _algo_ver()
+    img_cache: Dict[str, Any] = {}
+
+    def resolve(it: Dict[str, Any]) -> Tuple[str, Optional[Dict[str, Any]]]:
+        rid = os.path.basename(str(it.get("rid") or "").strip())
+        mid = str(it.get("mark_id") or "").strip()
+        r = _load_one_rug(rugs_dir, rid, load_rug_fn) if rid else None
+        m = next((mk for mk in ((r or {}).get("marks") or []) if isinstance(mk, dict) and str(mk.get("id") or "") == mid), None)
+        if not mid or not m or m.get("status") != "confirmed":
+            return "not_found", None
+        sid = str(m.get("scheme") or "").strip()
+        if not sid or str(it.get("scheme") or sid) != sid:
+            return "stale_version", None
+        img_p = _resolve_img(rid, data_dir, img_path_fn)
+        ident = RR.versions(rid=rid, mark=m, scheme_id=sid, scheme=mats.get(sid), img_path=img_p, algo_ver=algo)
+        prev = _fit_preview_for_mark(rid=rid, mark=m, ver=ident["ver"], sch_mat=mats.get(sid),
+                                     img_path=img_p, img_cache=img_cache)
+        if prev.get("source") != "schemefit" and act != "skip":
+            return "not_rateable", None
+        return "", {"rid": rid, "mark_id": mid, "scheme_id": sid,
+                    "variant": {"palette": prev["palette"], "rows": prev["rows"]}, **ident}
+
+    return 200, RR.apply_batch(data_dir, batch=batch, action=act, reason=reason, items=items, who=who, resolve=resolve)
 
 
 def apply_recolors_bulk(
@@ -978,13 +1045,18 @@ def apply_recolors_bulk(
     load_rug_fn: Optional[Callable[[str], Optional[Dict[str, Any]]]] = None,
     save_rug_fn: Optional[Callable[[Dict[str, Any]], None]] = None,
     img_path_fn: Optional[Callable[[str], Optional[str]]] = None,
+    verified: bool = False,
 ) -> Tuple[int, Dict[str, Any]]:
-    """Bulk save recolors to etalon ('etalon') or reject ('bad')."""
+    """'bad' — пакетное «мимо»; 'etalon' — ровно один явно проверенный эталон."""
     act = str(action or "").strip().lower()
     if act not in ("etalon", "bad"):
         return 400, {"ok": False, "error": "invalid_recolor_action"}
     if not isinstance(items, list) or not items:
         return 400, {"ok": False, "error": "items_required"}
+    if act == "etalon" and len(items) != 1:
+        return 400, {"ok": False, "error": "etalon_one_at_a_time"}
+    if act == "etalon" and verified is not True:
+        return 400, {"ok": False, "error": "not_verified"}
 
     mats = _load_scheme_matrices(work_dir, bundle_path)
     now = int(time.time())
@@ -1008,47 +1080,24 @@ def apply_recolors_bulk(
             continue
         sid = str(it.get("scheme") or m.get("scheme") or "").strip()
 
+        if act == "etalon":
+            pal = [str(c) for c in (it.get("palette") or [])]
+            rows_m = [str(rw) for rw in (it.get("rows") or [])]
+            img_p = _resolve_img(rid, data_dir, img_path_fn)
+            err = "not_found" if not mid or m.get("status") == "rejected" else RE.check_reference(
+                palette=pal, rows=rows_m, box=m.get("box"), image_path=img_p, has_scheme=sid in mats)
+            if err:
+                return 400, {"ok": False, "error": err, "updated": 0, "errors": 1}
+            RE.append_jsonl(etalon_log, RE.reference_record(
+                rid=rid, mark_id=mid, scheme_id=sid, box=m.get("box"), angle=m.get("angle"), flip=m.get("flip"),
+                palette=pal, rows=rows_m, who=who, now=time.time(), source="revision_recolor"))
+            m["recolor"] = RE.reference_coloring(m.get("recolor"), pal, rows_m, f"revision:{who}", now)
+
         r.setdefault("micro", {}).setdefault("recolor", {}).setdefault(mid or sid, {})[who] = {
             "a": act,
             "w": 2,
             "t": now,
         }
-
-        if act == "etalon":
-            pal = [str(c) for c in (it.get("palette") or [])]
-            rows_m = [str(rw) for rw in (it.get("rows") or [])]
-            if not pal or not rows_m:
-                prev = _fit_preview_for_mark(
-                    rid=rid,
-                    mark=m,
-                    scheme_id=sid,
-                    sch_mat=mats.get(sid),
-                    rug_updated=int(r.get("updated") or 0),
-                    img_path_fn=img_path_fn,
-                    data_dir=data_dir,
-                    run_fit=True,
-                )
-                pal = pal or prev["palette"]
-                rows_m = rows_m or prev["rows"]
-            if pal and rows_m:
-                m["recolor"] = {"palette": pal, "rows": rows_m, "by": f"revision:{who}", "t": now}
-            data_dir.mkdir(parents=True, exist_ok=True)
-            rec = {
-                "rid": rid,
-                "mark_id": mid,
-                "scheme_id": sid,
-                "box": m.get("box") or [],
-                "angle": int(m.get("angle") or 0),
-                "flip": int(m.get("flip") or 0),
-                "palette": pal,
-                "rows": rows_m,
-                "who": who,
-                "ts": now,
-                "source": "revision_recolor",
-            }
-            with etalon_log.open("a", encoding="utf-8") as f:
-                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-
         r["updated"] = now
         _save_one_rug(rugs_dir, r, save_rug_fn)
         updated += 1

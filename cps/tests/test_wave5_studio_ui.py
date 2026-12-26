@@ -168,10 +168,15 @@ class TestWave5StudioUI(unittest.TestCase):
             m0 = client.get("/api/micro/mission").json()
             rc_goal0 = next(g for g in m0["goals"] if g["id"] == "recolor")
 
+            # T-156: эталону нужно фото с непустым кропом
+            from PIL import Image
+            Image.new("RGB", (400, 400), (150, 40, 40)).save(data_dir / "rug_img" / "rug_test_1.jpg")
+
             # Save recolor -> returns live etalon_count matching /api/micro/mission
             rs = client.post("/api/rugs/rug_test_1/recolor_save", json={
                 "mark_id": "m1",
                 "scheme": "t01_f01",
+                "verified": True,  # T-156
                 "box": [0.1, 0.1, 0.2, 0.2],
                 "angle": 90,
                 "flip": 0,

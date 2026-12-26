@@ -11,6 +11,7 @@ Measures mean and median CIEDE2000 (ΔE00) before and after LOO calibration, wri
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 import time
@@ -28,8 +29,10 @@ if str(CPS_DIR) not in sys.path:
     sys.path.insert(0, str(CPS_DIR))
 
 try:
+    from cps import recolor_etalons as RE
     from cps import scheme_fit as SF
 except ImportError:
+    import recolor_etalons as RE
     import scheme_fit as SF
 
 
@@ -84,31 +87,8 @@ def scheme_de00(
 
 
 def load_etalons_multi(paths: Sequence[Path]) -> List[Dict[str, Any]]:
-    by_key: Dict[Tuple[str, str, str], Dict[str, Any]] = {}
-    anon: List[Dict[str, Any]] = []
-    seen_paths: set[Path] = set()
-    for etalons_path in paths:
-        rp = etalons_path.resolve()
-        if rp in seen_paths or not etalons_path.exists():
-            continue
-        seen_paths.add(rp)
-        with etalons_path.open("r", encoding="utf-8") as f:
-            for ln in f:
-                s = ln.strip()
-                if not s:
-                    continue
-                try:
-                    rec = json.loads(s)
-                except Exception:
-                    continue
-                if not isinstance(rec, dict) or not rec.get("rows") or not rec.get("palette"):
-                    continue
-                k = (str(rec.get("rid") or ""), str(rec.get("mark_id") or ""), str(rec.get("scheme_id") or ""))
-                if k == ("", "", ""):
-                    anon.append(rec)
-                else:
-                    by_key[k] = rec
-    return list(by_key.values()) + anon
+    """T-156: действующие записи (legacy + явные эталоны) без отозванных, заменённых и стилизаций."""
+    return [r for r in RE.load_state(paths).records if r.get("rows") and r.get("palette")]
 
 
 def load_etalons(etalons_path: Path) -> List[Dict[str, Any]]:
@@ -127,8 +107,8 @@ def _scan_rugs_manual_recolors(rugs_dir: Optional[Path]) -> List[Dict[str, Any]]
             continue
         rid = str(r.get("id") or p.stem)
         for m in (r.get("marks") or []):
-            rc = m.get("recolor")
-            if not isinstance(rc, dict) or not rc.get("rows") or not rc.get("palette"):
+            rc = RE.mark_coloring(m)  # стилизация проекта сюда не попадает
+            if not rc:
                 continue
             out.append({
                 "rid": rid,
@@ -191,51 +171,55 @@ def _resolve_scheme(rec: Dict[str, Any], work_dir: Path, bundle: Dict[str, Dict[
                 "rows": mat["rows"],
                 "palette": b.get("palette") or ["#ffffff", "#1a1a1a", "#b8b8b8"],
             }
-    # Fallback: collapse target rows into 3-layer B&W structural scheme if no work scheme on disk
-    rows = rec.get("rows") or []
-    if rows:
-        return {
-            "id": sid or "etalon",
-            "w": len(rows[0]),
-            "h": len(rows),
-            "rows": rows,
-            "palette": rec.get("palette") or ["#ffffff", "#1a1a1a"],
-        }
+    # T-168: без исходной схемы пример исключается (no_scheme) — целевые rows не могут быть входом
     return None
 
 
-def _resolve_crop_and_carpet(
+def _resolve_image_path(
     rec: Dict[str, Any],
     img_dir: Path,
     rect_dir: Path,
     *,
-    rugs_dir: Optional[Path] = None,
     img_resolver: Optional[Any] = None,
-) -> Tuple[Optional[np.ndarray], Optional[np.ndarray]]:
-    if rec.get("crop_rgb") is not None:
-        crop = np.asarray(rec["crop_rgb"], dtype=np.uint8)
-        carp = np.asarray(rec["carpet_rgb"], dtype=np.uint8) if rec.get("carpet_rgb") is not None else crop
-        return crop, carp
-    if rec.get("crop_path") and Path(rec["crop_path"]).exists():
-        crop = np.asarray(Image.open(rec["crop_path"]).convert("RGB"))
-        return crop, crop
+    raw_resolver: Optional[Any] = None,
+    rect_resolver: Optional[Any] = None,
+    source_paths: Optional[Dict[str, str]] = None,
+) -> Optional[Path]:
+    """T-168/T-180: единый поиск пути изображения с учётом `space` (без подмены raw на rect)."""
     rid = str(rec.get("rid") or "").strip()
     if not rid:
-        return None, None
-    img_p = None
-    if img_resolver is not None:
+        return None
+    space = rec.get("space")
+    space_key = space if space in ("raw", "rect") else ""
+    img_p: Optional[Path] = None
+
+    if space in ("raw", "rect"):
+        resolver = raw_resolver if space == "raw" else rect_resolver
+        if space == "raw":
+            search_dirs = [img_dir]
+        else:
+            search_dirs = [rect_dir]
+            if rect_dir and rect_dir.parent / "rug_rect" != rect_dir:
+                search_dirs.insert(0, rect_dir.parent / "rug_rect")
+    else:
+        resolver = img_resolver
+        search_dirs = [rect_dir, img_dir]
+        if rect_dir and rect_dir.parent.exists() and rect_dir.parent / "rug_rect" != rect_dir:
+            search_dirs.insert(0, rect_dir.parent / "rug_rect")
+
+    if resolver is not None:
         try:
-            rp = img_resolver(rid)
+            rp = resolver(rid)
             if rp and Path(rp).exists():
                 img_p = Path(rp)
         except Exception:
             img_p = None
-    if img_p is None:
-        search_dirs = [rect_dir, img_dir]
-        if rect_dir and rect_dir.parent.exists():
-            alt_rect = rect_dir.parent / "rug_rect"
-            if alt_rect != rect_dir:
-                search_dirs.insert(0, alt_rect)
+    elif source_paths:
+        rec_p = source_paths.get(f"{rid}:{space_key}")
+        if rec_p and Path(rec_p).exists():
+            img_p = Path(rec_p)
+
+    if img_p is None and not (space in ("raw", "rect") and resolver is not None):
         for d in search_dirs:
             if not d or not d.exists():
                 continue
@@ -246,9 +230,15 @@ def _resolve_crop_and_carpet(
                     break
             if img_p is not None:
                 break
-    if img_p is None:
-        return None, None
-    rgb = np.asarray(Image.open(img_p).convert("RGB"))
+    return img_p
+
+
+def _crop_from_rgb(
+    rgb: np.ndarray,
+    rec: Dict[str, Any],
+    rid: str,
+    rugs_dir: Optional[Path] = None,
+) -> Tuple[np.ndarray, np.ndarray]:
     H, W = rgb.shape[:2]
     box = rec.get("box") or []
     if (not isinstance(box, (list, tuple)) or len(box) != 4) and rugs_dir and rugs_dir.exists():
@@ -272,6 +262,38 @@ def _resolve_crop_and_carpet(
     return rgb, rgb
 
 
+def _resolve_crop_and_carpet(
+    rec: Dict[str, Any],
+    img_dir: Path,
+    rect_dir: Path,
+    *,
+    rugs_dir: Optional[Path] = None,
+    img_resolver: Optional[Any] = None,
+    raw_resolver: Optional[Any] = None,
+    rect_resolver: Optional[Any] = None,
+    source_paths: Optional[Dict[str, str]] = None,
+) -> Tuple[Optional[np.ndarray], Optional[np.ndarray]]:
+    if rec.get("crop_rgb") is not None:
+        crop = np.asarray(rec["crop_rgb"], dtype=np.uint8)
+        carp = np.asarray(rec["carpet_rgb"], dtype=np.uint8) if rec.get("carpet_rgb") is not None else crop
+        return crop, carp
+    if rec.get("crop_path") and Path(rec["crop_path"]).exists():
+        with Image.open(rec["crop_path"]) as im:
+            crop = np.asarray(im.convert("RGB"))
+        return crop, crop
+    rid = str(rec.get("rid") or "").strip()
+    img_p = _resolve_image_path(
+        rec, img_dir, rect_dir,
+        img_resolver=img_resolver, raw_resolver=raw_resolver, rect_resolver=rect_resolver,
+        source_paths=source_paths,
+    )
+    if img_p is None:
+        return None, None
+    with Image.open(img_p) as im:
+        rgb = np.asarray(im.convert("RGB"))
+    return _crop_from_rgb(rgb, rec, rid, rugs_dir=rugs_dir)
+
+
 def _prepare_sample(
     rec: Dict[str, Any],
     work_dir: Path,
@@ -281,6 +303,8 @@ def _prepare_sample(
     *,
     rugs_dir: Optional[Path] = None,
     img_resolver: Optional[Any] = None,
+    raw_resolver: Optional[Any] = None,
+    rect_resolver: Optional[Any] = None,
     skip_reasons: Optional[Dict[str, int]] = None,
 ) -> Optional[Dict[str, Any]]:
     scheme = _resolve_scheme(rec, work_dir, bundle)
@@ -289,11 +313,12 @@ def _prepare_sample(
             skip_reasons["no_scheme"] = skip_reasons.get("no_scheme", 0) + 1
         return None
     crop_rgb, carpet_rgb = _resolve_crop_and_carpet(
-        rec, img_dir, rect_dir, rugs_dir=rugs_dir, img_resolver=img_resolver
+        rec, img_dir, rect_dir, rugs_dir=rugs_dir, img_resolver=img_resolver, raw_resolver=raw_resolver, rect_resolver=rect_resolver
     )
     if crop_rgb is None or carpet_rgb is None:
         if skip_reasons is not None:
-            skip_reasons["no_image"] = skip_reasons.get("no_image", 0) + 1
+            why = {"raw": "no_raw_image", "rect": "no_rect_image"}.get(rec.get("space"), "no_image")
+            skip_reasons[why] = skip_reasons.get(why, 0) + 1
         return None
     if crop_rgb.shape[0] < 4 or crop_rgb.shape[1] < 4:
         if skip_reasons is not None:
@@ -401,6 +426,172 @@ def _candidate_configs() -> List[Dict[str, float]]:
     return cfgs
 
 
+def _sha256_json(obj: Any) -> str:
+    raw = json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _collect_raw_records(
+    et_list: Sequence[Path],
+    rg_dir: Optional[Path],
+    *,
+    verified_only: bool = False,
+) -> Tuple[List[Dict[str, Any]], Any]:
+    state = RE.load_state(et_list)
+    raw_records = load_etalons_multi(et_list)
+    seen_keys = {(str(r.get("rid") or ""), str(r.get("mark_id") or ""), str(r.get("scheme_id") or "")) for r in raw_records}
+    if not verified_only and rg_dir and rg_dir.exists():
+        for mr in _scan_rugs_manual_recolors(rg_dir):
+            mk = (mr["rid"], mr["mark_id"], mr["scheme_id"])
+            if mk not in seen_keys and (mr["rid"], mr["mark_id"]) not in state.decided:
+                raw_records.append(mr)
+                seen_keys.add(mk)
+    return raw_records, state
+
+
+def _sha256_rgb(rgb: np.ndarray) -> str:
+    h, w = rgb.shape[:2]
+    st = hashlib.sha256()
+    st.update(f"{w}x{h}:".encode("ascii"))
+    st.update(np.ascontiguousarray(rgb, dtype=np.uint8).tobytes())
+    return st.hexdigest()
+
+
+def inspect_calibration_dataset(
+    *,
+    etalons_paths: Sequence[Path],
+    work_dir: Optional[Path] = None,
+    img_dir: Optional[Path] = None,
+    rect_dir: Optional[Path] = None,
+    rugs_dir: Optional[Path] = None,
+    bundle_path: Optional[Path] = None,
+    img_resolver: Optional[Any] = None,
+    raw_resolver: Optional[Any] = None,
+    rect_resolver: Optional[Any] = None,
+    source_paths: Optional[Dict[str, str]] = None,
+    verified_only: bool = False,
+    records_override: Optional[List[Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """T-178/T-180: Вычислить фактический состав и SHA-256 отпечаток пригодной выборки калибровки.
+
+    Включает содержимое фактически используемого изображения (декодируется и хэшируется
+    один раз на уникальный путь источника за проход). Не подменяет raw на rect.
+    """
+    w_dir = work_dir or (REPO_ROOT / "data" / "work")
+    i_dir = img_dir or (REPO_ROOT / "data" / "rug_img")
+    r_dir = rect_dir or (REPO_ROOT / "data" / "rug_rect")
+    rg_dir = rugs_dir or (i_dir.parent / "rugs")
+    b_path = bundle_path or (CPS_DIR / "pixel_schemes_bundle_v2.json")
+    bundle = _load_bundle_schemes(b_path)
+
+    if records_override is not None:
+        raw_records = list(records_override)
+        state = RE.load_state(etalons_paths)
+    else:
+        raw_records, state = _collect_raw_records(etalons_paths, rg_dir, verified_only=verified_only)
+
+    skip_reasons: Dict[str, int] = {}
+    usable_entries: List[Dict[str, Any]] = []
+    usable_ts: List[float] = []
+    resolved_sources: Dict[str, str] = {}
+    # Кэш декодирования и хэша пикселей: один раз на уникальный путь источника за проход
+    img_cache: Dict[Path, Tuple[np.ndarray, str]] = {}
+    n_verified = 0
+    n_legacy = 0
+
+    for rec in raw_records:
+        if verified_only and rec.get("purpose") != "reference":
+            skip_reasons["legacy_excluded_verified_only"] = skip_reasons.get("legacy_excluded_verified_only", 0) + 1
+            continue
+        if not rec.get("rows") or not rec.get("palette"):
+            skip_reasons["empty_payload"] = skip_reasons.get("empty_payload", 0) + 1
+            continue
+        scheme = _resolve_scheme(rec, w_dir, bundle)
+        if scheme is None:
+            skip_reasons["no_scheme"] = skip_reasons.get("no_scheme", 0) + 1
+            continue
+
+        rid = str(rec.get("rid") or "").strip()
+        space = rec.get("space")
+        space_key = space if space in ("raw", "rect") else ""
+        image_sha = ""
+        if rec.get("crop_rgb") is not None:
+            crop_rgb = np.asarray(rec["crop_rgb"], dtype=np.uint8)
+            image_sha = _sha256_rgb(crop_rgb)
+        elif rec.get("crop_path") and Path(rec["crop_path"]).exists():
+            cp = Path(rec["crop_path"]).resolve()
+            if cp not in img_cache:
+                with Image.open(cp) as im:
+                    rgb = np.asarray(im.convert("RGB"))
+                img_cache[cp] = (rgb, _sha256_rgb(rgb))
+            crop_rgb, image_sha = img_cache[cp]
+        else:
+            img_p = _resolve_image_path(
+                rec, i_dir, r_dir,
+                img_resolver=img_resolver, raw_resolver=raw_resolver, rect_resolver=rect_resolver,
+                source_paths=source_paths,
+            )
+            if img_p is None:
+                why = {"raw": "no_raw_image", "rect": "no_rect_image"}.get(space, "no_image")
+                skip_reasons[why] = skip_reasons.get(why, 0) + 1
+                continue
+            rp = img_p.resolve()
+            if rp not in img_cache:
+                with Image.open(rp) as im:
+                    rgb = np.asarray(im.convert("RGB"))
+                img_cache[rp] = (rgb, _sha256_rgb(rgb))
+            rgb, image_sha = img_cache[rp]
+            resolved_sources[f"{rid}:{space_key}"] = str(rp)
+            crop_rgb, _ = _crop_from_rgb(rgb, rec, rid, rugs_dir=rg_dir)
+
+        if crop_rgb.shape[0] < 4 or crop_rgb.shape[1] < 4:
+            skip_reasons["bad_crop"] = skip_reasons.get("bad_crop", 0) + 1
+            continue
+
+        box = rec.get("box") or []
+        norm_box = [round(float(x), 5) for x in box] if isinstance(box, (list, tuple)) and len(box) == 4 else []
+        ts_val = float(rec.get("ts") or rec.get("t") or 0.0)
+        usable_ts.append(ts_val)
+        if rec.get("purpose") == "reference":
+            n_verified += 1
+        else:
+            n_legacy += 1
+        usable_entries.append({
+            "rid": rid,
+            "mark_id": str(rec.get("mark_id") or ""),
+            "scheme_id": str(rec.get("scheme_id") or ""),
+            "purpose": str(rec.get("purpose") or ""),
+            "source": str(rec.get("source") or "jsonl"),
+            "space": space_key,
+            "ts": ts_val,
+            "box": norm_box,
+            "image_sha": image_sha,
+            "payload_sha": _sha256_json({"rows": rec.get("rows") or [], "palette": rec.get("palette") or []}),
+            "scheme_sha": _sha256_json({
+                "w": scheme.get("w"),
+                "h": scheme.get("h"),
+                "rows": (scheme.get("matrix") or {}).get("rows") or scheme.get("rows") or [],
+            }),
+        })
+
+    usable_entries.sort(key=lambda e: (e["rid"], e["mark_id"], e["scheme_id"], e["source"], e["payload_sha"]))
+    fingerprint = _sha256_json({"verified_only": bool(verified_only), "usable": usable_entries})
+    revoked_ts = [float(r.get("ts") or r.get("t") or 0.0) for r in getattr(state, "revoked_records", [])]
+
+    return {
+        "dataset_fingerprint": fingerprint,
+        "verified_only": bool(verified_only),
+        "usable_count": len(usable_entries),
+        "n_verified": n_verified,
+        "n_legacy": n_legacy,
+        "skip_reasons": skip_reasons,
+        "resolved_sources": resolved_sources,
+        "unique_images_hashed": len(img_cache),
+        "latest_usable_ts": max(usable_ts) if usable_ts else 0.0,
+        "latest_revoked_ts": max(revoked_ts) if revoked_ts else 0.0,
+    }
+
+
 def run_calibration(
     *,
     etalons_path: Optional[Path] = None,
@@ -410,6 +601,9 @@ def run_calibration(
     rect_dir: Optional[Path] = None,
     rugs_dir: Optional[Path] = None,
     img_resolver: Optional[Any] = None,
+    raw_resolver: Optional[Any] = None,
+    rect_resolver: Optional[Any] = None,
+    verified_only: bool = False,
     out_model: Optional[Path] = None,
     out_report: Optional[Path] = None,
     samples_override: Optional[List[Dict[str, Any]]] = None,
@@ -431,25 +625,41 @@ def run_calibration(
 
     if samples_override is not None:
         raw_records = list(samples_override)
+        state = RE.load_state(et_list)
+        ds_info = inspect_calibration_dataset(
+            etalons_paths=et_list, work_dir=w_dir, img_dir=i_dir, rect_dir=r_dir, rugs_dir=rg_dir,
+            img_resolver=img_resolver, raw_resolver=raw_resolver, rect_resolver=rect_resolver,
+            verified_only=verified_only, records_override=raw_records,
+        )
     else:
-        raw_records = load_etalons_multi(et_list)
-        # Also include any manual mark recolors in data/rugs/*.json not already in recolor_etalons.jsonl
-        seen_keys = {(str(r.get("rid") or ""), str(r.get("mark_id") or ""), str(r.get("scheme_id") or "")) for r in raw_records}
-        for mr in _scan_rugs_manual_recolors(rg_dir):
-            mk = (mr["rid"], mr["mark_id"], mr["scheme_id"])
-            if mk not in seen_keys:
-                raw_records.append(mr)
-                seen_keys.add(mk)
+        raw_records, state = _collect_raw_records(et_list, rg_dir, verified_only=verified_only)
+        ds_info = inspect_calibration_dataset(
+            etalons_paths=et_list, work_dir=w_dir, img_dir=i_dir, rect_dir=r_dir, rugs_dir=rg_dir,
+            img_resolver=img_resolver, raw_resolver=raw_resolver, rect_resolver=rect_resolver,
+            verified_only=verified_only, records_override=raw_records,
+        )
+
+    if verified_only:
+        raw_records = [r for r in raw_records if r.get("purpose") == "reference"]
+
+    dataset_dirs = {
+        "work_dir": str(w_dir),
+        "img_dir": str(i_dir),
+        "rect_dir": str(r_dir),
+        "rugs_dir": str(rg_dir),
+    }
 
     skip_reasons: Dict[str, int] = {}
     samples: List[Dict[str, Any]] = []
+    n_verified = 0
     for rec in raw_records:
         sp = _prepare_sample(
             rec, w_dir, i_dir, r_dir, bundle,
-            rugs_dir=rg_dir, img_resolver=img_resolver, skip_reasons=skip_reasons,
+            rugs_dir=rg_dir, img_resolver=img_resolver, raw_resolver=raw_resolver, rect_resolver=rect_resolver, skip_reasons=skip_reasons,
         )
         if sp is not None:
             samples.append(sp)
+            n_verified += rec.get("purpose") == "reference"
 
     now = int(time.time())
     if len(samples) < 2:
@@ -467,6 +677,8 @@ def run_calibration(
             "status": "insufficient_etalons",
             "raw_etalons": len(raw_records),
             "n_etalons": len(samples),
+            "n_verified": n_verified,
+            "n_legacy": len(samples) - n_verified,
             "skipped_reasons": skip_reasons,
             "improved": False,
             "report": str(report_p),
@@ -516,24 +728,120 @@ def run_calibration(
     loo_med = float(np.median(loo_meds))
 
     improved = (loo_mean + 1e-4 < base_mean) or (abs(loo_mean - base_mean) <= 1e-4 and loo_med + 1e-4 < base_med)
-    chosen_params = final_cfg if (improved or force_save) else dict(SF.DEFAULT_CALIB)
-    model_p.parent.mkdir(parents=True, exist_ok=True)
-    payload = {
-        "v": 1,
-        "trained_ts": now,
-        "n_etalons": len(samples),
-        "improved": bool(improved),
-        "status": "calibrated" if (improved or force_save) else "checked_default_optimal",
-        "baseline_mean_de00": round(base_mean, 4),
-        "baseline_median_de00": round(base_med, 4),
-        "loo_mean_de00": round(loo_mean, 4),
-        "loo_median_de00": round(loo_med, 4),
-        "full_mean_de00": round(full_mean, 4),
-        "params": {k: round(float(chosen_params[k]), 4) for k in SF.DEFAULT_CALIB},
-    }
-    model_p.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    SF.load_calibration(model_p, force_reload=True)
-    saved = True
+    best_candidate_params = {k: round(float(final_cfg[k]), 4) for k in SF.DEFAULT_CALIB}
+    default_params = {k: round(float(SF.DEFAULT_CALIB[k]), 4) for k in SF.DEFAULT_CALIB}
+
+    # принятая модель = не дефолтные параметры; load_calibration понимает и плоский формат
+    previous = SF.load_calibration(model_p, force_reload=True)  # нет файла или он битый → дефолт
+
+    if improved or force_save:
+        deployed_params = dict(best_candidate_params)
+        status = "calibrated"
+        model_p.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "v": 1,
+            "trained_ts": now,
+            "n_etalons": len(samples),
+            "improved": bool(improved),
+            "forced": bool(force_save and not improved),
+            "status": status,
+            "baseline_mean_de00": round(base_mean, 4),
+            "baseline_median_de00": round(base_med, 4),
+            "loo_mean_de00": round(loo_mean, 4),
+            "loo_median_de00": round(loo_med, 4),
+            "full_mean_de00": round(full_mean, 4),
+            "params": deployed_params,
+            "best_candidate_params": best_candidate_params,
+            "verified_only": bool(verified_only),
+            "dataset_fingerprint": ds_info["dataset_fingerprint"],
+            "skip_reasons": ds_info["skip_reasons"],
+            "dataset_dirs": dataset_dirs,
+            "resolved_sources": ds_info["resolved_sources"],
+            "last_check": {
+                "ts": now,
+                "n_etalons": len(samples),
+                "verified_only": bool(verified_only),
+                "dataset_fingerprint": ds_info["dataset_fingerprint"],
+                "skip_reasons": ds_info["skip_reasons"],
+                "resolved_sources": ds_info["resolved_sources"],
+                "baseline_mean_de00": round(base_mean, 4),
+                "loo_mean_de00": round(loo_mean, 4),
+                "best_candidate_params": best_candidate_params,
+            },
+        }
+        model_p.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        SF.load_calibration(model_p, force_reload=True)
+        saved = True
+    elif previous != SF.DEFAULT_CALIB:
+        # При отсутствии выигрыша не затираем ранее принятую модель без force_save
+        deployed_params = {k: round(float(previous[k]), 4) for k in SF.DEFAULT_CALIB}
+        status = "not_improved_kept_existing"
+        saved = False  # параметры не заменены
+        old = json.loads(model_p.read_text(encoding="utf-8"))
+        old = old if isinstance(old.get("params"), dict) else {}
+        payload = {
+            **old,
+            "v": 1,
+            "trained_ts": now,
+            "n_etalons": len(samples),
+            "status": status,
+            "params": deployed_params,
+            "verified_only": bool(verified_only),
+            "dataset_fingerprint": ds_info["dataset_fingerprint"],
+            "skip_reasons": ds_info["skip_reasons"],
+            "dataset_dirs": dataset_dirs,
+            "accepted_ts": old.get("accepted_ts", old.get("trained_ts")),
+            "accepted_n_etalons": old.get("accepted_n_etalons", old.get("n_etalons")),
+            "last_check": {
+                "ts": now,
+                "n_etalons": len(samples),
+                "verified_only": bool(verified_only),
+                "dataset_fingerprint": ds_info["dataset_fingerprint"],
+                "skip_reasons": ds_info["skip_reasons"],
+                "baseline_mean_de00": round(base_mean, 4),
+                "loo_mean_de00": round(loo_mean, 4),
+                "best_candidate_params": best_candidate_params,
+            },
+        }
+        model_p.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        SF.load_calibration(model_p, force_reload=True)
+    else:
+        deployed_params = dict(default_params)
+        status = "checked_default_optimal"
+        model_p.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "v": 1,
+            "trained_ts": now,
+            "n_etalons": len(samples),
+            "improved": False,
+            "status": status,
+            "baseline_mean_de00": round(base_mean, 4),
+            "baseline_median_de00": round(base_med, 4),
+            "loo_mean_de00": round(loo_mean, 4),
+            "loo_median_de00": round(loo_med, 4),
+            "full_mean_de00": round(full_mean, 4),
+            "params": deployed_params,
+            "best_candidate_params": best_candidate_params,
+            "verified_only": bool(verified_only),
+            "dataset_fingerprint": ds_info["dataset_fingerprint"],
+            "skip_reasons": ds_info["skip_reasons"],
+            "dataset_dirs": dataset_dirs,
+            "resolved_sources": ds_info["resolved_sources"],
+            "last_check": {
+                "ts": now,
+                "n_etalons": len(samples),
+                "verified_only": bool(verified_only),
+                "dataset_fingerprint": ds_info["dataset_fingerprint"],
+                "skip_reasons": ds_info["skip_reasons"],
+                "resolved_sources": ds_info["resolved_sources"],
+                "baseline_mean_de00": round(base_mean, 4),
+                "loo_mean_de00": round(loo_mean, 4),
+                "best_candidate_params": best_candidate_params,
+            },
+        }
+        model_p.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        SF.load_calibration(model_p, force_reload=True)
+        saved = True
 
     report_p.parent.mkdir(parents=True, exist_ok=True)
     lines = [
@@ -542,11 +850,16 @@ def run_calibration(
         f"- Etalons evaluated: `{len(samples)}` (source: `{et_p}`)",
         f"- Baseline (`DEFAULT_CALIB`): mean ΔE₀₀ = `{base_mean:.2f}`, median ΔE₀₀ = `{base_med:.2f}`",
         f"- Calibrated (LOO): mean ΔE₀₀ = `{loo_mean:.2f}`, median ΔE₀₀ = `{loo_med:.2f}`",
-        f"- Improved on LOO: `{improved}` · Model saved: `{saved}` (`{model_p}`)",
+        f"- Improved on LOO: `{improved}` · Status: `{status}` · Model saved: `{saved}` (`{model_p}`)",
         "",
-        "## Selected Parameters",
+        "## Deployed Parameters",
         "```json",
-        json.dumps(final_cfg, ensure_ascii=False, indent=2),
+        json.dumps(deployed_params, ensure_ascii=False, indent=2),
+        "```",
+        "",
+        "## Best Full-Set Candidate",
+        "```json",
+        json.dumps(best_candidate_params, ensure_ascii=False, indent=2),
         "```",
         "",
         "## Per-Etalon Leave-One-Out ΔE₀₀",
@@ -559,16 +872,25 @@ def run_calibration(
 
     return {
         "ok": True,
-        "status": "calibrated" if saved else "not_improved",
+        "status": status,
         "n_etalons": len(samples),
+        "n_verified": n_verified,
+        "n_legacy": len(samples) - n_verified,
         "improved": bool(improved),
         "saved": bool(saved),
         "baseline_mean_de00": round(base_mean, 4),
         "baseline_median_de00": round(base_med, 4),
         "loo_mean_de00": round(loo_mean, 4),
         "loo_median_de00": round(loo_med, 4),
-        "params": final_cfg,
-        "model_path": str(model_p) if saved else None,
+        "params": deployed_params,
+        "deployed_params": deployed_params,
+        "best_candidate_params": best_candidate_params,
+        "verified_only": bool(verified_only),
+        "dataset_fingerprint": ds_info["dataset_fingerprint"],
+        "skip_reasons": ds_info["skip_reasons"],
+        "resolved_sources": ds_info["resolved_sources"],
+        "unique_images_hashed": ds_info["unique_images_hashed"],
+        "model_path": str(model_p) if model_p.exists() else None,
         "report": str(report_p),
     }
 
@@ -578,19 +900,21 @@ def main():
     ap.add_argument("--etalons", default=str(REPO_ROOT / "data" / "recolor_etalons.jsonl"))
     ap.add_argument("--work-dir", default=str(REPO_ROOT / "data" / "work"))
     ap.add_argument("--img-dir", default=str(REPO_ROOT / "data" / "rug_img"))
-    ap.add_argument("--rect-dir", default=str(REPO_ROOT / "data" / "rect"))
+    ap.add_argument("--rect-dir", default=str(REPO_ROOT / "data" / "rug_rect"))
     ap.add_argument("--out-model", default=str(CPS_DIR / "models" / "schemefit_calib_v1.json"))
     ap.add_argument("--out-report", default=str(REPO_ROOT / "eval_out" / "t130_schemefit_calib.md"))
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--verified-only", action="store_true", help="T-150: только явно проверенные эталоны")
     args = ap.parse_args()
     res = run_calibration(
-        etalons_path=Path(args.etalons),
+        etalons_paths=RE.log_paths(Path(args.etalons)),  # оба журнала: отзыв может лежать во втором
         work_dir=Path(args.work_dir),
         img_dir=Path(args.img_dir),
         rect_dir=Path(args.rect_dir),
         out_model=Path(args.out_model),
         out_report=Path(args.out_report),
         force_save=args.force,
+        verified_only=args.verified_only,
     )
     print(json.dumps(res, ensure_ascii=False, indent=2))
 
