@@ -6749,7 +6749,14 @@ def install(app, DATA, D_WORK):
     def shape_index():
         return SH.build_index(D_OUT, scheme_meta(), os.path.join(DATA, "motif", "shape_schemes.npz"))
 
-    threading.Thread(target=lambda: (time.sleep(5), shape_index()), daemon=True).start()   # первый раз ≈20 мс на схему, потом из кэша
+    def warm_shape_index():
+        time.sleep(5)
+        # A short-lived Studio instance may already have released its data directory.
+        if os.path.isdir(D_WORK):
+            shape_index()
+
+    if not os.environ.get("CPS_NO_SCHED"):
+        threading.Thread(target=warm_shape_index, daemon=True, name="shape-warmup").start()
 
     _nm = {"t": 0, "v": []}
 

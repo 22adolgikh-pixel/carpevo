@@ -51,3 +51,14 @@ assert.deepEqual(check.cells[1],{side:'right',x:32/17,y:2.4});
 assert.equal(grid([top],tile).conflict,false);
 assert.equal(grid([top,{...right,step:20*30/17,d1:907+17*2.4}],tile).conflict,false);
 console.log('Rotated grid checks passed');
+
+// Do not infer repeated motifs from noise or a gradual change in brightness.
+let seed=8
+function rand(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+let found=0
+for(let n=0;n<120;n++){
+ const width=200+Math.round(rand()*400),height=10+Math.floor(rand()*40),data=new Uint8ClampedArray(width*height*4)
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++)for(let k=0;k<3;k++)data[(x+y*width)*4+k]=rand()*80+120*(n%2?x/width:rand())
+ if(measure({width,height,getContext:()=>({getImageData:()=>({data})})}).pitch)found++
+}
+assert.equal(found,0);
