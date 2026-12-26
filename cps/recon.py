@@ -25,9 +25,10 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
-VERSION = 4
+VERSION = 5
 # всё состояние проекта, которое меняют действия и возвращает отмена. Новый ключ — только сюда
-STATE_KEYS = ("rect", "frame", "scale", "guides", "candidates", "retired", "repeats", "links")
+STATE_KEYS = ("rect", "frame", "scale", "guides", "candidates", "retired", "repeats", "links",
+              "field_items", "field_sets")
 SIDES = ("top", "right", "bottom", "left")
 CUT_TOL = 0.002                       # разделитель «тот же», если доля глубины каймы не изменилась
 HISTORY_MAX = 20
@@ -155,16 +156,20 @@ def is_newer(project: Dict[str, Any]) -> bool:
 
 
 def upgrade(project: Dict[str, Any]) -> Dict[str, Any]:
-    """v1–v3 → текущая схема в памяти. На диск попадает только вместе с первым действием пользователя."""
-    if project.get("v") not in (1, 2, 3):
+    """v1–v4 → текущая схема в памяти. На диск попадает только вместе с первым действием пользователя."""
+    if project.get("v") not in (1, 2, 3, 4):
         return project
     p = json.loads(json.dumps(project))
     if p["v"] >= 2:
         for state in [p, *p["history"]]:
             state.setdefault("repeats", [])
             state.setdefault("links", [])
+            state.setdefault("field_items", [])
+            state.setdefault("field_sets", [])
         p.setdefault("next_repeat", 0)
         p.setdefault("next_link", 0)
+        p.setdefault("next_field", 0)
+        p.setdefault("field_sources", [])
         p["v"] = VERSION
         return p
     top = -1
@@ -172,8 +177,9 @@ def upgrade(project: Dict[str, Any]) -> Dict[str, Any]:
         for b in state["frame"]["bands"]:
             b["sides"] = band_sides(b["outer"], b["inner"])
             top = max(top, int(b["id"][1:]))
-        state.update(guides=[], candidates=None, retired={}, repeats=[], links=[])
-    p.update(v=VERSION, next_band=top + 1, next_repeat=0, next_link=0)
+        state.update(guides=[], candidates=None, retired={}, repeats=[], links=[], field_items=[],
+                     field_sets=[])
+    p.update(v=VERSION, next_band=top + 1, next_repeat=0, next_link=0, next_field=0, field_sources=[])
     return p
 
 
@@ -718,6 +724,8 @@ def apply_action(project: Optional[Dict[str, Any]], body: Dict[str, Any], *, rid
     if project is None and action != "create":
         raise ReconError("no_project", "проект ещё не создан", 409)
 
+    try: from . import recon_field
+    except ImportError: import recon_field
     if action == "create":
         if project is not None:
             raise ReconError("exists", "проект уже есть", 409)
@@ -725,7 +733,8 @@ def apply_action(project: Optional[Dict[str, Any]], body: Dict[str, Any], *, rid
         next_id, _ = assign_ids(frame, None, [rect["w"], rect["h"]], [rect["w"], rect["h"]], 0)
         new = {"v": VERSION, "rid": rid, "rev": 0, "rect": dict(rect), "frame": frame, "scale": empty_scale(),
                "guides": [], "candidates": None, "retired": {}, "repeats": [], "links": [], "next_band": next_id,
-               "next_repeat": 0, "next_link": 0, "history": []}
+               "next_repeat": 0, "next_link": 0, "field_sources": [], "field_items": [], "field_sets": [],
+               "next_field": 0, "history": []}
     else:
         new = json.loads(json.dumps(project))
         history = new["history"]
@@ -735,6 +744,13 @@ def apply_action(project: Optional[Dict[str, Any]], body: Dict[str, Any], *, rid
                 raise ReconError("no_repeat", "раппорта уже нет — обновите вкладку", 409)
             for i in ids:
                 new.setdefault("view", {})[i] = min(1.0, max(0.0, _px(body.get("opacity"), "прозрачность")))
+        elif action == "field_view":           # прозрачность схем поля — так же вне отмены
+            ids = body.get("ids")
+            known = {x["id"] for x in new["field_items"]}
+            if not isinstance(ids, list) or not ids or not all(isinstance(i, str) and i in known for i in ids):
+                raise ReconError("no_item", "этой схемы на ковре уже нет — обновите вкладку", 409)
+            value = min(1.0, max(0.0, _px(body.get("opacity"), "прозрачность")))
+            new.setdefault("view", {}).update({i: value for i in ids})
         elif action == "undo":
             if not history:
                 raise ReconError("nothing_to_undo", "отменять нечего", 409)
@@ -753,7 +769,8 @@ def apply_action(project: Optional[Dict[str, Any]], body: Dict[str, Any], *, rid
                                                     project["next_band"])
                 new["rect"], new["frame"] = dict(rect), frame
                 new["retired"] = dict(new["retired"], **gone)
-            elif action in ("search", "scale", "import_t165", *GUIDE_ACTIONS, "repeat_create", "link_apply") and rect["key"] != new["rect"]["key"]:
+            elif action in ("search", "scale", "import_t165", *GUIDE_ACTIONS, "repeat_create", "link_apply", "field_place",
+                            "field_update", "field_set", "field_copy") and rect["key"] != new["rect"]["key"]:
                 raise ReconError("rect_changed", "выпрямление изменилось — сначала обновите проект", 409)
             elif action == "search":
                 new["candidates"] = candidates_from_t158(body.get("contract"), new, rid=rid, rect=rect)
@@ -765,6 +782,8 @@ def apply_action(project: Optional[Dict[str, Any]], body: Dict[str, Any], *, rid
                 repeat_action(new, body, action)
             elif action in LINK_ACTIONS:
                 link_action(new, body, action, scheme)
+            elif action in recon_field.ACTIONS:
+                recon_field.action(new, body, action, scheme)
             elif action in ("scale", "import_t165"):
                 data = body.get("scale") if action == "scale" else body.get("contract")
                 if not isinstance(data, dict):
@@ -776,6 +795,7 @@ def apply_action(project: Optional[Dict[str, Any]], body: Dict[str, Any], *, rid
             else:
                 raise ReconError("bad_action", "неизвестное действие")
 
+        recon_field.prune_sources(new)
     new["rev"] = rev + 1
     new["updated"], new["by"] = int(time.time()), user
     return new
@@ -868,8 +888,8 @@ def install(app, data_dir: str, load_rug: Callable[[str], Optional[dict]],
         return schemes.index() if schemes else {"ok": True, "items": [], "no_matrix": []}
 
     @app.get("/api/recon/schemes")
-    def api_recon_schemes(ids: str = ""):
-        return schemes.items([x for x in ids.split(",") if x]) if schemes else {"ok": True, "items": []}
+    def api_recon_schemes(ids: str = "", full: int = 0):
+        return schemes.items([x for x in ids.split(",") if x], bool(full)) if schemes else {"ok": True, "items": []}
 
     @app.post("/api/rugs/{rid}/recon")
     async def api_recon_post(rid: str, request: Request):

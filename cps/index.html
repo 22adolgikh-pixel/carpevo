@@ -1320,7 +1320,7 @@ async function navFromHash(raw){
   const root=parts[0];
   if(root==='reconcile'){await rcnOpen(parts[1]||'motifs');return;}
   if(root==='rugs'){if(R.on&&R.view==='edit')rugBack();else rugsOpen();return;}
-  if(root==='rug'&&parts[1]){rugsOpen();await rugOpen(parts[1]);if(parts[2]&&R.rug)rugSetStep(parts[2],parts[3]);return;}
+  if(root==='rug'&&parts[1]){rugsOpen();await rugOpen(parts[1]);if(parts[2]&&R.rug)rugSetStep(parts[2],parts[3]||(parts[2]==='patterns'?'marks':undefined));return;}
   if(root==='recolor'&&parts[1]&&parts[2]){await rcnOpenRecolor(parts[1],parts[2]);return;}
   if(root==='dyes'){await dyesOpen();return;}
   if(root==='latif'){await ltOpen();return;}
@@ -3516,9 +3516,11 @@ function rugSetStep(step,mode){
   else if(step==='structure'){R.s2=mode==='strips'?'strips':rcModeGet();if(mode==='strips'){try{localStorage.setItem('cps_s2mode','strips');}catch(e){}}R.tool=R.s2==='strips'?'hand':'box';R.showZones=true;R.sel=null;R.rect=layH(R.rug.layout);
     R.recon=null;R.rcAdd=false;R.rpPick=false;R.rcOrig=false;R.rcSel=null;R.rpId=null;R.sel2=null;R.src2=null;R.frag=null;R.match=null;R.matchPick={};R.draftOn={};R.draftFlip=false;R.s2tab='scheme';R.idx=null;R.tiles=null;R.catQ='';R.photoP=undefined;R.fam='fit';R.catN=0;R.onlyNear=false;R.onlyRep=false;}
   else if(step==='recon'){R.tool='hand';R.sel=null;R.rect=layH(R.rug.layout);R.recon=null;R.rcAdd=false;R.rcOrig=false;R.rcSel=null;R.rpId=null;R.rpPick=false;R.rpCache=null;}
-  else{R.tool='box';R.rect=layH(R.rug.layout);if(R.showZones==null)R.showZones=true;}
+  else{if(mode==='field')R.lib='fld';else if(mode==='marks'&&R.lib==='fld')R.lib='rug';
+    R.tool=fdMode()?'hand':'box';R.rect=layH(R.rug.layout);if(R.showZones==null)R.showZones=true;
+    if(fdMode()){R.sel=null;R.recon=null;R.rcOrig=false;R.fdHidden=false;R.fdArm=null;R.fdLive=null;R.repeatOf=null;R.preset=null;R.joinFrom=null;fdAreaClear();}}
   R.fitNext=true;rugRender();
-  navPush(`#rug/${encodeURIComponent(R.rug.id)}/${encodeURIComponent(step)}`);
+  navPush(`#rug/${encodeURIComponent(R.rug.id)}/${encodeURIComponent(step)}${fdMode()?'/field':''}`);
 }
 function rugPrefetchNext(id){
   try{
@@ -3543,9 +3545,9 @@ function rugPrefetchNext(id){
 async function rugOpen(id){const V=$('rgView');if(V&&R.view==='edit'){let o=$('rgLoad');if(!o){o=document.createElement('div');o.id='rgLoad';V.appendChild(o);}o.innerHTML='<span class="spin"></span> открываю ковёр…'+(R.busyHeavy?' <small>(сервер занят: '+esc(R.busyHeavy)+')</small>':'');}
   stTask('rug-open','Открываю ковёр '+id+(R.busyHeavy?' (сервер занят: '+R.busyHeavy+')':'')+'…','Загрузка');
   try{if(R.saveT)await rugSaveNow();const pf=R._pf&&R._pf['d:'+id];if(pf&&(Date.now()-pf.t)<15000){delete R._pf['d:'+id];R.rug=pf.d;}else{R.rug=await api('/api/rugs/'+encodeURIComponent(id));}stTask('rug-open',null);}catch(e){stTaskDone('rug-open','Не удалось открыть ковёр: '+(e.message||e),'err');throw e;}finally{const o=$('rgLoad');o&&o.remove();}
-  R.sel=null;R.repeatOf=null;R.preset=null;R.split=null;R.fldEd=null;R.fld=null;R.kerType=null;R.libQ='';R.libN=0;R.libFamId=null;
+  R.sel=null;R.repeatOf=null;R.preset=null;R.split=null;R.fldEd=null;R.fld=null;R.kerType=null;R.libQ='';R.libN=0;R.libFamId=null;R.fdId=null;R.fdArm=null;R.fdLive=null;R.fdPend=null;fdAreaClear();
   R.step=rugDefaultStep(R.rug);
-  R.tool=R.step==='rectify'?'zones':'box';
+  R.tool=R.step==='rectify'?'zones':fdMode()?'hand':'box';
   R.rect=R.step!=='rectify'&&!!layH(R.rug.layout);
   if(R.step==='patterns'&&R.showZones==null)R.showZones=true;
   R.side='mark';R.fitNext=true;R.view='edit';rugView();rugRender();navPush(`#rug/${encodeURIComponent(id)}/${encodeURIComponent(R.step||'rectify')}`);}
@@ -3589,7 +3591,7 @@ async function rugReconLoad(rid){
 async function rugReconSend(body){
   const rid=R.rug.id,p=R.recon.d.project;
   try{const d=await api('/api/rugs/'+encodeURIComponent(rid)+'/recon',{...body,base_rev:p?p.rev:0});
-    if(R.rug&&R.rug.id===rid){R.recon={rid,d};stat(rgSt('saved'),'ok');rugSide();rugDraw();}}
+    if(R.rug&&R.rug.id===rid){R.recon={rid,d};fdMode()||stat(rgSt('saved'),'ok');rugSide();rugDraw();}}
   catch(e){fail(e);R.recon=null;rugSide();rugDraw();}
 }
 // T-158: линии кайм — кандидаты поиска (штрих) и ручные записи (сплошные); всё хранится в проекте
@@ -3816,7 +3818,7 @@ Object.assign(RC_T.ru,{turns:'До поворотов по соседним ли
 Object.assign(RC_T.en,{turns:'Extend to adjacent turns',cut:'Without guards',whole:'Full scheme',trimRows:'Trim rows at top / bottom'});
 Object.assign(RC_T.az,{turns:'Qonşu döngələrə qədər',cut:'Ayırıcısız',whole:'Tam sxem',trimRows:'Yuxarıdan / aşağıdan sətir kəs'});
 const rcS2=()=>R.step==='structure'&&R.s2==='strips';
-const rcOn=()=>R.step==='recon'||rcS2();
+const rcOn=()=>R.step==='recon'||rcS2()||fdMode();
 function rcModeGet(){try{return localStorage.getItem('cps_s2mode')==='strips'?'strips':'layers';}catch(e){return 'layers';}}
 function rcModeSet(m){R.s2=m;try{localStorage.setItem('cps_s2mode',m);}catch(e){}
   R.fldEd=null;R.rcAdd=false;R.rpPick=false;R.tool=m==='strips'?'hand':'box';R.fitNext=true;rugRender();}
@@ -4393,7 +4395,7 @@ function rugReconPanel(E,r){
     ${[['period_px','period'],['cells_per_period','cells'],['px_per_cell','ppc']].map(([f,t])=>`<label style="display:grid;grid-template-columns:1fr 100px;gap:8px;align-items:center;margin:4px 0"><span>${esc(rcT(t))}</span><input type="number" min="0" step="any" data-rcf="${f}" value="${v(a[f])}" style="width:100%;min-width:0" ${dis}></label>`).join('')}
     ${rcT165Note(sc.t165,k)}<label class="rgrow"><input type="checkbox" data-rcf="confirmed" ${a.status==='confirmed'?'checked':''} ${dis}> ${esc(rcT('ok'))}</label></fieldset>`;};
   E.innerHTML=head+(st.rect||st.layout?`<p class="rcmsg" id="rcStale">⚠ ${esc(rcT(st.rect?'stRect':'stLay'))}</p>${ro?'':`<button id="rcRefresh">${esc(rcT('refresh'))}</button>`}`:'')+
-    rugReconLinesPanel(p,st,ro)+rugReconRepeatPanel(p,st,ro)+`<h4>${esc(rcT('scale'))}</h4>${sc.t165&&sc.t165.field_check&&sc.t165.field_check.field_conflict?`<p class="rcmsg" id="rcFieldConflict">⚠ ${esc(rcT('fieldConflict'))}</p>`:''}${ax('x')}${ax('y')}<p class="mut">${sc.knots.confirmed?'':esc(rcT('knots'))}</p>
+    fdReconPanel(p)+rugReconLinesPanel(p,st,ro)+rugReconRepeatPanel(p,st,ro)+`<h4>${esc(rcT('scale'))}</h4>${sc.t165&&sc.t165.field_check&&sc.t165.field_check.field_conflict?`<p class="rcmsg" id="rcFieldConflict">⚠ ${esc(rcT('fieldConflict'))}</p>`:''}${ax('x')}${ax('y')}<p class="mut">${sc.knots.confirmed?'':esc(rcT('knots'))}</p>
     ${ro?'':`<div class="rgrow"><button class="pri" id="rcSave" ${dis}>${esc(rcT('save'))}</button><button id="rcUndo" ${S.can_undo?'':'disabled'}>${esc(rcT('undo'))}</button></div>`}`;
   E.querySelector('[data-rcax="x"]').insertAdjacentHTML('beforebegin',audit);
   rcBindAudit(E,r,p,ro);
@@ -4401,6 +4403,7 @@ function rugReconPanel(E,r){
   $('rcUndo')&&($('rcUndo').onclick=()=>rugReconSend({action:'undo'}));
   rugReconLinesBind(E,p);
   rugReconRepeatBind(E,p);
+  fdReconBind();
   $('rcSave')&&($('rcSave').onclick=()=>{const scale={knots:sc.knots.confirmed?{}:sc.knots};
     E.querySelectorAll('[data-rcax]').forEach(f=>{const a={};f.querySelectorAll('[data-rcf]').forEach(i=>a[i.dataset.rcf]=i.type==='checkbox'?i.checked:i.value);
       const old=sc[f.dataset.rcax];if(a.period_px&&a.cells_per_period)delete a.px_per_cell;
@@ -4424,8 +4427,310 @@ function rugReconSvg(){
     h+=`<path data-rcgrid="${k}" d="${d}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="${sw(1)}" ${a.status==='confirmed'?'':`stroke-dasharray="${sw(3)} ${sw(4)}"`}/>`;});
   F.bands.forEach(b=>{h+=box(b.inner,'#4dd0e1',1.3,true);});
   h+=box(F.field,'#6cb6ff',2.6,!p);
-  return h+'</g>'+(p?`<g id="rcRepeat">${rcRepeatsSvg(p,kx,ky,sw)}</g><g id="rcHover" style="pointer-events:none"></g>`:'')+(p?`<g id="rcLines">${rugReconLinesSvg(p,kx,ky,sw)}</g>`:'');
+  return h+'</g>'+(p&&R.step==='recon'?`<g id="rcField">${fdLayer(p,kx,ky)}</g>`:'')+(p?`<g id="rcRepeat">${rcRepeatsSvg(p,kx,ky,sw)}</g><g id="rcHover" style="pointer-events:none"></g>`:'')+(p?`<g id="rcLines">${rugReconLinesSvg(p,kx,ky,sw)}</g>`:'');
 }
+
+// ---------- T-160: центральное поле на шаге ③ — схемы поверх фото, симметрия, повтор, своя палитра ----------
+// Проект тот же (R.recon). Рамки шага ③ (marks) здесь только читаются. Геометрия — та же, что в recon_field.py
+Object.assign(RC_T.ru,{fdFrames:'Рамки и схемы',fdSkew:'клетка вытянута',fdTab:'Поле',fdPick:'Выберите схему в списке или обведите узор на фото.',fdPut:'Кликните по полю — схема встанет центром в эту точку.',fdMarks:'По рамкам «На ковре»',fdQ:'название, ID, «113.1» или «табл. 113»',fdTheme:'Тема',fdShape:'Форма',fdAny:'любая',fdKer:'Керимов',fdRub:'Рубрики',fdSize:'Размер, узлы',fdFrom:'от',fdTo:'до',fdArea:'▭ По форме на фото',fdAreaHint:'Обведите узор внутри поля.',fdHidden:'скрыто кайм',fdShow:'показать',fdHide:'скрыть',fdSim:'похожие',fdReset:'сбросить',fdNone:'Ничего не нашлось.',fdPlaced:'На поле',fdEmpty:'Схем на поле пока нет.',fdOne:'Только этот',fdSet:'Вся связь',fdLeft:'Слева, px',fdTop:'Сверху, px',fdCx:'Клетка X, px',fdCy:'Клетка Y, px',fdRotL:'Повернуть влево',fdRotR:'Повернуть вправо',fdFx:'Отразить слева направо',fdFy:'Отразить сверху вниз',fdSnap:'Привязка к сетке',fdOwn:'сетка — клетки самой схемы, масштаб ковра не задан',fdRug:'сетка — масштаб ковра',fdFit:'Клетка по масштабу ковра',fdGround:'Фон схемы',fdGnone:'не красить',fdGinside:'внутри контура',fdGall:'весь',fdPhotoPal:'Цвета с фото',fdOrigPal:'Цвета схемы',fdSym:'Симметрия и повтор',fdAxis:'Пара',fdAnone:'нет',fdAv:'слева и справа',fdAh:'сверху и снизу',fdAboth:'в четыре стороны',fdCount:'Повторов',fdDx:'Шаг X, px',fdDy:'Шаг Y, px',fdAlt:'через один — зеркально',fdAx:'Ось X, px',fdAy:'Ось Y, px',fdApply:'Применить',fdUnlink:'Распустить связь',fdBack:'Вернуть в связь',fdOff:'скрыты в связи',fdCopy:'Копия',fdDel:'Убрать',fdEdit:'③ Править поле',fdLocal:'копия из набора, в data/work матрицы нет',fdDone:'По рамкам всё уже поставлено.',fdCreate:'Создайте проект, чтобы ставить схемы на поле.',fdOld:'прежнее выпрямление'});
+Object.assign(RC_T.en,{fdFrames:'Boxes and schemes',fdSkew:'the cell is stretched',fdTab:'Field',fdPick:'Choose a scheme in the list or outline a motif on the photo.',fdPut:'Click in the field: the scheme is centred on that point.',fdMarks:'From “On rug” boxes',fdQ:'name, ID, “113.1” or “табл. 113”',fdTheme:'Theme',fdShape:'Shape',fdAny:'any',fdKer:'Kerimov',fdRub:'Subjects',fdSize:'Size, knots',fdFrom:'from',fdTo:'to',fdArea:'▭ By shape on photo',fdAreaHint:'Outline a motif inside the field.',fdHidden:'borders hidden',fdShow:'show',fdHide:'hide',fdSim:'similar',fdReset:'reset',fdNone:'Nothing found.',fdPlaced:'On the field',fdEmpty:'No schemes on the field yet.',fdOne:'This one only',fdSet:'Whole link',fdLeft:'Left, px',fdTop:'Top, px',fdCx:'Cell X, px',fdCy:'Cell Y, px',fdRotL:'Rotate left',fdRotR:'Rotate right',fdFx:'Mirror left to right',fdFy:'Mirror top to bottom',fdSnap:'Snap to grid',fdOwn:'grid: cells of the scheme, rug scale is not set',fdRug:'grid: rug scale',fdFit:'Cell from rug scale',fdGround:'Scheme ground',fdGnone:'not painted',fdGinside:'inside the outline',fdGall:'whole',fdPhotoPal:'Colours from photo',fdOrigPal:'Scheme colours',fdSym:'Symmetry and repeat',fdAxis:'Pair',fdAnone:'none',fdAv:'left and right',fdAh:'top and bottom',fdAboth:'four ways',fdCount:'Repeats',fdDx:'Step X, px',fdDy:'Step Y, px',fdAlt:'mirror every other',fdAx:'Axis X, px',fdAy:'Axis Y, px',fdApply:'Apply',fdUnlink:'Break the link',fdBack:'Return to the link',fdOff:'hidden in the link',fdCopy:'Copy',fdDel:'Remove',fdEdit:'③ Edit field',fdLocal:'copy from the bundle, no matrix in data/work',fdDone:'Everything from the boxes is already placed.',fdCreate:'Create a project to place schemes on the field.',fdOld:'old rectification'});
+Object.assign(RC_T.az,{fdFrames:'Çərçivələr və sxemlər',fdSkew:'xana uzanıb',fdTab:'Sahə',fdPick:'Siyahıdan sxem seçin və ya fotoda naxışı çərçivəyə alın.',fdPut:'Sahəyə klikləyin: sxemin mərkəzi həmin nöqtədə olacaq.',fdMarks:'«Xalçada» çərçivələri üzrə',fdQ:'ad, ID, «113.1» və ya «табл. 113»',fdTheme:'Mövzu',fdShape:'Forma',fdAny:'istənilən',fdKer:'Kərimov',fdRub:'Rubrikalar',fdSize:'Ölçü, düyün',fdFrom:'min',fdTo:'maks',fdArea:'▭ Fotodakı formaya görə',fdAreaHint:'Sahənin içində naxışı çərçivəyə alın.',fdHidden:'gizlədilən haşiyələr',fdShow:'göstər',fdHide:'gizlət',fdSim:'oxşarlar',fdReset:'sıfırla',fdNone:'Heç nə tapılmadı.',fdPlaced:'Sahədə',fdEmpty:'Sahədə hələ sxem yoxdur.',fdOne:'Yalnız bu',fdSet:'Bütün əlaqə',fdLeft:'Soldan, px',fdTop:'Yuxarıdan, px',fdCx:'Xana X, px',fdCy:'Xana Y, px',fdRotL:'Sola çevir',fdRotR:'Sağa çevir',fdFx:'Soldan sağa güzgü',fdFy:'Yuxarıdan aşağı güzgü',fdSnap:'Tora bağla',fdOwn:'tor sxemin öz xanalarıdır, xalçanın miqyası verilməyib',fdRug:'tor xalçanın miqyasıdır',fdFit:'Xana xalçanın miqyası üzrə',fdGround:'Sxemin fonu',fdGnone:'rəngləmə',fdGinside:'konturun içi',fdGall:'hamısı',fdPhotoPal:'Rənglər fotodan',fdOrigPal:'Sxemin rəngləri',fdSym:'Simmetriya və təkrar',fdAxis:'Cüt',fdAnone:'yox',fdAv:'sol və sağ',fdAh:'yuxarı və aşağı',fdAboth:'dörd tərəfə',fdCount:'Təkrar sayı',fdDx:'Addım X, px',fdDy:'Addım Y, px',fdAlt:'birdən bir güzgü',fdAx:'Ox X, px',fdAy:'Ox Y, px',fdApply:'Tətbiq et',fdUnlink:'Əlaqəni poz',fdBack:'Əlaqəyə qaytar',fdOff:'əlaqədə gizlədilib',fdCopy:'Nüsxə',fdDel:'Sil',fdEdit:'③ Sahəni düzəlt',fdLocal:'toplusundan nüsxə, data/work-də matris yoxdur',fdDone:'Çərçivələr üzrə hamısı artıq qoyulub.',fdCreate:'Sahəyə sxem qoymaq üçün layihə yaradın.',fdOld:'köhnə düzləndirmə'});
+const FD_PAGE=24,FD_G=['x','y','sx','sy','angle','flip'];
+const fdMode=()=>R.step==='patterns'&&R.lib==='fld';
+const fdSrc=(p,x)=>p.field_sources.find(s=>s.id===x.source);
+const fdItems=p=>(p.field_items||[]).filter(x=>!x.off&&x.rect_key===p.rect.key);
+const fdRule=(p,x)=>x&&x.set?p.field_sets.find(s=>s.id===x.set):null;
+const fdSel=p=>p?fdItems(p).find(x=>x.id===R.fdId):null;
+const fdScope=(p,x,one=R.fdOne)=>fdRule(p,x)&&!x.own&&one!==true?'set':'one';
+const fdOpacity=(p,x)=>{const v=(p.view||{})[x.id];return v==null?0.85:v;};
+const fdGeom=x=>Object.fromEntries(FD_G.map(k=>[k,x[k]]));
+const fdNum=v=>Math.round(v*100)/100,fdNum4=v=>Math.round(v*1e4)/1e4;
+// геометрия: x,y — левый верхний угол на ковре; sx,sy — px на клетку по осям ковра; сначала отражение, затем поворот
+const fdSize=(g,s)=>g.angle%180?[s.h*g.sx,s.w*g.sy]:[s.w*g.sx,s.h*g.sy];
+function fdMirror(g,s,axis,at){const[w,h]=fdSize(g,s);
+  return axis==='v'?{...g,x:2*at-g.x-w,angle:(360-g.angle)%360,flip:1-g.flip}:{...g,y:2*at-g.y-h,angle:(540-g.angle)%360,flip:1-g.flip};}
+const fdAlt=(g,s,t,k)=>t.alt&&Math.abs(k)%2?fdMirror(g,s,'v',g.x+fdSize(g,s)[0]/2):g;
+function fdMember(b,s,t,k,m){let g=fdAlt(b,s,t,k);g={...g,x:g.x+k*t.dx,y:g.y+k*t.dy};if(m&1)g=fdMirror(g,s,'v',t.ax);if(m&2)g=fdMirror(g,s,'h',t.ay);return g;}
+function fdBase(g,s,t,k,m){if(m&2)g=fdMirror(g,s,'h',t.ay);if(m&1)g=fdMirror(g,s,'v',t.ax);return fdAlt({...g,x:g.x-k*t.dx,y:g.y-k*t.dy},s,t,k);}
+// куда встанут все связанные, если этот экземпляр поставить в g: предпросмотр во время перетаскивания
+function fdSpread(p,x,g){const t=fdRule(p,x);if(fdScope(p,x)!=='set')return {[x.id]:g};
+  const s=fdSrc(p,x),b=fdBase(g,s,t,x.k,x.m),out={};fdItems(p).forEach(v=>{if(v.set===x.set&&!v.own)out[v.id]=fdMember(b,s,t,v.k,v.m);});return out;}
+const fdAt=x=>(R.fdLive||{})[x.id]||x;
+// сетка: масштаб ковра, если заданы обе оси, иначе условная — клетки самой схемы. Начало — угол поля
+function fdGrid(p,g){const a=p.scale.x.px_per_cell,b=p.scale.y.px_per_cell;return a&&b?{x:a,y:b,rug:true}:{x:g.sx,y:g.sy,rug:false};}
+function fdSnap(p,g,off){if((R.fdNoSnap===true)!==!!off)return g;const q=fdGrid(p,g),f=p.frame.field;
+  return {...g,x:f[0]+Math.round((g.x-f[0])/q.x)*q.x,y:f[1]+Math.round((g.y-f[1])/q.y)*q.y};}
+// все правки — по очереди: следующая берёт уже обновлённый проект (иначе быстрые нажатия дают конфликт ревизий)
+function fdSend(make){const rid=R.rug.id;
+  R.fdChain=(R.fdChain||Promise.resolve()).then(async()=>{if(!R.rug||R.rug.id!==rid)return;const p=rcProject(),b=p&&make(p);if(b)await rugReconSend(b);}).catch(fail);return R.fdChain;}
+async function fdCommit(id,g,keys){const one=R.fdOne;
+  await fdSend(p=>{const x=fdItems(p).find(v=>v.id===id);if(!x)return null;
+    const b={action:'field_update',id,scope:fdScope(p,x,one)};(keys||FD_G).forEach(k=>b[k]=k==='angle'||k==='flip'?g[k]:fdNum4(g[k]));return b;});
+  R.fdLive=null;rugDraw();}
+
+// ---- рисунок ----
+// клетки фона, до которых можно дойти от края матрицы, — снаружи контура; остальной фон — внутри
+function fdOutside(rows,w,h){const o=new Uint8Array(w*h),st=[],bg=(x,y)=>{const c=rows[y][x];return c==='.'||c==='0'||c===undefined;};
+  const push=(x,y)=>{if(x<0||y<0||x>=w||y>=h||o[y*w+x]||!bg(x,y))return;o[y*w+x]=1;st.push(y*w+x);};
+  for(let x=0;x<w;x++){push(x,0);push(x,h-1);}for(let y=0;y<h;y++){push(0,y);push(w-1,y);}
+  while(st.length){const i=st.pop(),x=i%w,y=(i-x)/w;push(x+1,y);push(x-1,y);push(x,y+1);push(x,y-1);}
+  return o;}
+const fdIdx=c=>c==='.'||c===undefined?0:(parseInt(c,36)||0);
+function fdCanvas(s,palette,ground){const c=rcCanvas(s.w,s.h),g=c.getContext('2d'),d=g.createImageData(s.w,s.h),o=ground==='inside'?fdOutside(s.rows,s.w,s.h):null;
+  const rgb=palette.map(v=>[1,3,5].map(i=>parseInt(v.slice(i,i+2),16)));
+  for(let y=0;y<s.h;y++)for(let x=0;x<s.w;x++){const i=y*s.w+x,n=fdIdx(s.rows[y][x]);
+    if(!n&&(ground==='none'||o&&o[i]))continue;const q=rgb[n]||rgb[rgb.length-1];d.data.set([q[0],q[1],q[2],255],i*4);}
+  g.putImageData(d,0,0);return c;}
+function fdUrl(s,palette,ground){R.fdUrls=R.fdUrls||new Map();const k=[R.rug.id,s.id,s.scheme,palette.join(),ground].join('|');
+  if(!R.fdUrls.has(k)){if(R.fdUrls.size>200)R.fdUrls.clear();R.fdUrls.set(k,fdCanvas(s,palette,ground).toDataURL());}return R.fdUrls.get(k);}
+function fdImage(p,x,kx,ky){const s=fdSrc(p,x),g=fdAt(x),[w,h]=fdSize(g,s),W=w*kx,H=h*ky,q=g.angle%180;
+  return `<g data-fdimg="${x.id}" opacity="${fdOpacity(p,x)}" transform="translate(${fdNum4((g.x+w/2)*kx)} ${fdNum4((g.y+h/2)*ky)}) rotate(${g.angle}) scale(${g.flip?-1:1} 1)"><image href="${fdUrl(s,x.palette||s.palette,x.ground)}" x="${-(q?H:W)/2}" y="${-(q?W:H)/2}" width="${q?H:W}" height="${q?W:H}" preserveAspectRatio="none" style="image-rendering:pixelated"/></g>`;}
+// слой схем поля (③ и ④): рисунок обрезан по центральному полю
+function fdLayer(p,kx,ky){if(R.rcOrig||R.fdHidden)return '';const l=fdItems(p),f=p.frame.field;if(!l.length)return '';
+  return `<clipPath id="fdClip"><rect x="${f[0]*kx}" y="${f[1]*ky}" width="${f[2]*kx}" height="${f[3]*ky}"/></clipPath><g id="fdLayer" clip-path="url(#fdClip)" style="pointer-events:none">${l.map(x=>fdImage(p,x,kx,ky)).join('')}</g>`;}
+function fdSvg(){const p=rcProject();if(!p)return '';
+  const kx=R.iw/p.rect.w,ky=R.ih/p.rect.h,sw=w=>w/R.z,f=p.frame.field,x=fdSel(p),rule=fdRule(p,x);
+  const box=(b,c,w,dash,at)=>`<rect ${at||''} x="${b[0]*kx}" y="${b[1]*ky}" width="${b[2]*kx}" height="${b[3]*ky}" fill="none" stroke="${c}" stroke-width="${sw(w)}" ${dash?`stroke-dasharray="${sw(5)} ${sw(4)}"`:''} style="pointer-events:none"/>`;
+  const at=v=>{const g=fdAt(v),[w,h]=fdSize(g,fdSrc(p,v));return [g.x,g.y,w,h];};
+  let h=fdLayer(p,kx,ky)+box(f,'#6cb6ff',2.2,false,'id="fdField"');
+  if(R.rcOrig)return h;
+  if(x&&R.fdNoSnap!==true){const g=fdAt(x),q=fdGrid(p,g),scr=Math.min(q.x*kx,q.y*ky)*R.z;   // сетка только вокруг выбранной схемы и если клетки различимы
+    if(scr>=5){const[bx,by,bw,bh]=at(x),x0=Math.max(f[0],bx-6*q.x),x1=Math.min(f[0]+f[2],bx+bw+6*q.x),y0=Math.max(f[1],by-6*q.y),y1=Math.min(f[1]+f[3],by+bh+6*q.y);let d='';
+      for(let t=f[0]+Math.ceil((x0-f[0])/q.x-1e-6)*q.x;t<=x1+1e-6;t+=q.x)d+=`M${fdNum4(t*kx)} ${y0*ky}V${y1*ky}`;
+      for(let t=f[1]+Math.ceil((y0-f[1])/q.y-1e-6)*q.y;t<=y1+1e-6;t+=q.y)d+=`M${x0*kx} ${fdNum4(t*ky)}H${x1*kx}`;
+      h+=`<path id="fdGrid" d="${d}" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="${sw(.7)}" style="pointer-events:none"/>`;}}
+  if(rule){const line=(a,b,c,d)=>`<line data-fdaxis x1="${a*kx}" y1="${b*ky}" x2="${c*kx}" y2="${d*ky}" stroke="#ff40dc" stroke-width="${sw(1.4)}" stroke-dasharray="${sw(9)} ${sw(5)}" style="pointer-events:none"/>`;
+    if(rule.axis==='v'||rule.axis==='both')h+=line(rule.ax,f[1],rule.ax,f[1]+f[3]);if(rule.axis==='h'||rule.axis==='both')h+=line(f[0],rule.ay,f[0]+f[2],rule.ay);}
+  fdItems(p).forEach(v=>{const b=at(v),mate=x&&v!==x&&x.set&&v.set===x.set;
+    if(mate)h+=box(b,v.own?'#ffb454':'#7cff6b',1.3,true);
+    h+=`<rect data-fd="${v.id}" x="${b[0]*kx}" y="${b[1]*ky}" width="${b[2]*kx}" height="${b[3]*ky}" fill="transparent" style="pointer-events:all;cursor:${v===x?'move':'pointer'}"/>`;});
+  if(x){const b=at(x),[X,Y,W,H]=[b[0]*kx,b[1]*ky,b[2]*kx,b[3]*ky],s=sw(9);h+=box(b,'#000',4.5)+box(b,'#fff',2,false,'id="fdSelBox"');
+    if(!rro()){h+=`<rect data-fd="${x.id}" x="${X}" y="${Y}" width="${W}" height="${H}" fill="transparent" style="pointer-events:all;cursor:move"/>`;
+      [['tl',X,Y,'nwse'],['tr',X+W,Y,'nesw'],['bl',X,Y+H,'nesw'],['br',X+W,Y+H,'nwse'],['t',X+W/2,Y,'ns'],['b',X+W/2,Y+H,'ns'],['l',X,Y+H/2,'ew'],['r',X+W,Y+H/2,'ew']]
+        .forEach(([k,a,c,cu])=>h+=`<rect data-fdh="${k}" x="${a-s/2}" y="${c-s/2}" width="${s}" height="${s}" fill="#fff" stroke="#000" stroke-width="${sw(.8)}" style="pointer-events:all;cursor:${cu}-resize"/>`);}}
+  const a=R.drag&&R.drag.t==='fdbox'?R.drag.box:R.fdBox;if(a)h+=box(a,'#ffd54a',2,true,'id="fdBox"');
+  return h;}
+
+// ---- мышь и клавиши ----
+const fdPt=(p,pt)=>[pt.u*p.rect.w,pt.v*p.rect.h];
+const fdInField=(p,X,Y)=>{const f=p.frame.field;return X>=f[0]&&X<=f[0]+f[2]&&Y>=f[1]&&Y<=f[1]+f[3];};
+function fdDown(e,pt){const p=rcProject();if(!p||e.button!==0||R.space||!rugRectOn())return false;
+  const t=e.target.dataset||{},[X,Y]=fdPt(p,pt),x=fdSel(p);fdFlush();
+  if(!rro()&&R.fdDraw){if(!fdInField(p,X,Y)){stat(rcT('fdAreaHint'),'warn');return true;}R.drag={t:'fdbox',X,Y,box:[X,Y,0,0]};return true;}
+  if(!rro()&&R.fdArm&&!t.fdh){if(!fdInField(p,X,Y)){stat(rcT('fdPut'),'warn');return true;}fdPlaceAt(X,Y);return true;}
+  if(x&&t.fdh&&!rro()){R.drag={t:'fds',h:t.fdh,id:x.id,g0:fdGeom(x),X,Y};return true;}
+  if(t.fd){if(R.fdId!==t.fd){R.fdId=t.fd;R.fdArm=null;rugSide();rugDraw();}
+    const v=fdSel(p);if(v&&!rro())R.drag={t:'fdm',id:v.id,g0:fdGeom(v),X,Y,sx:e.clientX,sy:e.clientY};return true;}
+  if(R.fdId){R.fdId=null;rugSide();rugDraw();}
+  return false;}                                       // пустое место — обычный перенос вида
+function fdMove(d,e,pt){const p=rcProject();if(!p)return;const[X,Y]=fdPt(p,pt),f=p.frame.field;
+  if(d.t==='fdbox'){const cx=Math.max(f[0],Math.min(f[0]+f[2],X)),cy=Math.max(f[1],Math.min(f[1]+f[3],Y));d.box=[Math.min(d.X,cx),Math.min(d.Y,cy),Math.abs(cx-d.X),Math.abs(cy-d.Y)];rugDraw();return;}
+  const x=fdSel(p);if(!x||x.id!==d.id)return;const s=fdSrc(p,x);let g={...d.g0};
+  if(d.t==='fdm'){if(!d.g&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<3)return;
+    g=fdSnap(p,{...g,x:g.x+X-d.X,y:g.y+Y-d.Y},e.altKey);
+    const[w,h]=fdSize(g,s);g.x=Math.max(f[0]-w/2,Math.min(f[0]+f[2]-w/2,g.x));g.y=Math.max(f[1]-h/2,Math.min(f[1]+f[3]-h/2,g.y));}
+  else{const[w0,h0]=fdSize(g,s),L=d.h.includes('l'),T=d.h.includes('t'),hor=L||d.h.includes('r'),ver=T||d.h.includes('b');
+    let w=hor?w0+(L?d.X-X:X-d.X):w0,h=ver?h0+(T?d.Y-Y:Y-d.Y):h0;const q=fdGrid(p,g),snap=(R.fdNoSnap===true)===e.altKey&&q.rug;
+    if(snap){if(hor)w=Math.round(w/q.x)*q.x;if(ver)h=Math.round(h/q.y)*q.y;}
+    let a=w/w0,b=h/h0;if(hor&&ver&&!e.shiftKey){a=b=Math.abs(a-1)>Math.abs(b-1)?a:b;}       // угол — обе оси вместе, Shift — раздельно; сторона — своя ось
+    a=Math.max(.15/g.sx,.05,a);b=Math.max(.15/g.sy,.05,b);g.sx*=a;g.sy*=b;if(L)g.x+=w0*(1-a);if(T)g.y+=h0*(1-b);}
+  d.g=g;R.fdLive=fdSpread(p,x,g);rugDraw();}
+function fdUp(d){
+  if(d.t==='fdbox'){R.fdDraw=false;const[,,w,h]=d.box;if(w<6||h<6){rugSide();rugDraw();return;}R.fdBox=d.box;fdAreaSearch();return;}
+  if(d.g)fdCommit(d.id,d.g,d.t==='fdm'?['x','y']:['x','y','sx','sy']);}
+// стрелки копятся и уходят одной записью
+function fdNudge(dx,dy,e){const p=rcProject(),x=fdSel(p);if(!x)return false;
+  let g={...fdGeom(fdAt(x))};const q=R.fdNoSnap===true?{x:1,y:1}:fdGrid(p,g),n=e.shiftKey?5:1;g=fdSnap(p,{...g,x:g.x+dx*q.x*n,y:g.y+dy*q.y*n});
+  const[w,h]=fdSize(g,fdSrc(p,x));if(!fdInField(p,g.x+w/2,g.y+h/2))return true;
+  R.fdLive=fdSpread(p,x,g);clearTimeout((R.fdPend||{}).t);R.fdPend={id:x.id,g,t:setTimeout(fdFlush,350)};rugDraw();return true;}
+function fdFlush(){const n=R.fdPend;if(!n)return;clearTimeout(n.t);R.fdPend=null;fdCommit(n.id,n.g,['x','y']);}
+function fdTurn(kind){fdFlush();const id=R.fdId;return fdSend(p=>{const x=fdSel(p);if(!x||x.id!==id)return null;const s=fdSrc(p,x),[w,h]=fdSize(x,s),c=[x.x+w/2,x.y+h/2];let g=fdGeom(x);
+  if(kind==='fx')g=fdMirror(g,s,'v',c[0]);else if(kind==='fy')g=fdMirror(g,s,'h',c[1]);
+  else{g.angle=(g.angle+(kind==='l'?270:90))%360;[g.sx,g.sy]=[g.sy,g.sx];const[a,b]=fdSize(g,s);g.x=c[0]-a/2;g.y=c[1]-b/2;}   // поворот на ковре: вместе с размером клетки, центр на месте
+  const b={action:'field_update',id,scope:fdScope(p,x)};FD_G.forEach(k=>b[k]=k==='angle'||k==='flip'?g[k]:fdNum4(g[k]));return b;});}
+function fdDelete(){fdFlush();const id=R.fdId;fdSend(p=>{const x=fdSel(p);return x&&x.id===id?{action:'field_delete',id,scope:R.fdOne===true||x.own?'one':'set'}:null;});}
+const fdUndo=()=>{fdFlush();fdSend(()=>R.recon.d.can_undo?{action:'undo'}:null);};
+// true — клавиша обработана или не должна дойти до рамок шага ③
+function fdKey(e,k){const p=rcProject(),x=fdSel(p),can=!rro();
+  if((e.ctrlKey||e.metaKey)&&k==='z'){if(can)fdUndo();return true;}
+  if(e.ctrlKey||e.metaKey)return false;
+  if(e.key==='Escape'){if(R.fdDraw||R.fdArm||R.fdBox){R.fdDraw=false;R.fdArm=null;fdAreaClear();}else R.fdId=null;rugSide();rugDraw();return true;}
+  const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(dir&&x){if(can)fdNudge(dir[0],dir[1],e);return true;}
+  if(x&&can){if(e.key==='Delete'||e.key==='Backspace'){fdDelete();return true;}if(k==='q'){fdTurn(e.shiftKey?'l':'r');return true;}if(k==='w'){fdTurn(e.shiftKey?'fy':'fx');return true;}}
+  if(e.key==='Tab'&&p){const l=fdItems(p),i=l.indexOf(x);if(l.length)R.fdId=l[(i+(e.shiftKey?-1:1)+l.length)%l.length].id;rugSide();rugDraw();return true;}
+  return !['z','t','i','f','0','=','+','-','[',']'].includes(k)&&!dir;}
+
+// ---- размещение ----
+const fdMed=a=>{const b=[...a].sort((x,y)=>x-y);return b[Math.floor(b.length/2)];};
+// подтверждённые рамки шага ③ в поле → то же место на ковре. Рамки не меняются.
+// Клетка, вытянутая больше чем в 1.6 раза, — повод проверить поворот или саму матрицу; схему ставим, но говорим об этом
+const fdSkewed=g=>Math.max(g.sx/g.sy,g.sy/g.sx)>1.6;
+function fdMarkPlaces(p,id,w,h){return R.rug.marks.filter(m=>m.scheme===id&&m.status==='confirmed'&&m.box).map(m=>{const b=rugRectBox(m.box),a=((m.angle||0)%360+360)%360,q=a%180;
+    return {x:b[0]*p.rect.w,y:b[1]*p.rect.h,sx:b[2]*p.rect.w/(q?h:w),sy:b[3]*p.rect.h/(q?w:h),angle:a,flip:m.flip?1:0};})
+  .filter(g=>g.angle%90===0&&g.sx>=.1&&g.sy>=.1).filter(g=>{const[W,H]=fdSize(g,{w,h});return fdInField(p,g.x+W/2,g.y+H/2);});}
+// размер новой схемы: такая же на поле → рамки с этой схемой → масштаб ковра → другие рамки → пятая часть поля
+function fdDefault(p,m){const same=fdItems(p).filter(x=>fdSrc(p,x).scheme===m.id).pop();if(same)return same.angle%180?[same.sy,same.sx]:[same.sx,same.sy];
+  const pick=l=>[fdMed(l.map(g=>g.sx)),fdMed(l.map(g=>g.sy))],own=fdMarkPlaces(p,m.id,m.w,m.h).filter(g=>!(g.angle%180));if(own.length)return pick(own);
+  if(fdGrid(p,{}).rug)return [p.scale.x.px_per_cell,p.scale.y.px_per_cell];
+  const by=new Map(((R.fdCat||{}).items||[]).map(v=>[v.id,v])),rest=[...new Set(R.rug.marks.map(v=>v.scheme))].filter(i=>by.has(i)).flatMap(i=>fdMarkPlaces(p,i,by.get(i).w,by.get(i).h)).filter(g=>!fdSkewed(g));
+  if(rest.length)return pick(rest);const v=p.frame.field[2]/5/m.w;return [v,v];}
+async function fdPlace(id,items){const had=new Set((rcProject()||{field_items:[]}).field_items.map(x=>x.id));
+  items=items.map(g=>({...g,x:fdNum4(g.x),y:fdNum4(g.y),sx:fdNum4(g.sx),sy:fdNum4(g.sy)}));
+  await fdSend(()=>({action:'field_place',scheme:id,items}));
+  const p=rcProject(),x=p&&fdItems(p).find(v=>!had.has(v.id));if(!x)return;R.fdId=x.id;R.fdArm=null;fdAreaClear();rugSide();rugDraw();}
+async function fdPlaceAt(X,Y){const p=rcProject(),m=R.fdArm;if(!p||!m||m.busy)return;m.busy=true;const[sx,sy]=fdDefault(p,m);
+  try{await fdPlace(m.id,[fdSnap(p,{x:X-m.w*sx/2,y:Y-m.h*sy/2,sx,sy,angle:0,flip:0})]);}finally{m.busy=false;}}
+function fdFree(p,m){const l=fdItems(p).filter(x=>fdSrc(p,x).scheme===m.id).map(x=>{const[w,h]=fdSize(x,fdSrc(p,x));return [x.x+w/2,x.y+h/2];});
+  return fdMarkPlaces(p,m.id,m.w,m.h).filter(g=>{const[w,h]=fdSize(g,m);return !l.some(c=>Math.abs(c[0]-g.x-w/2)<w/3&&Math.abs(c[1]-g.y-h/2)<h/3);});}
+async function fdPick(id){await fdMatrices([id]);const m=(R.fdMx||{})[id],p=rcProject();if(!m||!m.rows||!p||rro())return;
+  const hit=R.fdBox&&(R.fdHits||[]).find(c=>c.id===id);
+  if(R.fdBox){const[x,y,w,h]=R.fdBox,a=hit?(+hit.angle||0):0,q=a%180;await fdPlace(id,[{x,y,sx:w/(q?m.h:m.w),sy:h/(q?m.w:m.h),angle:a,flip:hit&&hit.flip?1:0}]);return;}
+  R.fdArm=m;R.fdId=null;rugSide();rugDraw();}
+// цвета с фото: для каждого цвета схемы — цвет, который под его клетками встречается часто и чаще, чем в среднем по мотиву
+// (тонкий контур не забирает цвет заливки); один цвет двум индексам не достаётся. Фон — только клетки внутри контура
+function fdPhotoPalette(p,x){const img=$('rgImg'),s=fdSrc(p,x),[w,h]=fdSize(x,s);if(!img||!img.complete||!img.naturalWidth)return null;
+  const k=img.naturalWidth/p.rect.w,c=rcCanvas(w*k,h*k),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,x.x*k,x.y*k,w*k,h*k,0,0,c.width,c.height);
+  const d=g.getImageData(0,0,c.width,c.height).data,o=fdOutside(s.rows,s.w,s.h),bins=s.palette.map(()=>new Map());
+  for(let r=0;r<s.h;r++)for(let i=0;i<s.w;i++){const n=fdIdx(s.rows[r][i]);if(!bins[n]||!n&&o[r*s.w+i])continue;
+    let u=i+.5-s.w/2,v=r+.5-s.h/2;if(x.flip)u=-u;for(let t=0;t<x.angle/90;t++)[u,v]=[-v,u];
+    const X=Math.min(c.width-1,Math.max(0,Math.floor((w/2+u*x.sx)*k))),Y=Math.min(c.height-1,Math.max(0,Math.floor((h/2+v*x.sy)*k))),j=(Y*c.width+X)*4,q=(d[j]>>5)*64+(d[j+1]>>5)*8+(d[j+2]>>5);
+    const e=bins[n].get(q)||[0,0,0,0];e[0]++;e[1]+=d[j];e[2]+=d[j+1];e[3]+=d[j+2];bins[n].set(q,e);}
+  const all=new Map();let total=0;bins.forEach(b=>b.forEach((e,q)=>{all.set(q,(all.get(q)||0)+e[0]);total+=e[0];}));
+  const out=[...(x.palette||s.palette)],pairs=[],doneN=new Set(),doneQ=new Set();
+  bins.forEach((b,n)=>{const sum=[...b.values()].reduce((t,e)=>t+e[0],0);b.forEach((e,q)=>{const part=e[0]/sum;if(part>=.05)pairs.push({n,q,e,v:part*part/(all.get(q)/total)});});});
+  pairs.sort((i,j)=>j.v-i.v).forEach(({n,q,e})=>{if(doneN.has(n)||doneQ.has(q))return;doneN.add(n);doneQ.add(q);out[n]='#'+[1,2,3].map(i=>Math.round(e[i]/e[0]).toString(16).padStart(2,'0')).join('');});
+  return out;}
+
+// ---- каталог: только схемы поля; каймы — на шаге ② ----
+async function fdCatLoad(){if(R.fdCat&&(R.fdCat.loading||R.fdCat.items))return;R.fdCat={loading:true};
+  try{const[d]=await Promise.all([api('/api/recon/schemes/index'),rugSchClasses(),rugSchShapes()]);R.fdCat={items:d.items};}catch(e){R.fdCat={error:e.message||String(e)};}
+  fdCatalog();}
+async function fdMatrices(ids){R.fdMx=R.fdMx||{};const need=ids.filter(i=>!R.fdMx[i]);if(!need.length)return false;need.forEach(i=>R.fdMx[i]={wait:true});
+  try{const d=await api('/api/recon/schemes?full=1&ids='+need.map(encodeURIComponent).join(','));d.items.forEach(m=>{R.fdMx[m.id]={...m,rows:m.rows.map(r=>r.padEnd(m.w,'.'))};});}
+  catch(e){need.forEach(i=>delete R.fdMx[i]);fail(e);return false;}return true;}
+// кайма — по семейству Керимова; машинный признак «кайма» (вытянутая, есть раппорт) — только если семейство неизвестно
+function fdIsBorder(it,fig){const k=kGet(it).key;return KEDGE.includes(k)||k==='other'&&(fig?!!fig.border:Math.max(it.w,it.h)>=1.9*Math.min(it.w,it.h));}
+function fdFound(){const F=R.fdF,figs=new Map((S.figures||[]).map(f=>[f.id,f])),q=(F.q||'').trim(),cls=(R.sc||{fig:{}}).fig,shp=(R.ssh||{fig:{}}).fig;
+  const sim=F.sim?(R.simC||{})[F.sim]:null,score=new Map(R.fdHits?R.fdHits.map(c=>[c.id,c.score]):sim?(sim.items||[]).map(c=>[c.id,c.s]):[]);
+  const used=new Set(R.rug.marks.filter(m=>m.status==='confirmed'&&m.scheme).map(m=>m.scheme)),ok=(v,a,b)=>(a==null||v>=a)&&(b==null||v<=b);
+  let l=R.fdCat.items.filter(it=>{const f=figs.get(it.id);if(f&&(f.photo||f.kind==='junk'))return false;
+    if((R.fdHits||F.sim)&&!score.has(it.id))return false;if(q&&!kMatch(it,q))return false;
+    if(F.theme){const[t,v]=[F.theme[0],F.theme.slice(2)];if(t==='k'?kGet(it).key!==v:!(cls[it.id]||[]).includes(v))return false;}
+    if(F.shape&&shp[it.id]!==F.shape)return false;
+    return ok(it.w,F.w0,F.w1)&&ok(it.h,F.h0,F.h1)||ok(it.h,F.w0,F.w1)&&ok(it.w,F.h0,F.h1);});         // схему можно повернуть: подходит любая ориентация
+  const edge=l.filter(it=>fdIsBorder(it,figs.get(it.id))).length;if(!F.edge)l=l.filter(it=>!fdIsBorder(it,figs.get(it.id)));
+  const hinted=rcRugHinted(),rank=it=>it.id===q.toLowerCase()||kGet(it).ref===q&&q?0:used.has(it.id)?1:hinted&&kGet(it).az?2:3;
+  const near=new Map([...score.keys()].map((id,i)=>[id,i]));                 // порядок сервера: в нём учтён и размер, не только форма
+  l.sort((a,b)=>(near.get(a.id)??0)-(near.get(b.id)??0)||rank(a)-rank(b)||a.id.localeCompare(b.id,undefined,{numeric:true}));
+  return {list:l,edge,score,used};}
+const fdModeBar=()=>`<div class="rgrow" style="gap:4px;margin-bottom:8px">${[[fdMode()?(R.lscope||(R.rug.composition?'ker':'all')):R.lib,'fdFrames',!fdMode()],['fld','fdTab',fdMode()]].map(([v,l,on])=>`<button data-lib="${v}" data-fdmode="${l}" aria-pressed="${on}" class="${on?'pri':''}" style="flex:1">${esc(rcT(l))}</button>`).join('')}</div>`;
+function fdLibRender(B){R.fdF=R.fdF||{};const F=R.fdF;
+  if(B.dataset.lib==='fld'&&B.dataset.rug===R.rug.id&&$('fdList')){fdCatalog();return;}
+  B.dataset.lib='fld';B.dataset.rug=R.rug.id;B.dataset.sig='';const n=(k,l)=>`<input type="number" min="1" data-fdn="${k}" value="${F[k]||''}" placeholder="${esc(rcT(l))}" style="width:62px" aria-label="${esc(rcT('fdSize'))} ${esc(rcT(l))}">`;
+  B.innerHTML=fdModeBar()+`<div class="rgform" id="fdForm"><input id="fdQ" type="search" placeholder="${esc(rcT('fdQ'))}" value="${esc(F.q||'')}" style="width:100%">
+    <label class="rgrow" style="gap:6px"><span style="flex:0 0 74px">${esc(rcT('fdTheme'))}</span><select id="fdTheme" style="flex:1;min-width:0"></select></label>
+    <label class="rgrow" style="gap:6px"><span style="flex:0 0 74px">${esc(rcT('fdShape'))}</span><select id="fdShape" style="flex:1;min-width:0"></select></label>
+    <div class="rgrow" style="gap:4px;align-items:center"><span style="flex:0 0 74px">${esc(rcT('fdSize'))}</span>${n('w0','fdFrom')}${n('w1','fdTo')}<span>×</span>${n('h0','fdFrom')}${n('h1','fdTo')}</div>
+    <div class="rgrow" style="gap:4px">${rro()?'':`<button id="fdArea" class="sm">${esc(rcT('fdArea'))}</button>`}<button id="fdReset" class="sm">${esc(rcT('fdReset'))}</button></div></div><div id="fdList"></div>`;
+  const set=()=>{R.fdN=0;fdCatalog();};
+  $('fdQ').oninput=e=>{F.q=e.target.value;set();};$('fdTheme').onchange=e=>{F.theme=e.target.value;set();};$('fdShape').onchange=e=>{F.shape=e.target.value;set();};
+  B.querySelectorAll('[data-fdn]').forEach(i=>i.oninput=()=>{F[i.dataset.fdn]=+i.value||null;set();});
+  $('fdArea')&&($('fdArea').onclick=()=>{R.fdDraw=!R.fdDraw;R.fdArm=null;fdAreaClear(R.fdDraw);rugSide();rugDraw();});
+  $('fdReset').onclick=()=>{R.fdF={};fdAreaClear();R.fdN=0;delete B.dataset.lib;fdLibRender(B);rugSide();rugDraw();};
+  fdCatLoad();fdCatalog();}
+function fdAreaClear(keep){R.fdBox=null;R.fdHits=null;R.fdWait=false;if(!keep)R.fdDraw=false;R.fdAreaN=(R.fdAreaN||0)+1;}
+async function fdAreaSearch(){const p=rcProject(),b=R.fdBox,rid=R.rug.id,n=R.fdAreaN=(R.fdAreaN||0)+1;R.fdHits=null;R.fdWait=true;rugSide();rugDraw();
+  try{const box=rugBoxFromD(b[0]/p.rect.w,b[1]/p.rect.h,(b[0]+b[2])/p.rect.w,(b[1]+b[3])/p.rect.h),j=await api('/api/rugs/'+encodeURIComponent(rid)+'/shape_hint',{box,zone:'field',limit:40});
+    if(R.fdAreaN!==n)return;R.fdHits=j.schemes||[];}
+  catch(e){if(R.fdAreaN!==n)return;fail(e);R.fdHits=[];}
+  R.fdWait=false;R.fdN=0;rugSide();rugDraw();}
+function fdCatalog(){const E=$('fdList'),c=R.fdCat,F=R.fdF;if(!E||!fdMode())return;
+  $('fdArea')&&$('fdArea').classList.toggle('pri2',!!(R.fdDraw||R.fdBox));
+  if(!c||c.loading||R.fdWait||F.sim&&!(R.simC||{})[F.sim]){E.innerHTML='<span class="spin"></span>';return;}
+  if(c.error){E.innerHTML=`<p class="rcmsg">${esc(c.error)}</p>`;return;}
+  const T=$('fdTheme'),H=$('fdShape'),opt=(v,l,cur)=>`<option value="${esc(v)}" ${v===(cur||'')?'selected':''}>${esc(l)}</option>`;
+  if(!T.options.length){T.innerHTML=opt('',rcT('fdAny'),F.theme)+`<optgroup label="${esc(rcT('fdKer'))}">${Object.keys(KF).filter(k=>!KEDGE.includes(k)).map(k=>opt('k:'+k,KF[k],F.theme)).join('')}</optgroup>`+
+      ((R.sc||{}).classes&&R.sc.classes.length?`<optgroup label="${esc(rcT('fdRub'))}">${R.sc.classes.map(v=>opt('c:'+v.k,v.n,F.theme)).join('')}</optgroup>`:'');
+    H.innerHTML=opt('',rcT('fdAny'),F.shape)+((R.ssh||{}).shapes||[]).map(v=>opt(v.k,v.n,F.shape)).join('');}
+  const{list,edge,score,used}=fdFound(),lim=R.fdN||FD_PAGE,shown=list.slice(0,lim),arm=(R.fdArm||{}).id;
+  E.innerHTML=`<p class="mut" style="margin:6px 0">${esc(rcT('s2Found'))}: <b id="fdCount">${list.length}</b>${edge?` · ${F.edge?'':`${esc(rcT('fdHidden'))}: <b id="fdEdge">${edge}</b> `}<a href="#" id="fdEdgeT">${esc(rcT(F.edge?'fdHide':'fdShow'))}</a>`:''}${F.sim?` · ≈ ${esc(F.sim)} <a href="#" id="fdSimX">✕</a>`:''}</p>
+    ${list.length?'':`<p class="mut">${esc(rcT('fdNone'))}</p>`}<div class="rgschs">${shown.map(it=>{const k=kGet(it),sc=score.get(it.id);
+      return `<div class="rgsch ${arm===it.id?'on':''}" data-fdc="${esc(it.id)}" data-family="${k.key}" title="${esc(it.id)} · ${esc(it.name_az||it.name)} · ${it.w}×${it.h}${k.ref?` · ${esc(rcT('kBook'))} ${esc(k.ref)}`:''} · ${esc(KF[k.key])}"><canvas width="84" height="84" style="width:100%;height:84px;display:block"></canvas>${used.has(it.id)?'<span class="rgschb">✓</span>':''}<small>${sc?Math.round(sc*100)+'% · ':''}${esc(it.name_az||it.name||it.id)}</small><small><i class="mut">${k.ref?esc(k.ref)+' · ':''}${it.w}×${it.h}</i></small><button class="rgsimx sm" data-fdsim="${esc(it.id)}" title="${esc(rcT('fdSim'))}" aria-label="${esc(rcT('fdSim'))}" style="position:absolute;top:2px;right:2px;padding:0 6px">≈</button></div>`;}).join('')}</div>
+    ${list.length>lim?`<button class="sm" id="fdMore" style="width:100%;margin:8px 0">${esc(rcT('s2More'))} (${list.length-lim})</button>`:''}`;
+  const draw=()=>E.querySelectorAll('[data-fdc]').forEach(d=>{const m=(R.fdMx||{})[d.dataset.fdc];if(!m||!m.rows)return;const cv=d.querySelector('canvas'),g=cv.getContext('2d'),z=Math.min(80/m.w,80/m.h);
+    g.imageSmoothingEnabled=z<1;g.clearRect(0,0,84,84);g.drawImage(fdCanvas(m,m.palette,'all'),(84-m.w*z)/2,(84-m.h*z)/2,m.w*z,m.h*z);});
+  draw();const ids=shown.map(v=>v.id);(async()=>{let got=false;for(let i=0;i<ids.length;i+=48)got=await fdMatrices(ids.slice(i,i+48))||got;if(got)fdCatalog();})();
+  $('fdEdgeT')&&($('fdEdgeT').onclick=e=>{e.preventDefault();F.edge=!F.edge;fdCatalog();});
+  $('fdSimX')&&($('fdSimX').onclick=e=>{e.preventDefault();F.sim='';fdCatalog();});
+  $('fdMore')&&($('fdMore').onclick=()=>{R.fdN=lim+FD_PAGE;fdCatalog();});
+  E.querySelectorAll('[data-fdsim]').forEach(b=>b.onclick=e=>{e.stopPropagation();F.sim=b.dataset.fdsim;fdAreaClear();R.fdN=0;rugSimLoad(F.sim).then(fdCatalog);fdCatalog();rugDraw();});
+  E.querySelectorAll('[data-fdc]').forEach(d=>d.onclick=()=>fdPick(d.dataset.fdc));}
+
+// ---- панель выбранной схемы ----
+const fdCounts=p=>{const m=new Map();fdItems(p).forEach(x=>{const s=fdSrc(p,x);m.set(s.id,[...(m.get(s.id)||[]),x]);});return [...m].map(([id,l])=>[p.field_sources.find(s=>s.id===id),l]);};
+const fdName=s=>`<b>${esc(s.scheme||s.id)}</b> ${esc(s.name||s.name_az||'')} <span class="mut">${s.w}×${s.h}</span>`;
+function fdPanel(E,r){const S=R.recon&&R.recon.rid===r.id?R.recon.d:null,done=h=>{const y=E.scrollTop;E.innerHTML=`<div class="rgform" id="fdPanel">${h}</div>`;E.scrollTop=y;};
+  if(!layH(r.layout))return done(`<p class="rcmsg">${esc(rgSt('needQuad'))}</p>`);
+  if(!S){done('<span class="spin"></span>');rugReconLoad(r.id);return;}
+  if(S.error)return done(`<p class="rcmsg">${esc(S.error)}</p>`);
+  if(S.readonly)return done(`<p class="rcmsg" id="rcNewer">⚠ ${esc(rcT('newer'))}</p>`);
+  const ro=rro(),p=S.project;
+  if(!p){done(`<p class="mut">${esc(rcT(S.draft?'fdCreate':'noField'))}</p>${ro||!S.draft?'':`<button class="pri" id="rcCreate">${esc(rcT('create'))}</button>`}`);$('rcCreate')&&($('rcCreate').onclick=()=>rugReconSend({action:'create'}));return;}
+  if(S.stale&&S.stale.rect){done(`<p class="rcmsg" id="rcStale">⚠ ${esc(rcT('stRect'))}</p>${ro?'':`<button id="rcRefresh">${esc(rcT('refresh'))}</button>`}`);$('rcRefresh')&&($('rcRefresh').onclick=()=>{if(confirm(rcT('refreshAsk')))rugReconSend({action:'refresh'});});return;}
+  const x=fdSel(p),m=R.fdArm,dis=ro?'disabled':'';let h='';
+  if(m){const n=fdMarkPlaces(p,m.id,m.w,m.h).length,free=fdFree(p,m).length;h=`<div id="fdArm">${fdName(m)}<p class="mut">${esc(rcT('fdPut'))}</p>${m.local?'':`<p class="rcmsg">${esc(rcT('fdLocal'))}</p>`}
+      <div class="rgrow">${n?`<button id="fdMarks" class="pri" ${free?'':'disabled'} title="${free?'':esc(rcT('fdDone'))}">${esc(rcT('fdMarks'))} · ${free}</button>`:''}<button id="fdArmX">${esc(rcT('s2Cancel'))}</button></div></div>`;}
+  else if(x){const s=fdSrc(p,x),t=fdRule(p,x),q=fdGrid(p,x),sc=fdScope(p,x),pal=x.palette||s.palette,f=p.frame.field,[w,hh]=fdSize(x,s),d=t||{axis:'none',count:1,dx:0,dy:fdNum(hh),alt:false,ax:fdNum(f[0]+f[2]/2),ay:fdNum(f[1]+f[3]/2)};
+    const num=(k,l,v,min)=>`<label>${esc(rcT(l))}<input type="number" step="any" ${min!=null?`min="${min}"`:''} data-fdg="${k}" value="${fdNum(v)}" style="width:100%" ${dis}></label>`,btn=(k,ic,l)=>`<button data-fdt="${k}" title="${esc(rcT(l))}" aria-label="${esc(rcT(l))}" ${dis}>${ic}</button>`;
+    const sn=(k,l,v,a)=>`<label>${esc(rcT(l))}<input type="number" step="any" data-fds="${k}" value="${fdNum(v)}" style="width:100%" ${a||''} ${dis}></label>`,two='display:grid;grid-template-columns:1fr 1fr;gap:6px';
+    h=`<div id="fdItem" data-id="${x.id}">${fdName(s)}${s.local?'':`<p class="rcmsg">${esc(rcT('fdLocal'))}</p>`}
+      ${t?`<div class="rgrow" style="gap:4px;margin:6px 0"><button data-fdscope="set" class="${sc==='set'?'pri':''}" ${x.own?'disabled':''} style="flex:1">${esc(rcT('fdSet'))} · ${fdItems(p).filter(v=>v.set===t.id).length}</button><button data-fdscope="one" class="${sc==='one'?'pri':''}" style="flex:1">${esc(rcT('fdOne'))}</button></div>${x.own&&!ro?`<button id="fdBack">${esc(rcT('fdBack'))}</button>`:''}`:''}
+      <div style="${two}">${num('x','fdLeft',x.x)}${num('y','fdTop',x.y)}${num('sx','fdCx',x.sx,.1)}${num('sy','fdCy',x.sy,.1)}</div>
+      <p class="mut" style="margin:4px 0">${Math.round(w)}×${Math.round(hh)} px · ${x.angle}°${x.flip?' · ⇋':''}</p>${fdSkewed(x)?`<p class="rcmsg" id="fdSkew">⚠ ${esc(rcT('fdSkew'))} ×${fdNum(Math.max(x.sx/x.sy,x.sy/x.sx))}</p>`:''}
+      <div class="rgrow" style="gap:4px">${btn('l','⟲','fdRotL')}${btn('r','⟳','fdRotR')}${btn('fx','⇋','fdFx')}${btn('fy','⥮','fdFy')}<span class="sp" style="flex:1"></span><button id="fdCopy" ${dis}>${esc(rcT('fdCopy'))}</button><button id="fdDel" ${dis}>${esc(rcT('fdDel'))}</button></div>
+      <label class="rgrow"><input type="checkbox" id="fdSnap" ${R.fdNoSnap===true?'':'checked'}> ${esc(rcT('fdSnap'))}</label><p class="mut" style="margin:0 0 4px">${esc(rcT(q.rug?'fdRug':'fdOwn'))}</p>${q.rug&&!ro?`<button id="fdFit">${esc(rcT('fdFit'))}</button>`:''}
+      <label class="rgrow" style="gap:6px">${esc(rcT('opacity'))} <input type="range" id="fdOp" min="0" max="1" step="0.05" value="${fdOpacity(p,x)}" style="flex:1"></label>
+      <h4>${esc(rcT('s2Palette'))}</h4><div class="rgrow" style="gap:4px;flex-wrap:wrap">${pal.map((c,i)=>`<input type="color" data-fdpal="${i}" value="${c}" style="width:30px;height:24px;padding:0" ${dis}>`).join('')}</div>
+      <div class="rgrow" style="gap:4px;flex-wrap:wrap"><button id="fdPhotoPal" ${dis}>${esc(rcT('fdPhotoPal'))}</button><button id="fdOrigPal" ${x.palette&&!ro?'':'disabled'}>${esc(rcT('fdOrigPal'))}</button></div>
+      <label class="rgrow" style="gap:6px">${esc(rcT('fdGround'))} <select id="fdGround" style="flex:1" ${dis}>${['none','inside','all'].map(v=>`<option value="${v}" ${x.ground===v?'selected':''}>${esc(rcT('fdG'+v))}</option>`).join('')}</select></label>
+      <h4>${esc(rcT('fdSym'))}</h4><label>${esc(rcT('fdAxis'))}<select id="fdAxis" style="width:100%" ${dis}>${['none','v','h','both'].map(v=>`<option value="${v}" ${d.axis===v?'selected':''}>${esc(rcT('fdA'+v))}</option>`).join('')}</select></label>
+      <div style="${two}"><span data-ax="v">${sn('ax','fdAx',d.ax)}</span><span data-ax="h">${sn('ay','fdAy',d.ay)}</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">${sn('count','fdCount',d.count,'min="1" max="40"')}${sn('dx','fdDx',d.dx)}${sn('dy','fdDy',d.dy)}</div>
+      <label class="rgrow"><input type="checkbox" id="fdAlt" ${d.alt?'checked':''} ${dis}> ${esc(rcT('fdAlt'))}</label>
+      <div class="rgrow" style="gap:4px"><button class="pri" id="fdSetGo" ${dis}>${esc(rcT('fdApply'))}</button>${t?`<button id="fdUnlink" ${dis}>${esc(rcT('fdUnlink'))}</button>`:''}</div></div>`;}
+  else h=`<p class="mut">${esc(rcT(R.fdDraw?'fdAreaHint':'fdPick'))}</p>`;
+  const old=(p.field_items||[]).filter(v=>v.rect_key!==p.rect.key),off=(p.field_items||[]).filter(v=>v.off&&x&&v.set===x.set);
+  if(off.length)h+=`<p class="mut">${esc(rcT('fdOff'))}: ${off.map(v=>`<button class="sm" data-fdon="${v.id}" ${dis}>↺ ${v.k+1}${v.m?'′':''}</button>`).join(' ')}</p>`;
+  const groups=fdCounts(p);h+=`<h4>${esc(rcT('fdPlaced'))} · <span id="fdTotal">${fdItems(p).length}</span></h4>${groups.map(([s,l])=>`<div class="rgrow" style="gap:4px;flex-wrap:wrap;margin:3px 0"><span style="flex:1 0 100%">${fdName(s)}</span>${l.map((v,i)=>`<button class="sm ${v.id===R.fdId?'on':''}" data-fdi="${v.id}">${i+1}${v.set?'⛓':''}${v.own?'*':''}</button>`).join('')}</div>`).join('')||`<p class="mut">${esc(rcT('fdEmpty'))}</p>`}
+    ${old.length?`<p class="rcmsg">⚠ ${esc(rcT('fdOld'))}: ${old.map(v=>`<button class="sm" data-fdold="${v.id}" ${dis}>✕ ${esc(fdSrc(p,v).scheme)}</button>`).join(' ')}</p>`:''}
+    <div class="rgrow" style="margin-top:8px"><button id="rcUndo" ${S.can_undo&&!ro?'':'disabled'}>${esc(rcT('undo'))}</button><label class="rgrow"><input type="checkbox" id="fdOrig" ${R.rcOrig?'checked':''}> ${esc(rcT('orig'))}</label></div>`;
+  done(h);
+  const on=(i,ev,fn)=>{const n=E.querySelector(i);if(n)n[ev]=fn;},id=x&&x.id,upd=b=>fdSend(q=>{const v=fdItems(q).find(z=>z.id===id);return v?{action:'field_update',id,...b}:null;}),scope=x?fdScope(p,x):'one';
+  on('#rcUndo','onclick',fdUndo);on('#fdOrig','onchange',e=>{R.rcOrig=e.target.checked;rugDraw();});
+  E.querySelectorAll('[data-fdi]').forEach(b=>b.onclick=()=>{fdFlush();R.fdId=b.dataset.fdi;R.fdArm=null;rugSide();rugDraw();});
+  E.querySelectorAll('[data-fdon]').forEach(b=>b.onclick=()=>fdSend(()=>({action:'field_update',id:b.dataset.fdon,off:false})));
+  E.querySelectorAll('[data-fdold]').forEach(b=>b.onclick=()=>fdSend(()=>({action:'field_delete',id:b.dataset.fdold})));
+  if(m){on('#fdArmX','onclick',()=>{R.fdArm=null;rugSide();fdCatalog();});on('#fdMarks','onclick',e=>{e.target.disabled=true;fdPlace(m.id,fdFree(p,m));});return;}
+  if(!x)return;
+  E.querySelectorAll('[data-fdscope]').forEach(b=>b.onclick=()=>{fdFlush();R.fdOne=b.dataset.fdscope==='one';rugSide();rugDraw();});
+  E.querySelectorAll('[data-fdt]').forEach(b=>b.onclick=()=>fdTurn(b.dataset.fdt));
+  E.querySelectorAll('[data-fdg]').forEach(i=>i.onchange=()=>{if(i.value!==''&&i.validity.valid)upd({scope,[i.dataset.fdg]:+i.value});});
+  E.querySelectorAll('[data-fdpal]').forEach(i=>i.onchange=()=>upd({scope,palette:(x.palette||fdSrc(p,x).palette).map((c,n)=>n===+i.dataset.fdpal?i.value:c)}));
+  on('#fdBack','onclick',()=>upd({own:false}));on('#fdSnap','onchange',e=>{R.fdNoSnap=!e.target.checked;rugDraw();});
+  on('#fdFit','onclick',()=>{const q=fdGrid(p,x);upd({scope,sx:q.x,sy:q.y});});
+  on('#fdOp','oninput',e=>{const ids=Object.keys(fdSpread(p,x,x));ids.forEach(i=>{const g=document.querySelector(`#rgSvg [data-fdimg="${i}"]`);if(g)g.setAttribute('opacity',e.target.value);});});
+  on('#fdOp','onchange',e=>{const v=+e.target.value,ids=Object.keys(fdSpread(p,x,x));if(ro){p.view=p.view||{};ids.forEach(i=>p.view[i]=v);}else fdSend(()=>({action:'field_view',ids,opacity:v}));});
+  on('#fdPhotoPal','onclick',()=>{const c=fdPhotoPalette(p,x);if(c)upd({scope,palette:c});});on('#fdOrigPal','onclick',()=>upd({scope,palette:null}));
+  on('#fdGround','onchange',e=>upd({scope,ground:e.target.value}));
+  on('#fdCopy','onclick',async()=>{const had=new Set(p.field_items.map(v=>v.id)),q=fdGrid(p,x);await fdSend(()=>({action:'field_copy',id,dx:fdNum4(4*q.x),dy:fdNum4(4*q.y)}));const n=rcProject(),v=n&&fdItems(n).find(z=>!had.has(z.id));if(v){R.fdId=v.id;rugSide();rugDraw();}});
+  on('#fdDel','onclick',fdDelete);on('#fdUnlink','onclick',()=>fdSend(()=>({action:'field_unlink',id})));
+  const ax=()=>{const v=$('fdAxis').value;E.querySelectorAll('[data-ax]').forEach(n=>n.hidden=!(v==='both'||v===n.dataset.ax));};ax();on('#fdAxis','onchange',ax);
+  on('#fdSetGo','onclick',()=>{const b={action:'field_set',id,axis:$('fdAxis').value,alt:$('fdAlt').checked};let ok=true;E.querySelectorAll('[data-fds]').forEach(i=>{ok=ok&&i.value!==''&&(i.dataset.fds!=='count'||i.validity.valid);b[i.dataset.fds]=+i.value;});if(ok)fdSend(()=>b);});}
+// ④: что стоит на поле; правка — на ③
+function fdReconPanel(p){const l=fdCounts(p);return `<h4>${esc(rcT('fdPlaced'))} · ${fdItems(p).length}</h4><div id="fdRecon">${l.map(([s,v])=>`<div>${fdName(s)} · ${v.length}</div>`).join('')||`<p class="mut">${esc(rcT('fdEmpty'))}</p>`}
+  <div class="rgrow"><button id="fdEdit">${esc(rcT('fdEdit'))}</button>${l.length?`<label class="rgrow"><input type="checkbox" id="fdShow" ${R.fdHidden?'':'checked'}> ${esc(rcT('onRug'))}</label>`:''}</div></div>`;}
+function fdReconBind(){$('fdEdit')&&($('fdEdit').onclick=()=>rugSetStep('patterns','field'));$('fdShow')&&($('fdShow').onchange=e=>{R.fdHidden=!e.target.checked;rugDraw();});}
 
 // v11.8: значки панели инструментов редактора ковра (как у узоров — над рабочей областью посередине)
 const RG_IC={box:'<rect x="3.5" y="4.5" width="13" height="11" rx="1" stroke-dasharray="2.4 1.6"/>',
@@ -4466,7 +4771,7 @@ function rugRender(){
     ${favBtn(r.id).replace('rgfav','rgfav rgfav2')}
     <button class="sm" id="rgPassBtnTop" data-tip="Паспорт ковра (I)">${esc(rgSt('pass'))} (I)</button></span>
   </div>`;
-  const tbHtml=step==='patterns'
+  const tbHtml=step==='patterns'&&!fdMode()
     ?`${tb('rgTBox','box','Рамка: обведите элемент мышью (B). Повтор выбранного элемента — R')}${tb('rgTHand','hand','Двигать фото (H, или держите пробел)')}${ro?'':tb('rgTMagic','magic','Контур по клику (M): кликните по элементу — машина (SAM) обведёт его форму целиком. V — вариант побольше/поменьше','','SAM сегментация контура (MobileSAM/SAM)')}
       ${ro?'':`<div class="g" data-need-sel><hr>${tb('rgSamFix','contour','Обвести точно (A): рамка выбранного элемента → контур элемента целиком (SAM). Shift — всю группу повторов','','SAM уточнение контура по рамке')}${tb('rgFindRep','findrep','Найти этот элемент на фото — повторы, в других красках тоже (E)','','RepeatFinder (OpenCV + T-131 DINOv3 T-109)')}${tb('rgMotSearch','glob','Найти на других коврах каталога — точные и похожие по форме (G)','','DINOv2/v3 + ShapeIndex')}</div>`}`
     :`${tb('rgTHand','hand','Двигать фото (H, или держите пробел)')}${tb('rgTFit','fit','Вписать ковёр в экран (F)')}${step==='structure'&&!ro&&R.s2!=='strips'?`<hr><button class="ib" id="rgTField" data-tip="Редактировать границу поля" aria-label="Редактировать границу поля">${ICON.pen}</button><button class="ib" id="rgTLayAdd" data-tip="Добавить линию слоя каймы" aria-label="Добавить линию слоя"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button><button class="ib" id="rgTLayDel" data-tip="Убрать выбранную линию слоя" aria-label="Убрать выбранную линию слоя">${ICON.eraser}</button>`:''}`;
@@ -4544,10 +4849,11 @@ function rugPatLibRender(){
   if(!rugShowRej())Object.keys(groups).forEach(g=>{if(groups[g].every(([x])=>x.status==='rejected')&&!(R.sel&&(R.sel.group||R.sel.id)===g))delete groups[g];});   // v11.80
   const sg=R.sel?(R.sel.group||R.sel.id):null,ng=Object.keys(groups).length,m=R.sel&&r.marks.includes(R.sel)?R.sel:null;
   if(!R.lib)R.lib=ng?'rug':(r.composition?'ker':'all');
-  const TABS=[['rug','На ковре',ng||''],['lib','Узоры','']],inLib=R.lib!=='rug';   // T-038: Керимов / Похожие / Все — фильтр внутри одной вкладки «Узоры»
+  const TABS=[['rug','На ковре',ng||''],['lib','Узоры','']],fld=R.lib==='fld',inLib=R.lib!=='rug'&&!fld;   // T-038: Керимов / Похожие / Все — фильтр внутри одной вкладки «Узоры»
   const SCOPES=[['all','⭐ Все'],['ker','Керимов'],['shape','Похожие по форме '+aiMark('T-108+T-113 мост схем · T-109 DINOv3 LoRA · Wool MLP v1 · ShapeIndex')]];   // T-039: ⭐ — новое (классы, форма, ≈ похожие)
   let body='';
-  if(R.lib==='rug')body=`${(!rro()&&r.marks&&r.marks.length>1)?`<div class="rgrow" style="gap:4px;margin-bottom:6px;flex-wrap:wrap"><button class="sm" id="rgDedupeBtn" title="Удалить перекрывающиеся дубли рамок (IoU ≥ 0.45), оставив лучшие подтверждённые">🧹 Убрать дубли</button>${ng>1?`<button class="sm" id="rgMergeGrpBtn" title="Объединить разрозненные группы с одинаковым узором и схемой в одну группу">🔗 Склеить группы</button>`:''}</div>`:''}<div class="rgall">${Object.values(groups).map(gs=>{const[x]=gs[0];return `<div class="rgallit ${sg===(x.group||x.id)?'cur':''}" data-m="${x.id}" style="box-shadow:inset 3px 0 ${rugMarkColor(x)}"><img loading="lazy" src="/api/rugs/${encodeURIComponent(r.id)}/crop?b=${x.box.map(v=>v.toFixed(4)).join(',')}&s=80"><div><b>${x._motif?esc(x._motif.az):(x.motif_text?esc(x.motif_text):'<i class="mut">без названия</i>')}</b><small>${(RZ[x.zone]||RZ.other)[0]} · ${gs.length} · ✓ ${gs.filter(y=>y[0].status==='confirmed').length}</small></div></div>`;}).join('')||'<p class="mut emp">Элементов пока нет — обведите первый рамкой на фото.</p>'}</div>`;
+  if(fld)body='';
+  else if(R.lib==='rug')body=`${(!rro()&&r.marks&&r.marks.length>1)?`<div class="rgrow" style="gap:4px;margin-bottom:6px;flex-wrap:wrap"><button class="sm" id="rgDedupeBtn" title="Удалить перекрывающиеся дубли рамок (IoU ≥ 0.45), оставив лучшие подтверждённые">🧹 Убрать дубли</button>${ng>1?`<button class="sm" id="rgMergeGrpBtn" title="Объединить разрозненные группы с одинаковым узором и схемой в одну группу">🔗 Склеить группы</button>`:''}</div>`:''}<div class="rgall">${Object.values(groups).map(gs=>{const[x]=gs[0];return `<div class="rgallit ${sg===(x.group||x.id)?'cur':''}" data-m="${x.id}" style="box-shadow:inset 3px 0 ${rugMarkColor(x)}"><img loading="lazy" src="/api/rugs/${encodeURIComponent(r.id)}/crop?b=${x.box.map(v=>v.toFixed(4)).join(',')}&s=80"><div><b>${x._motif?esc(x._motif.az):(x.motif_text?esc(x.motif_text):'<i class="mut">без названия</i>')}</b><small>${(RZ[x.zone]||RZ.other)[0]} · ${gs.length} · ✓ ${gs.filter(y=>y[0].status==='confirmed').length}</small></div></div>`;}).join('')||'<p class="mut emp">Элементов пока нет — обведите первый рамкой на фото.</p>'}</div>`;
   else if(R.lib==='ker')body=`<div class="rgkt"><label class="mut">тип ковра<select id="rgKerType"></select></label>${r.composition&&R.kerType&&R.kerType!==r.composition&&!rro()?'<button class="sm" id="rgKerSet">сделать типом этого ковра</button>':''}</div>
       <div id="rgExp" class="rgschs"></div><span class="hint">Элементы, которые Керимов называет для этого типа ковра. Клик — обведите элемент на фото, или перетащите картинку прямо на ковёр. ✓ — уже отмечен. Тип можно сменить: сначала — типы школы этого ковра.</span>
       ${rro()||!r.composition?'':`<div class="rgrow"><button class="sm" id="rgSchAll" data-latif-ai="SchemeFind + knot_scale" data-tip="Машина ищет на фото все элементы этого типа; масштаб подбирает сама. Найденное — предложения: Tab, C / X">Найти все элементы Керимова на фото ${aiMark('SchemeFind + px/knot')}</button></div>`}`;
@@ -4556,12 +4862,13 @@ function rugPatLibRender(){
       :'<p class="mut emp">Выберите рамку на фото — здесь появятся схемы её узора и похожие по форме.</p>';
   else body=`<div id="rgLibAll" class="rgschs"></div><span class="hint">Все готовые схемы студии, поиск — в строке сверху. Клик — назначить выбранной рамке (или обвести на фото, если рамка не выбрана); можно перетащить на ковёр.</span>`;
   {const hasS=r.marks.some(x=>x.scheme&&x.status!=='rejected');   // T-038: без масштаба поиск схем слепой — просим один элемент руками
-   if(r._ks&&r._ks.lvl===2&&!hasS&&!r.knots&&!rro())body=`<div class="rgksb"><b>📏 Нет масштаба.</b> На ковре нет ни одного элемента со схемой, а в паспорте нет размера. Обведите любой элемент, который узнаёте, и выберите ему схему («Похожие» или «Керимов»): по нему машина поймёт, сколько пикселей в узле, и дальше схемы будут подбираться по размеру.</div>`+body;}
-  if(inLib)body=`<div class="rgscope" role="group" aria-label="Где искать узор">${SCOPES.map(([k,l])=>`<button class="sm ${R.lib===k?'on':''}" data-lib="${k}" aria-pressed="${R.lib===k}">${l}</button>`).join('')}</div>`+body;
-  $('rgLibTabs').innerHTML=TABS.map(([k,l,n])=>{const cur=k==='rug'?!inLib:inLib,tg=k==='rug'?'rug':(inLib?R.lib:(R.lscope||(r.composition?'ker':'all')));return `<button role="tab" data-lib="${tg}" aria-selected="${cur}" class="${cur?'cur':''}">${l}${n!==''?` <small>${n}</small>`:''}</button>`;}).join('');
-  const wireLib=b=>b.onclick=()=>{R.lib=b.dataset.lib;if(R.lib!=='rug')R.lscope=R.lib;rugLeft();};
+   if(!fld&&r._ks&&r._ks.lvl===2&&!hasS&&!r.knots&&!rro())body=`<div class="rgksb"><b>📏 Нет масштаба.</b> На ковре нет ни одного элемента со схемой, а в паспорте нет размера. Обведите любой элемент, который узнаёте, и выберите ему схему («Похожие» или «Керимов»): по нему машина поймёт, сколько пикселей в узле, и дальше схемы будут подбираться по размеру.</div>`+body;}
+  if(inLib)body=fdModeBar()+`<div class="rgscope" role="group" aria-label="Где искать узор">${SCOPES.map(([k,l])=>`<button class="sm ${R.lib===k?'on':''}" data-lib="${k}" aria-pressed="${R.lib===k}">${l}</button>`).join('')}</div>`+body;
+  $('rgLibTabs').innerHTML=TABS.map(([k,l,n])=>{const cur=(k==='rug')===(R.lib==='rug'),tg=k==='rug'?'rug':fld?'fld':(inLib?R.lib:(R.lscope||(r.composition?'ker':'all')));return `<button role="tab" data-lib="${tg}" aria-selected="${cur}" class="${cur?'cur':''}">${l}${n!==''?` <small>${n}</small>`:''}</button>`;}).join('');
+  const wireLib=b=>b.onclick=()=>{const to=b.dataset.lib;if(to!==R.lib&&(to==='fld'||fld)){R.lib=to;if(to!=='rug'&&to!=='fld')R.lscope=to;rugSetStep('patterns');return;}R.lib=to;if(R.lib!=='rug'&&R.lib!=='fld')R.lscope=R.lib;rugLeft();};
   $('rgLibTabs').querySelectorAll('[data-lib]').forEach(wireLib);   // до раннего return ниже, иначе пересозданные вкладки остаются без обработчиков
-  const B=$('rgLibBody'),st=B.dataset.lib===R.lib?B.scrollTop:0;
+  const B=$('rgLibBody'),st=B.dataset.lib===R.lib?B.scrollTop:0,SQ=E.querySelector('.rgsrch');if(SQ)SQ.hidden=fld;
+  if(fld){fdLibRender(B);B.querySelectorAll('[data-lib]').forEach(wireLib);rugTools();return;}
   const sig=R.lib==='ker'?body+'|'+R.kerType+'|'+r.composition+'|'+r.marks.map(x=>(x.scheme||'')+x.status).join(','):'';   // v11.16: вкладка «Керимов» не перерисовывается без причины (список типов мигал и не выбирался)
   if(R.lib==='ker'&&B.dataset.lib==='ker'&&B.dataset.sig===sig&&$('rgKerType')){rugTools();return;}
   B.dataset.lib=R.lib;B.dataset.sig=sig;B.innerHTML=body;B.scrollTop=st;
@@ -4985,14 +5292,15 @@ function rugViewEvents(){
   V.onmousedown=e=>{
     if(e.target.closest&&e.target.closest('.rgtb'))return;   // v11.16: кнопки панели лежат поверх фото — клик по ним не «клик по пустому месту» (снимал выбор, и «найти повторы» не срабатывало)
     const p=rugPt(e),hand=R.tool==='hand'||R.space||e.button===1||e.button===2;
-    if(rcOn()&&rugReconDown(e,p)){e.preventDefault();return;}
+    if(fdMode()){if(fdDown(e,p)){e.preventDefault();return;}}
+    else if(rcOn()&&rugReconDown(e,p)){e.preventDefault();return;}
     if(hand){R.drag={t:'pan',sx:e.clientX,sy:e.clientY,ox:R.ox,oy:R.oy};e.preventDefault();return;}
     if(e.button!==0)return;
     const tg=e.target;
     if(tg.dataset&&tg.dataset.sh&&R.tool==='split'&&R.spSel!=null){R.drag={t:'sresize',h:tg.dataset.sh,i:R.spSel,b0:[...R.split[R.spSel]],p0:p};e.preventDefault();return;}
     if(tg.dataset&&tg.dataset.sp!=null&&R.tool==='split'){const i=+tg.dataset.sp,was=R.spSel===i;R.spSel=i;if(was)R.drag={t:'smove',i,b0:[...R.split[i]],p0:p};rugDraw();rugSide();e.preventDefault();return;}
     if(R.tool==='split'&&rro())return;
-    if(R.step==='recon')return;
+    if(R.step==='recon'||fdMode())return;
     if(R.step==='rectify'||R.step==='structure'){if(R.fldEd&&rugRectOn()&&!rro()){
         if(tg.dataset&&tg.dataset.fnk&&tg.dataset.fni!=null){R.drag={t:'fldn',k:tg.dataset.fnk,i:+tg.dataset.fni,ed:R.fldEd};fldLoupe(true,p.u,p.v,e.clientX,e.clientY);e.preventDefault();return;}
         let fi=tg.dataset&&tg.dataset.fc!=null?+tg.dataset.fc:-1;
@@ -5028,7 +5336,7 @@ function rugViewEvents(){
     R.rug.edge_fix[tg.dataset.efk].splice(+tg.dataset.efi,1);rugDraw();rugSide();rugEdgeSave(false);e.preventDefault();}
     if((R.step==='structure'||R.step==='rectify')&&R.fldEd&&!rro()&&tg.dataset&&tg.dataset.fnk&&tg.dataset.fni!=null){
       R.fldEd[tg.dataset.fnk].splice(+tg.dataset.fni,1);rugDraw();rugFieldBox(R.rug,R.fld);e.preventDefault();}};
-  V.ondragover=e=>{if(R.dragScheme&&!rro()){e.preventDefault();V.classList.add('drop');}};V.ondragleave=()=>V.classList.remove('drop');
+  V.ondragover=e=>{if(R.dragScheme&&!rro()&&!fdMode()){e.preventDefault();V.classList.add('drop');}};V.ondragleave=()=>V.classList.remove('drop');
   V.ondrop=e=>{V.classList.remove('drop');const ds=R.dragScheme;R.dragScheme=null;if(!ds||rro())return;e.preventDefault();rugDropScheme(ds,rugPt(e));};
   window.addEventListener('mousemove',rugMove);window.addEventListener('mouseup',rugUp);
 }
@@ -5036,6 +5344,7 @@ function rugMove(e){
   const d=R.drag;if(!d||!R.on)return;
   if(d.t==='pan'){R.ox=d.ox+e.clientX-d.sx;R.oy=d.oy+e.clientY-d.sy;rugApply();return;}
   const p=rugPt(e),cl=v=>Math.max(0,Math.min(1,v));
+  if(d.t==='fdm'||d.t==='fds'||d.t==='fdbox'){fdMove(d,e,p);return;}
   if(d.t==='rcg'){if(d.pos==null&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<3)return;   // клик по линии — только выбор
     d.pos=d.from+(d.across?p.v-d.p0.v:p.u-d.p0.u)*d.size;rugDraw();return;}
   if(d.t==='new'||d.t==='sweep'){d.p1={x:cl(p.x),y:cl(p.y),u:p.u,v:p.v};rugDraw();return;}
@@ -5066,6 +5375,7 @@ function rugMove(e){
 }
 function rugUp(){
   const d=R.drag;R.drag=null;if(!d||!R.on)return;
+  if(d.t==='fdm'||d.t==='fds'||d.t==='fdbox'){fdUp(d);return;}
   if(d.t==='rcg'){if(d.pos!=null)rugReconSend({action:'guide_move',id:d.id,pos:d.pos});return;}
   if(d.t==='sweep'){const RO=rugRectOn(),A=RO?d.p0.u:d.p0.x,B=RO?d.p1.u:d.p1.x,Cq=RO?d.p0.v:d.p0.y,Dq=RO?d.p1.v:d.p1.y,x0=Math.min(A,B),x1=Math.max(A,B),y0=Math.min(Cq,Dq),y1=Math.max(Cq,Dq);
     const del=new Set(R.rug.marks.filter(m=>{if(!(m.machine&&rugUnchecked(m)))return false;const[cx,cy]=rugD(m.box[0]+m.box[2]/2,m.box[1]+m.box[3]/2);return cx>=x0&&cx<=x1&&cy>=y0&&cy<=y1;}).map(m=>m.id));
@@ -5239,8 +5549,9 @@ function rugDraw(){
       }
     }
   }
-  if(rcOn()&&rugRectOn())h+=rugReconSvg();
-  const showMarks=R.step==='patterns';
+  if(fdMode()){if(rugRectOn())h+=fdSvg();}
+  else if(rcOn()&&rugRectOn())h+=rugReconSvg();
+  const showMarks=R.step==='patterns'&&!fdMode();
   const C=rugColors(),focus=showMarks&&sel&&R.tool!=='split'&&R.dim!==false;
   // фокус: ковёр вокруг выбранного элемента и его повторов затемняется
   if(focus){const gm=rugGroup(sel);h+=`<defs><mask id="rgMask"><rect x="0" y="0" width="${R.iw}" height="${R.ih}" fill="#fff"/>${gm.map(m=>{const[x,y,w,hh]=rugPx(m.box);return `<rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="${m.id===sel.id?'#000':'#555'}"/>`;}).join('')}</mask></defs><rect x="0" y="0" width="${R.iw}" height="${R.ih}" fill="#000" opacity=".6" mask="url(#rgMask)" style="pointer-events:none"/>`;}
@@ -5298,7 +5609,7 @@ function rugSide(){
     E.innerHTML=`<div id="rgPatLib" class="rgside-lib" style="border-top:0;padding-top:0;margin-top:0"></div>`;
   }
   const T=L||E;
-  rugSideFill(T,'mark',r);
+  if(fdMode())fdPanel(T,r);else rugSideFill(T,'mark',r);
   $('rgTbSplit')&&($('rgTbSplit').onclick=()=>rugSplitStart(R.rug));
   $('rgLatifClr')&&($('rgLatifClr').onclick=()=>{const r=R.rug;if(!r)return;const n0=r.marks.length;r.marks=r.marks.filter(x=>!(x.status==='proposed'&&(x.by==='Latif'||x.note==='Latif auto')));if(R.sel&&!r.marks.includes(R.sel))R.sel=null;rugSaveSoon();rugDraw();rugSide();stat('убрано предложений Latif: '+(n0-r.marks.length),'ok');});
   $('rgFriez')&&($('rgFriez').onclick=()=>rugFriezes(R.rug));
@@ -5681,7 +5992,7 @@ async function rugRecolorOpen(m,opts){
   const ro=r?rugRectOn():false;
   const getRbox=()=>m?(ro?rugRectBox(m.box):m.box):[0,0,1,1];
   const sameListHtml=sameMarks.length>1?`
-    <div class="rc-same-wrap">
+    <div class="rc-same-wrap" id="rcSameMarks">
       <div class="rc-same-hd">
         <b>На этом ковре · ${sameMarks.length}</b>
         <button class="sm" id="rcSelAllSame">Все</button>
@@ -7205,6 +7516,7 @@ window.addEventListener('keydown',e=>{
   if(!$('modal').hidden)return;
   const k=kk(e);let used=true;
   if(e.code==='Space'){R.space=true;$('rgView')&&($('rgView').style.cursor='grab');$('rgSvg')&&$('rgSvg').classList.add('peek');}
+  else if(R.view==='edit'&&fdMode()&&fdKey(e,k)){}
   else if(e.key==='Escape'){if(R.view==='grid'&&R.msel&&R.msel.size){R.msel.clear();rugList();return;}if(R.view!=='edit')return;R.repeatOf=null;R.preset=null;R.joinFrom=null;if(R.tool==='zones'||R.tool==='split'){R.tool='box';R.split=null;R.spSel=null;}rugSelect(null);rugTools();rugDraw();}
   else if(R.view!=='edit'){used=false;}
   else if((e.key==='Delete'||e.key==='Backspace')&&R.tool==='split'){if(R.spSel!=null)spDel(R.spSel);}

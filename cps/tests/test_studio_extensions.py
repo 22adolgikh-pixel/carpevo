@@ -131,9 +131,21 @@ class TestStudioExtensionsRouterT067(unittest.TestCase):
             self.assertEqual(fr.status_code, 200)
             self.assertIn("truncated_count", fr.json())
 
-            # T-088, T-089 routes respond cleanly (200 with numpy+PIL, 501 if deps absent in slim venv)
-            ws = client.post("/api/rugs/r100/wool_suggest", json={"box": [0.3, 0.3, 0.2, 0.2], "emb_768": [0.01] * 768})
-            self.assertIn(ws.status_code, (200, 501))
+            # T-088: exercise the real endpoint with a tiny deterministic bank.
+            from unittest.mock import patch
+            import numpy as np
+            from cps import wool_scheme_search as wss
+
+            path = Path(td) / 'bank.npz'
+            np.savez(path, ids=np.array(['fixture']), bank=np.ones((1, 1, 768), dtype=np.float32))
+            with patch.object(wss, 'get_searcher', return_value=wss.WoolSchemeSearcher(path)):
+                ws = client.post("/api/rugs/r100/wool_suggest", json={"box": [0.3, 0.3, 0.2, 0.2], "emb_768": [0.01] * 768})
+                self.assertEqual(ws.status_code, 200)
+                self.assertEqual(ws.json()['count'], 1)
+            with patch.object(wss, 'get_searcher', return_value=wss.WoolSchemeSearcher(Path(td)/'missing', Path(td)/'missing2')):
+                ws = client.post("/api/rugs/r100/wool_suggest", json={})
+                self.assertEqual(ws.status_code, 503)
+                self.assertEqual(ws.json()['error'], 'wool_mlp_bank_missing')
             rb = client.post("/api/rugs/r100/refine_box", json={"box": [0.3, 0.3, 0.2, 0.2], "scheme_id": "missing_id"})
             self.assertIn(rb.status_code, (404, 501))
 
