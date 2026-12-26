@@ -1021,6 +1021,7 @@ body.red .rgstep-grp .rgstep.on{background:var(--sel);color:var(--tx);font-weigh
 .palgrid .sq{width:34px;height:34px;border-radius:6px}.palgrid .sq .bgl{display:none}
 .palgrid .sq .edp{position:absolute;left:-5px;bottom:-5px;width:16px;height:16px;border-radius:4px;background:var(--pan2);border:1px solid var(--ln2);color:var(--tx);font-size:9px;line-height:14px;text-align:center;display:none;cursor:pointer}
 .palgrid .sq:hover .edp,.palgrid .sq.on .edp{display:block}
+.rcmsg{color:#e8b04a;font-size:12px;margin:6px 0}
 </style></head><body>
 <script>/* единственный прелоадер — логотип слева сверху: крутится, пока студия грузится */(function(){window.__cpsBoot=true;const t0=Date.now();const done=()=>{clearInterval(w);window.__cpsBoot=false;if(typeof cpsLogoPreloaderSync==='function')cpsLogoPreloaderSync();};const w=setInterval(()=>{if((typeof S!=='undefined'&&S.figures&&S.figures.length&&Date.now()-t0>500)||Date.now()-t0>8000)done();},200);if(typeof cpsLogoPreloaderSync==='function')cpsLogoPreloaderSync();})();</script>
 
@@ -1319,7 +1320,7 @@ async function navFromHash(raw){
   const root=parts[0];
   if(root==='reconcile'){await rcnOpen(parts[1]||'motifs');return;}
   if(root==='rugs'){if(R.on&&R.view==='edit')rugBack();else rugsOpen();return;}
-  if(root==='rug'&&parts[1]){rugsOpen();await rugOpen(parts[1]);if(parts[2]&&R.rug)rugSetStep(parts[2]);return;}
+  if(root==='rug'&&parts[1]){rugsOpen();await rugOpen(parts[1]);if(parts[2]&&R.rug)rugSetStep(parts[2],parts[3]||(parts[2]==='patterns'?'marks':undefined));return;}
   if(root==='recolor'&&parts[1]&&parts[2]){await rcnOpenRecolor(parts[1],parts[2]);return;}
   if(root==='dyes'){await dyesOpen();return;}
   if(root==='latif'){await ltOpen();return;}
@@ -2403,7 +2404,51 @@ async function renameFigure(nid){const F=S.fig;if(!nid||nid===F.id)return;if(!/^
   await saveFigure(true);await api('/api/rename/'+encodeURIComponent(F.id),{new_id:nid});F.id=nid;await refreshFigures();$('cur').textContent=nid;stat('переименовано','ok');}
 
 /* ============================ 4. КАТАЛОГ ============================ */
-const TYPEF={'':()=>true,bw:f=>!f.color&&!f.photo,color:f=>!!f.color&&!f.photo,border:f=>!!f.border&&!f.photo,photo:f=>!!f.photo};
+// Kerimov II, pp. 123–126. Reference numbers are book numbers, not Studio IDs.
+// Snapshot of book_map.json and references in legend.csv, tables 130–132.
+const [KBOOK,KLINKS]=[{"1":[1,{}],"2":[2,{}],"3":[3,{}],"4":[4,{}],"5":[5,{}],"6":[6,{}],"7":[7,{}],"8":[8,{}],"9":[9,{"3":4,"4":3}],"10":[10,{"5":6,"6":5}],"11":[11,{}],"12":[12,{}],"13":[13,{"6":7,"7":6}],"14":[14,{}],"15":[15,{}],"16":[16,{"5":6,"6":5}],"17":[17,{}],"18":[18,{}],"19":[19,{"8":9,"9":8}],"20":[20,{}],"21":[21,{}],"22":[22,{}],"23":[23,{}],"24":[24,{}],"25":[25,{}],"26":[26,{}],"27":[27,{"13":14,"14":13}],"28":[28,{}],"29":[29,{"6":8,"7":6,"10":7,"8":9,"9":10}],"30":[30,{}],"31":[31,{"12":13,"13":12}],"32":[32,{"2":3,"3":2}],"33":[33,{}],"34":[34,{}],"35":[35,{}],"36":[36,{}],"37":[37,{}],"38":[38,{}],"39":[39,{}],"40":[40,{}],"41":[41,{}],"42":[42,{}],"43":[43,{}],"44":[44,{}],"45":[45,{}],"46":[46,{"9":8,"10":9,"12":10,"8":11,"11":12}],"47":[47,{}],"48":[48,{}],"49":[49,{}],"50":[50,{}],"51":[51,{"5":6,"6":5}],"52":[52,{}],"53":[53,{}],"54":[54,{}],"55":[55,{}],"56":[56,{}],"57":[57,{}],"58":[58,{}],"59":[59,{}],"60":[60,{}],"61":[61,{}],"62":[62,{}],"63":[63,{}],"70":[70,{}],"71":[71,{"6":7,"7":6}],"72":[72,{}],"73":[73,{}],"74":[74,{"7":8,"8":9,"9":7}],"75":[75,{}],"76":[76,{}],"77":[77,{}],"78":[78,{}],"79":[79,{}],"80":[80,{}],"81":[81,{}],"82":[82,{}],"83":[83,{}],"84":[84,{}],"85":[85,{}],"86":[86,{}],"87":[87,{}],"88":[88,{}],"89":[89,{"1":4,"2":1,"3":2,"4":3,"5":6,"6":5}],"90":[90,{}],"91":[91,{}],"92":[92,{}],"93":[93,{}],"94":[94,{}],"95":[95,{}],"96":[96,{"5":6,"6":7,"7":8,"8":5}],"97":[97,{}],"98":[98,{}],"99":[99,{}],"100":[100,{}],"101":[101,{}],"102":[102,{}],"103":[103,{}],"104":[104,{}],"105":[105,{}],"106":[106,{}],"107":[107,{}],"108":[108,{}],"109":[109,{}],"110":[110,{}],"111":[111,{}],"112":[112,{}],"113":[113,{}],"114":[114,{}],"115":[115,{}],"116":[116,{}],"117":[117,{}],"118":[118,{}],"119":[119,{}],"120":[120,{}],"121":[121,{}],"122":[122,{}],"123":[123,{}],"124":[124,{}],"125":[125,{}],"126":[126,{}],"127":[127,{}],"128":[128,{}],"129":[129,{}],"131":[130,{"1":11,"2":12,"3":13,"4":14,"5":15,"6":16,"7":17,"8":18,"9":19,"10":20,"11":21,"12":22,"13":23,"14":24,"15":25,"16":26,"17":1,"18":2,"19":3,"20":4,"21":5,"22":6,"23":7,"24":8,"25":9,"26":10}],"132":[131,{}],"133":[132,{}],"134":[133,{}],"135":[134,{}],"136":[135,{}],"137":[136,{}],"138":[137,{}],"139":[138,{}],"140":[139,{}],"141":[140,{}],"142":[141,{}],"143":[142,{}],"144":[143,{}],"145":[144,{}],"146":[145,{}],"147":[146,{}],"148":[147,{}],"149":[148,{}],"150":[149,{}],"151":[150,{}],"152":[151,{}],"153":[152,{}],"154":[153,{}],"155":[154,{}],"156":[155,{}],"157":[156,{"2":3,"3":2}],"158":[157,{}],"159":[158,{}],"160":[159,{}],"161":[160,{}],"162":[161,{}],"163":[162,{}],"164":[163,{}],"166":[164,{"5":4,"6":5,"4":6,"7":8,"9":7,"8":9}],"167":[165,{"3":4,"4":3}],"168":[166,{}],"169":[167,{}],"170":[168,{}],"171":[169,{"3":4,"4":3}],"172":[170,{"4":5,"5":6,"6":4}],"173":[171,{}],"174":[172,{}],"175":[173,{}],"176":[174,{}],"177":[175,{}],"178":[176,{}],"179":[177,{}],"180":[178,{}],"181":[179,{}],"182":[180,{}],"183":[181,{}],"184":[182,{}],"185":[183,{}],"186":[184,{}],"187":[185,{}],"188":[186,{}],"189":[187,{}],"190":[188,{}],"191":[189,{}],"192":[190,{}],"193":[191,{"1":2,"2":3,"3":4,"4":5,"5":6,"6":7,"7":8,"8":1}],"194":[192,{}],"195":[193,{}],"196":[194,{}],"197":[195,{}],"198":[196,{}],"199":[197,{}],"200":[198,{}],"201":[199,{}],"202":[200,{}],"203":[201,{}],"205":[202,{}],"206":[203,{}],"207":[204,{}],"208":[205,{}],"209":[206,{}],"210":[207,{}],"211":[208,{}],"212":[209,{}],"213":[210,{}],"214":[211,{}],"215":[212,{}],"216":[213,{}],"217":[214,{}],"218":[215,{}],"219":[216,{}],"221":[217,{}],"222":[218,{}],"223":[219,{}],"224":[220,{}],"225":[221,{}],"226":[222,{}],"227":[223,{}],"228":[224,{}],"229":[225,{}],"230":[226,{}],"231":[227,{}],"232":[228,{}],"233":[229,{}],"234":[230,{}],"235":[231,{}],"236":[232,{}],"237":[233,{}],"238":[234,{}],"239":[235,{}],"240":[236,{}],"241":[237,{}],"242":[238,{"2":3,"3":2}],"243":[239,{"1":3,"2":1,"3":2}]},{"134.1":["130.1"],"134.2":["130.2"],"134.3":["130.3"],"134.6":["130.4"],"134.8":["130.5"],"134.5":["130.6"],"134.10":["130.7"],"134.11":["130.8"],"134.15":["130.9"],"134.19":["130.10"],"135.2":["130.11"],"135.7":["130.12"],"135.9":["130.13"],"136.3":["130.14"],"136.7":["130.15"],"136.9":["130.16"],"137.4":["130.17"],"137.7":["130.18"],"137.8":["130.19"],"138.1":["130.20"],"138.2":["130.21"],"138.3":["130.22"],"138.5":["130.23"],"138.8":["130.24"],"139.7":["130.25"],"140.3":["130.26"],"141.1":["131.1"],"141.2":["131.2","131.3"],"141.3":["131.4"],"141.7":["131.5"],"142.2":["131.6"],"144.1":["131.7"],"144.5":["131.8","131.9"],"144.6":["131.10"],"140.6":["131.11","131.14"],"146.2":["131.12"],"1.3":["131.13"],"147.2":["131.15"],"148.6":["131.16"],"148.1":["131.17"],"150.2":["131.18"],"150.3":["131.19"],"155.3":["132.1"],"155.4":["132.2"],"149.1":["132.3","132.4"],"149.2":["132.5"],"149.3":["132.6"],"149.4":["132.7"],"151.6":["132.8"],"156.6":["132.9"],"154.2":["132.10","132.11","132.12","132.13","132.14"],"152.4":["132.15"],"153.5":["132.16"]}];
+const KF={su:'Су · линии',bead:'Аламунджук · бусины',entry:'Медахил',chain:'Зенджире',small:'Малая кайма',main:'Основная кайма',edge:'Прочие каймы',med:'Медальоны',corner:'Углы',buta:'Бута',flora:'Растения и цветы',bird:'Птицы',animal:'Другие животные',human:'Люди',object:'Предметы',geo:'Геометрия',whole:'Ковры и изделия',other:'Без семейства'};
+const KALIASES={su:'su линия обводка',bead:'сичандиши мышиные зубки alamuncuq аламунджук пунктир',entry:'медахил mədaxil medaxil',chain:'зенджир zəncirə галун',small:'балахашие бала хашийе bala haşiyə',main:'анахашие серединная кайма ana haşiyə ara haşiyə',med:'гёль göl',corner:'künc',buta:'buta'};
+const KEDGE=['su','bead','entry','chain','small','main','edge'];
+function kNorm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ə/g,'e').replace(/ı/g,'i').replace(/ё/g,'е').replace(/[^a-zа-я0-9]+/g,' ').trim()}
+function kInfo(f){
+ const ker=/kerimov_vol1/i.test(f.sheet||''), b=ker&&(KBOOK[f.table]||(f.table>=64&&f.table<=69?[Number(f.table),{}]:null));
+ const n=f.kt??(b?b[0]:null), g=f.kg??(b?(b[1][f.fig]||f.fig):null);
+ const ref=n&&g?n+'.'+g:'', links=KLINKS[ref]||[];
+ const from=(a,i)=>a===130?(i<=10?'bead':i<=24?'entry':'chain'):a===131?(i<=5?'chain':i<=16?'small':'main'):a===132?'main':'';
+ let key=from(n,g), why=key?'Подпись':'';
+ const linked=[...new Set(links.map(x=>from(...x.split('.').map(Number))))];
+ if(!key&&linked.length===1&&n>=130){key=linked[0];why='Ссылка '+links.join(', ')}
+ if(!key&&n>=133&&n<=158){
+  key=n===133?'su':n===134?'bead':n<=138?'entry':n<=141?'chain':n<=147?'small':'main';
+  why='По таблице · проверить';
+ }
+ const s=[f.name_az,f.name,f.translation].join(' ').toLowerCase();
+ if(!key&&n>=199){key='whole';why='По таблице · проверить'}
+ if(!key){
+  for(const [k,re] of [
+   ['edge',/haşiy|кайм|бордюр|медахил|зенджир|джаг(?: |$)|ala haş|ələm/],
+   ['corner',/кунч|угол поля|künc|угловой/],['med',/медальон|\bgöl\b|гёль/],
+   ['buta',/бута|buta/],['bird',/птиц|птич|утк|павлин|петух|куриц|сокол|орёл|голубь|quş/],
+   ['human',/человек|всадник|женщин|реб[её]нок|мужчин/],
+   ['animal',/животн|дракон|овц|баран|верблюд|рыб|лошад|собак|олен|змея|змеи|кошк|конь|бык|лев |коз[аы]|бабочк/],
+   ['object',/ваза|цветочниц|кувшин|подсвечник|канделябр|горшок|топор|ножниц|серьг|чаш[аик]|гребень|чайник|зеркало|гюльдан/],
+   ['flora',/цвето[кч]|цветы|розетк|дерев|растен|лист|гранат|ветк|ветв|виноград|яблок|бутон|gül|çiçək|ağac/],
+   ['geo',/ромб|квадрат|треугол|восьмиугол|звезд|звёзд|зигзаг|крест|полос[аы]|реш[её]тк/]
+  ])if(re.test(s)){key=k;why='По названию · проверить';break}
+ }
+ if(!key&&ker&&n>=159&&n<=163){key='edge';why='По таблице · проверить'}
+ if(!key){key='other';why='Нужна сверка'}
+ const hint=({ '147.2':1,'191.3':1,'135.4':1,'147.6':1,'149.1':1,'150.1':1 })[ref];
+ const az=/карагашлы|гарагашлы|qara[ğq]aşlı/i.test(f.carpet||'');
+ const search=kNorm([f.id,f.name_az,f.name,f.translation,f.site_id,f.carpet,/alma ələm/i.test(f.name_az||'')?'алма элям алма алем':'',KF[key],KALIASES[key],ref,ref&&('табл '+n+' рис '+g),az||hint?'qaraqaşlı карагашлы гарагашлы garagashli':'',hint?'кандидат':'',KEDGE.includes(key)?'бордюр кайма':''].join(' '));
+ return {key,why,ref,search,hint,az}
+}
+const kCache=new WeakMap();
+function kGet(f){if(!kCache.has(f))kCache.set(f,kInfo(f));return kCache.get(f)}
+function kMatch(f,q){if(/^t\d+_f\d+$/i.test(q.trim()))return f.id===q.trim().toLowerCase();if(/^\d+\.\d+$/.test(q.trim()))return kGet(f).ref===q.trim();const s=kGet(f).search;return kNorm(q).split(' ').every(x=>s.includes(x))}
+
+const TYPEF={'':()=>true,bw:f=>!f.color&&!f.photo,color:f=>!!f.color&&!f.photo,border:f=>(!!f.border||KEDGE.includes(kGet(f).key))&&!f.photo,photo:f=>!!f.photo};
 const TYPEL=[['','все'],['bw','узор ЧБ'],['color','узор цветной'],['border','бордюр'],['photo','фото']];
 function viewSwitch(noUpl){
   const nq=S.figures.filter(f=>f.auto&&f.size&&!f.done&&!f.photo).length;
@@ -2418,14 +2463,15 @@ const DIFFL=[['','любая'],['simple','простой'],['medium','средн
 const DIFFRU={simple:'простой',medium:'средний',complex:'сложный',ultra:'ультра'};
 const CSORT={'':['как в таблице',()=>0],name:['по названию',(a,b)=>String(dispName(a)||a.id).localeCompare(String(dispName(b)||b.id),'ru')],todo:['сначала не принятые',(a,b)=>(!!a.done)-(!!b.done)]};
 function patOk(f){const q=norm(S.catQ);
-  return srcOk(f)&&(!q||[f.id,f.name_az,f.name,f.translation,f.site_id].some(v=>norm(v).includes(q)))&&TYPEF[S.catType||''](f)&&(!S.catDiff||f.diff_est===S.catDiff)&&(!S.catRev||f.review)&&(!S.catNoSite||!f.site_id);}
+  return srcOk(f)&&(!S.kFamily||kGet(f).key===S.kFamily)&&(!q||kMatch(f,S.catQ))&&TYPEF[S.catType||''](f)&&(!S.catDiff||f.diff_est===S.catDiff)&&(!S.catRev||f.review)&&(!S.catNoSite||!f.site_id);}
 function catList(){return S.figures.filter(f=>patOk(f)&&(!S.catAuto||f.auto)&&(!S.catOnly||f.done)).sort((CSORT[S.catSort||'']||CSORT[''])[1]);}
-function patResetAll(){S.catQ='';S.catType='';S.catDiff='';S.catRev=S.catAuto=S.catNoSite=S.catOnly=false;S.fsrc=null;S.ftab=null;patTree();patRender();}
+function patResetAll(){S.kFamily='';S.catQ='';S.catType='';S.catDiff='';S.catRev=S.catAuto=S.catNoSite=S.catOnly=false;S.fsrc=null;S.ftab=null;patTree();patRender();}
 function patRender(){S.mode==='queue'?renderQueue():S.mode==='cat'&&renderCatalog();}
 function patChips(){const C=$('patChips');if(!C)return;const ch=[];
   const add=(l,k)=>ch.push(`<span class="rgfch">${esc(l)}<button data-pclr="${k}" aria-label="снять: ${esc(l)}">✕</button></span>`);
   if(S.fsrc)add('Источник: '+srcTitle(S.fsrc)+(S.ftab!=null?' · табл. '+S.ftab:''),'src');
   if(S.catQ)add('Поиск: «'+S.catQ+'»','q');
+  if(S.kFamily)add(KF[S.kFamily],'family');
   if(S.catType)add('Тип: '+(TYPEL.find(x=>x[0]===S.catType)||['',S.catType])[1],'type');
   if(S.catDiff)add('Сложность: '+(DIFFRU[S.catDiff]||S.catDiff),'diff');
   if(S.catRev)add('⚠ на пересмотр','rev');
@@ -2434,7 +2480,7 @@ function patChips(){const C=$('patChips');if(!C)return;const ch=[];
   C.innerHTML=ch.join('')+(ch.length?'<button class="sm" id="patChipsAll">сбросить всё</button>':'');
   const A=$('patChipsAll');if(A)A.onclick=patResetAll;
   C.querySelectorAll('[data-pclr]').forEach(b=>b.onclick=()=>{const k=b.dataset.pclr;
-    if(k==='src'){S.fsrc=null;S.ftab=null;}else if(k==='q')S.catQ='';else if(k==='type')S.catType='';else if(k==='diff')S.catDiff='';
+    if(k==='family')S.kFamily='';else if(k==='src'){S.fsrc=null;S.ftab=null;}else if(k==='q')S.catQ='';else if(k==='type')S.catType='';else if(k==='diff')S.catDiff='';
     else if(k==='rev')S.catRev=false;else if(k==='auto')S.catAuto=false;else if(k==='only')S.catOnly=false;else if(k==='nosite')S.catNoSite=false;
     patTree();patRender();});}
 /* «Вид»: размер карточек и ссылки на файлы; запоминается в браузере */
@@ -2478,6 +2524,7 @@ function renderCatalog(){
   C.innerHTML=patBar(figs.length)+`<div class="pstat">${figs.length} из ${S.figures.length} · ${done} готово</div>
   <div class="pcards"><div class="cards">${figs.map(f=>`<div class="card" data-id="${esc(f.id)}"><div class="im"><img loading="lazy" src="${f.size?('/out/'+encodeURIComponent(f.id)+'_x12.png'):('/api/crop/'+encodeURIComponent(f.id))}?t=${Math.round(f.t)}"></div>
     <div class="t"><span class="dot ${f.done?'done':(f.size?'mid':'')}" style="display:inline-block;margin-right:5px"></span>${esc(dispName(f)||f.id)}${f.name_az_auto?'<small data-tip="черновик из кириллицы — проверьте">черн.</small>':''}${f.auto?` <span class="dchip" style="background:var(--yel)" data-tip="автооцифровка, ещё не проверена · уверенность ${Math.round((f.auto_conf??0)*100)}%">⚡</span>`:''}${f.review?' <span class="dchip rev" data-tip="отмечено на пересмотр">⚠</span>':''}</div>
+    <div class="mut" title="${esc(kGet(f).why)}">${esc(KF[kGet(f).key])} ${kGet(f).ref?'· '+kGet(f).ref:''} ${kGet(f).hint?'· кандидат Qaraqaşlı':''}</div>
     <div class="m">${esc(f.id)}${f.translation?' · '+esc(f.translation):''}${f.carpet?' · '+esc(f.carpet):''}${f.size?' · '+f.size[0]+'×'+f.size[1]:''}${f.colors?' · '+f.colors+' цв.':''}</div>
     <div class="m">${f.site_id?'→ '+esc(f.site_id):'<span style="color:var(--bad)">нет привязки к сайту</span>'}</div>
     ${f.size?`<div class="m files">${[['.png','PNG','1 узел = 1 пиксель, фон прозрачный'],['_x12.png','×12','крупно, фон прозрачный, без сетки'],['_bg.png','×12 фон','крупно, с цветом фона'],['_grid.png','сетка','сетка отдельным прозрачным слоем'],['.svg','SVG','векторный']].map(([suf,l,tp])=>`<a href="/out/${encodeURIComponent(f.id)}${suf}?t=${Math.round(f.t)}" target="_blank" data-tip="${tp}">${l}</a>`).join(' · ')} · <a href="#" data-pbr-open="${esc(f.id)}" data-tip="Объёмный 2.5D-ворс (PBR Wool Pile)">🧶 2.5D</a> · <a href="/api/open/export/${encodeURIComponent(f.id)}.svg" download="${esc(f.id)}.svg">SVG&nbsp;v2</a> · <a href="/api/open/export/${encodeURIComponent(f.id)}.json" download="${esc(f.id)}.json">JSON</a></div>`:''}</div>`).join('')}</div>${figs.length?'':'<div class="info">Ничего не найдено по этим фильтрам. <button class="sm" id="patEmptyReset">сбросить всё</button></div>'}</div>`;
@@ -3441,9 +3488,9 @@ function rugShapeAll(key,tag){document.querySelectorAll('.shapeall').forEach(e=>
     o.querySelectorAll('.saT').forEach(el=>el.onclick=()=>{const x=j.items[+el.dataset.i];close();rugOpen(x.rid);});
   }).catch(e=>{o.innerHTML='<span class="mut">не вышло: '+esc(e.message||e)+'</span><button class="sm" id="saX">закрыть</button>';o.querySelector('#saX').onclick=close;});}
 const RG_STEP_T={
-  az:{back:'← Bütün xalçalar',pass:'Pasport',s1:'1. Həndəsə (xalça + ara sahə)',s2:'2. Haşiyə qatları',s3:'3. Naxışlar',needQuad:'Əvvəlcə 1-ci addımda xalçanın 4 küncünü qoyun',goS1:'← 1. Həndəsəyə keç',saved:'yadda saxlanıldı',toS2:'✓ Həndəsə hazırdır → Haşiyə qatları',toS3:'✓ Hazırdır → Naxışlara keç',refine:'🎯 Çərçivəni sxemə uyğunlaşdır'},
-  en:{back:'← All carpets',pass:'Passport',s1:'1. Geometry (rug + field)',s2:'2. Border layers',s3:'3. Patterns',needQuad:'Place 4 carpet corners on Step 1 first',goS1:'← Go to Step 1: Geometry',saved:'saved',toS2:'✓ Geometry ready → Border layers',toS3:'✓ Ready → Go to Patterns',refine:'🎯 Snap box to scheme'},
-  ru:{back:'← Все ковры',pass:'Паспорт',s1:'1. Геометрия (ковёр + поле)',s2:'2. Слои каймы',s3:'3. Узоры',needQuad:'Сначала поставьте 4 угла ковра на шаге 1',goS1:'← К шагу 1: Геометрия',saved:'сохранено',toS2:'✓ Геометрия готова → Слои каймы',toS3:'✓ Готово → К узорам',refine:'🎯 Довести рамку по схеме'}
+  az:{back:'← Bütün xalçalar',pass:'Pasport',s1:'1. Həndəsə (xalça + ara sahə)',s2:'2. Haşiyə qatları',s3:'3. Naxışlar',s4:'4. Rekonstruksiya',needQuad:'Əvvəlcə 1-ci addımda xalçanın 4 küncünü qoyun',goS1:'← 1. Həndəsəyə keç',saved:'yadda saxlanıldı',toS2:'✓ Həndəsə hazırdır → Haşiyə qatları',toS3:'✓ Hazırdır → Naxışlara keç',refine:'🎯 Çərçivəni sxemə uyğunlaşdır'},
+  en:{back:'← All carpets',pass:'Passport',s1:'1. Geometry (rug + field)',s2:'2. Border layers',s3:'3. Patterns',s4:'4. Reconstruction',needQuad:'Place 4 carpet corners on Step 1 first',goS1:'← Go to Step 1: Geometry',saved:'saved',toS2:'✓ Geometry ready → Border layers',toS3:'✓ Ready → Go to Patterns',refine:'🎯 Snap box to scheme'},
+  ru:{back:'← Все ковры',pass:'Паспорт',s1:'1. Геометрия (ковёр + поле)',s2:'2. Слои каймы',s3:'3. Узоры',s4:'4. Реконструкция',needQuad:'Сначала поставьте 4 угла ковра на шаге 1',goS1:'← К шагу 1: Геометрия',saved:'сохранено',toS2:'✓ Геометрия готова → Слои каймы',toS3:'✓ Готово → К узорам',refine:'🎯 Довести рамку по схеме'}
 };
 function rgSt(k){const l=(window.CPS_I18N&&window.CPS_I18N.getLang?window.CPS_I18N.getLang():(localStorage.getItem('cps_lang')||'az'))||'az';return (RG_STEP_T[l]||RG_STEP_T.az)[k]||RG_STEP_T.ru[k]||k;}
 function rugStepRectDone(r){const L=r&&r.layout;return !!(L&&layH(L)&&['confirmed','accepted'].includes(L.quad_status));}
@@ -3462,14 +3509,18 @@ function rugDefaultStep(r){
   if(!rugStepStructDone(r))return 'structure';
   return 'patterns';
 }
-function rugSetStep(step){
+function rugSetStep(step,mode){
   if(!R.rug)return;
   R.step=step;R.split=null;R.spSel=null;R.fldEd=null;R.joinFrom=null;
   if(step==='rectify'){R.tool='zones';R.showZones=true;R.sel=null;R.rect=false;}
-  else if(step==='structure'){R.tool='box';R.showZones=true;R.sel=null;R.rect=layH(R.rug.layout);}
-  else{R.tool='box';R.rect=layH(R.rug.layout);if(R.showZones==null)R.showZones=true;}
+  else if(step==='structure'){R.s2=mode==='strips'?'strips':rcModeGet();if(mode==='strips'){try{localStorage.setItem('cps_s2mode','strips');}catch(e){}}R.tool=R.s2==='strips'?'hand':'box';R.showZones=true;R.sel=null;R.rect=layH(R.rug.layout);
+    R.recon=null;R.rcAdd=false;R.rpPick=false;R.rcOrig=false;R.rcSel=null;R.rpId=null;R.sel2=null;R.src2=null;R.frag=null;R.match=null;R.matchPick={};R.draftOn={};R.draftFlip=false;R.s2tab='scheme';R.idx=null;R.tiles=null;R.catQ='';R.photoP=undefined;R.fam='fit';R.catN=0;R.onlyNear=false;R.onlyRep=false;}
+  else if(step==='recon'){R.tool='hand';R.sel=null;R.rect=layH(R.rug.layout);R.recon=null;R.rcAdd=false;R.rcOrig=false;R.rcSel=null;R.rpId=null;R.rpPick=false;R.rpCache=null;}
+  else{if(mode==='field')R.lib='fld';else if(mode==='marks'&&R.lib==='fld')R.lib='rug';
+    R.tool=fdMode()?'hand':'box';R.rect=layH(R.rug.layout);if(R.showZones==null)R.showZones=true;
+    if(fdMode()){R.sel=null;R.recon=null;R.rcOrig=false;R.fdHidden=false;R.fdArm=null;R.fdLive=null;R.repeatOf=null;R.preset=null;R.joinFrom=null;fdAreaClear();}}
   R.fitNext=true;rugRender();
-  navPush(`#rug/${encodeURIComponent(R.rug.id)}/${encodeURIComponent(step)}`);
+  navPush(`#rug/${encodeURIComponent(R.rug.id)}/${encodeURIComponent(step)}${fdMode()?'/field':''}`);
 }
 function rugPrefetchNext(id){
   try{
@@ -3494,9 +3545,9 @@ function rugPrefetchNext(id){
 async function rugOpen(id){const V=$('rgView');if(V&&R.view==='edit'){let o=$('rgLoad');if(!o){o=document.createElement('div');o.id='rgLoad';V.appendChild(o);}o.innerHTML='<span class="spin"></span> открываю ковёр…'+(R.busyHeavy?' <small>(сервер занят: '+esc(R.busyHeavy)+')</small>':'');}
   stTask('rug-open','Открываю ковёр '+id+(R.busyHeavy?' (сервер занят: '+R.busyHeavy+')':'')+'…','Загрузка');
   try{if(R.saveT)await rugSaveNow();const pf=R._pf&&R._pf['d:'+id];if(pf&&(Date.now()-pf.t)<15000){delete R._pf['d:'+id];R.rug=pf.d;}else{R.rug=await api('/api/rugs/'+encodeURIComponent(id));}stTask('rug-open',null);}catch(e){stTaskDone('rug-open','Не удалось открыть ковёр: '+(e.message||e),'err');throw e;}finally{const o=$('rgLoad');o&&o.remove();}
-  R.sel=null;R.repeatOf=null;R.preset=null;R.split=null;R.fldEd=null;R.fld=null;R.kerType=null;R.libQ='';R.libN=0;R.libFamId=null;
+  R.sel=null;R.repeatOf=null;R.preset=null;R.split=null;R.fldEd=null;R.fld=null;R.kerType=null;R.libQ='';R.libN=0;R.libFamId=null;R.fdId=null;R.fdArm=null;R.fdLive=null;R.fdPend=null;fdAreaClear();
   R.step=rugDefaultStep(R.rug);
-  R.tool=R.step==='rectify'?'zones':'box';
+  R.tool=R.step==='rectify'?'zones':fdMode()?'hand':'box';
   R.rect=R.step!=='rectify'&&!!layH(R.rug.layout);
   if(R.step==='patterns'&&R.showZones==null)R.showZones=true;
   R.side='mark';R.fitNext=true;R.view='edit';rugView();rugRender();navPush(`#rug/${encodeURIComponent(id)}/${encodeURIComponent(R.step||'rectify')}`);}
@@ -3520,6 +3571,1191 @@ async function rugSaveNow(){
     if(R.view==='grid')rugList();const ae=document.activeElement;if(!(ae&&$('rgSide').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))rugSide();rugDraw();
   }catch(e){console.error(e);$('rgSaved')&&($('rgSaved').textContent='⚠ не сохранено');stTaskDone('rug-save','Не сохранено: '+(e.message||e),'err');}
 }
+
+// T-157: вкладка «④ Реконструкция» — проект на сервере (/api/rugs/{id}/recon), координаты — пиксели выпрямленного ковра
+const RC_T={
+  az:{rep:'Rapport',pickRug:'Xalçada seç',pickHint:'Əl ilə qoyulmuş iki xətt arasına klikləyin.',lineA:'Xətt A',lineB:'Xətt B',unroll:'Aç',needLines:'Bir tərəfdə iki əl ilə xətt lazımdır (tapılanı 🔓 ilə qəbul edin).',noStrip:'Burada iki əl ilə xətt arasında zolaq yoxdur.',rStart:'Başlanğıc',rEnd:'Son',rStep:'Addım',rPhase:'Faza',mirror:'Güzgü',mNone:'yox',mAlt:'birdən bir',mAll:'hamısı',opacity:'Qeyri-şəffaflıq',onRug:'Xalçada göstər',src:'Orijinal: başlanğıcdan sona qədər dartın',prev:'Orijinal + təkrar',copies:'tam nüsxə',rest:'kənarlarda qalıq',rebuild:'Xətlərə görə yenilə',linesChanged:'xətlər dəyişib',undo:'Geri al',close:'Bağla',lines:'Haşiyə xətləri',search:'Xətləri tap',addLine:'+ Xətt',addHint:'Haşiyədə lazım olan yerə klikləyin.',orig:'Orijinal',sTop:'Yuxarı',sRight:'Sağ',sBottom:'Aşağı',sLeft:'Sol',found:'tapılıb',manual:'əl ilə',locked:'bərkidilib',lock:'Bərkit',unlock:'Bərkitməni aç',del:'Sil',noLines:'Xətt yoxdur.',bandGone:'zolaq dəyişib',oldRect:'köhnə düzləndirmə',corner:'Künc sahəsi: xətti tərəfin ortasında qoyun.',title:'Rekonstruksiya',none:'Layihə hələ yaradılmayıb.',create:'Layihəni yarat',field:'Ara sahə',bands:'Haşiyə zolaqları',stRect:'Düzləndirmə dəyişib. Layihə köhnə görüntüyə bağlıdır və göstərilmir.',stLay:'İşarələmə dəyişib. Layihə əvvəlki vəziyyətdə göstərilir.',refresh:'İşarələmədən yenilə',refreshAsk:'Düzləndirmə dəyişib: miqyas sıfırlanacaq (ləğv etmək olar). Davam edək?',scale:'Miqyas (şərti xanalar)',period:'Təkrar, px',cells:'Təkrarda xana',ppc:'px / xana',ok:'təsdiqləyirəm',save:'Miqyası saxla',undo:'↶ Ləğv et',undefined:'təyin edilməyib',conditional:'şərti',confirmed:'təsdiq edilib',knots:'Düyün sıxlığı təsdiq edilməyib',newer:'Layihə Studio-nun daha yeni versiyası ilə yazılıb. Bu versiya onu dəyişmir.',sideConflict:'Tərəflər uyğun gəlmir:',fieldConflict:'Hesablama ara sahə ilə uyğun gəlmir.',noField:'Əvvəlcə ara sahənin sərhədini qoyun.'},
+  en:{rep:'Repeat',pickRug:'Pick on rug',pickHint:'Click between two manual lines.',lineA:'Line A',lineB:'Line B',unroll:'Unroll',needLines:'Two manual lines on one side are needed (accept a found one with 🔓).',noStrip:'No strip between two manual lines here.',rStart:'Start',rEnd:'End',rStep:'Step',rPhase:'Phase',mirror:'Mirror',mNone:'none',mAlt:'every other',mAll:'all',opacity:'Opacity',onRug:'Show on rug',src:'Original: drag from start to end',prev:'Original + repeat',copies:'full copies',rest:'left at the ends',rebuild:'Rebuild from lines',linesChanged:'lines changed',undo:'Undo',close:'Close',lines:'Border lines',search:'Find lines',addLine:'+ Line',addHint:'Click in the border where the line should be.',orig:'Original',sTop:'Top',sRight:'Right',sBottom:'Bottom',sLeft:'Left',found:'found',manual:'manual',locked:'locked',lock:'Lock',unlock:'Unlock',del:'Delete',noLines:'No lines.',bandGone:'band changed',oldRect:'old rectification',corner:'Corner area: put the line along one side.',title:'Reconstruction',none:'No project yet.',create:'Create project',field:'Field',bands:'Border bands',stRect:'Rectification changed. The project belongs to the old image and is not drawn.',stLay:'Markup changed. The project is shown as saved.',refresh:'Update from markup',refreshAsk:'Rectification changed: the scale will be reset (undo is possible). Continue?',scale:'Scale (conditional cells)',period:'Repeat, px',cells:'Cells per repeat',ppc:'px / cell',ok:'confirmed by me',save:'Save scale',undo:'↶ Undo',undefined:'undefined',conditional:'conditional',confirmed:'confirmed',knots:'Knot density is not confirmed',newer:'The project was saved by a newer Studio. This version does not change it.',sideConflict:'Sides disagree:',fieldConflict:'The estimate disagrees with the field.',noField:'Set the field boundary first.'},
+  ru:{rep:'Раппорт',pickRug:'Выбрать на ковре',pickHint:'Кликните между двумя ручными линиями.',lineA:'Линия А',lineB:'Линия Б',unroll:'Развернуть',needLines:'Нужны две ручные линии на одной стороне (найденную примите кнопкой 🔓).',noStrip:'Здесь нет полосы между двумя ручными линиями.',rStart:'Начало',rEnd:'Конец',rStep:'Шаг',rPhase:'Фаза',mirror:'Зеркальность',mNone:'нет',mAlt:'через один',mAll:'все копии',opacity:'Непрозрачность',onRug:'Показать на ковре',src:'Оригинал: протяните от начала до конца раппорта',prev:'Оригинал + повтор',copies:'целых копий',rest:'остаток по краям',rebuild:'Пересобрать по линиям',linesChanged:'линии изменились',undo:'Отменить',close:'Закрыть',lines:'Линии кайм',search:'Найти линии',addLine:'+ Линия',addHint:'Кликните в кайме там, где нужна линия.',orig:'Оригинал',sTop:'Верх',sRight:'Право',sBottom:'Низ',sLeft:'Лево',found:'найдена',manual:'вручную',locked:'зафиксирована',lock:'Зафиксировать',unlock:'Снять фиксацию',del:'Удалить',noLines:'Линий нет.',bandGone:'полоса изменилась',oldRect:'прежнее выпрямление',corner:'Это угол: поставьте линию вдоль одной стороны.',title:'Реконструкция',none:'Проект ещё не создан.',create:'Создать проект',field:'Поле',bands:'Полосы кайм',stRect:'Выпрямление изменилось. Проект привязан к прежнему изображению и не рисуется.',stLay:'Разметка изменилась. Проект показан, как был сохранён.',refresh:'Обновить из разметки',refreshAsk:'Выпрямление изменилось: масштаб будет сброшен (можно отменить). Продолжить?',scale:'Масштаб (условные клетки)',period:'Повтор, px',cells:'Клеток в повторе',ppc:'px / клетку',ok:'подтверждаю',save:'Сохранить масштаб',undo:'↶ Отменить',undefined:'не определён',conditional:'условный',confirmed:'подтверждён',knots:'Плотность узлов не подтверждена',newer:'Проект записан более новой версией Studio. Эта версия его не меняет.',sideConflict:'Стороны расходятся:',fieldConflict:'Расчёт не сходится с полем.',noField:'Сначала поставьте границу поля.'}};
+function rcT(k){const l=(window.CPS_I18N&&window.CPS_I18N.getLang?window.CPS_I18N.getLang():(localStorage.getItem('cps_lang')||'az'))||'az';return (RC_T[l]||RC_T.az)[k]||k;}
+async function rugReconLoad(rid){
+  if(R.reconBusy===rid)return;R.reconBusy=rid;let d;
+  try{if(R.saveT)await rugSaveNow();d=await api('/api/rugs/'+encodeURIComponent(rid)+'/recon');}
+  catch(e){d={error:e.message||String(e)};}
+  finally{R.reconBusy=null;}
+  if(R.rug&&R.rug.id===rid&&rcOn()){R.recon={rid,d};
+    const go=R.goStrip,pr=d.project;R.goStrip=null;
+    if(go&&pr&&rcS2()){R.sel2={side:go.side,a:go.a,b:go.b};R.matchPick={};R.draftOn={[go.side]:true};R.rpId=go.id;R.rpFit=true;rcMatch();}
+    rugSide();rugDraw();}
+}
+async function rugReconSend(body){
+  const rid=R.rug.id,p=R.recon.d.project;
+  try{const d=await api('/api/rugs/'+encodeURIComponent(rid)+'/recon',{...body,base_rev:p?p.rev:0});
+    if(R.rug&&R.rug.id===rid){R.recon={rid,d};fdMode()||stat(rgSt('saved'),'ok');rugSide();rugDraw();}}
+  catch(e){fail(e);R.recon=null;rugSide();rugDraw();}
+}
+// T-158: линии кайм — кандидаты поиска (штрих) и ручные записи (сплошные); всё хранится в проекте
+const RC_SIDES={top:'sTop',right:'sRight',bottom:'sBottom',left:'sLeft'},RC_COL={thin_line:'#00e5ff',dashed_line:'#ffe000',band_boundary:'#ff40dc',manual:'#7cff6b'};
+function rcLines(p){if(!p)return [];
+  const g=(p.guides||[]).filter(x=>!x.removed),c=((p.candidates||{}).items||[]).map(x=>({...x,cand:true}));
+  return g.concat(c);}
+function rugReconLinesPanel(p,st,ro){
+  const can=!ro&&!st.rect,key=p.rect.key,bands=new Set(p.frame.bands.map(b=>b.id)),all=rcLines(p);
+  const row=x=>{const old=!x.cand&&x.rect_key!==key,gone=!old&&x.band_id&&!bands.has(x.band_id),lk=!!x.locked,across=x.side==='top'||x.side==='bottom';
+    const what=x.cand?`${rcT('found')} · ${Math.round(x.confidence*100)}%`:lk?rcT('locked'):rcT('manual');
+    const b=(a,t,title,off)=>`<button data-rcact="${a}" title="${esc(title)}" ${off?'disabled':''} style="padding:1px 7px">${t}</button>`;
+    return `<div class="rcline" data-rcl="${x.id}" style="display:flex;align-items:center;gap:4px;margin:2px 0;cursor:pointer;${R.rcSel===x.id?'outline:1px solid #fff;':''}">
+      <i style="width:10px;height:3px;flex:none;background:${RC_COL[x.kind]||'#fff'}"></i>
+      <span style="flex:1;min-width:0">${across?'y':'x'} ${Math.round((x.lo+x.hi)/2)} · ${esc(what)}${gone?` <span class="rcmsg">⚠ ${esc(rcT('bandGone'))}</span>`:''}${old?` <span class="rcmsg">⚠ ${esc(rcT('oldRect'))}</span>`:''}</span>
+      ${!can?'':(old?'':b('minus','−','−1 px',lk)+b('plus','+','+1 px',lk)+b('lock',lk?'🔒':'🔓',rcT(lk?'unlock':'lock')))+b('del','✕',rcT('del'),lk)}</div>`;};
+  const groups=Object.keys(RC_SIDES).map(side=>{const l=all.filter(x=>x.side===side).sort((a,b)=>a.lo-b.lo);
+    return l.length?`<div data-rcside="${side}"><p class="mut" style="margin:6px 0 2px">${esc(rcT(RC_SIDES[side]))} · ${l.length}</p>${l.map(row).join('')}</div>`:'';}).join('');
+  return `<h4>${esc(rcT('lines'))}</h4><div class="rgrow">${can?`<button id="rcSearch">${esc(rcT('search'))}</button><button id="rcAdd" class="${R.rcAdd?'pri':''}">${esc(rcT('addLine'))}</button>`:''}
+    <label class="rgrow"><input type="checkbox" id="rcOrig" ${R.rcOrig?'checked':''}> ${esc(rcT('orig'))}</label></div>
+    ${R.rcAdd&&can?`<p class="mut">${esc(rcT('addHint'))}</p>`:''}${groups||`<p class="mut">${esc(rcT('noLines'))}</p>`}`;
+}
+function rugReconLinesBind(E,p){
+  const q=s=>E.querySelector(s);
+  q('#rcSearch')&&(q('#rcSearch').onclick=async e=>{e.target.disabled=true;await rugReconSend({action:'search'});});
+  q('#rcAdd')&&(q('#rcAdd').onclick=()=>{R.rcAdd=!R.rcAdd;R.rpPick=false;rugSide();});
+  q('#rcOrig')&&(q('#rcOrig').onchange=e=>{R.rcOrig=e.target.checked;rugDraw();});
+  E.querySelectorAll('[data-rcl]').forEach(d=>d.onclick=e=>{
+    const id=d.dataset.rcl,x=rcLines(p).find(v=>v.id===id),btn=e.target.closest('[data-rcact]'),a=btn&&btn.dataset.rcact;
+    R.rcSel=id;if(!a){rugSide();rugDraw();return;}
+    if(a==='minus'||a==='plus')rugReconSend({action:'guide_move',id,pos:(x.lo+x.hi)/2+(a==='plus'?1:-1)});
+    else if(a==='lock')rugReconSend(x.cand?{action:'guide_accept',id}:{action:'guide_lock',id,locked:!x.locked});
+    else rugReconSend({action:'guide_delete',id});});
+}
+// клик по холсту на вкладке реконструкции: добавить линию или начать перенос; true — событие обработано
+function rugReconDown(e,pt){
+  const S=R.recon&&R.recon.rid===R.rug.id?R.recon.d:null,p=S&&S.project;
+  if(!p||S.readonly||(S.stale&&S.stale.rect)||e.button!==0||R.space||R.rcOrig)return false;
+  if(rro()){const hit=rcS2()&&rcStripAt(p,pt.u*p.rect.w,pt.v*p.rect.h);if(hit){rcSelect(hit);return true;}return false;}
+  const w=p.rect.w,h=p.rect.h,X=pt.u*w,Y=pt.v*h,id=e.target.dataset&&e.target.dataset.rcg;
+  if(R.rpPick){
+    const[fx,fy,fw,fh]=p.frame.field,out=[];
+    if(pt.u>=0&&pt.u<1&&pt.v>=0&&pt.v<1){if(Y<fy)out.push(['top',Y]);if(Y>=fy+fh)out.push(['bottom',Y]);if(X<fx)out.push(['left',X]);if(X>=fx+fw)out.push(['right',X]);}
+    if(!out.length)return false;
+    if(out.length>1){stat(rcT('corner'));return true;}
+    const[side,c]=out[0],l=rcManual(p,side),i=l.findIndex((g,j)=>l[j+1]&&c>=g.hi&&c<l[j+1].lo);
+    if(i<0)stat(rcT('noStrip'),'warn');else{R.rpPick=false;rcCreateStrip(p,l[i].id,l[i+1].id);}
+    return true;}
+  if(R.rcAdd){
+    const[fx,fy,fw,fh]=p.frame.field,out=[];
+    if(pt.u>=0&&pt.u<1&&pt.v>=0&&pt.v<1){if(Y<fy)out.push(['top',Y]);if(Y>=fy+fh)out.push(['bottom',Y]);if(X<fx)out.push(['left',X]);if(X>=fx+fw)out.push(['right',X]);}
+    if(out.length===1){R.rcAdd=false;rugReconSend({action:'guide_add',side:out[0][0],pos:out[0][1]});}
+    else if(out.length)stat(rcT('corner'));
+    else return false;
+    return true;}
+  const x=id&&rcLines(p).find(v=>v.id===id);
+  if(!x){
+    if(!rcS2())return false;const hit=rcStripAt(p,X,Y);if(!hit)return false;rcSelect(hit);return true;}
+  R.rcSel=id;
+  if(!x.locked){const across=x.side==='top'||x.side==='bottom';
+    R.drag={t:'rcg',id,across,p0:pt,from:(x.lo+x.hi)/2,size:across?h:w,pos:null,sx:e.clientX,sy:e.clientY};}
+  rugSide();rugDraw();return true;
+}
+function rugReconLinesSvg(p,kx,ky,sw){
+  if(R.rcOrig)return '';let h='';
+  rcLines(p).forEach(x=>{if(!x.cand&&x.rect_key!==p.rect.key)return;
+    const across=x.side==='top'||x.side==='bottom',d=R.drag&&R.drag.t==='rcg'&&R.drag.id===x.id&&R.drag.pos!=null?R.drag.pos:(x.lo+x.hi)/2;
+    const c=(d*(across?ky:kx)).toFixed(1),a=(x.a0*(across?kx:ky)).toFixed(1),b=(x.a1*(across?kx:ky)).toFixed(1);
+    const xy=across?`x1="${a}" y1="${c}" x2="${b}" y2="${c}"`:`x1="${c}" y1="${a}" x2="${c}" y2="${b}"`;
+    h+=`<line ${xy} stroke="${RC_COL[x.kind]||'#fff'}" stroke-width="${sw(R.rcSel===x.id?3.5:x.locked?2.6:1.6)}" ${x.cand?`stroke-dasharray="${sw(7)} ${sw(5)}"`:''} style="pointer-events:none"/>`;
+    h+=`<line data-rcg="${x.id}" ${xy} stroke="transparent" stroke-width="${sw(10)}" style="pointer-events:stroke;cursor:${x.locked?'pointer':across?'ns-resize':'ew-resize'}"/>`;});
+  return h;
+}
+
+// T-159, этап 1: раппорт на одной прямой стороне. Полоса между двумя ручными линиями разворачивается так, что
+// внешний край сверху, а s идёт по часовой стрелке. Узоры (marks) здесь не создаются
+const rcRepeats=p=>(p&&p.repeats)||[];
+const rcManual=(p,side)=>(p.guides||[]).filter(g=>!g.removed&&g.rect_key===p.rect.key&&g.side===side).sort((a,b)=>a.lo-b.lo);
+const rcCur=p=>rcRepeats(p).find(x=>x.id===R.rpId);
+const rcOpacity=(p,x)=>{const v=(p.view||{})[x.id];return v==null?0.6:v;};
+function rcRepStale(p,x){
+  if(x.rect_key!==p.rect.key)return true;
+  const g=x.guides.map(id=>(p.guides||[]).find(v=>v.id===id&&!v.removed&&v.rect_key===x.rect_key));
+  if(!g[0]||!g[1])return true;
+  const f=p.frame.field,across=x.side==='top'||x.side==='bottom',a0=across?f[0]:f[1],a1=a0+(across?f[2]:f[3]);
+  if(x.stops){
+    const ends=rcEnds(p,x.stops,a0,a1);
+    return g[0].hi!==x.d0||g[1].lo!==x.d1||ends.a0!==x.a0||ends.a1!==x.a1;
+  }
+  return g[0].hi!==x.d0||g[1].lo!==x.d1||Math.abs(a0-x.a0)>0.05||Math.abs(a1-x.a1)>0.05;
+}
+function rcCanvas(w,h){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c;}
+// развёрнутая полоса в rect px (ширина — длина стороны, высота — ширина каймы)
+function rcStrip(img,p,x){
+  const L=x.a1-x.a0,H=x.d1-x.d0,k=img.naturalWidth/p.rect.w,across=x.side==='top'||x.side==='bottom';
+  const t=rcCanvas(across?L:H,across?H:L);
+  t.getContext('2d').drawImage(img,(across?x.a0:x.d0)*k,(across?x.d0:x.a0)*k,(across?L:H)*k,(across?H:L)*k,0,0,t.width,t.height);
+  const c=rcCanvas(L,H),g=c.getContext('2d');
+  if(x.side==='bottom'){g.translate(c.width,c.height);g.rotate(Math.PI);}
+  else if(x.side==='right'){g.translate(0,c.height);g.rotate(-Math.PI/2);}
+  else if(x.side==='left'){g.translate(c.width,0);g.rotate(Math.PI/2);}
+  g.drawImage(t,0,0);return c;
+}
+// слой повторов: образец [start,end) в позициях start+phase+k·step; за пределы стороны не выходит
+function rcLayer(src,x){
+  const c=rcCanvas(src.width,src.height),g=c.getContext('2d'),u=x.end-x.start,at=x.start+x.phase;
+  for(let k=Math.floor((-u-at)/x.step);at+k*x.step<c.width;k++){
+    const pos=at+k*x.step,flip=x.mirror==='all'||(x.mirror==='alternate'&&Math.abs(k)%2===1);
+    g.save();g.translate(pos+(flip?u:0),0);if(flip)g.scale(-1,1);g.drawImage(src,x.start,0,u,c.height,0,0,u,c.height);g.restore();}
+  return c;
+}
+// слой повторов, повёрнутый обратно на ковёр
+function rcOnRug(img,p,x){
+  const key=[img.src,p.rect.key,x.side,x.d0,x.d1,x.a0,x.a1,x.start,x.end,x.step,x.phase,x.mirror].join('|');
+  if(R.rpCache&&R.rpCache.key===key)return R.rpCache.url;
+  const l=rcLayer(rcStrip(img,p,x),x),across=x.side==='top'||x.side==='bottom',c=rcCanvas(across?l.width:l.height,across?l.height:l.width),g=c.getContext('2d');
+  if(x.side==='bottom'){g.translate(c.width,c.height);g.rotate(Math.PI);}
+  else if(x.side==='right'){g.translate(c.width,0);g.rotate(Math.PI/2);}
+  else if(x.side==='left'){g.translate(0,c.height);g.rotate(-Math.PI/2);}
+  g.drawImage(l,0,0);R.rpCache={key,url:c.toDataURL()};return R.rpCache.url;
+}
+function rugReconRepeatSvg(p,kx,ky,sw){
+  const x=rcCur(p),img=$('rgImg');
+  if(R.rcOrig||!x||x.rect_key!==p.rect.key||!img||!img.complete||!img.naturalWidth)return '';
+  const across=x.side==='top'||x.side==='bottom',X=(across?x.a0:x.d0)*kx,Y=(across?x.d0:x.a0)*ky,W=(across?x.a1-x.a0:x.d1-x.d0)*kx,H=(across?x.d1-x.d0:x.a1-x.a0)*ky;
+  const on=R.rpOnRug!==false&&x.start!=null?`<image id="rcRepImg" href="${rcOnRug(img,p,x)}" x="${X}" y="${Y}" width="${W}" height="${H}" preserveAspectRatio="none" opacity="${rcOpacity(p,x)}" style="pointer-events:none"/>`:'';
+  return on+`<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="none" stroke="#fff" stroke-width="${sw(1.2)}" style="pointer-events:none"/>`;
+}
+function rcOpen(id){R.rpId=id;R.rpFit=true;rugSide();rugDraw();}
+async function rcCreateStrip(p,a,b){
+  const same=rcRepeats(p).find(x=>x.rect_key===p.rect.key&&!x.link&&x.guides.includes(a)&&x.guides.includes(b));
+  if(same){rcOpen(same.id);return;}
+  const n=p.next_repeat||0;R.rpId='r'+n;R.rpFit=true;await rugReconSend({action:'repeat_create',a,b});
+}
+function rugReconRepeatPanel(p,st,ro){
+  const can=!ro&&!st.rect,sides=Object.keys(RC_SIDES).filter(s=>rcManual(p,s).length>1);
+  const name=g=>`${g.side==='top'||g.side==='bottom'?'y':'x'} ${Math.round((g.lo+g.hi)/2)}`;
+  if(!sides.includes(R.rpSide))R.rpSide=sides[0];
+  const l=R.rpSide?rcManual(p,R.rpSide):[],opt=sel=>l.map((g,i)=>`<option value="${g.id}" ${i===sel?'selected':''}>${name(g)}</option>`).join('');
+  const make=!can?'':sides.length?`<div class="rgrow"><button id="rcPick" class="${R.rpPick?'pri':''}">${esc(rcT('pickRug'))}</button></div>
+    ${R.rpPick?`<p class="mut">${esc(rcT('pickHint'))}</p>`:''}
+    <div class="rgrow" style="gap:4px;flex-wrap:wrap"><select id="rcSide">${sides.map(s=>`<option value="${s}" ${s===R.rpSide?'selected':''}>${esc(rcT(RC_SIDES[s]))}</option>`).join('')}</select>
+    <select id="rcA" aria-label="${esc(rcT('lineA'))}">${opt(0)}</select><select id="rcB" aria-label="${esc(rcT('lineB'))}">${opt(1)}</select><button id="rcUnroll">${esc(rcT('unroll'))}</button></div>`
+    :`<p class="mut">${esc(rcT('needLines'))}</p>`;
+  const list=rcRepeats(p).map(x=>`<div class="rgrow" data-rcrep="${x.id}" style="cursor:pointer;margin:2px 0;${R.rpId===x.id?'outline:1px solid #fff;':''}">
+    <span style="flex:1">${esc(rcT(RC_SIDES[x.side]))} · ${Math.round(x.d0)}–${Math.round(x.d1)}${x.link?` · ${esc((l=>l?l.source.kind==='scheme'?l.source.id:rcT('s2Photo'):'')(rcLink(p,x)))}`:''}${x.step?` · ${esc(rcT('rStep').toLowerCase())} ${x.step}`:''}${rcRepStale(p,x)?` <span class="rcmsg">⚠ ${esc(rcT(x.rect_key===p.rect.key?'linesChanged':'oldRect'))}</span>`:''}</span>
+    ${can?`<button data-rcrepdel title="${esc(rcT('del'))}" style="padding:1px 7px">✕</button>`:''}</div>`).join('');
+  return `<h4>${esc(rcT('rep'))}</h4>${make}${list}`;
+}
+function rugReconRepeatBind(E,p){
+  const q=s=>E.querySelector(s);
+  q('#rcPick')&&(q('#rcPick').onclick=()=>{R.rpPick=!R.rpPick;R.rcAdd=false;rugSide();});
+  q('#rcSide')&&(q('#rcSide').onchange=e=>{R.rpSide=e.target.value;rugSide();});
+  q('#rcUnroll')&&(q('#rcUnroll').onclick=()=>rcCreateStrip(p,q('#rcA').value,q('#rcB').value));
+  E.querySelectorAll('[data-rcrep]').forEach(d=>d.onclick=e=>{const id=d.dataset.rcrep;
+    if(e.target.closest('[data-rcrepdel]'))rugReconSend({action:'repeat_delete',id});else rcOpen(id);});
+}
+// нижняя панель: развёрнутая полоса сверху, она же с повтором снизу — в одном масштабе
+function rcDock(){
+  const D=$('rcDock');if(!D)return;
+  const S=R.recon&&R.rug&&R.recon.rid===R.rug.id?R.recon.d:null,p=S&&S.project,x=p&&!S.readonly?rcCur(p):null,img=$('rgImg');
+  if(!x||x.rect_key!==p.rect.key){D.hidden=true;D.innerHTML='';return;}
+  if(!img||!img.complete||!img.naturalWidth){img&&img.addEventListener('load',()=>{rcDock();rugDraw();},{once:true});return;}
+  if(x.link){const link=rcLink(p,x);if(link)rcLinkDock(D,p,x,link,img,S);return;}
+  const can=!rro()&&!(S.stale&&S.stale.rect),L=x.a1-x.a0,set=x.start!=null,op=rcOpacity(p,x),dis=can&&set?'':'disabled';
+  const num=(k,label,val,min,max)=>`<label>${esc(rcT(label))} <input id="rp_${k}" type="number" step="1" min="${min}" max="${max}" value="${val==null?'':val}" style="width:78px" ${k==='start'||k==='end'?(can?'':'disabled'):dis}></label>`;
+  const old=D.querySelector('#rpScroll'),keep=old?old.scrollLeft:0;
+  D.hidden=false;D.style.cssText='border-top:1px solid var(--ln);padding:6px 10px 52px;background:var(--pan);flex:none';   // снизу — место под листалку ковров
+  // целые копии внутри стороны и то, что осталось до её концов
+  const u=set?x.end-x.start:0,first=set?((x.start+x.phase)%x.step+x.step)%x.step:0,n=set&&first+u<=L?Math.floor((L-first-u)/x.step)+1:0,r1=v=>Math.round(v*10)/10;
+  D.innerHTML=`<div class="rgrow" style="flex-wrap:wrap;gap:10px;align-items:center">
+    <b>${esc(rcT('rep'))} · ${esc(rcT(RC_SIDES[x.side]))} · ${Math.round(x.d0)}–${Math.round(x.d1)} px</b>
+    ${num('start','rStart',x.start,0,L)}${num('end','rEnd',x.end,0,L)}${num('step','rStep',x.step,4,L)}${num('phase','rPhase',set?x.phase:null,-L,L)}
+    <label>${esc(rcT('mirror'))} <select id="rp_mirror" ${dis}>${[['none','mNone'],['alternate','mAlt'],['all','mAll']].map(([v,k])=>`<option value="${v}" ${x.mirror===v?'selected':''}>${esc(rcT(k))}</option>`).join('')}</select></label>
+    <label>${esc(rcT('opacity'))} <input id="rp_op" type="range" min="0" max="1" step="0.05" value="${op}" ${set?'':'disabled'}></label>
+    <label><input type="checkbox" id="rp_rug" ${R.rpOnRug!==false?'checked':''}> ${esc(rcT('onRug'))}</label>
+    <select id="rp_zoom">${[1,2,4].map(z=>`<option value="${z}" ${(R.rpZoom||1)===z?'selected':''}>×${z}</option>`).join('')}</select>
+    <button id="rp_undo" ${can&&S.can_undo?'':'disabled'}>${esc(rcT('undo'))}</button>
+    ${rcRepStale(p,x)?`<span class="rcmsg">⚠ ${esc(rcT('linesChanged'))}</span>${can?`<button id="rp_rebuild">${esc(rcT('rebuild'))}</button>`:''}`:''}
+    <button id="rp_close" title="${esc(rcT('close'))}">✕</button></div>
+    <div id="rpScroll" style="overflow:auto;max-height:36vh"><p class="mut" style="margin:4px 0 2px">${esc(rcT('src'))}</p><canvas id="rpSrc" style="display:block;cursor:ew-resize;touch-action:none"></canvas>
+    <p class="mut" style="margin:4px 0 2px">${esc(rcT('prev'))}${set?` · ${n} ${esc(rcT('copies'))} · ${esc(rcT('rest'))} ${n?r1(first):r1(L)} / ${n?r1(L-first-(n-1)*x.step-u):0} px`:''}</p><canvas id="rpPrev" style="display:block"></canvas></div>`;
+  const strip=rcStrip(img,p,x),A=D.querySelector('#rpSrc'),B=D.querySelector('#rpPrev');
+  const sc=Math.max(0.2,(D.clientWidth-24)/L)*(R.rpZoom||1);
+  [A,B].forEach(c=>{c.width=Math.round(L*sc);c.height=Math.max(1,Math.round((x.d1-x.d0)*sc));});
+  const paint=(sel)=>{const g=A.getContext('2d');g.drawImage(strip,0,0,A.width,A.height);
+    if(sel){const[a,b]=sel;g.fillStyle='rgba(255,255,255,.16)';g.fillRect(a*sc,0,(b-a)*sc,A.height);
+      g.fillStyle='#7cff6b';g.fillRect(a*sc-1,0,2,A.height);g.fillStyle='#ff5c5c';g.fillRect(b*sc-1,0,2,A.height);}};
+  const preview=opacity=>{const g=B.getContext('2d');g.globalAlpha=1;g.drawImage(strip,0,0,B.width,B.height);
+    if(set){g.globalAlpha=opacity;g.drawImage(rcLayer(strip,x),0,0,B.width,B.height);g.globalAlpha=1;}};
+  paint(set?[x.start,x.end]:null);preview(op);
+  D.querySelector('#rpScroll').scrollLeft=keep;
+  const send=body=>rugReconSend({action:'repeat_update',id:x.id,...body});
+  if(can){
+    const at=e=>Math.round(Math.max(0,Math.min(L,(e.clientX-A.getBoundingClientRect().left)/sc))*10)/10;
+    A.onpointerdown=e=>{if(e.button!==0)return;const s=at(e),near=v=>v!=null&&Math.abs(v-s)*sc<7;
+      const edge=near(x.start)?'start':near(x.end)?'end':null,fix=edge==='start'?x.end:edge==='end'?x.start:s;let cur=null;
+      A.setPointerCapture(e.pointerId);
+      A.onpointermove=m=>{const v=at(m);cur=[Math.min(fix,v),Math.max(fix,v)];paint(cur);};
+      A.onpointerup=()=>{A.onpointermove=A.onpointerup=null;
+        if(!cur||cur[1]-cur[0]<4){paint(set?[x.start,x.end]:null);return;}
+        send(edge?{start:cur[0],end:cur[1]}:{start:cur[0],end:cur[1],step:Math.round((cur[1]-cur[0])*100)/100});};};
+  }
+  ['start','end'].forEach(k=>D.querySelector('#rp_'+k).onchange=()=>{const a=D.querySelector('#rp_start').value,b=D.querySelector('#rp_end').value;
+    if(a!==''&&b!=='')send({start:+a,end:+b});});
+  ['step','phase'].forEach(k=>D.querySelector('#rp_'+k).onchange=e=>{if(e.target.value!=='')send({[k]:+e.target.value});});
+  D.querySelector('#rp_mirror').onchange=e=>send({mirror:e.target.value});
+  D.querySelector('#rp_op').oninput=e=>{preview(+e.target.value);const o=$('rcRepImg');if(o)o.setAttribute('opacity',e.target.value);};
+  D.querySelector('#rp_op').onchange=e=>{if(can)rugReconSend({action:'repeat_view',id:x.id,opacity:+e.target.value});else{(p.view=p.view||{})[x.id]=+e.target.value;}};
+  D.querySelector('#rp_rug').onchange=e=>{R.rpOnRug=e.target.checked;rugDraw();};
+  D.querySelector('#rp_zoom').onchange=e=>{R.rpZoom=+e.target.value;R.rpFit=true;rcDock();};
+  D.querySelector('#rp_undo').onclick=()=>rugReconSend({action:'undo'});
+  D.querySelector('#rp_rebuild')&&(D.querySelector('#rp_rebuild').onclick=()=>send({rebuild:true}));
+  D.querySelector('#rp_close').onclick=()=>{R.rpId=null;rugSide();rugDraw();};
+  if(R.rpFit){R.rpFit=false;rugFit();}
+}
+
+// ---------- T-159: редактор кайм на шаге ② — полоса, схема или фрагмент фото, «по кругу», предпросмотр ----------
+// Проект один и тот же с ④ (R.recon): вкладки ничего друг у друга не копируют
+Object.assign(RC_T.ru,{pitch:'Шаг на выбранных сторонах, px',autoPitch:'По схеме',fromPhoto:'Взять шаг с фото',kBook:'кн.',kHint:'кандидат для Qaraqaşlı',kNoRep:'повтор в матрице не найден',kWidth:'Ширина полосы',kFit:'Семейства по ширине (подсказка)',kEdge:'Все каймы',kAll:'Весь каталог',kPhotoP:'Раппорт на фото, px',kNear:'только близкие по пропорции и раппорту (±30%)',kOnlyRep:'только с повтором в матрице',s2Layers:'Поле и слои',s2Strips:'Кайма и узор',s2Hint:'Наведите на промежуток между двумя линиями и кликните по полосе.',s2Lines:'Линии',s2Strip:'Полоса',s2None:'Полоса не выбрана.',s2Schemes:'Схемы бордюров',s2Photo:'Фрагмент фото',s2Search:'ID, название или «табл. 147»',s2PhotoHint:'Протяните по развёрнутой полосе от начала до конца мотива.',s2Found:'найдено',s2More:'ещё',s2NoMatrix:'У этой схемы нет матрицы.',s2NoLocal:'в локальной копии (data/work) матрицы нет — взята из набора',s2Local:'матрица из локальной копии',s2Round:'По кругу',s2Matched:'подобрано',s2Ambig:'неоднозначно — выберите полосу',s2NoStrips:'нет полос',s2Origin:'выбранная',s2Skip:'— не заполнять —',s2One:'Только эта сторона',s2All:'Все подобранные',s2Preview:'Предпросмотр на ковре (не сохранено)',s2Apply:'Применить',s2Cancel:'Отмена',s2Links:'Узоры по кругу',s2Edit:'② Кайма',s2Palette:'Палитра',s2Cycle:'Цикл цвета тела',s2Flip:'Перевернуть по глубине',s2Partial:'неполных',s2Grid:'Сетка схемы',s2Depth:'глубина',s2Width:'ширина',s2Zoom:'Масштаб',s2Create:'Создайте проект, чтобы работать с полосами.'});
+Object.assign(RC_T.en,{pitch:'Pitch on selected sides, px',autoPitch:'From scheme',fromPhoto:'Use photo pitch',kBook:'book',kHint:'Qaraqaşlı candidate',kNoRep:'no repeat found in the matrix',kWidth:'Strip width',kFit:'Families by width (hint)',kEdge:'All borders',kAll:'Whole catalog',kPhotoP:'Repeat on photo, px',kNear:'only close in shape and repeat (±30%)',kOnlyRep:'only with a repeat in the matrix',s2Layers:'Field and layers',s2Strips:'Border and motif',s2Hint:'Hover between two lines and click the strip.',s2Lines:'Lines',s2Strip:'Strip',s2None:'No strip selected.',s2Schemes:'Border schemes',s2Photo:'Photo fragment',s2Search:'ID, name or “table 147”',s2PhotoHint:'Drag on the unrolled strip from the start to the end of the motif.',s2Found:'found',s2More:'more',s2NoMatrix:'This scheme has no matrix.',s2NoLocal:'no matrix in the local copy (data/work) — taken from the bundle',s2Local:'matrix from the local copy',s2Round:'All around',s2Matched:'matched',s2Ambig:'ambiguous — choose the strip',s2NoStrips:'no strips',s2Origin:'selected',s2Skip:'— leave empty —',s2One:'This side only',s2All:'All matched',s2Preview:'Preview on the rug (not saved)',s2Apply:'Apply',s2Cancel:'Cancel',s2Links:'Motifs around',s2Edit:'② Border',s2Palette:'Palette',s2Cycle:'Body colour cycle',s2Flip:'Flip in depth',s2Partial:'partial',s2Grid:'Scheme grid',s2Depth:'depth',s2Width:'width',s2Zoom:'Zoom',s2Create:'Create a project to work with strips.'});
+Object.assign(RC_T.az,{pitch:'Seçilmiş tərəflərdə addım, px',autoPitch:'Sxem üzrə',fromPhoto:'Fotodakı addım',kBook:'kitab',kHint:'Qaraqaşlı üçün namizəd',kNoRep:'matrisdə təkrar tapılmayıb',kWidth:'Zolağın eni',kFit:'Enə görə ailələr (ipucu)',kEdge:'Bütün haşiyələr',kAll:'Bütün kataloq',kPhotoP:'Fotoda təkrar, px',kNear:'yalnız nisbət və təkrarı yaxın olanlar (±30%)',kOnlyRep:'yalnız matrisdə təkrarı olanlar',s2Layers:'Sahə və qatlar',s2Strips:'Haşiyə və naxış',s2Hint:'İki xətt arasındakı zolağın üstünə gəlib klikləyin.',s2Lines:'Xətlər',s2Strip:'Zolaq',s2None:'Zolaq seçilməyib.',s2Schemes:'Haşiyə sxemləri',s2Photo:'Foto parçası',s2Search:'ID, ad və ya «147»',s2PhotoHint:'Açılmış zolaqda motivin əvvəlindən sonuna qədər dartın.',s2Found:'tapılıb',s2More:'daha',s2NoMatrix:'Bu sxemin matrisi yoxdur.',s2NoLocal:'yerli nüsxədə (data/work) matris yoxdur — toplusundan götürülüb',s2Local:'matris yerli nüsxədən',s2Round:'Bütün tərəflər',s2Matched:'uyğunlaşdırılıb',s2Ambig:'birmənalı deyil — zolağı seçin',s2NoStrips:'zolaq yoxdur',s2Origin:'seçilən',s2Skip:'— doldurma —',s2One:'Yalnız bu tərəf',s2All:'Uyğun olanların hamısı',s2Preview:'Xalçada ilkin baxış (yadda saxlanmayıb)',s2Apply:'Tətbiq et',s2Cancel:'Ləğv et',s2Links:'Dövrə naxışları',s2Edit:'② Haşiyə',s2Palette:'Palitra',s2Cycle:'Gövdə rənginin dövrü',s2Flip:'Dərinliyə görə çevir',s2Partial:'natamam',s2Grid:'Sxem toru',s2Depth:'dərinlik',s2Width:'en',s2Zoom:'Miqyas',s2Create:'Zolaqlarla işləmək üçün layihə yaradın.'});
+Object.assign(RC_T.ru,{capCorners:'Закрыть углы верхней и нижней полосами',turns:'До поворотов по соседним линиям',cut:'Без разделителей',whole:'Вся схема',trimRows:'Убрать ряды сверху / снизу'});
+Object.assign(RC_T.en,{capCorners:'Cover corners with top and bottom strips',turns:'Extend to adjacent turns',cut:'Without guards',whole:'Full scheme',trimRows:'Trim rows at top / bottom'});
+Object.assign(RC_T.az,{capCorners:'Küncləri üst və alt zolaqlarla ört',turns:'Qonşu döngələrə qədər',cut:'Ayırıcısız',whole:'Tam sxem',trimRows:'Yuxarıdan / aşağıdan sətir kəs'});
+const rcS2=()=>R.step==='structure'&&R.s2==='strips';
+const rcOn=()=>R.step==='recon'||rcS2()||fdMode();
+function rcModeGet(){try{return localStorage.getItem('cps_s2mode')==='strips'?'strips':'layers';}catch(e){return 'layers';}}
+function rcModeSet(m){R.s2=m;try{localStorage.setItem('cps_s2mode',m);}catch(e){}
+  R.fldEd=null;R.rcAdd=false;R.rpPick=false;R.tool=m==='strips'?'hand':'box';R.fitNext=true;rugRender();}
+const rcModeBar=()=>`<div class="rgrow" style="gap:4px;margin-bottom:8px">${[['layers','s2Layers'],['strips','s2Strips']].map(([m,k])=>`<button data-s2mode="${m}" class="${R.s2===m?'pri':''}" style="flex:1">${esc(rcT(k))}</button>`).join('')}</div>`;
+const rcModeBind=E=>E.querySelectorAll('[data-s2mode]').forEach(b=>b.onclick=()=>{if(R.s2!==b.dataset.s2mode)rcModeSet(b.dataset.s2mode);});
+function rcProject(){const S=R.recon&&R.rug&&R.recon.rid===R.rug.id?R.recon.d:null;return S&&!S.error&&!S.readonly&&!(S.stale&&S.stale.rect)?S.project:null;}
+
+// полосы стороны: промежутки между соседними ручными линиями; найденные без подтверждения полосу не режут
+function rcStrips(p,side){const l=rcManual(p,side),f=p.frame.field,across=side==='top'||side==='bottom',a0=across?f[0]:f[1],a1=a0+(across?f[2]:f[3]),out=[];
+  for(let i=0;i+1<l.length;i++)if(l[i+1].lo-l[i].hi>=3)out.push({side,a:l[i].id,b:l[i+1].id,d0:l[i].hi,d1:l[i+1].lo,a0,a1,rect_key:p.rect.key});
+  return out;}
+function rcStripAt(p,X,Y){
+  for(const side of Object.keys(RC_SIDES)){const across=side==='top'||side==='bottom',s=across?X:Y,d=across?Y:X;
+    const hit=rcStrips(p,side).find(x=>d>=x.d0&&d<x.d1&&s>=x.a0&&s<x.a1);if(hit)return hit;}
+  return null;}
+const rcSelStrip=p=>p&&R.sel2?rcStrips(p,R.sel2.side).find(x=>x.a===R.sel2.a&&x.b===R.sel2.b)||null:null;
+const rcRect=x=>x.side==='top'||x.side==='bottom'?[x.a0,x.d0,x.a1-x.a0,x.d1-x.d0]:[x.d0,x.a0,x.d1-x.d0,x.a1-x.a0];
+function rcHover(e){
+  const g=$('rcHover');if(!g)return;const p=rcProject();
+  let x=null;if(p&&rcS2()&&!R.drag&&!R.rcAdd){const q=rugPt(e);x=rcStripAt(p,q.u*p.rect.w,q.v*p.rect.h);}
+  if(!x){g.innerHTML='';return;}
+  const kx=R.iw/p.rect.w,ky=R.ih/p.rect.h,[X,Y,W,H]=rcRect(x);
+  g.innerHTML=`<rect data-hover="${x.side}:${x.a}:${x.b}" x="${X*kx}" y="${Y*ky}" width="${W*kx}" height="${H*ky}" fill="#ffd54a" fill-opacity=".28" stroke="#ffd54a" stroke-width="${2/R.z}"/>`;
+}
+function rcSelect(x){
+  if(R.src2)delete R.src2.pitch;
+  R.sel2={side:x.side,a:x.a,b:x.b};R.frag=null;R.photoP=undefined;R.fam='fit';R.catN=K_PAGE;R.match=null;R.matchPick={};R.rpId=null;R.draftOn={[x.side]:true};
+  if(R.src2&&R.src2.kind==='photo')R.src2=null;
+  rcMatch();rugSide();rugDraw();
+}
+async function rcMatch(){
+  const p=rcProject(),s=R.sel2;if(!p||!s)return;const rid=R.rug.id;
+  try{const m=await api(`/api/rugs/${encodeURIComponent(rid)}/recon/match?a=${s.a}&b=${s.b}`);
+    if(!R.rug||R.rug.id!==rid||R.sel2!==s)return;R.match=m;
+    Object.keys(m.sides).forEach(k=>{const v=m.sides[k];R.matchPick[k]=v.best?v.best.join(':'):'';R.draftOn[k]=k===s.side;});
+    rugSide();rugDraw();}
+  catch(e){fail(e);}
+}
+
+// цвета схемы → canvas одного раппорта; body — цвет «тела» этой копии из цикла
+function rcTileCanvas(tile,palette,body){
+  const c=rcCanvas(tile.period,tile.depth),g=c.getContext('2d'),last=palette.length-1;
+  tile.rows.forEach((row,d)=>{for(let s=0;s<row.length;s++){const ch=row[s],i=ch==='.'?0:(parseInt(ch,36)||0);
+    g.fillStyle=i===last&&body?body:(palette[i]||palette[last]||'#000');g.fillRect(s,d,1,1);}});
+  return c;}
+// образцы связи: по одному canvas на цвет цикла
+function rcSamples(img,p,link){
+  const s=link.source;let list;
+  if(s.kind==='scheme')list=(link.cycle&&link.cycle.length?link.cycle:[null]).map(c=>rcTileCanvas(s,link.palette,c));
+  else{if(s.rect_key!==p.rect.key)return null;const st=rcStrip(img,p,s),c=rcCanvas(s.s1-s.s0,s.d1-s.d0);c.getContext('2d').drawImage(st,s.s0,0,s.s1-s.s0,s.d1-s.d0,0,0,c.width,c.height);list=[c];}
+  return list;}
+// копии образца вдоль стороны: phase + k·step, ширина копии = шаг; у краёв обрезаются, остаток не растягивается
+function rcCopies(x){const L=x.a1-x.a0,out=[];
+  for(let k=Math.floor((-x.step-x.phase)/x.step);x.phase+k*x.step<L;k++){const at=x.phase+k*x.step;
+    if(at+x.step>0.01&&at<L-0.01)out.push({k,at,full:at>=-0.01&&at+x.step<=L+0.01});}
+  return out;}
+function rcLinkLayer(img,p,x,link,grid){
+  const samples=rcSamples(img,p,link);if(!samples)return null;
+  const L=x.a1-x.a0,H=x.d1-x.d0,q=2,c=rcCanvas(L*q,H*q),g=c.getContext('2d');g.scale(c.width/L,c.height/H);
+  g.imageSmoothingEnabled=link.source.kind!=='scheme';
+  rcCopies(x).forEach(({k,at})=>{const n=samples.length,src=samples[((k%n)+n)%n],flip=x.mirror==='all'||(x.mirror==='alternate'&&Math.abs(k)%2===1);
+    g.save();g.translate(at+(flip?x.step:0),link.flip?H:0);g.scale(flip?-1:1,link.flip?-1:1);g.drawImage(src,0,0,x.step+0.15,H);g.restore();
+    if(grid&&link.source.kind==='scheme'){g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=H/c.height;g.beginPath();
+      for(let i=0;i<=link.source.period;i++){const t=at+i*x.step/link.source.period;g.moveTo(t,0);g.lineTo(t,H);}
+      for(let i=0;i<=link.source.depth;i++){const t=i*H/link.source.depth;g.moveTo(at,t);g.lineTo(at+x.step,t);}g.stroke();}});
+  return c;}
+function rcBack(layer,x){
+  const across=x.side==='top'||x.side==='bottom',c=rcCanvas(across?layer.width:layer.height,across?layer.height:layer.width),g=c.getContext('2d');
+  if(x.side==='bottom'){g.translate(c.width,c.height);g.rotate(Math.PI);}
+  else if(x.side==='right'){g.translate(c.width,0);g.rotate(Math.PI/2);}
+  else if(x.side==='left'){g.translate(0,c.height);g.rotate(-Math.PI/2);}
+  g.drawImage(layer,0,0);return c.toDataURL();}
+function rcLinkUrl(img,p,x,link){
+  const key=[img.src,p.rect.key,x.side,x.d0,x.d1,x.a0,x.a1,x.step,x.phase,x.mirror,link.flip,JSON.stringify([link.source,link.palette,link.cycle])].join('|');
+  R.rcUrls=R.rcUrls||new Map();
+  if(!R.rcUrls.has(key)){const l=rcLinkLayer(img,p,x,link);if(!l)return '';if(R.rcUrls.size>24)R.rcUrls.clear();R.rcUrls.set(key,rcBack(l,x));}
+  return R.rcUrls.get(key);}
+const rcLink=(p,x)=>x&&x.link?(p.links||[]).find(l=>l.id===x.link):null;
+
+// черновик «по кругу»: то, что увидит владелец до «Применить»
+function rcEnds(p,stops,a0,a1){
+  const edges=stops.map(id=>p.guides.find(g=>g.id===id&&!g.removed&&g.rect_key===p.rect.key));
+  return {a0:stops[0]?edges[0]?.lo:a0,a1:stops[1]?edges[1]?.hi:a1};
+}
+function rcTrimTile(tile,trim){
+  if(!trim)return tile;
+  const [a,b]=trim;
+  return {...tile,rows:tile.rows.slice(a,tile.depth-b),depth:tile.depth-a-b,trim};
+}
+function rcDraft(p){
+  const x=rcSelStrip(p),src=R.src2;if(!x||!src)return null;
+  let link,sample;
+  if(src.kind==='scheme'){sample=rcTrimTile(src.scheme.tile,src.trim);
+    link={id:'draft',source:{...sample,kind:'scheme'},palette:src.scheme.palette,cycle:[],flip:!!R.draftFlip};}
+  else{if(!R.frag)return null;link={id:'draft',source:{...x,kind:'photo',s0:R.frag[0],s1:R.frag[1]},palette:[],cycle:[],flip:!!R.draftFlip};}
+  const sides=[];
+  Object.keys(RC_SIDES).forEach(side=>{
+    if(!R.draftOn[side])return;
+    const pick=side===x.side?`${x.a}:${x.b}`:(R.matchPick||{})[side];if(!pick)return;
+    const st=rcStrips(p,side).find(v=>`${v.a}:${v.b}`===pick);if(!st)return;
+    if(src.kind==='scheme'&&src.turns!==false){
+      const ends=side==='top'||side==='bottom'?['left','right']:['top','bottom'];
+      const stops=ends.map((k,i)=>{
+        const choice=k===x.side?x.a+':'+x.b:R.matchPick[k];
+        const v=rcStrips(p,k).find(z=>z.a+':'+z.b===choice);
+        if(!v)return null;
+        const cover=src.capCorners&&(side==='top'||side==='bottom');
+        return cover?(i?v.b:v.a):(i?v.a:v.b);
+      });
+      if(stops.some(Boolean))Object.assign(st,{stops},rcEnds(p,stops,st.a0,st.a1));
+    }
+    const depth=st.d1-st.d0,nat=src.kind==='scheme'?sample.period*depth/sample.depth:(R.frag[1]-R.frag[0])*depth/(x.d1-x.d0);
+    sides.push({...st,step:Math.round(Math.max(4,Math.min(st.a1-st.a0,src.pitch||nat))*100)/100,phase:0,mirror:'none'});});
+  return {link,sides};
+}
+async function rcApply(){
+  const p=rcProject(),d=rcDraft(p);if(!d||!d.sides.length)return;
+  const src=R.src2.kind==='scheme'?{kind:'scheme',id:R.src2.scheme.id,trim:R.src2.trim}:{kind:'photo',a:R.sel2.a,b:R.sel2.b,s0:R.frag[0],s1:R.frag[1]};
+  const n=p.next_repeat||0;
+  await rugReconSend({action:'link_apply',source:src,flip:!!R.draftFlip,sides:d.sides.map(s=>({a:s.a,b:s.b,stops:s.stops,...(R.src2.pitch?{step:s.step}:{})}))});
+  const q=rcProject();if(!q)return;
+  if((q.next_repeat||0)>n){R.src2=null;R.frag=null;
+    const mine=q.repeats.find(r=>r.link&&r.side===R.sel2.side&&r.guides.includes(R.sel2.a));
+    if(mine)rcOpen(mine.id);else{rugSide();rugDraw();}}
+}
+function rcRepeatsSvg(p,kx,ky,sw){
+  const img=$('rgImg');if(R.rcOrig||!img||!img.complete||!img.naturalWidth)return '';
+  const draft=rcS2()?rcDraft(p):null,busy=new Set(draft?draft.sides.map(s=>s.side):[]);
+  const box=(x,color,dash)=>{const[X,Y,W,H]=rcRect(x);return `<rect x="${X*kx}" y="${Y*ky}" width="${W*kx}" height="${H*ky}" fill="none" stroke="${color}" stroke-width="${sw(1.2)}" ${dash?`stroke-dasharray="${sw(5)} ${sw(4)}"`:''} style="pointer-events:none"/>`;};
+  const image=(x,url,op,attr)=>{const[X,Y,W,H]=rcRect(x);return url?`<image ${attr} href="${url}" x="${X*kx}" y="${Y*ky}" width="${W*kx}" height="${H*ky}" preserveAspectRatio="none" opacity="${op}" style="pointer-events:none"/>`:'';};
+  let h='';
+  rcRepeats(p).forEach(x=>{const link=rcLink(p,x),cur=R.rpId===x.id;
+    if(x.rect_key!==p.rect.key||busy.has(x.side)&&link)return;
+    if(link){if(R.rpOnRug!==false)h+=image(x,rcLinkUrl(img,p,x,link),rcOpacity(p,x),`data-rcimg="${x.side}" data-link="${link.id}" ${cur?'id="rcRepImg"':''}`);if(cur)h+=box(x,'#fff');}});
+  const own=rcCur(p);if(own&&!own.link)h+=rugReconRepeatSvg(p,kx,ky,sw);
+  if(draft)draft.sides.forEach(x=>{h+=image(x,rcLinkUrl(img,p,x,draft.link),0.75,`data-rcdraft="${x.side}"`)+box(x,'#7cff6b',true);});
+  const sel=rcS2()?rcSelStrip(p):null;if(sel)h+=box(sel,'#ffd54a');
+  return h;
+}
+
+// каталог схем. Семейство и номер по книге — классификатор Керимова из каталога узоров (kGet/kMatch);
+// список приходит без матриц, матрицы — только для показанных строк
+const K_PAGE=16;
+const rcNear=ratio=>ratio>=0.70&&ratio<=1.30;
+const rcGuardCut=(id,depth)=>id==='t148_f02'&&depth===25?[4,4]:null;
+function rcCandidate(it,H,P,selected,near){
+  // Only suggest the verified guard crop when filtering. Never change a user's selection.
+  let trim=selected?selected.trim:null;
+  const cut=rcGuardCut(it.id,it.depth);
+  if(!selected&&near&&P&&cut&&!rcNear(it.period*H/it.depth/P))trim=cut;
+  const depth=trim?it.depth-trim[0]-trim[1]:it.depth,nat=it.period*H/depth;
+  return {it,trim,nat,ratio:P?nat/P:null};
+}
+async function rcSchemeIndex(){
+  if(R.idx&&(R.idx.loading||R.idx.items))return;
+  R.idx={loading:true};
+  try{const d=await api('/api/recon/schemes/index');R.idx={items:d.items,noMatrix:new Set(d.no_matrix)};}
+  catch(e){R.idx={error:e.message||String(e)};}
+  rcCatalog();
+}
+function rcPeriod(strip){
+  // Compare colour and contour independently. Limit samples per lag on large photos.
+  const W=strip.width,H=strip.height,max=Math.min(240,Math.floor(W/2));
+  const empty={pitch:null,cycle:null};
+  if(W<24||H<3)return empty;
+  const d=strip.getContext('2d').getImageData(0,0,W,H).data;
+  const edge=new Uint8Array(W*H),strideY=Math.max(1,Math.ceil((H-2)/16));
+  const delta=(a,b)=>Math.max(Math.abs(d[a]-d[b]),Math.abs(d[a+1]-d[b+1]),Math.abs(d[a+2]-d[b+2]));
+  for(let y=1;y<H-1;y+=strideY)for(let x=1;x<W-1;x++){
+    const j=y*W+x,i=4*j;
+    edge[j]=Math.min(72,Math.max(0,Math.max(delta(i-4,i+4),delta(i-4*W,i+4*W))-12));
+  }
+  const shape=[],rgb=[];
+  for(let p=1;p<=max;p++){
+    let a=0,b=0,n=0;
+    for(let y=1;y<H-1;y+=strideY){
+      const step=Math.max(1,Math.ceil((W-p)/420));
+      for(let x=1+y%step;x<W-p-1;x+=step){
+        const j=y*W+x;
+        a+=Math.abs(edge[j]-edge[j+p]);b+=delta(j*4,(j+p)*4);n++;
+      }
+    }
+    shape[p]=a/n;rgb[p]=b/n;
+  }
+  function peak(e,floor,limit){
+    const median=e.slice(1).sort((a,b)=>a-b)[Math.floor(max/2)];
+    if(median<floor)return null;
+    const dips=[];
+    for(let p=8;p<=limit;p++){
+      if(e[p]<e[p-2]&&e[p]<median*.62&&e[p]<e[p-1]&&(p===max||e[p]<=e[p+1]))dips.push(p);
+    }
+    const best=Math.min(...dips.map(p=>e[p]));
+    return dips.find(p=>e[p]<=best+median*.15)||null;
+  }
+  let contour=peak(shape,1.5,Math.min(max,Math.floor(W/3)));
+  const color=peak(rgb,5,max);
+  if(!contour){
+    // Blurred photographs: require a colour cycle and matching intermediate
+    // dips in both signals. One isolated match is insufficient.
+    const median=e=>e.slice(1).sort((a,b)=>a-b)[Math.floor(max/2)];
+    const sm=median(shape),rm=median(rgb);
+    if(sm<1.5||rm<5)return empty;
+    const best=Math.min(...rgb.slice(8));
+    const full=rgb.findIndex((v,i)=>i>=8&&v<=Math.min(.72*rm,best+.05*rm)&&v<rgb[i-1]&&(i===max||v<=rgb[i+1]));
+    if(full<16||rgb[full]>.72*rm||shape[full]>.91*sm)return empty;
+    for(let n=4;n>=2;n--){
+      const pitch=full/n;
+      if(pitch<8||pitch*3>W)continue;
+      let hits=0;
+      for(let k=1;k<n;k++){
+        const i=Math.round(k*pitch);
+        if([i-2,i-1,i,i+1,i+2].some(j=>j>=7&&shape[j]<.89*sm&&rgb[j]<.9*rm
+            &&shape[j]<=shape[j-1]&&shape[j]<=shape[j+1]))hits++;
+      }
+      if(hits>=Math.min(2,n-1)&&rgb[Math.round(pitch)]>rgb[full]+5)return {pitch:Math.round(pitch*100)/100,cycle:full};
+    }
+    return empty;
+  }
+  // Half-pixel pitch: a perfect double can beat both neighbouring integer shifts.
+  if(contour%2===1&&contour>=17){
+    const lo=Math.floor(contour/2),hi=lo+1;
+    const baseline=shape.slice(1).sort((a,b)=>a-b)[Math.floor(max/2)];
+    if(Math.max(shape[lo],shape[hi])<baseline*.47&&shape[lo]<shape[lo-1]&&shape[hi]<shape[hi+1])contour/=2;
+  }
+  // A longer RGB period is evidence for a cycle only at an integer multiple of the motif.
+  const count=Math.round(color/contour);
+  const cycle=color&&count>=2&&Math.abs(color-count*contour)<=Math.max(1,count/2)
+    &&Math.min(rgb[Math.floor(contour)],rgb[Math.ceil(contour)])>rgb[color]+5?count*contour:null;
+  return {pitch:contour,cycle};
+}
+// подсказка по ширине: доля полосы в отступе поля своей стороны. Это эвристика Studio, в книге таких размеров нет
+function rcWidthFamilies(p,x){
+  const f=p.frame.field,m={top:f[1],left:f[0],right:p.rect.w-f[0]-f[2],bottom:p.rect.h-f[1]-f[3]}[x.side],rel=(x.d1-x.d0)/(m||1);
+  const families=r=>r<0.09?['su','bead']:r<0.15?['bead','chain','entry']:r<0.22?['small','entry','chain']:r<0.3?['small','main']:['main'];
+  // One pixel of guide uncertainty must not remove a family at a threshold.
+  const px=1/(m||1);
+  return {rel,keys:[...new Set([...families(rel),...families(rel-px),...families(rel+px)])]};
+}
+const rcRugHinted=()=>/(qara|gara)(g|ğ|q)a(ş|s|sh)l|[кг]арагашл/i.test(`${R.rug&&R.rug.title||''} ${R.rug&&R.rug.composition||''}`);
+// отобранный и отсортированный список для выбранной полосы
+function rcCandidates(p,x){
+  const q=(R.catQ||'').trim(),H=x.d1-x.d0,P=R.photoP,fit=rcWidthFamilies(p,x),fam=R.fam||'fit';
+  let list=R.idx.items.map(it=>{
+    const chosen=R.src2?.scheme?.id===it.id?R.src2:null;
+    return {...rcCandidate(it,H,P,chosen,!q&&R.onlyNear),k:kGet(it)};});
+  if(q)list=list.filter(c=>kMatch(c.it,q));          // поиск смотрит во всём каталоге, фильтры не мешают
+  else{
+    list=list.filter(c=>fam==='all'||(fam==='fit'?fit.keys.includes(c.k.key):fam==='edge'?KEDGE.includes(c.k.key):c.k.key===fam));
+    if(R.onlyNear&&P)list=list.filter(c=>rcNear(c.ratio));
+    if(R.onlyRep)list=list.filter(c=>c.it.repeats);
+  }
+  const hint=c=>rcRugHinted()&&c.k.hint?0:1,off=c=>c.ratio?Math.abs(Math.log(c.ratio)):0,exact=c=>c.it.id===q.toLowerCase()||c.k.ref===q?0:1;
+  return list.sort((a,b)=>exact(a)-exact(b)||hint(a)-hint(b)||b.it.repeats-a.it.repeats||off(a)-off(b)||a.it.id.localeCompare(b.it.id,undefined,{numeric:true}));
+}
+function rcThumb(cv,it){const t=rcTileCanvas(it.tile,it.palette),w=cv.width,h=cv.height,g=cv.getContext('2d'),u=t.width*h/t.height;g.imageSmoothingEnabled=false;
+  for(let x=0;x<w;x+=u)g.drawImage(t,x,0,u,h);}
+async function rcTiles(ids){
+  R.tiles=R.tiles||{};const need=ids.filter(i=>!R.tiles[i]);if(!need.length)return false;
+  need.forEach(i=>R.tiles[i]={wait:true});
+  try{const d=await api('/api/recon/schemes?ids='+need.map(encodeURIComponent).join(','));d.items.forEach(t=>R.tiles[t.id]=t);}
+  catch(e){need.forEach(i=>delete R.tiles[i]);fail(e);return false;}
+  return true;
+}
+function rcCatalog(){
+  const E=$('s2List'),p=rcProject(),x=rcSelStrip(p);if(!E||!x)return;const c=R.idx;
+  if(!c||c.loading){E.innerHTML='<span class="spin"></span>';return;}
+  if(c.error){E.innerHTML=`<p class="rcmsg">${esc(c.error)}</p>`;return;}
+  const list=rcCandidates(p,x),shown=list.slice(0,R.catN||K_PAGE),q=(R.catQ||'').trim().toLowerCase();
+  const gone=!list.length&&c.noMatrix.has(q),px=v=>Math.round(v*10)/10;
+  E.innerHTML=`${gone?`<p class="rcmsg" data-nomatrix>⚠ ${esc(rcT('s2NoMatrix'))}</p>`:''}<p class="mut" style="margin:2px 0">${esc(rcT('s2Found'))}: ${list.length}</p>`+
+    shown.map(({it,k,nat,ratio,trim})=>{const on=R.src2&&R.src2.kind==='scheme'&&R.src2.scheme.id===it.id;
+      return `<div data-scheme="${esc(it.id)}" data-family="${k.key}" style="cursor:pointer;margin:4px 0;padding:3px;border:1px solid ${on?'#7cff6b':'var(--ln)'};border-radius:5px">
+      <canvas width="260" height="34" style="width:100%;height:34px;display:block"></canvas>
+      <small><b>${esc(it.id)}</b>${k.ref?` · ${esc(rcT('kBook'))} ${esc(k.ref)}`:''} · ${esc(KF[k.key])}${k.why&&k.why!=='Подпись'?` <span class="mut">(${esc(k.why)})</span>`:''} · ${esc(it.name_az||it.name)}${rcRugHinted()&&k.hint?` · <span style="color:#7cff6b">${esc(rcT('kHint'))}</span>`:''}
+      <br><span class="${ratio&&!rcNear(ratio)?'rcmsg':'mut'}">${trim?`${trim.join('+')==='4+4'&&rcGuardCut(it.id,it.depth)?esc(rcT('cut')):'−'+trim.join(' / ')} · `:''}${esc(rcT('rep'))} ${px(nat)} px${ratio?` · ×${ratio.toFixed(2)}`:''}${it.repeats?'':` · ${esc(rcT('kNoRep'))}`}</span></small></div>`;}).join('')+
+    (shown.length<list.length?`<button id="s2More">${esc(rcT('s2More'))}</button>`:'');
+  const draw=()=>E.querySelectorAll('[data-scheme]').forEach(d=>{const t=(R.tiles||{})[d.dataset.scheme];if(t&&t.tile)rcThumb(d.querySelector('canvas'),{...t,tile:rcTrimTile(t.tile,shown.find(c=>c.it.id===t.id)?.trim)});});
+  draw();rcTiles(shown.map(v=>v.it.id)).then(got=>{if(got)rcCatalog();});
+  E.querySelectorAll('[data-scheme]').forEach(d=>d.onclick=async()=>{const id=d.dataset.scheme;await rcTiles([id]);const t=R.tiles[id];if(!t||!t.tile)return;
+    R.src2={kind:'scheme',scheme:t,trim:shown.find(c=>c.it.id===id)?.trim||undefined};R.rpId=null;rugSide();rugDraw();});
+  const m=E.querySelector('#s2More');if(m)m.onclick=()=>{R.catN=(R.catN||K_PAGE)+K_PAGE;rcCatalog();};
+}
+Object.assign(RC_T.ru,{gridConflict:'Размеры ячейки различаются более чем на 5%. Проверьте шаг сторон.',colorLag:'Возможный цикл цвета',pitchUnknown:'Шаг не определён. Введите вручную.',previewScale:'Масштаб наложения, px/ячейку'});
+Object.assign(RC_T.en,{gridConflict:'Cell sizes differ by over 5%. Check the pitch on each side.',colorLag:'Possible colour cycle',pitchUnknown:'Pitch unknown. Enter it manually.',previewScale:'Overlay scale, px/cell'});
+Object.assign(RC_T.az,{gridConflict:'Xana ölçüləri 5%-dən çox fərqlənir. Tərəflərin addımını yoxlayın.',colorLag:'Mümkün rəng dövrü',pitchUnknown:'Addım tapılmadı. Əl ilə daxil edin.',previewScale:'Önizləmə miqyası, px/xana'});
+function rcCycleText(){
+  const m=R.periodInfo;
+  if(!R.photoP)return rcT('pitchUnknown');
+  return m?.cycle&&m.pitch===R.photoP?rcT('colorLag')+' · '+m.cycle+' px ('+Math.round(m.cycle/m.pitch)+' × '+m.pitch+')':'';
+}
+function rcFilters(p,x){
+  const fit=rcWidthFamilies(p,x),fam=R.fam||'fit';
+  const opt=(v,l)=>`<option value="${v}" ${fam===v?'selected':''}>${esc(l)}</option>`;
+  return `<p class="mut" data-fit="${fit.keys.join(' ')}" style="margin:6px 0 2px">${esc(rcT('kWidth'))} ${Math.round(fit.rel*100)}% → ${fit.keys.map(k=>esc(KF[k])).join(', ')}</p>
+    <select id="s2Fam" style="width:100%">${opt('fit',rcT('kFit'))}${opt('edge',rcT('kEdge'))}${opt('all',rcT('kAll'))}${KEDGE.map(k=>opt(k,KF[k])).join('')}</select>
+    <label class="rgrow" style="gap:6px;margin-top:4px">${esc(rcT('kPhotoP'))} <input id="s2P" type="number" min="4" step="0.01" value="${R.photoP||''}" style="width:80px"></label>
+    <div class="mut" id="s2CycleInfo">${esc(rcCycleText())}</div>
+    <label class="rgrow"><input type="checkbox" id="s2Near" ${R.onlyNear?'checked':''}> ${esc(rcT('kNear'))}</label>
+    <label class="rgrow"><input type="checkbox" id="s2Rep" ${R.onlyRep?'checked':''}> ${esc(rcT('kOnlyRep'))}</label>`;
+}
+function rcGridCheck(sides,tile){
+  // Express every rotated tile in the same rectified X/Y axes before comparing sizes.
+  const cells=sides.map(s=>{
+    const along=s.step/tile.period,across=(s.d1-s.d0)/tile.depth;
+    const [x,y]=['top','bottom'].includes(s.side)?[along,across]:[across,along];
+    return {side:s.side,x,y};
+  });
+  const conflict=['x','y'].some(axis=>{
+    const values=cells.map(c=>c[axis]);
+    if(values.length<2)return false;
+    const mean=values.reduce((a,b)=>a+b,0)/values.length;
+    return Math.max(...values)-Math.min(...values)>mean*.05+1e-9;
+  });
+  return {cells,conflict};
+}
+function rcPitchInfo(){
+  const src=R.src2,x=rcSelStrip(rcProject()),btn=$('s2Measured'),pitch=$('s2Pitch');
+  if(!btn||!pitch||!x||!src?.scheme)return;
+  const tile=rcTrimTile(src.scheme.tile,src.trim);
+  const natural=tile.period*(x.d1-x.d0)/tile.depth;
+  $('s2Natural').textContent=rcT('autoPitch')+' · '+Number(natural.toFixed(2));
+  const {cells,conflict}=rcGridCheck(rcDraft(rcProject())?.sides||[],tile);
+  const st=cells.find(c=>c.side===x.side)||cells[0];
+  $('s2Scale').textContent=st?rcT('previewScale')+' · '+rcT(RC_SIDES[st.side])+' · X '+st.x.toFixed(2)+' / Y '+st.y.toFixed(2):'';
+  $('s2GridWarning').textContent=conflict?rcT('gridConflict'):'';
+  btn.hidden=!(R.photoP>=4&&R.photoP<=Number(pitch.max));
+  btn.textContent=btn.hidden?'':rcT('fromPhoto')+' · '+R.photoP;
+}
+function rcFilterBind(){
+  const set=()=>{R.catN=K_PAGE;rcCatalog();};
+  $('s2Q').oninput=e=>{R.catQ=e.target.value;set();};
+  $('s2Fam').onchange=e=>{R.fam=e.target.value;set();};
+  $('s2P').onchange=e=>{R.photoP=e.target.validity.valid?+e.target.value||null:null;$('s2CycleInfo').textContent=rcCycleText();set();rcPitchInfo();};
+  $('s2Near').onchange=e=>{R.onlyNear=e.target.checked;set();};
+  $('s2Rep').onchange=e=>{R.onlyRep=e.target.checked;set();};
+}
+
+function rcStripPanel(E,r){
+  const S=R.recon&&R.recon.rid===r.id?R.recon.d:null;
+  const done=html=>{const keep=E.scrollTop;E.innerHTML=`<div class="rgform">${rcModeBar()}${html}</div>`;E.scrollTop=keep;rcModeBind(E);};
+  if(!S){done(layH(r.layout)?'<span class="spin"></span>':`<p class="rcmsg">${esc(rgSt('needQuad'))}</p>`);if(layH(r.layout))rugReconLoad(r.id);return;}
+  if(S.error)return done(`<p class="rcmsg">${esc(S.error)}</p>`);
+  if(S.readonly)return done(`<p class="rcmsg" id="rcNewer">⚠ ${esc(rcT('newer'))}</p>`);
+  const ro=rro(),p=S.project,st=S.stale||{};
+  if(!p){done(`<p class="mut">${esc(rcT(S.draft?'s2Create':'noField'))}</p>${ro||!S.draft?'':`<button class="pri" id="rcCreate">${esc(rcT('create'))}</button>`}`);
+    $('rcCreate')&&($('rcCreate').onclick=()=>rugReconSend({action:'create'}));return;}
+  if(st.rect){done(`<p class="rcmsg" id="rcStale">⚠ ${esc(rcT('stRect'))}</p>${ro?'':`<button id="rcRefresh">${esc(rcT('refresh'))}</button>`}`);
+    $('rcRefresh')&&($('rcRefresh').onclick=()=>{if(confirm(rcT('refreshAsk')))rugReconSend({action:'refresh'});});return;}
+  const x=rcSelStrip(p),src=R.src2,tab=R.s2tab||'scheme',draft=rcDraft(p);
+  if(x){
+    const im=$('rgImg'),key=[p.rect.key,im?.src,x.side,x.a,x.b,x.d0,x.d1,x.a0,x.a1].join('|');
+    if(R.photoP===undefined||R.periodKey!==key){
+      R.photoP=undefined;R.periodInfo=null;
+      if(im?.complete&&im.naturalWidth){
+        R.periodInfo=rcPeriod(rcStrip(im,p,x));R.photoP=R.periodInfo.pitch;R.periodKey=key;
+      }
+    }
+  }
+  const label=v=>`${Math.round(v.d0)}–${Math.round(v.d1)} px`;
+  let round='';
+  if(x&&src&&(src.kind==='scheme'||R.frag)){
+    const maxPitch=Math.floor(Math.min(p.frame.field[2],p.frame.field[3]));
+    const pitchUI=src.kind==='scheme'?`
+      <label><input type="checkbox" id="s2Turns" ${src.turns!==false?'checked':''}> ${esc(rcT('turns'))}</label>
+      <label><input type="checkbox" id="s2CapCorners" ${src.capCorners?'checked':''} ${src.turns===false?'disabled':''}> ${esc(rcT('capCorners'))}</label>
+      <div class="muted">${esc(rcT('trimRows'))}</div>
+      <div class="rgrow">${[0,1].map(i=>`<input type="number" id="s2Trim${i}" min="0" max="${src.scheme.tile.depth-1}" value="${src.trim?.[i]||0}" style="width:60px">`).join('')}
+      <button id="s2Whole">${esc(rcT('whole'))}</button></div>
+      ${rcGuardCut(src.scheme.id,src.scheme.tile.depth)?`<button id="s2Cut">${esc(rcT('cut'))} · 4 + 4</button>`:''}
+      <label style="display:block;margin:5px 0">${esc(rcT('pitch'))}
+      <input id="s2Pitch" type="number" min="4" max="${maxPitch}" step="any" placeholder="${esc(rcT('autoPitch'))}" value="${src.pitch||''}" style="width:100%"></label>
+      <div class="rgrow" style="flex-wrap:wrap"><button id="s2Measured" hidden></button><button id="s2Natural"></button></div><small class="mut" id="s2Scale"></small><div class="rcmsg" id="s2GridWarning"></div>`:'';
+    round=`<h4>${esc(rcT('s2Round'))}</h4>`+pitchUI+Object.keys(RC_SIDES).map(side=>{
+      const m=R.match&&R.match.sides[side];if(!m)return '';const own=side===x.side,pick=own?`${x.a}:${x.b}`:R.matchPick[side];
+      const note=own?rcT('s2Origin'):!m.options.length?rcT('s2NoStrips'):m.status==='matched'?rcT('s2Matched'):rcT('s2Ambig');
+      return `<div data-round="${side}" data-status="${m.status}" style="margin:4px 0">
+        <label class="rgrow" style="gap:6px"><input type="checkbox" data-on="${side}" ${R.draftOn[side]?'checked':''} ${pick?'':'disabled'}> <b>${esc(rcT(RC_SIDES[side]))}</b> <small class="${!own&&m.status!=='matched'?'rcmsg':'mut'}">${esc(note)}</small></label>
+        ${own||!m.options.length?'':`<select data-pick="${side}" style="width:100%"><option value="">${esc(rcT('s2Skip'))}</option>${m.options.map(o=>`<option value="${o.a}:${o.b}" ${pick===`${o.a}:${o.b}`?'selected':''}>${label(o)} · ${esc(rcT('s2Depth'))} ${Math.round(o.depth*100)}% · ${esc(rcT('s2Width'))} ${Math.round(o.width*100)}%</option>`).join('')}</select>`}</div>`;}).join('')+
+      `<div class="rgrow" style="gap:4px;flex-wrap:wrap"><button id="s2One">${esc(rcT('s2One'))}</button><button id="s2All">${esc(rcT('s2All'))}</button></div>
+      <label class="rgrow"><input type="checkbox" id="s2Flip" ${R.draftFlip?'checked':''}> ${esc(rcT('s2Flip'))}</label>
+      <p class="mut" style="margin:4px 0">${esc(rcT('s2Preview'))}</p>
+      <div class="rgrow" style="gap:4px"><button class="pri" id="s2Apply" ${ro||!draft||!draft.sides.length?'disabled':''} style="flex:1">${esc(rcT('s2Apply'))} · ${draft?draft.sides.length:0}</button><button id="s2Cancel">${esc(rcT('s2Cancel'))}</button></div>`;}
+  const info=src&&src.kind==='scheme'?`<p class="${src.scheme.local?'mut':'rcmsg'}" data-local="${src.scheme.local}" style="margin:4px 0"><b>${esc(src.scheme.id)}</b> · ${esc(rcT(src.scheme.local?'s2Local':'s2NoLocal'))}</p>`:'';
+  const links=(p.links||[]).map(l=>{const rs=rcRepeats(p).filter(v=>v.link===l.id);
+    return `<div data-link="${l.id}" style="margin:4px 0"><div class="rgrow"><span style="flex:1">${esc(l.source.kind==='scheme'?l.source.id:rcT('s2Photo'))}</span>${ro?'':`<button data-linkdel="${l.id}" title="${esc(rcT('del'))}" style="padding:1px 7px">✕</button>`}</div>
+      <div class="rgrow" style="gap:4px;flex-wrap:wrap">${rs.map(v=>`<button class="sm ${R.rpId===v.id?'on':''}" data-open="${v.id}">${esc(rcT(RC_SIDES[v.side]))}${rcRepStale(p,v)?' ⚠':''}</button>`).join('')}</div></div>`;}).join('');
+  done(`<p class="mut">${esc(rcT('s2Hint'))}</p>
+    <details id="s2Lines" ${R.linesOpen||!Object.keys(RC_SIDES).some(s=>rcStrips(p,s).length)?'open':''}><summary>${esc(rcT('s2Lines'))}</summary>${rugReconLinesPanel(p,st,ro)}</details>
+    <h4>${esc(rcT('s2Strip'))}${x?` · ${esc(rcT(RC_SIDES[x.side]))} · ${label(x)}`:''}</h4>
+    ${x?`<div id="s2Scroll" style="overflow-x:auto"><canvas id="s2Canvas" style="display:block;touch-action:none"></canvas></div>
+      <div class="rgrow" style="gap:4px"><button data-s2tab="scheme" class="${tab==='scheme'?'pri':''}">${esc(rcT('s2Schemes'))}</button><button data-s2tab="photo" class="${tab==='photo'?'pri':''}">${esc(rcT('s2Photo'))}</button></div>
+      ${info}${round}
+      ${tab==='scheme'?`${rcFilters(p,x)}<input id="s2Q" type="search" placeholder="${esc(rcT('s2Search'))}" value="${esc(R.catQ||'')}" style="width:100%;margin:6px 0"><div id="s2List"></div>`:`<p class="mut">${esc(rcT('s2PhotoHint'))}</p>`}`
+      :`<p class="mut">${esc(rcT('s2None'))}</p>`}
+    ${links?`<h4>${esc(rcT('s2Links'))}</h4>${links}`:''}
+    ${S.can_undo&&!ro?`<div class="rgrow" style="margin-top:8px"><button id="rcUndo">${esc(rcT('undo'))}</button></div>`:''}`);
+  rugReconLinesBind(E,p);
+  $('s2Lines').ontoggle=e=>{R.linesOpen=e.target.open;};
+  $('rcUndo')&&($('rcUndo').onclick=()=>rugReconSend({action:'undo'}));
+  E.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{const v=rcRepeats(p).find(q=>q.id===b.dataset.open);R.sel2={side:v.side,a:v.guides[0],b:v.guides[1]};R.src2=null;R.frag=null;R.match=null;R.matchPick={};R.draftOn={[v.side]:true};rcMatch();rcOpen(v.id);});
+  E.querySelectorAll('[data-linkdel]').forEach(b=>b.onclick=()=>{R.rpId=null;rugReconSend({action:'link_delete',id:b.dataset.linkdel});});
+  if(!x)return;
+  E.querySelectorAll('[data-s2tab]').forEach(b=>b.onclick=()=>{R.s2tab=b.dataset.s2tab;R.src2=R.s2tab==='photo'?{kind:'photo'}:null;R.frag=null;rugSide();rugDraw();});
+  rcStripCanvas(p,x,tab);
+  if(tab==='scheme'){rcFilterBind();rcSchemeIndex();rcCatalog();}
+  E.querySelectorAll('[data-on]').forEach(c=>c.onchange=()=>{R.draftOn[c.dataset.on]=c.checked;rugSide();rugDraw();});
+  E.querySelectorAll('[data-pick]').forEach(c=>c.onchange=()=>{R.matchPick[c.dataset.pick]=c.value;R.draftOn[c.dataset.pick]=!!c.value;rugSide();rugDraw();});
+  const pitch=$('s2Pitch');
+  if(pitch){
+    rcPitchInfo();
+    $('s2Turns').onchange=e=>{src.turns=e.target.checked;$('s2CapCorners').disabled=!src.turns;rcPitchInfo();rugDraw();};
+    $('s2CapCorners').onchange=e=>{src.capCorners=e.target.checked;rcPitchInfo();rugDraw();};
+    const cuts=[$('s2Trim0'),$('s2Trim1')];
+    const setTrim=n=>{cuts.forEach(c=>c.value=n);pitch.oninput();};
+    $('s2Whole').onclick=()=>setTrim(0);
+    if($('s2Cut'))$('s2Cut').onclick=()=>setTrim(4);
+    cuts.forEach(c=>c.oninput=()=>pitch.oninput());
+    pitch.oninput=()=>{
+      const trim=cuts.map(c=>c.valueAsNumber);
+      cuts.forEach((c,i)=>c.max=src.scheme.tile.depth-1-(trim[1-i]||0));
+      const valid=pitch.validity.valid&&cuts.every(c=>c.value!==''&&c.validity.valid);
+      if(valid&&trim.some((v,i)=>v!==(src.trim?.[i]||0))){
+        src.trim=trim.some(Boolean)?trim:undefined;
+        rcCatalog();
+      }
+      $('s2Apply').disabled=ro||!valid||!draft||!draft.sides.length;
+      if(valid){src.pitch=Number(pitch.value)||null;rcPitchInfo();rugDraw();}};
+    $('s2Natural').onclick=()=>{pitch.value='';pitch.oninput();};
+    if($('s2Measured'))$('s2Measured').onclick=()=>{pitch.value=Math.round(R.photoP*10)/10;pitch.oninput();};
+  }
+  $('s2One')&&($('s2One').onclick=()=>{R.draftOn={[x.side]:true};rugSide();rugDraw();});
+  $('s2All')&&($('s2All').onclick=()=>{Object.keys(RC_SIDES).forEach(k=>R.draftOn[k]=k===x.side||!!R.matchPick[k]);rugSide();rugDraw();});
+  $('s2Flip')&&($('s2Flip').onchange=e=>{R.draftFlip=e.target.checked;rugDraw();});
+  $('s2Apply')&&($('s2Apply').onclick=e=>{e.target.disabled=true;rcApply();});
+  $('s2Cancel')&&($('s2Cancel').onclick=()=>{R.src2=tab==='photo'?{kind:'photo'}:null;R.frag=null;R.draftOn={[x.side]:true};rugSide();rugDraw();});
+}
+// выпрямленная полоса в правой панели; в режиме «фрагмент фото» по ней отмечают образец
+function rcStripCanvas(p,x,tab){
+  const A=$('s2Canvas'),img=$('rgImg');if(!A)return;
+  if(!img||!img.complete||!img.naturalWidth){img&&img.addEventListener('load',()=>{rugSide();rugDraw();},{once:true});return;}
+  const strip=rcStrip(img,p,x),L=x.a1-x.a0,H=x.d1-x.d0,sc=Math.max(1,Math.min(3,44/H));
+  A.width=Math.round(L*sc);A.height=Math.round(H*sc);
+  const paint=sel=>{const g=A.getContext('2d');g.drawImage(strip,0,0,A.width,A.height);
+    if(sel){g.fillStyle='rgba(255,255,255,.18)';g.fillRect(sel[0]*sc,0,(sel[1]-sel[0])*sc,A.height);g.fillStyle='#7cff6b';g.fillRect(sel[0]*sc-1,0,2,A.height);g.fillStyle='#ff5c5c';g.fillRect(sel[1]*sc-1,0,2,A.height);}};
+  paint(tab==='photo'?R.frag:null);
+  if(tab!=='photo')return;
+  A.style.cursor='ew-resize';
+  const at=e=>Math.round(Math.max(0,Math.min(L,(e.clientX-A.getBoundingClientRect().left)/sc))*10)/10;
+  A.onpointerdown=e=>{if(e.button!==0)return;const s=at(e);let cur=null;A.setPointerCapture(e.pointerId);
+    A.onpointermove=m=>{const v=at(m);cur=[Math.min(s,v),Math.max(s,v)];paint(cur);};
+    A.onpointerup=()=>{A.onpointermove=A.onpointerup=null;if(!cur||cur[1]-cur[0]<4){paint(R.frag);return;}R.frag=cur;R.src2={kind:'photo'};rugSide();rugDraw();};};
+}
+// док связанного повтора (② и ④): поправки этой стороны и общие палитра/цикл
+function rcLinkDock(D,p,x,link,img,S){
+  const can=!rro()&&!(S.stale&&S.stale.rect),dis=can?'':'disabled',L=x.a1-x.a0,copies=rcCopies(x),full=copies.filter(c=>c.full).length,op=rcOpacity(p,x);
+  const old=D.querySelector('#rpScroll'),keep=old?old.scrollLeft:0;
+  D.hidden=false;D.style.cssText='border-top:1px solid var(--ln);padding:6px 10px 52px;background:var(--pan);flex:none';
+  const num=(k,label,val,min)=>`<label>${esc(rcT(label))} <input id="rp_${k}" type="number" step="0.5" min="${min}" max="${L}" value="${val}" style="width:78px" ${dis}></label>`;
+  const color=(attr,v)=>`<input type="color" ${attr} value="${v}" style="width:30px;height:24px;padding:0" ${dis}>`;
+  D.innerHTML=`<div class="rgrow" style="flex-wrap:wrap;gap:10px;align-items:center">
+    <b>${esc(link.source.kind==='scheme'?link.source.id:rcT('s2Photo'))} · ${esc(rcT(RC_SIDES[x.side]))} · ${Math.round(x.d0)}–${Math.round(x.d1)} px</b>
+    ${num('step','rStep',x.step,4)}${num('phase','rPhase',x.phase,-L)}
+    <label>${esc(rcT('mirror'))} <select id="rp_mirror" ${dis}>${[['none','mNone'],['alternate','mAlt'],['all','mAll']].map(([v,k])=>`<option value="${v}" ${x.mirror===v?'selected':''}>${esc(rcT(k))}</option>`).join('')}</select></label>
+    <label>${esc(rcT('opacity'))} <input id="rp_op" type="range" min="0" max="1" step="0.05" value="${op}"></label>
+    <label><input type="checkbox" id="rp_rug" ${R.rpOnRug!==false?'checked':''}> ${esc(rcT('onRug'))}</label>
+    <label><input type="checkbox" id="rp_grid" ${R.rpGrid?'checked':''}> ${esc(rcT('s2Grid'))}</label>
+    <label>${esc(rcT('s2Zoom'))} <select id="rp_zoom">${[1,2,4].map(z=>`<option value="${z}" ${(R.rpZoom||1)===z?'selected':''}>×${z}</option>`).join('')}</select></label>
+    <button id="rp_undo" ${can&&S.can_undo?'':'disabled'}>${esc(rcT('undo'))}</button>
+    ${R.step==='recon'?`<button id="rp_edit" class="pri">${esc(rcT('s2Edit'))}</button>`:''}
+    <button id="rp_close" title="${esc(rcT('close'))}">✕</button></div>
+    <div class="rgrow" style="flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px">
+      <label><input type="checkbox" id="rp_flip" ${link.flip?'checked':''} ${dis}> ${esc(rcT('s2Flip'))}</label>
+      ${link.source.kind==='scheme'?`<span>${esc(rcT('s2Palette'))}</span>${link.palette.map((c,i)=>color(`data-pal="${i}"`,c)).join('')}
+      <span>${esc(rcT('s2Cycle'))}</span>${(link.cycle||[]).map((c,i)=>color(`data-cyc="${i}"`,c)).join('')}<button id="rp_cycAdd" ${can&&(link.cycle||[]).length<8?'':'disabled'}>＋</button><button id="rp_cycDel" ${can&&(link.cycle||[]).length?'':'disabled'}>−</button>`:''}
+      ${rcRepStale(p,x)?`<span class="rcmsg">⚠ ${esc(rcT(x.rect_key===p.rect.key?'linesChanged':'oldRect'))}</span>${can?`<button id="rp_rebuild">${esc(rcT('rebuild'))}</button>`:''}`:''}</div>
+    <div id="rpScroll" style="overflow:auto;max-height:30vh"><p class="mut" style="margin:4px 0 2px">${esc(rcT('prev'))} · ${full} ${esc(rcT('copies'))} · ${copies.length-full} ${esc(rcT('s2Partial'))}</p><canvas id="rpPrev" data-full="${full}" data-partial="${copies.length-full}" style="display:block"></canvas></div>`;
+  const q=s=>D.querySelector(s),B=q('#rpPrev'),sc=Math.max(0.2,(D.clientWidth-24)/L)*(R.rpZoom||1),strip=rcStrip(img,p,x);
+  B.width=Math.round(L*sc);B.height=Math.max(1,Math.round((x.d1-x.d0)*sc));
+  const layer=rcLinkLayer(img,p,x,link,R.rpGrid);
+  const preview=o=>{const g=B.getContext('2d');g.globalAlpha=1;g.drawImage(strip,0,0,B.width,B.height);if(layer){g.globalAlpha=o;g.drawImage(layer,0,0,B.width,B.height);g.globalAlpha=1;}};
+  preview(op);q('#rpScroll').scrollLeft=keep;
+  const send=body=>rugReconSend({action:'repeat_update',id:x.id,...body}),up=body=>rugReconSend({action:'link_update',id:link.id,...body});
+  ['step','phase'].forEach(k=>q('#rp_'+k).onchange=e=>{if(e.target.value!=='')send({[k]:+e.target.value});});
+  q('#rp_mirror').onchange=e=>send({mirror:e.target.value});
+  q('#rp_op').oninput=e=>{preview(+e.target.value);document.querySelectorAll(`#rgSvg image[data-link="${link.id}"]`).forEach(i=>i.setAttribute('opacity',e.target.value));};
+  q('#rp_op').onchange=e=>{const v=+e.target.value;if(can)rugReconSend({action:'repeat_view',id:link.id,opacity:v});else{rcRepeats(p).forEach(r=>{if(r.link===link.id)(p.view=p.view||{})[r.id]=v;});}};
+  q('#rp_rug').onchange=e=>{R.rpOnRug=e.target.checked;rugDraw();};
+  q('#rp_grid').onchange=e=>{R.rpGrid=e.target.checked;rcDock();};
+  q('#rp_zoom').onchange=e=>{R.rpZoom=+e.target.value;rcDock();};
+  q('#rp_undo').onclick=()=>rugReconSend({action:'undo'});
+  q('#rp_flip').onchange=e=>up({flip:e.target.checked});
+  D.querySelectorAll('[data-pal]').forEach(i=>i.onchange=()=>up({palette:link.palette.map((c,n)=>n===+i.dataset.pal?i.value:c)}));
+  D.querySelectorAll('[data-cyc]').forEach(i=>i.onchange=()=>up({cycle:link.cycle.map((c,n)=>n===+i.dataset.cyc?i.value:c)}));
+  q('#rp_cycAdd')&&(q('#rp_cycAdd').onclick=()=>up({cycle:[...(link.cycle||[]),link.palette[link.palette.length-1]]}));
+  q('#rp_cycDel')&&(q('#rp_cycDel').onclick=()=>up({cycle:link.cycle.slice(0,-1)}));
+  q('#rp_rebuild')&&(q('#rp_rebuild').onclick=()=>send({rebuild:true}));
+  q('#rp_edit')&&(q('#rp_edit').onclick=()=>{R.goStrip={side:x.side,a:x.guides[0],b:x.guides[1],id:x.id};R.s2='strips';try{localStorage.setItem('cps_s2mode','strips');}catch(e){}rugSetStep('structure');});
+  q('#rp_close').onclick=()=>{R.rpId=null;rugSide();rugDraw();};
+  if(R.rpFit){R.rpFit=false;rugFit();}
+}
+
+// предупреждения — .rcmsg: класс .hint студия прячет за значок «i»
+// варианты расчёта T-165 по сторонам: показываются, когда стороны расходятся (не усредняются)
+// T-164. Compare independent scheme families, never count generated copies as new evidence.
+function rcGridAudit(borders,marks,items,rect,placed=[]){
+  const median=a=>{const b=[...a].sort((x,y)=>x-y),i=Math.floor(b.length/2);return (b[i]+b[b.length-1-i])/2;};
+  const valid=v=>Number.isFinite(v)&&v>0;
+  const catalog=new Map(items.map(i=>[i.id,i])),groups=new Map(),seen=new Set();
+  for(const m of marks){
+    const src=catalog.get(m.scheme),a=m.angle??0;
+    if(!src||m.zone!=='field'||m.status!=='confirmed'||m.partial||!Number.isFinite(a)||a%90||!m.box)continue;
+    const x=m.box[2]*rect.w/(a%180?src.h:src.w),y=m.box[3]*rect.h/(a%180?src.w:src.h);
+    if(!valid(x)||!valid(y))continue;
+    const key=JSON.stringify([m.scheme,m.box]);
+    if(seen.has(key))continue;
+    seen.add(key);
+    if(!groups.has(m.scheme))groups.set(m.scheme,[]);
+    groups.get(m.scheme).push({x,y});
+  }
+  const axes=['x','y'];
+  const agrees=rows=>axes.every(k=>{
+    const v=rows.map(row=>row[k]),avg=v.reduce((a,b)=>a+b,0)/v.length;
+    return Math.max(...v)-Math.min(...v)<=avg*.05+1e-9;
+  });
+  const field=Array.from(groups,([id,rows])=>({id,n:rows.length,x:median(rows.map(r=>r.x)),y:median(rows.map(r=>r.y)),stable:rows.length>=2&&agrees(rows)}));
+  const pairs=field.filter(r=>r.stable);
+  // T-160 placements can veto the fit, but copies cannot establish the scale.
+  const all=[...borders,...field,...placed];
+  const conflict=all.length>1&&!agrees(all);
+  const complete=new Set(borders.map(r=>r.side)).size===4&&pairs.length>=2&&pairs.length===field.length;
+  const proposal=complete&&!conflict?axes.map(k=>Number(median([median(borders.map(r=>r[k])),median(field.map(r=>r[k]))]).toFixed(4))):null;
+  return {field,conflict,proposal};
+}
+Object.assign(RC_T.ru,{auditGrid:'Сверить сетку поля и кайм',gridDraft:'Подставить без подтверждения',gridFew:'Для оценки нужны четыре стороны и хотя бы две схемы поля с согласованными повторами.',gridSkip:'Недостаточно повторов или разброс более 5%',gridUnits:'Размер ячейки X / Y, px'});
+Object.assign(RC_T.en,{auditGrid:'Compare field and border grids',gridDraft:'Fill unconfirmed values',gridFew:'Use four sides and at least two field schemes with consistent repeats.',gridSkip:'Too few repeats or spread above 5%',gridUnits:'Cell size X / Y, px'});
+Object.assign(RC_T.az,{auditGrid:'Sahə və haşiyə şəbəkələrini müqayisə et',gridDraft:'Təsdiqsiz doldur',gridFew:'Dörd tərəf və uyğun təkrarları olan ən azı iki sahə sxemi lazımdır.',gridSkip:'Təkrar azdır və ya fərq 5%-dən çoxdur',gridUnits:'Xana ölçüsü X / Y, px'});
+function rcBindAudit(E,r,p,ro){
+  const button=E.querySelector('#rcGridAudit'),out=E.querySelector('#rcAuditResult');
+  if(!button)return;
+  button.onclick=async()=>{
+    button.disabled=true;
+    try{
+      const {items}=await api('/api/recon/schemes/index');
+      if(!button.isConnected||rcProject()!==p||!rugRectOn())return;
+      const borders=[];
+      for(const rep of rcRepeats(p)){
+        const tile=rcLink(p,rep)?.source;
+        if(tile?.kind!=='scheme'||!rep.step||rcRepStale(p,rep))continue;
+        borders.push({...rcGridCheck([rep],tile).cells[0],id:tile.id});
+      }
+      const marks=(r.marks||[]).filter(m=>m.box&&m.zone==='field'&&m.status==='confirmed'&&!m.partial)
+        .map(m=>({...m,box:rugRectBox(m.box)}));
+      const placed=(p.field_items||[]).filter(i=>!i.off&&i.rect_key===p.rect.key).map(i=>({x:i.sx,y:i.sy}));
+      const result=rcGridAudit(borders,marks,items,p.rect,placed);
+      const rows=[...borders,...result.field];
+      const locked=ro||p.scale.knots.confirmed||p.scale.t165?.field_check?.field_conflict||
+        ['x','y'].some(k=>p.scale[k].status==='confirmed'||p.scale.t165?.axes?.[k]?.side_conflict);
+      out.innerHTML='<small>'+esc(rcT('gridUnits'))+'</small>'+rows.map(v=>{
+        const name=v.side?rcT(RC_SIDES[v.side])+' '+v.id:v.id+' ×'+v.n;
+        return `<div>${esc(name)} · ${v.x.toFixed(2)} / ${v.y.toFixed(2)}${v.stable===false?' ⚠':''}</div>`;
+      }).join('')+(result.field.some(v=>!v.stable)?'<small>⚠ '+esc(rcT('gridSkip'))+'</small>':'');
+      if(!result.proposal){
+        out.innerHTML+='<p class="rcmsg">'+esc(rcT(result.conflict?'gridConflict':'gridFew'))+'</p>';
+        return;
+      }
+      const label=result.proposal.join(' / ');
+      if(locked){out.append(rcT('gridUnits')+' · '+label);return;}
+      const fill=document.createElement('button');
+      fill.textContent=rcT('gridDraft')+' · '+label;
+      fill.onclick=()=>{
+        if(rcProject()!==p||E.querySelector('[data-rcf="confirmed"]:checked'))return;
+        E.querySelectorAll('[data-rcax]').forEach((ax,i)=>{
+          ax.querySelector('[data-rcf="period_px"]').value='';
+          ax.querySelector('[data-rcf="cells_per_period"]').value='';
+          ax.querySelector('[data-rcf="px_per_cell"]').value=result.proposal[i];
+        });
+      };
+      out.append(fill);
+    }catch(e){fail(e);}finally{button.disabled=false;}
+  };
+}
+function rcT165Note(c,k){const a=c&&c.axes&&c.axes[k];if(!a||!a.side_conflict)return '';
+  const o=(Array.isArray(a.options)?a.options:[]).map(v=>`${v.side||'?'}: ${v.period_px} px${v.px_per_cell?` (${v.px_per_cell} ${rcT('ppc')})`:''}`);
+  return `<p class="rcmsg" data-rcopt="${k}">⚠ ${esc(rcT('sideConflict'))} ${esc(o.join(' · '))}</p>`;}
+function rugReconPanel(E,r){
+  queueMicrotask(rcDock);
+  const S=R.recon&&R.recon.rid===r.id?R.recon.d:null;
+  if(!S){E.innerHTML=`<div class="rgrow"><span class="spin"></span></div>`;if(layH(r.layout))rugReconLoad(r.id);else E.innerHTML=`<p class="rcmsg">${esc(rgSt('needQuad'))}</p>`;return;}
+  if(S.error){E.innerHTML=`<p class="rcmsg">${esc(S.error)}</p>`;return;}
+  if(S.readonly){E.innerHTML=`<h4>${esc(rcT('title'))}</h4><p class="rcmsg" id="rcNewer">⚠ ${esc(rcT('newer'))}</p>`;return;}
+  const ro=rro(),p=S.project,F=p?p.frame:S.draft,st=S.stale||{};
+  if(!F){E.innerHTML=`<p class="rcmsg">${esc(rcT('noField'))}</p>`;return;}
+  const head=`<h4>${esc(rcT('title'))}</h4><p class="mut">${esc(rcT('field'))}: ${Math.round(F.field[2])}×${Math.round(F.field[3])} px · ${esc(rcT('bands'))}: ${F.bands.length}</p>`;
+  if(!p){E.innerHTML=head+`<p class="rcmsg">${esc(rcT('none'))}</p>${ro?'':`<button class="pri" id="rcCreate">${esc(rcT('create'))}</button>`}`;
+    $('rcCreate')&&($('rcCreate').onclick=()=>rugReconSend({action:'create'}));return;}
+  const sc=p.scale,v=x=>x==null?'':x,dis=ro||st.rect?'disabled':'';
+  const audit=st.rect||st.layout?'':`<button id="rcGridAudit">${esc(rcT('auditGrid'))}</button><div id="rcAuditResult" aria-live="polite"></div>`;
+  const ax=k=>{const a=sc[k];return `<fieldset data-rcax="${k}"><legend>${k.toUpperCase()} · ${esc(rcT(a.status))}</legend>
+    ${[['period_px','period'],['cells_per_period','cells'],['px_per_cell','ppc']].map(([f,t])=>`<label style="display:grid;grid-template-columns:1fr 100px;gap:8px;align-items:center;margin:4px 0"><span>${esc(rcT(t))}</span><input type="number" min="0" step="any" data-rcf="${f}" value="${v(a[f])}" style="width:100%;min-width:0" ${dis}></label>`).join('')}
+    ${rcT165Note(sc.t165,k)}<label class="rgrow"><input type="checkbox" data-rcf="confirmed" ${a.status==='confirmed'?'checked':''} ${dis}> ${esc(rcT('ok'))}</label></fieldset>`;};
+  E.innerHTML=head+(st.rect||st.layout?`<p class="rcmsg" id="rcStale">⚠ ${esc(rcT(st.rect?'stRect':'stLay'))}</p>${ro?'':`<button id="rcRefresh">${esc(rcT('refresh'))}</button>`}`:'')+
+    fdReconPanel(p)+rugReconLinesPanel(p,st,ro)+rugReconRepeatPanel(p,st,ro)+`<h4>${esc(rcT('scale'))}</h4>${sc.t165&&sc.t165.field_check&&sc.t165.field_check.field_conflict?`<p class="rcmsg" id="rcFieldConflict">⚠ ${esc(rcT('fieldConflict'))}</p>`:''}${ax('x')}${ax('y')}<p class="mut">${sc.knots.confirmed?'':esc(rcT('knots'))}</p>
+    ${ro?'':`<div class="rgrow"><button class="pri" id="rcSave" ${dis}>${esc(rcT('save'))}</button><button id="rcUndo" ${S.can_undo?'':'disabled'}>${esc(rcT('undo'))}</button></div>`}`;
+  E.querySelector('[data-rcax="x"]').insertAdjacentHTML('beforebegin',audit);
+  rcBindAudit(E,r,p,ro);
+  $('rcRefresh')&&($('rcRefresh').onclick=()=>{if(!st.rect||confirm(rcT('refreshAsk')))rugReconSend({action:'refresh'});});
+  $('rcUndo')&&($('rcUndo').onclick=()=>rugReconSend({action:'undo'}));
+  rugReconLinesBind(E,p);
+  rugReconRepeatBind(E,p);
+  fdReconBind();
+  $('rcSave')&&($('rcSave').onclick=()=>{const scale={knots:sc.knots.confirmed?{}:sc.knots};
+    E.querySelectorAll('[data-rcax]').forEach(f=>{const a={};f.querySelectorAll('[data-rcf]').forEach(i=>a[i.dataset.rcf]=i.type==='checkbox'?i.checked:i.value);
+      const old=sc[f.dataset.rcax];if(a.period_px&&a.cells_per_period)delete a.px_per_cell;
+      else if(String(v(old.period_px))!==a.period_px||String(v(old.cells_per_period))!==a.cells_per_period){if(String(v(old.px_per_cell))===a.px_per_cell)delete a.px_per_cell;}
+      scale[f.dataset.rcax]=a;});
+    rugReconSend({action:'scale',scale});});
+}
+function rugReconSvg(){
+  const S=R.recon&&R.rug&&R.recon.rid===R.rug.id?R.recon.d:null;if(!S||S.error||S.readonly)return '';
+  const p=S.project,F=p?p.frame:S.draft;if(!F||(S.stale&&S.stale.rect))return '';
+  const size=p?p.rect:S.rect,kx=R.iw/size.w,ky=R.ih/size.h,sw=w=>w/R.z;
+  const box=(b,c,w,dash)=>`<rect x="${(b[0]*kx).toFixed(1)}" y="${(b[1]*ky).toFixed(1)}" width="${(b[2]*kx).toFixed(1)}" height="${(b[3]*ky).toFixed(1)}" fill="none" stroke="${c}" stroke-width="${sw(w)}" ${dash?`stroke-dasharray="${sw(6)} ${sw(4)}"`:''}/>`;
+  if(R.rcOrig)return '';
+  let h='<g id="rcOverlay" style="pointer-events:none">';
+  if(p)['x','y'].forEach(k=>{const a=p.scale[k],X=k==='x';
+    // линии клеток от угла поля; мелкая сетка прорежается (через 7 клеток и т. д.); без числа клеток — только шаг повтора
+    let step=a.px_per_cell||a.period_px;if(!step)return;
+    const scr=step*(X?kx:ky)*R.z;if(a.px_per_cell&&scr<7)step*=7*Math.max(1,Math.ceil(7/(scr*7)));else if(scr<7)return;
+    const max=X?size.w:size.h,o=X?F.field[0]:F.field[1];let d='';
+    for(let t=o-Math.floor(o/step)*step;t<=max;t+=step){const q=(t*(X?kx:ky)).toFixed(1);d+=X?`M${q} 0V${R.ih}`:`M0 ${q}H${R.iw}`;}
+    h+=`<path data-rcgrid="${k}" d="${d}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="${sw(1)}" ${a.status==='confirmed'?'':`stroke-dasharray="${sw(3)} ${sw(4)}"`}/>`;});
+  F.bands.forEach(b=>{h+=box(b.inner,'#4dd0e1',1.3,true);});
+  h+=box(F.field,'#6cb6ff',2.6,!p);
+  return h+'</g>'+(p&&R.step==='recon'?`<g id="rcField">${fdLayer(p,kx,ky)}</g>`:'')+(p?`<g id="rcRepeat">${rcRepeatsSvg(p,kx,ky,sw)}</g><g id="rcHover" style="pointer-events:none"></g>`:'')+(p?`<g id="rcLines">${rugReconLinesSvg(p,kx,ky,sw)}</g>`:'');
+}
+
+// ---------- T-160: центральное поле на шаге ③ — схемы поверх фото, симметрия, повтор, своя палитра ----------
+// Проект тот же (R.recon). Рамки шага ③ (marks) здесь только читаются. Геометрия — та же, что в recon_field.py
+Object.assign(RC_T.ru,{fdFrames:'Рамки и схемы',fdSkew:'клетка вытянута',fdTab:'Поле',fdPick:'Выберите схему в списке или обведите узор на фото.',fdPut:'Кликните по полю — схема встанет центром в эту точку.',fdMarks:'По рамкам «На ковре»',fdQ:'название, ID, «113.1» или «табл. 113»',fdTheme:'Тема',fdShape:'Форма',fdAny:'любая',fdKer:'Керимов',fdRub:'Рубрики',fdSize:'Размер, узлы',fdFrom:'от',fdTo:'до',fdArea:'▭ По форме на фото',fdAreaHint:'Обведите узор внутри поля.',fdHidden:'скрыто кайм',fdShow:'показать',fdHide:'скрыть',fdSim:'похожие',fdReset:'сбросить',fdNone:'Ничего не нашлось.',fdPlaced:'На поле',fdEmpty:'Схем на поле пока нет.',fdOne:'Только этот',fdSet:'Вся связь',fdLeft:'Слева, px',fdTop:'Сверху, px',fdCx:'Клетка X, px',fdCy:'Клетка Y, px',fdRotL:'Повернуть влево',fdRotR:'Повернуть вправо',fdFx:'Отразить слева направо',fdFy:'Отразить сверху вниз',fdSnap:'Привязка к сетке',fdOwn:'сетка — клетки самой схемы, масштаб ковра не задан',fdRug:'сетка — масштаб ковра',fdFit:'Клетка по масштабу ковра',fdGround:'Фон схемы',fdGnone:'не красить',fdGinside:'внутри контура',fdGall:'весь',fdPhotoPal:'Цвета с фото',fdOrigPal:'Цвета схемы',fdSym:'Симметрия и повтор',fdAxis:'Пара',fdAnone:'нет',fdAv:'слева и справа',fdAh:'сверху и снизу',fdAboth:'в четыре стороны',fdCount:'Повторов',fdDx:'Шаг X, px',fdDy:'Шаг Y, px',fdAlt:'через один — зеркально',fdAx:'Ось X, px',fdAy:'Ось Y, px',fdApply:'Применить',fdUnlink:'Распустить связь',fdBack:'Вернуть в связь',fdOff:'скрыты в связи',fdCopy:'Копия',fdDel:'Убрать',fdEdit:'③ Править поле',fdLocal:'копия из набора, в data/work матрицы нет',fdDone:'По рамкам всё уже поставлено.',fdCreate:'Создайте проект, чтобы ставить схемы на поле.',fdOld:'прежнее выпрямление'});
+Object.assign(RC_T.en,{fdFrames:'Boxes and schemes',fdSkew:'the cell is stretched',fdTab:'Field',fdPick:'Choose a scheme in the list or outline a motif on the photo.',fdPut:'Click in the field: the scheme is centred on that point.',fdMarks:'From “On rug” boxes',fdQ:'name, ID, “113.1” or “табл. 113”',fdTheme:'Theme',fdShape:'Shape',fdAny:'any',fdKer:'Kerimov',fdRub:'Subjects',fdSize:'Size, knots',fdFrom:'from',fdTo:'to',fdArea:'▭ By shape on photo',fdAreaHint:'Outline a motif inside the field.',fdHidden:'borders hidden',fdShow:'show',fdHide:'hide',fdSim:'similar',fdReset:'reset',fdNone:'Nothing found.',fdPlaced:'On the field',fdEmpty:'No schemes on the field yet.',fdOne:'This one only',fdSet:'Whole link',fdLeft:'Left, px',fdTop:'Top, px',fdCx:'Cell X, px',fdCy:'Cell Y, px',fdRotL:'Rotate left',fdRotR:'Rotate right',fdFx:'Mirror left to right',fdFy:'Mirror top to bottom',fdSnap:'Snap to grid',fdOwn:'grid: cells of the scheme, rug scale is not set',fdRug:'grid: rug scale',fdFit:'Cell from rug scale',fdGround:'Scheme ground',fdGnone:'not painted',fdGinside:'inside the outline',fdGall:'whole',fdPhotoPal:'Colours from photo',fdOrigPal:'Scheme colours',fdSym:'Symmetry and repeat',fdAxis:'Pair',fdAnone:'none',fdAv:'left and right',fdAh:'top and bottom',fdAboth:'four ways',fdCount:'Repeats',fdDx:'Step X, px',fdDy:'Step Y, px',fdAlt:'mirror every other',fdAx:'Axis X, px',fdAy:'Axis Y, px',fdApply:'Apply',fdUnlink:'Break the link',fdBack:'Return to the link',fdOff:'hidden in the link',fdCopy:'Copy',fdDel:'Remove',fdEdit:'③ Edit field',fdLocal:'copy from the bundle, no matrix in data/work',fdDone:'Everything from the boxes is already placed.',fdCreate:'Create a project to place schemes on the field.',fdOld:'old rectification'});
+Object.assign(RC_T.az,{fdFrames:'Çərçivələr və sxemlər',fdSkew:'xana uzanıb',fdTab:'Sahə',fdPick:'Siyahıdan sxem seçin və ya fotoda naxışı çərçivəyə alın.',fdPut:'Sahəyə klikləyin: sxemin mərkəzi həmin nöqtədə olacaq.',fdMarks:'«Xalçada» çərçivələri üzrə',fdQ:'ad, ID, «113.1» və ya «табл. 113»',fdTheme:'Mövzu',fdShape:'Forma',fdAny:'istənilən',fdKer:'Kərimov',fdRub:'Rubrikalar',fdSize:'Ölçü, düyün',fdFrom:'min',fdTo:'maks',fdArea:'▭ Fotodakı formaya görə',fdAreaHint:'Sahənin içində naxışı çərçivəyə alın.',fdHidden:'gizlədilən haşiyələr',fdShow:'göstər',fdHide:'gizlət',fdSim:'oxşarlar',fdReset:'sıfırla',fdNone:'Heç nə tapılmadı.',fdPlaced:'Sahədə',fdEmpty:'Sahədə hələ sxem yoxdur.',fdOne:'Yalnız bu',fdSet:'Bütün əlaqə',fdLeft:'Soldan, px',fdTop:'Yuxarıdan, px',fdCx:'Xana X, px',fdCy:'Xana Y, px',fdRotL:'Sola çevir',fdRotR:'Sağa çevir',fdFx:'Soldan sağa güzgü',fdFy:'Yuxarıdan aşağı güzgü',fdSnap:'Tora bağla',fdOwn:'tor sxemin öz xanalarıdır, xalçanın miqyası verilməyib',fdRug:'tor xalçanın miqyasıdır',fdFit:'Xana xalçanın miqyası üzrə',fdGround:'Sxemin fonu',fdGnone:'rəngləmə',fdGinside:'konturun içi',fdGall:'hamısı',fdPhotoPal:'Rənglər fotodan',fdOrigPal:'Sxemin rəngləri',fdSym:'Simmetriya və təkrar',fdAxis:'Cüt',fdAnone:'yox',fdAv:'sol və sağ',fdAh:'yuxarı və aşağı',fdAboth:'dörd tərəfə',fdCount:'Təkrar sayı',fdDx:'Addım X, px',fdDy:'Addım Y, px',fdAlt:'birdən bir güzgü',fdAx:'Ox X, px',fdAy:'Ox Y, px',fdApply:'Tətbiq et',fdUnlink:'Əlaqəni poz',fdBack:'Əlaqəyə qaytar',fdOff:'əlaqədə gizlədilib',fdCopy:'Nüsxə',fdDel:'Sil',fdEdit:'③ Sahəni düzəlt',fdLocal:'toplusundan nüsxə, data/work-də matris yoxdur',fdDone:'Çərçivələr üzrə hamısı artıq qoyulub.',fdCreate:'Sahəyə sxem qoymaq üçün layihə yaradın.',fdOld:'köhnə düzləndirmə'});
+const FD_PAGE=24,FD_G=['x','y','sx','sy','angle','flip'];
+const fdMode=()=>R.step==='patterns'&&R.lib==='fld';
+const fdSrc=(p,x)=>p.field_sources.find(s=>s.id===x.source);
+const fdItems=p=>(p.field_items||[]).filter(x=>!x.off&&x.rect_key===p.rect.key);
+const fdRule=(p,x)=>x&&x.set?p.field_sets.find(s=>s.id===x.set):null;
+const fdSel=p=>p?fdItems(p).find(x=>x.id===R.fdId):null;
+const fdScope=(p,x,one=R.fdOne)=>fdRule(p,x)&&!x.own&&one!==true?'set':'one';
+const fdOpacity=(p,x)=>{const v=(p.view||{})[x.id];return v==null?0.85:v;};
+const fdGeom=x=>Object.fromEntries(FD_G.map(k=>[k,x[k]]));
+const fdNum=v=>Math.round(v*100)/100,fdNum4=v=>Math.round(v*1e4)/1e4;
+// геометрия: x,y — левый верхний угол на ковре; sx,sy — px на клетку по осям ковра; сначала отражение, затем поворот
+const fdSize=(g,s)=>g.angle%180?[s.h*g.sx,s.w*g.sy]:[s.w*g.sx,s.h*g.sy];
+function fdMirror(g,s,axis,at){const[w,h]=fdSize(g,s);
+  return axis==='v'?{...g,x:2*at-g.x-w,angle:(360-g.angle)%360,flip:1-g.flip}:{...g,y:2*at-g.y-h,angle:(540-g.angle)%360,flip:1-g.flip};}
+const fdAlt=(g,s,t,k)=>t.alt&&Math.abs(k)%2?fdMirror(g,s,'v',g.x+fdSize(g,s)[0]/2):g;
+function fdMember(b,s,t,k,m){let g=fdAlt(b,s,t,k);g={...g,x:g.x+k*t.dx,y:g.y+k*t.dy};if(m&1)g=fdMirror(g,s,'v',t.ax);if(m&2)g=fdMirror(g,s,'h',t.ay);return g;}
+function fdBase(g,s,t,k,m){if(m&2)g=fdMirror(g,s,'h',t.ay);if(m&1)g=fdMirror(g,s,'v',t.ax);return fdAlt({...g,x:g.x-k*t.dx,y:g.y-k*t.dy},s,t,k);}
+// куда встанут все связанные, если этот экземпляр поставить в g: предпросмотр во время перетаскивания
+function fdSpread(p,x,g){const t=fdRule(p,x);if(fdScope(p,x)!=='set')return {[x.id]:g};
+  const s=fdSrc(p,x),b=fdBase(g,s,t,x.k,x.m),out={};fdItems(p).forEach(v=>{if(v.set===x.set&&!v.own)out[v.id]=fdMember(b,s,t,v.k,v.m);});return out;}
+const fdAt=x=>(R.fdLive||{})[x.id]||x;
+// сетка: масштаб ковра, если заданы обе оси, иначе условная — клетки самой схемы. Начало — угол поля
+function fdGrid(p,g){const a=p.scale.x.px_per_cell,b=p.scale.y.px_per_cell;return a&&b?{x:a,y:b,rug:true}:{x:g.sx,y:g.sy,rug:false};}
+function fdSnap(p,g,off){if((R.fdNoSnap===true)!==!!off)return g;const q=fdGrid(p,g),f=p.frame.field;
+  return {...g,x:f[0]+Math.round((g.x-f[0])/q.x)*q.x,y:f[1]+Math.round((g.y-f[1])/q.y)*q.y};}
+// все правки — по очереди: следующая берёт уже обновлённый проект (иначе быстрые нажатия дают конфликт ревизий)
+function fdSend(make){const rid=R.rug.id;
+  R.fdChain=(R.fdChain||Promise.resolve()).then(async()=>{if(!R.rug||R.rug.id!==rid)return;const p=rcProject(),b=p&&make(p);if(b)await rugReconSend(b);}).catch(fail);return R.fdChain;}
+async function fdCommit(id,g,keys){const one=R.fdOne;
+  await fdSend(p=>{const x=fdItems(p).find(v=>v.id===id);if(!x)return null;
+    const b={action:'field_update',id,scope:fdScope(p,x,one)};(keys||FD_G).forEach(k=>b[k]=k==='angle'||k==='flip'?g[k]:fdNum4(g[k]));return b;});
+  R.fdLive=null;rugDraw();}
+
+// ---- рисунок ----
+// клетки фона, до которых можно дойти от края матрицы, — снаружи контура; остальной фон — внутри
+function fdOutside(rows,w,h){const o=new Uint8Array(w*h),st=[],bg=(x,y)=>{const c=rows[y][x];return c==='.'||c==='0'||c===undefined;};
+  const push=(x,y)=>{if(x<0||y<0||x>=w||y>=h||o[y*w+x]||!bg(x,y))return;o[y*w+x]=1;st.push(y*w+x);};
+  for(let x=0;x<w;x++){push(x,0);push(x,h-1);}for(let y=0;y<h;y++){push(0,y);push(w-1,y);}
+  while(st.length){const i=st.pop(),x=i%w,y=(i-x)/w;push(x+1,y);push(x-1,y);push(x,y+1);push(x,y-1);}
+  return o;}
+const fdIdx=c=>c==='.'||c===undefined?0:(parseInt(c,36)||0);
+function fdCanvas(s,palette,ground){const c=rcCanvas(s.w,s.h),g=c.getContext('2d'),d=g.createImageData(s.w,s.h),o=ground==='inside'?fdOutside(s.rows,s.w,s.h):null;
+  const rgb=palette.map(v=>[1,3,5].map(i=>parseInt(v.slice(i,i+2),16)));
+  for(let y=0;y<s.h;y++)for(let x=0;x<s.w;x++){const i=y*s.w+x,n=fdIdx(s.rows[y][x]);
+    if(!n&&(ground==='none'||o&&o[i]))continue;const q=rgb[n]||rgb[rgb.length-1];d.data.set([q[0],q[1],q[2],255],i*4);}
+  g.putImageData(d,0,0);return c;}
+function fdUrl(s,palette,ground){R.fdUrls=R.fdUrls||new Map();const k=[R.rug.id,s.id,s.scheme,palette.join(),ground].join('|');
+  if(!R.fdUrls.has(k)){if(R.fdUrls.size>200)R.fdUrls.clear();R.fdUrls.set(k,fdCanvas(s,palette,ground).toDataURL());}return R.fdUrls.get(k);}
+function fdImage(p,x,kx,ky){const s=fdSrc(p,x),g=fdAt(x),[w,h]=fdSize(g,s),W=w*kx,H=h*ky,q=g.angle%180;
+  return `<g data-fdimg="${x.id}" opacity="${fdOpacity(p,x)}" transform="translate(${fdNum4((g.x+w/2)*kx)} ${fdNum4((g.y+h/2)*ky)}) rotate(${g.angle}) scale(${g.flip?-1:1} 1)"><image href="${fdUrl(s,x.palette||s.palette,x.ground)}" x="${-(q?H:W)/2}" y="${-(q?W:H)/2}" width="${q?H:W}" height="${q?W:H}" preserveAspectRatio="none" style="image-rendering:pixelated"/></g>`;}
+// слой схем поля (③ и ④): рисунок обрезан по центральному полю
+function fdLayer(p,kx,ky){if(R.rcOrig||R.fdHidden)return '';const l=fdItems(p),f=p.frame.field;if(!l.length)return '';
+  return `<clipPath id="fdClip"><rect x="${f[0]*kx}" y="${f[1]*ky}" width="${f[2]*kx}" height="${f[3]*ky}"/></clipPath><g id="fdLayer" clip-path="url(#fdClip)" style="pointer-events:none">${l.map(x=>fdImage(p,x,kx,ky)).join('')}</g>`;}
+function fdSvg(){const p=rcProject();if(!p)return '';
+  const kx=R.iw/p.rect.w,ky=R.ih/p.rect.h,sw=w=>w/R.z,f=p.frame.field,x=fdSel(p),rule=fdRule(p,x);
+  const box=(b,c,w,dash,at)=>`<rect ${at||''} x="${b[0]*kx}" y="${b[1]*ky}" width="${b[2]*kx}" height="${b[3]*ky}" fill="none" stroke="${c}" stroke-width="${sw(w)}" ${dash?`stroke-dasharray="${sw(5)} ${sw(4)}"`:''} style="pointer-events:none"/>`;
+  const at=v=>{const g=fdAt(v),[w,h]=fdSize(g,fdSrc(p,v));return [g.x,g.y,w,h];};
+  let h=fdLayer(p,kx,ky)+box(f,'#6cb6ff',2.2,false,'id="fdField"');
+  if(R.rcOrig)return h;
+  if(x&&R.fdNoSnap!==true){const g=fdAt(x),q=fdGrid(p,g),scr=Math.min(q.x*kx,q.y*ky)*R.z;   // сетка только вокруг выбранной схемы и если клетки различимы
+    if(scr>=5){const[bx,by,bw,bh]=at(x),x0=Math.max(f[0],bx-6*q.x),x1=Math.min(f[0]+f[2],bx+bw+6*q.x),y0=Math.max(f[1],by-6*q.y),y1=Math.min(f[1]+f[3],by+bh+6*q.y);let d='';
+      for(let t=f[0]+Math.ceil((x0-f[0])/q.x-1e-6)*q.x;t<=x1+1e-6;t+=q.x)d+=`M${fdNum4(t*kx)} ${y0*ky}V${y1*ky}`;
+      for(let t=f[1]+Math.ceil((y0-f[1])/q.y-1e-6)*q.y;t<=y1+1e-6;t+=q.y)d+=`M${x0*kx} ${fdNum4(t*ky)}H${x1*kx}`;
+      h+=`<path id="fdGrid" d="${d}" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="${sw(.7)}" style="pointer-events:none"/>`;}}
+  if(rule){const line=(a,b,c,d)=>`<line data-fdaxis x1="${a*kx}" y1="${b*ky}" x2="${c*kx}" y2="${d*ky}" stroke="#ff40dc" stroke-width="${sw(1.4)}" stroke-dasharray="${sw(9)} ${sw(5)}" style="pointer-events:none"/>`;
+    if(rule.axis==='v'||rule.axis==='both')h+=line(rule.ax,f[1],rule.ax,f[1]+f[3]);if(rule.axis==='h'||rule.axis==='both')h+=line(f[0],rule.ay,f[0]+f[2],rule.ay);}
+  fdItems(p).forEach(v=>{const b=at(v),mate=x&&v!==x&&x.set&&v.set===x.set;
+    if(mate)h+=box(b,v.own?'#ffb454':'#7cff6b',1.3,true);
+    h+=`<rect data-fd="${v.id}" x="${b[0]*kx}" y="${b[1]*ky}" width="${b[2]*kx}" height="${b[3]*ky}" fill="transparent" style="pointer-events:all;cursor:${v===x?'move':'pointer'}"/>`;});
+  if(x){const b=at(x),[X,Y,W,H]=[b[0]*kx,b[1]*ky,b[2]*kx,b[3]*ky],s=sw(9);h+=box(b,'#000',4.5)+box(b,'#fff',2,false,'id="fdSelBox"');
+    if(!rro()){h+=`<rect data-fd="${x.id}" x="${X}" y="${Y}" width="${W}" height="${H}" fill="transparent" style="pointer-events:all;cursor:move"/>`;
+      [['tl',X,Y,'nwse'],['tr',X+W,Y,'nesw'],['bl',X,Y+H,'nesw'],['br',X+W,Y+H,'nwse'],['t',X+W/2,Y,'ns'],['b',X+W/2,Y+H,'ns'],['l',X,Y+H/2,'ew'],['r',X+W,Y+H/2,'ew']]
+        .forEach(([k,a,c,cu])=>h+=`<rect data-fdh="${k}" x="${a-s/2}" y="${c-s/2}" width="${s}" height="${s}" fill="#fff" stroke="#000" stroke-width="${sw(.8)}" style="pointer-events:all;cursor:${cu}-resize"/>`);}}
+  const a=R.drag&&R.drag.t==='fdbox'?R.drag.box:R.fdBox;if(a)h+=box(a,'#ffd54a',2,true,'id="fdBox"');
+  return h;}
+
+// ---- мышь и клавиши ----
+const fdPt=(p,pt)=>[pt.u*p.rect.w,pt.v*p.rect.h];
+const fdInField=(p,X,Y)=>{const f=p.frame.field;return X>=f[0]&&X<=f[0]+f[2]&&Y>=f[1]&&Y<=f[1]+f[3];};
+function fdDown(e,pt){const p=rcProject();if(!p||e.button!==0||R.space||!rugRectOn())return false;
+  const t=e.target.dataset||{},[X,Y]=fdPt(p,pt),x=fdSel(p);fdFlush();
+  if(!rro()&&R.fdDraw){if(!fdInField(p,X,Y)){stat(rcT('fdAreaHint'),'warn');return true;}R.drag={t:'fdbox',X,Y,box:[X,Y,0,0]};return true;}
+  if(!rro()&&R.fdArm&&!t.fdh){if(!fdInField(p,X,Y)){stat(rcT('fdPut'),'warn');return true;}fdPlaceAt(X,Y);return true;}
+  if(x&&t.fdh&&!rro()){R.drag={t:'fds',h:t.fdh,id:x.id,g0:fdGeom(x),X,Y};return true;}
+  if(t.fd){if(R.fdId!==t.fd){R.fdId=t.fd;R.fdArm=null;rugSide();rugDraw();}
+    const v=fdSel(p);if(v&&!rro())R.drag={t:'fdm',id:v.id,g0:fdGeom(v),X,Y,sx:e.clientX,sy:e.clientY};return true;}
+  if(R.fdId){R.fdId=null;rugSide();rugDraw();}
+  return false;}                                       // пустое место — обычный перенос вида
+function fdMove(d,e,pt){const p=rcProject();if(!p)return;const[X,Y]=fdPt(p,pt),f=p.frame.field;
+  if(d.t==='fdbox'){const cx=Math.max(f[0],Math.min(f[0]+f[2],X)),cy=Math.max(f[1],Math.min(f[1]+f[3],Y));d.box=[Math.min(d.X,cx),Math.min(d.Y,cy),Math.abs(cx-d.X),Math.abs(cy-d.Y)];rugDraw();return;}
+  const x=fdSel(p);if(!x||x.id!==d.id)return;const s=fdSrc(p,x);let g={...d.g0};
+  if(d.t==='fdm'){if(!d.g&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<3)return;
+    g=fdSnap(p,{...g,x:g.x+X-d.X,y:g.y+Y-d.Y},e.altKey);
+    const[w,h]=fdSize(g,s);g.x=Math.max(f[0]-w/2,Math.min(f[0]+f[2]-w/2,g.x));g.y=Math.max(f[1]-h/2,Math.min(f[1]+f[3]-h/2,g.y));}
+  else{const[w0,h0]=fdSize(g,s),L=d.h.includes('l'),T=d.h.includes('t'),hor=L||d.h.includes('r'),ver=T||d.h.includes('b');
+    let w=hor?w0+(L?d.X-X:X-d.X):w0,h=ver?h0+(T?d.Y-Y:Y-d.Y):h0;const q=fdGrid(p,g),snap=(R.fdNoSnap===true)===e.altKey&&q.rug;
+    if(snap){if(hor)w=Math.round(w/q.x)*q.x;if(ver)h=Math.round(h/q.y)*q.y;}
+    let a=w/w0,b=h/h0;if(hor&&ver&&!e.shiftKey){a=b=Math.abs(a-1)>Math.abs(b-1)?a:b;}       // угол — обе оси вместе, Shift — раздельно; сторона — своя ось
+    a=Math.max(.15/g.sx,.05,a);b=Math.max(.15/g.sy,.05,b);g.sx*=a;g.sy*=b;if(L)g.x+=w0*(1-a);if(T)g.y+=h0*(1-b);}
+  d.g=g;R.fdLive=fdSpread(p,x,g);rugDraw();}
+function fdUp(d){
+  if(d.t==='fdbox'){R.fdDraw=false;const[,,w,h]=d.box;if(w<6||h<6){rugSide();rugDraw();return;}R.fdBox=d.box;fdAreaSearch();return;}
+  if(d.g)fdCommit(d.id,d.g,d.t==='fdm'?['x','y']:['x','y','sx','sy']);}
+// стрелки копятся и уходят одной записью
+function fdNudge(dx,dy,e){const p=rcProject(),x=fdSel(p);if(!x)return false;
+  let g={...fdGeom(fdAt(x))};const q=R.fdNoSnap===true?{x:1,y:1}:fdGrid(p,g),n=e.shiftKey?5:1;g=fdSnap(p,{...g,x:g.x+dx*q.x*n,y:g.y+dy*q.y*n});
+  const[w,h]=fdSize(g,fdSrc(p,x));if(!fdInField(p,g.x+w/2,g.y+h/2))return true;
+  R.fdLive=fdSpread(p,x,g);clearTimeout((R.fdPend||{}).t);R.fdPend={id:x.id,g,t:setTimeout(fdFlush,350)};rugDraw();return true;}
+function fdFlush(){const n=R.fdPend;if(!n)return;clearTimeout(n.t);R.fdPend=null;fdCommit(n.id,n.g,['x','y']);}
+function fdTurn(kind){fdFlush();const id=R.fdId;return fdSend(p=>{const x=fdSel(p);if(!x||x.id!==id)return null;const s=fdSrc(p,x),[w,h]=fdSize(x,s),c=[x.x+w/2,x.y+h/2];let g=fdGeom(x);
+  if(kind==='fx')g=fdMirror(g,s,'v',c[0]);else if(kind==='fy')g=fdMirror(g,s,'h',c[1]);
+  else{g.angle=(g.angle+(kind==='l'?270:90))%360;[g.sx,g.sy]=[g.sy,g.sx];const[a,b]=fdSize(g,s);g.x=c[0]-a/2;g.y=c[1]-b/2;}   // поворот на ковре: вместе с размером клетки, центр на месте
+  const b={action:'field_update',id,scope:fdScope(p,x)};FD_G.forEach(k=>b[k]=k==='angle'||k==='flip'?g[k]:fdNum4(g[k]));return b;});}
+function fdDelete(){fdFlush();const id=R.fdId;fdSend(p=>{const x=fdSel(p);return x&&x.id===id?{action:'field_delete',id,scope:R.fdOne===true||x.own?'one':'set'}:null;});}
+const fdUndo=()=>{fdFlush();fdSend(()=>R.recon.d.can_undo?{action:'undo'}:null);};
+// true — клавиша обработана или не должна дойти до рамок шага ③
+function fdKey(e,k){const p=rcProject(),x=fdSel(p),can=!rro();
+  if((e.ctrlKey||e.metaKey)&&k==='z'){if(can)fdUndo();return true;}
+  if(e.ctrlKey||e.metaKey)return false;
+  if(e.key==='Escape'){if(R.fdDraw||R.fdArm||R.fdBox){R.fdDraw=false;R.fdArm=null;fdAreaClear();}else R.fdId=null;rugSide();rugDraw();return true;}
+  const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(dir&&x){if(can)fdNudge(dir[0],dir[1],e);return true;}
+  if(x&&can){if(e.key==='Delete'||e.key==='Backspace'){fdDelete();return true;}if(k==='q'){fdTurn(e.shiftKey?'l':'r');return true;}if(k==='w'){fdTurn(e.shiftKey?'fy':'fx');return true;}}
+  if(e.key==='Tab'&&p){const l=fdItems(p),i=l.indexOf(x);if(l.length)R.fdId=l[(i+(e.shiftKey?-1:1)+l.length)%l.length].id;rugSide();rugDraw();return true;}
+  return !['z','t','i','f','0','=','+','-','[',']'].includes(k)&&!dir;}
+
+// ---- размещение ----
+const fdMed=a=>{const b=[...a].sort((x,y)=>x-y);return b[Math.floor(b.length/2)];};
+// подтверждённые рамки шага ③ в поле → то же место на ковре. Рамки не меняются.
+// Клетка, вытянутая больше чем в 1.6 раза, — повод проверить поворот или саму матрицу; схему ставим, но говорим об этом
+const fdSkewed=g=>Math.max(g.sx/g.sy,g.sy/g.sx)>1.6;
+function fdMarkPlaces(p,id,w,h){return R.rug.marks.filter(m=>m.scheme===id&&m.status==='confirmed'&&m.box).map(m=>{const b=rugRectBox(m.box),a=((m.angle||0)%360+360)%360,q=a%180;
+    return {x:b[0]*p.rect.w,y:b[1]*p.rect.h,sx:b[2]*p.rect.w/(q?h:w),sy:b[3]*p.rect.h/(q?w:h),angle:a,flip:m.flip?1:0};})
+  .filter(g=>g.angle%90===0&&g.sx>=.1&&g.sy>=.1).filter(g=>{const[W,H]=fdSize(g,{w,h});return fdInField(p,g.x+W/2,g.y+H/2);});}
+// размер новой схемы: такая же на поле → рамки с этой схемой → масштаб ковра → другие рамки → пятая часть поля
+function fdDefault(p,m){const same=fdItems(p).filter(x=>fdSrc(p,x).scheme===m.id).pop();if(same)return same.angle%180?[same.sy,same.sx]:[same.sx,same.sy];
+  const pick=l=>[fdMed(l.map(g=>g.sx)),fdMed(l.map(g=>g.sy))],own=fdMarkPlaces(p,m.id,m.w,m.h).filter(g=>!(g.angle%180));if(own.length)return pick(own);
+  if(fdGrid(p,{}).rug)return [p.scale.x.px_per_cell,p.scale.y.px_per_cell];
+  const by=new Map(((R.fdCat||{}).items||[]).map(v=>[v.id,v])),rest=[...new Set(R.rug.marks.map(v=>v.scheme))].filter(i=>by.has(i)).flatMap(i=>fdMarkPlaces(p,i,by.get(i).w,by.get(i).h)).filter(g=>!fdSkewed(g));
+  if(rest.length)return pick(rest);const v=p.frame.field[2]/5/m.w;return [v,v];}
+async function fdPlace(id,items){const had=new Set((rcProject()||{field_items:[]}).field_items.map(x=>x.id));
+  items=items.map(g=>({...g,x:fdNum4(g.x),y:fdNum4(g.y),sx:fdNum4(g.sx),sy:fdNum4(g.sy)}));
+  await fdSend(()=>({action:'field_place',scheme:id,items}));
+  const p=rcProject(),x=p&&fdItems(p).find(v=>!had.has(v.id));if(!x)return;R.fdId=x.id;R.fdArm=null;fdAreaClear();rugSide();rugDraw();}
+async function fdPlaceAt(X,Y){const p=rcProject(),m=R.fdArm;if(!p||!m||m.busy)return;m.busy=true;const[sx,sy]=fdDefault(p,m);
+  try{await fdPlace(m.id,[fdSnap(p,{x:X-m.w*sx/2,y:Y-m.h*sy/2,sx,sy,angle:0,flip:0})]);}finally{m.busy=false;}}
+function fdFree(p,m){const l=fdItems(p).filter(x=>fdSrc(p,x).scheme===m.id).map(x=>{const[w,h]=fdSize(x,fdSrc(p,x));return [x.x+w/2,x.y+h/2];});
+  return fdMarkPlaces(p,m.id,m.w,m.h).filter(g=>{const[w,h]=fdSize(g,m);return !l.some(c=>Math.abs(c[0]-g.x-w/2)<w/3&&Math.abs(c[1]-g.y-h/2)<h/3);});}
+async function fdPick(id){await fdMatrices([id]);const m=(R.fdMx||{})[id],p=rcProject();if(!m||!m.rows||!p||rro())return;
+  const hit=R.fdBox&&(R.fdHits||[]).find(c=>c.id===id);
+  if(R.fdBox){const[x,y,w,h]=R.fdBox,a=hit?(+hit.angle||0):0,q=a%180;await fdPlace(id,[{x,y,sx:w/(q?m.h:m.w),sy:h/(q?m.w:m.h),angle:a,flip:hit&&hit.flip?1:0}]);return;}
+  R.fdArm=m;R.fdId=null;rugSide();rugDraw();}
+// цвета с фото: для каждого цвета схемы — цвет, который под его клетками встречается часто и чаще, чем в среднем по мотиву
+// (тонкий контур не забирает цвет заливки); один цвет двум индексам не достаётся. Фон — только клетки внутри контура
+function fdPhotoPalette(p,x){const img=$('rgImg'),s=fdSrc(p,x),[w,h]=fdSize(x,s);if(!img||!img.complete||!img.naturalWidth)return null;
+  const k=img.naturalWidth/p.rect.w,c=rcCanvas(w*k,h*k),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,x.x*k,x.y*k,w*k,h*k,0,0,c.width,c.height);
+  const d=g.getImageData(0,0,c.width,c.height).data,o=fdOutside(s.rows,s.w,s.h),bins=s.palette.map(()=>new Map());
+  for(let r=0;r<s.h;r++)for(let i=0;i<s.w;i++){const n=fdIdx(s.rows[r][i]);if(!bins[n]||!n&&o[r*s.w+i])continue;
+    let u=i+.5-s.w/2,v=r+.5-s.h/2;if(x.flip)u=-u;for(let t=0;t<x.angle/90;t++)[u,v]=[-v,u];
+    const X=Math.min(c.width-1,Math.max(0,Math.floor((w/2+u*x.sx)*k))),Y=Math.min(c.height-1,Math.max(0,Math.floor((h/2+v*x.sy)*k))),j=(Y*c.width+X)*4,q=(d[j]>>5)*64+(d[j+1]>>5)*8+(d[j+2]>>5);
+    const e=bins[n].get(q)||[0,0,0,0];e[0]++;e[1]+=d[j];e[2]+=d[j+1];e[3]+=d[j+2];bins[n].set(q,e);}
+  const all=new Map();let total=0;bins.forEach(b=>b.forEach((e,q)=>{all.set(q,(all.get(q)||0)+e[0]);total+=e[0];}));
+  const out=[...(x.palette||s.palette)],pairs=[],doneN=new Set(),doneQ=new Set();
+  bins.forEach((b,n)=>{const sum=[...b.values()].reduce((t,e)=>t+e[0],0);b.forEach((e,q)=>{const part=e[0]/sum;if(part>=.05)pairs.push({n,q,e,v:part*part/(all.get(q)/total)});});});
+  pairs.sort((i,j)=>j.v-i.v).forEach(({n,q,e})=>{if(doneN.has(n)||doneQ.has(q))return;doneN.add(n);doneQ.add(q);out[n]='#'+[1,2,3].map(i=>Math.round(e[i]/e[0]).toString(16).padStart(2,'0')).join('');});
+  return out;}
+
+// ---- каталог: только схемы поля; каймы — на шаге ② ----
+async function fdCatLoad(){if(R.fdCat&&(R.fdCat.loading||R.fdCat.items))return;R.fdCat={loading:true};
+  try{const[d]=await Promise.all([api('/api/recon/schemes/index'),rugSchClasses(),rugSchShapes()]);R.fdCat={items:d.items};}catch(e){R.fdCat={error:e.message||String(e)};}
+  fdCatalog();}
+async function fdMatrices(ids){R.fdMx=R.fdMx||{};const need=ids.filter(i=>!R.fdMx[i]);if(!need.length)return false;need.forEach(i=>R.fdMx[i]={wait:true});
+  try{const d=await api('/api/recon/schemes?full=1&ids='+need.map(encodeURIComponent).join(','));d.items.forEach(m=>{R.fdMx[m.id]={...m,rows:m.rows.map(r=>r.padEnd(m.w,'.'))};});}
+  catch(e){need.forEach(i=>delete R.fdMx[i]);fail(e);return false;}return true;}
+// кайма — по семейству Керимова; машинный признак «кайма» (вытянутая, есть раппорт) — только если семейство неизвестно
+function fdIsBorder(it,fig){const k=kGet(it).key;return KEDGE.includes(k)||k==='other'&&(fig?!!fig.border:Math.max(it.w,it.h)>=1.9*Math.min(it.w,it.h));}
+function fdFound(){const F=R.fdF,figs=new Map((S.figures||[]).map(f=>[f.id,f])),q=(F.q||'').trim(),cls=(R.sc||{fig:{}}).fig,shp=(R.ssh||{fig:{}}).fig;
+  const sim=F.sim?(R.simC||{})[F.sim]:null,score=new Map(R.fdHits?R.fdHits.map(c=>[c.id,c.score]):sim?(sim.items||[]).map(c=>[c.id,c.s]):[]);
+  const used=new Set(R.rug.marks.filter(m=>m.status==='confirmed'&&m.scheme).map(m=>m.scheme)),ok=(v,a,b)=>(a==null||v>=a)&&(b==null||v<=b);
+  let l=R.fdCat.items.filter(it=>{const f=figs.get(it.id);if(f&&(f.photo||f.kind==='junk'))return false;
+    if((R.fdHits||F.sim)&&!score.has(it.id))return false;if(q&&!kMatch(it,q))return false;
+    if(F.theme){const[t,v]=[F.theme[0],F.theme.slice(2)];if(t==='k'?kGet(it).key!==v:!(cls[it.id]||[]).includes(v))return false;}
+    if(F.shape&&shp[it.id]!==F.shape)return false;
+    return ok(it.w,F.w0,F.w1)&&ok(it.h,F.h0,F.h1)||ok(it.h,F.w0,F.w1)&&ok(it.w,F.h0,F.h1);});         // схему можно повернуть: подходит любая ориентация
+  const edge=l.filter(it=>fdIsBorder(it,figs.get(it.id))).length;if(!F.edge)l=l.filter(it=>!fdIsBorder(it,figs.get(it.id)));
+  const hinted=rcRugHinted(),rank=it=>it.id===q.toLowerCase()||kGet(it).ref===q&&q?0:used.has(it.id)?1:hinted&&kGet(it).az?2:3;
+  const near=new Map([...score.keys()].map((id,i)=>[id,i]));                 // порядок сервера: в нём учтён и размер, не только форма
+  l.sort((a,b)=>(near.get(a.id)??0)-(near.get(b.id)??0)||rank(a)-rank(b)||a.id.localeCompare(b.id,undefined,{numeric:true}));
+  return {list:l,edge,score,used};}
+const fdModeBar=()=>`<div class="rgrow" style="gap:4px;margin-bottom:8px">${[[fdMode()?(R.lscope||(R.rug.composition?'ker':'all')):R.lib,'fdFrames',!fdMode()],['fld','fdTab',fdMode()]].map(([v,l,on])=>`<button data-lib="${v}" data-fdmode="${l}" aria-pressed="${on}" class="${on?'pri':''}" style="flex:1">${esc(rcT(l))}</button>`).join('')}</div>`;
+function fdLibRender(B){R.fdF=R.fdF||{};const F=R.fdF;
+  if(B.dataset.lib==='fld'&&B.dataset.rug===R.rug.id&&$('fdList')){fdCatalog();return;}
+  B.dataset.lib='fld';B.dataset.rug=R.rug.id;B.dataset.sig='';const n=(k,l)=>`<input type="number" min="1" data-fdn="${k}" value="${F[k]||''}" placeholder="${esc(rcT(l))}" style="width:62px" aria-label="${esc(rcT('fdSize'))} ${esc(rcT(l))}">`;
+  B.innerHTML=fdModeBar()+`<div class="rgform" id="fdForm"><input id="fdQ" type="search" placeholder="${esc(rcT('fdQ'))}" value="${esc(F.q||'')}" style="width:100%">
+    <label class="rgrow" style="gap:6px"><span style="flex:0 0 74px">${esc(rcT('fdTheme'))}</span><select id="fdTheme" style="flex:1;min-width:0"></select></label>
+    <label class="rgrow" style="gap:6px"><span style="flex:0 0 74px">${esc(rcT('fdShape'))}</span><select id="fdShape" style="flex:1;min-width:0"></select></label>
+    <div class="rgrow" style="gap:4px;align-items:center"><span style="flex:0 0 74px">${esc(rcT('fdSize'))}</span>${n('w0','fdFrom')}${n('w1','fdTo')}<span>×</span>${n('h0','fdFrom')}${n('h1','fdTo')}</div>
+    <div class="rgrow" style="gap:4px">${rro()?'':`<button id="fdArea" class="sm">${esc(rcT('fdArea'))}</button>`}<button id="fdReset" class="sm">${esc(rcT('fdReset'))}</button></div></div><div id="fdList"></div>`;
+  const set=()=>{R.fdN=0;fdCatalog();};
+  $('fdQ').oninput=e=>{F.q=e.target.value;set();};$('fdTheme').onchange=e=>{F.theme=e.target.value;set();};$('fdShape').onchange=e=>{F.shape=e.target.value;set();};
+  B.querySelectorAll('[data-fdn]').forEach(i=>i.oninput=()=>{F[i.dataset.fdn]=+i.value||null;set();});
+  $('fdArea')&&($('fdArea').onclick=()=>{R.fdDraw=!R.fdDraw;R.fdArm=null;fdAreaClear(R.fdDraw);rugSide();rugDraw();});
+  $('fdReset').onclick=()=>{R.fdF={};fdAreaClear();R.fdN=0;delete B.dataset.lib;fdLibRender(B);rugSide();rugDraw();};
+  fdCatLoad();fdCatalog();}
+function fdAreaClear(keep){R.fdBox=null;R.fdHits=null;R.fdWait=false;if(!keep)R.fdDraw=false;R.fdAreaN=(R.fdAreaN||0)+1;}
+async function fdAreaSearch(){const p=rcProject(),b=R.fdBox,rid=R.rug.id,n=R.fdAreaN=(R.fdAreaN||0)+1;R.fdHits=null;R.fdWait=true;rugSide();rugDraw();
+  try{const box=rugBoxFromD(b[0]/p.rect.w,b[1]/p.rect.h,(b[0]+b[2])/p.rect.w,(b[1]+b[3])/p.rect.h),j=await api('/api/rugs/'+encodeURIComponent(rid)+'/shape_hint',{box,zone:'field',limit:40});
+    if(R.fdAreaN!==n)return;R.fdHits=j.schemes||[];}
+  catch(e){if(R.fdAreaN!==n)return;fail(e);R.fdHits=[];}
+  R.fdWait=false;R.fdN=0;rugSide();rugDraw();}
+function fdCatalog(){const E=$('fdList'),c=R.fdCat,F=R.fdF;if(!E||!fdMode())return;
+  $('fdArea')&&$('fdArea').classList.toggle('pri2',!!(R.fdDraw||R.fdBox));
+  if(!c||c.loading||R.fdWait||F.sim&&!(R.simC||{})[F.sim]){E.innerHTML='<span class="spin"></span>';return;}
+  if(c.error){E.innerHTML=`<p class="rcmsg">${esc(c.error)}</p>`;return;}
+  const T=$('fdTheme'),H=$('fdShape'),opt=(v,l,cur)=>`<option value="${esc(v)}" ${v===(cur||'')?'selected':''}>${esc(l)}</option>`;
+  if(!T.options.length){T.innerHTML=opt('',rcT('fdAny'),F.theme)+`<optgroup label="${esc(rcT('fdKer'))}">${Object.keys(KF).filter(k=>!KEDGE.includes(k)).map(k=>opt('k:'+k,KF[k],F.theme)).join('')}</optgroup>`+
+      ((R.sc||{}).classes&&R.sc.classes.length?`<optgroup label="${esc(rcT('fdRub'))}">${R.sc.classes.map(v=>opt('c:'+v.k,v.n,F.theme)).join('')}</optgroup>`:'');
+    H.innerHTML=opt('',rcT('fdAny'),F.shape)+((R.ssh||{}).shapes||[]).map(v=>opt(v.k,v.n,F.shape)).join('');}
+  const{list,edge,score,used}=fdFound(),lim=R.fdN||FD_PAGE,shown=list.slice(0,lim),arm=(R.fdArm||{}).id;
+  E.innerHTML=`<p class="mut" style="margin:6px 0">${esc(rcT('s2Found'))}: <b id="fdCount">${list.length}</b>${edge?` · ${F.edge?'':`${esc(rcT('fdHidden'))}: <b id="fdEdge">${edge}</b> `}<a href="#" id="fdEdgeT">${esc(rcT(F.edge?'fdHide':'fdShow'))}</a>`:''}${F.sim?` · ≈ ${esc(F.sim)} <a href="#" id="fdSimX">✕</a>`:''}</p>
+    ${list.length?'':`<p class="mut">${esc(rcT('fdNone'))}</p>`}<div class="rgschs">${shown.map(it=>{const k=kGet(it),sc=score.get(it.id);
+      return `<div class="rgsch ${arm===it.id?'on':''}" data-fdc="${esc(it.id)}" data-family="${k.key}" title="${esc(it.id)} · ${esc(it.name_az||it.name)} · ${it.w}×${it.h}${k.ref?` · ${esc(rcT('kBook'))} ${esc(k.ref)}`:''} · ${esc(KF[k.key])}"><canvas width="84" height="84" style="width:100%;height:84px;display:block"></canvas>${used.has(it.id)?'<span class="rgschb">✓</span>':''}<small>${sc?Math.round(sc*100)+'% · ':''}${esc(it.name_az||it.name||it.id)}</small><small><i class="mut">${k.ref?esc(k.ref)+' · ':''}${it.w}×${it.h}</i></small><button class="rgsimx sm" data-fdsim="${esc(it.id)}" title="${esc(rcT('fdSim'))}" aria-label="${esc(rcT('fdSim'))}" style="position:absolute;top:2px;right:2px;padding:0 6px">≈</button></div>`;}).join('')}</div>
+    ${list.length>lim?`<button class="sm" id="fdMore" style="width:100%;margin:8px 0">${esc(rcT('s2More'))} (${list.length-lim})</button>`:''}`;
+  const draw=()=>E.querySelectorAll('[data-fdc]').forEach(d=>{const m=(R.fdMx||{})[d.dataset.fdc];if(!m||!m.rows)return;const cv=d.querySelector('canvas'),g=cv.getContext('2d'),z=Math.min(80/m.w,80/m.h);
+    g.imageSmoothingEnabled=z<1;g.clearRect(0,0,84,84);g.drawImage(fdCanvas(m,m.palette,'all'),(84-m.w*z)/2,(84-m.h*z)/2,m.w*z,m.h*z);});
+  draw();const ids=shown.map(v=>v.id);(async()=>{let got=false;for(let i=0;i<ids.length;i+=48)got=await fdMatrices(ids.slice(i,i+48))||got;if(got)fdCatalog();})();
+  $('fdEdgeT')&&($('fdEdgeT').onclick=e=>{e.preventDefault();F.edge=!F.edge;fdCatalog();});
+  $('fdSimX')&&($('fdSimX').onclick=e=>{e.preventDefault();F.sim='';fdCatalog();});
+  $('fdMore')&&($('fdMore').onclick=()=>{R.fdN=lim+FD_PAGE;fdCatalog();});
+  E.querySelectorAll('[data-fdsim]').forEach(b=>b.onclick=e=>{e.stopPropagation();F.sim=b.dataset.fdsim;fdAreaClear();R.fdN=0;rugSimLoad(F.sim).then(fdCatalog);fdCatalog();rugDraw();});
+  E.querySelectorAll('[data-fdc]').forEach(d=>d.onclick=()=>fdPick(d.dataset.fdc));}
+
+// ---- панель выбранной схемы ----
+const fdCounts=p=>{const m=new Map();fdItems(p).forEach(x=>{const s=fdSrc(p,x);m.set(s.id,[...(m.get(s.id)||[]),x]);});return [...m].map(([id,l])=>[p.field_sources.find(s=>s.id===id),l]);};
+const fdName=s=>`<b>${esc(s.scheme||s.id)}</b> ${esc(s.name||s.name_az||'')} <span class="mut">${s.w}×${s.h}</span>`;
+function fdPanel(E,r){const S=R.recon&&R.recon.rid===r.id?R.recon.d:null,done=h=>{const y=E.scrollTop;E.innerHTML=`<div class="rgform" id="fdPanel">${h}</div>`;E.scrollTop=y;};
+  if(!layH(r.layout))return done(`<p class="rcmsg">${esc(rgSt('needQuad'))}</p>`);
+  if(!S){done('<span class="spin"></span>');rugReconLoad(r.id);return;}
+  if(S.error)return done(`<p class="rcmsg">${esc(S.error)}</p>`);
+  if(S.readonly)return done(`<p class="rcmsg" id="rcNewer">⚠ ${esc(rcT('newer'))}</p>`);
+  const ro=rro(),p=S.project;
+  if(!p){done(`<p class="mut">${esc(rcT(S.draft?'fdCreate':'noField'))}</p>${ro||!S.draft?'':`<button class="pri" id="rcCreate">${esc(rcT('create'))}</button>`}`);$('rcCreate')&&($('rcCreate').onclick=()=>rugReconSend({action:'create'}));return;}
+  if(S.stale&&S.stale.rect){done(`<p class="rcmsg" id="rcStale">⚠ ${esc(rcT('stRect'))}</p>${ro?'':`<button id="rcRefresh">${esc(rcT('refresh'))}</button>`}`);$('rcRefresh')&&($('rcRefresh').onclick=()=>{if(confirm(rcT('refreshAsk')))rugReconSend({action:'refresh'});});return;}
+  const x=fdSel(p),m=R.fdArm,dis=ro?'disabled':'';let h='';
+  if(m){const n=fdMarkPlaces(p,m.id,m.w,m.h).length,free=fdFree(p,m).length;h=`<div id="fdArm">${fdName(m)}<p class="mut">${esc(rcT('fdPut'))}</p>${m.local?'':`<p class="rcmsg">${esc(rcT('fdLocal'))}</p>`}
+      <div class="rgrow">${n?`<button id="fdMarks" class="pri" ${free?'':'disabled'} title="${free?'':esc(rcT('fdDone'))}">${esc(rcT('fdMarks'))} · ${free}</button>`:''}<button id="fdArmX">${esc(rcT('s2Cancel'))}</button></div></div>`;}
+  else if(x){const s=fdSrc(p,x),t=fdRule(p,x),q=fdGrid(p,x),sc=fdScope(p,x),pal=x.palette||s.palette,f=p.frame.field,[w,hh]=fdSize(x,s),d=t||{axis:'none',count:1,dx:0,dy:fdNum(hh),alt:false,ax:fdNum(f[0]+f[2]/2),ay:fdNum(f[1]+f[3]/2)};
+    const num=(k,l,v,min)=>`<label>${esc(rcT(l))}<input type="number" step="any" ${min!=null?`min="${min}"`:''} data-fdg="${k}" value="${fdNum(v)}" style="width:100%" ${dis}></label>`,btn=(k,ic,l)=>`<button data-fdt="${k}" title="${esc(rcT(l))}" aria-label="${esc(rcT(l))}" ${dis}>${ic}</button>`;
+    const sn=(k,l,v,a)=>`<label>${esc(rcT(l))}<input type="number" step="any" data-fds="${k}" value="${fdNum(v)}" style="width:100%" ${a||''} ${dis}></label>`,two='display:grid;grid-template-columns:1fr 1fr;gap:6px';
+    h=`<div id="fdItem" data-id="${x.id}">${fdName(s)}${s.local?'':`<p class="rcmsg">${esc(rcT('fdLocal'))}</p>`}
+      ${t?`<div class="rgrow" style="gap:4px;margin:6px 0"><button data-fdscope="set" class="${sc==='set'?'pri':''}" ${x.own?'disabled':''} style="flex:1">${esc(rcT('fdSet'))} · ${fdItems(p).filter(v=>v.set===t.id).length}</button><button data-fdscope="one" class="${sc==='one'?'pri':''}" style="flex:1">${esc(rcT('fdOne'))}</button></div>${x.own&&!ro?`<button id="fdBack">${esc(rcT('fdBack'))}</button>`:''}`:''}
+      <div style="${two}">${num('x','fdLeft',x.x)}${num('y','fdTop',x.y)}${num('sx','fdCx',x.sx,.1)}${num('sy','fdCy',x.sy,.1)}</div>
+      <p class="mut" style="margin:4px 0">${Math.round(w)}×${Math.round(hh)} px · ${x.angle}°${x.flip?' · ⇋':''}</p>${fdSkewed(x)?`<p class="rcmsg" id="fdSkew">⚠ ${esc(rcT('fdSkew'))} ×${fdNum(Math.max(x.sx/x.sy,x.sy/x.sx))}</p>`:''}
+      <div class="rgrow" style="gap:4px">${btn('l','⟲','fdRotL')}${btn('r','⟳','fdRotR')}${btn('fx','⇋','fdFx')}${btn('fy','⥮','fdFy')}<span class="sp" style="flex:1"></span><button id="fdCopy" ${dis}>${esc(rcT('fdCopy'))}</button><button id="fdDel" ${dis}>${esc(rcT('fdDel'))}</button></div>
+      <label class="rgrow"><input type="checkbox" id="fdSnap" ${R.fdNoSnap===true?'':'checked'}> ${esc(rcT('fdSnap'))}</label><p class="mut" style="margin:0 0 4px">${esc(rcT(q.rug?'fdRug':'fdOwn'))}</p>${q.rug&&!ro?`<button id="fdFit">${esc(rcT('fdFit'))}</button>`:''}
+      <label class="rgrow" style="gap:6px">${esc(rcT('opacity'))} <input type="range" id="fdOp" min="0" max="1" step="0.05" value="${fdOpacity(p,x)}" style="flex:1"></label>
+      <h4>${esc(rcT('s2Palette'))}</h4><div class="rgrow" style="gap:4px;flex-wrap:wrap">${pal.map((c,i)=>`<input type="color" data-fdpal="${i}" value="${c}" style="width:30px;height:24px;padding:0" ${dis}>`).join('')}</div>
+      <div class="rgrow" style="gap:4px;flex-wrap:wrap"><button id="fdPhotoPal" ${dis}>${esc(rcT('fdPhotoPal'))}</button><button id="fdOrigPal" ${x.palette&&!ro?'':'disabled'}>${esc(rcT('fdOrigPal'))}</button></div>
+      <label class="rgrow" style="gap:6px">${esc(rcT('fdGround'))} <select id="fdGround" style="flex:1" ${dis}>${['none','inside','all'].map(v=>`<option value="${v}" ${x.ground===v?'selected':''}>${esc(rcT('fdG'+v))}</option>`).join('')}</select></label>
+      <h4>${esc(rcT('fdSym'))}</h4><label>${esc(rcT('fdAxis'))}<select id="fdAxis" style="width:100%" ${dis}>${['none','v','h','both'].map(v=>`<option value="${v}" ${d.axis===v?'selected':''}>${esc(rcT('fdA'+v))}</option>`).join('')}</select></label>
+      <div style="${two}"><span data-ax="v">${sn('ax','fdAx',d.ax)}</span><span data-ax="h">${sn('ay','fdAy',d.ay)}</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">${sn('count','fdCount',d.count,'min="1" max="40"')}${sn('dx','fdDx',d.dx)}${sn('dy','fdDy',d.dy)}</div>
+      <label class="rgrow"><input type="checkbox" id="fdAlt" ${d.alt?'checked':''} ${dis}> ${esc(rcT('fdAlt'))}</label>
+      <div class="rgrow" style="gap:4px"><button class="pri" id="fdSetGo" ${dis}>${esc(rcT('fdApply'))}</button>${t?`<button id="fdUnlink" ${dis}>${esc(rcT('fdUnlink'))}</button>`:''}</div></div>`;}
+  else h=`<p class="mut">${esc(rcT(R.fdDraw?'fdAreaHint':'fdPick'))}</p>`;
+  const old=(p.field_items||[]).filter(v=>v.rect_key!==p.rect.key),off=(p.field_items||[]).filter(v=>v.off&&x&&v.set===x.set);
+  if(off.length)h+=`<p class="mut">${esc(rcT('fdOff'))}: ${off.map(v=>`<button class="sm" data-fdon="${v.id}" ${dis}>↺ ${v.k+1}${v.m?'′':''}</button>`).join(' ')}</p>`;
+  const groups=fdCounts(p);h+=`<h4>${esc(rcT('fdPlaced'))} · <span id="fdTotal">${fdItems(p).length}</span></h4>${groups.map(([s,l])=>`<div class="rgrow" style="gap:4px;flex-wrap:wrap;margin:3px 0"><span style="flex:1 0 100%">${fdName(s)}</span>${l.map((v,i)=>`<button class="sm ${v.id===R.fdId?'on':''}" data-fdi="${v.id}">${i+1}${v.set?'⛓':''}${v.own?'*':''}</button>`).join('')}</div>`).join('')||`<p class="mut">${esc(rcT('fdEmpty'))}</p>`}
+    ${old.length?`<p class="rcmsg">⚠ ${esc(rcT('fdOld'))}: ${old.map(v=>`<button class="sm" data-fdold="${v.id}" ${dis}>✕ ${esc(fdSrc(p,v).scheme)}</button>`).join(' ')}</p>`:''}
+    <div class="rgrow" style="margin-top:8px"><button id="rcUndo" ${S.can_undo&&!ro?'':'disabled'}>${esc(rcT('undo'))}</button><label class="rgrow"><input type="checkbox" id="fdOrig" ${R.rcOrig?'checked':''}> ${esc(rcT('orig'))}</label></div>`;
+  done(h);
+  const on=(i,ev,fn)=>{const n=E.querySelector(i);if(n)n[ev]=fn;},id=x&&x.id,upd=b=>fdSend(q=>{const v=fdItems(q).find(z=>z.id===id);return v?{action:'field_update',id,...b}:null;}),scope=x?fdScope(p,x):'one';
+  on('#rcUndo','onclick',fdUndo);on('#fdOrig','onchange',e=>{R.rcOrig=e.target.checked;rugDraw();});
+  E.querySelectorAll('[data-fdi]').forEach(b=>b.onclick=()=>{fdFlush();R.fdId=b.dataset.fdi;R.fdArm=null;rugSide();rugDraw();});
+  E.querySelectorAll('[data-fdon]').forEach(b=>b.onclick=()=>fdSend(()=>({action:'field_update',id:b.dataset.fdon,off:false})));
+  E.querySelectorAll('[data-fdold]').forEach(b=>b.onclick=()=>fdSend(()=>({action:'field_delete',id:b.dataset.fdold})));
+  if(m){on('#fdArmX','onclick',()=>{R.fdArm=null;rugSide();fdCatalog();});on('#fdMarks','onclick',e=>{e.target.disabled=true;fdPlace(m.id,fdFree(p,m));});return;}
+  if(!x)return;
+  E.querySelectorAll('[data-fdscope]').forEach(b=>b.onclick=()=>{fdFlush();R.fdOne=b.dataset.fdscope==='one';rugSide();rugDraw();});
+  E.querySelectorAll('[data-fdt]').forEach(b=>b.onclick=()=>fdTurn(b.dataset.fdt));
+  E.querySelectorAll('[data-fdg]').forEach(i=>i.onchange=()=>{if(i.value!==''&&i.validity.valid)upd({scope,[i.dataset.fdg]:+i.value});});
+  E.querySelectorAll('[data-fdpal]').forEach(i=>i.onchange=()=>upd({scope,palette:(x.palette||fdSrc(p,x).palette).map((c,n)=>n===+i.dataset.fdpal?i.value:c)}));
+  on('#fdBack','onclick',()=>upd({own:false}));on('#fdSnap','onchange',e=>{R.fdNoSnap=!e.target.checked;rugDraw();});
+  on('#fdFit','onclick',()=>{const q=fdGrid(p,x);upd({scope,sx:q.x,sy:q.y});});
+  on('#fdOp','oninput',e=>{const ids=Object.keys(fdSpread(p,x,x));ids.forEach(i=>{const g=document.querySelector(`#rgSvg [data-fdimg="${i}"]`);if(g)g.setAttribute('opacity',e.target.value);});});
+  on('#fdOp','onchange',e=>{const v=+e.target.value,ids=Object.keys(fdSpread(p,x,x));if(ro){p.view=p.view||{};ids.forEach(i=>p.view[i]=v);}else fdSend(()=>({action:'field_view',ids,opacity:v}));});
+  on('#fdPhotoPal','onclick',()=>{const c=fdPhotoPalette(p,x);if(c)upd({scope,palette:c});});on('#fdOrigPal','onclick',()=>upd({scope,palette:null}));
+  on('#fdGround','onchange',e=>upd({scope,ground:e.target.value}));
+  on('#fdCopy','onclick',async()=>{const had=new Set(p.field_items.map(v=>v.id)),q=fdGrid(p,x);await fdSend(()=>({action:'field_copy',id,dx:fdNum4(4*q.x),dy:fdNum4(4*q.y)}));const n=rcProject(),v=n&&fdItems(n).find(z=>!had.has(z.id));if(v){R.fdId=v.id;rugSide();rugDraw();}});
+  on('#fdDel','onclick',fdDelete);on('#fdUnlink','onclick',()=>fdSend(()=>({action:'field_unlink',id})));
+  const ax=()=>{const v=$('fdAxis').value;E.querySelectorAll('[data-ax]').forEach(n=>n.hidden=!(v==='both'||v===n.dataset.ax));};ax();on('#fdAxis','onchange',ax);
+  on('#fdSetGo','onclick',()=>{const b={action:'field_set',id,axis:$('fdAxis').value,alt:$('fdAlt').checked};let ok=true;E.querySelectorAll('[data-fds]').forEach(i=>{ok=ok&&i.value!==''&&(i.dataset.fds!=='count'||i.validity.valid);b[i.dataset.fds]=+i.value;});if(ok)fdSend(()=>b);});}
+// ④: что стоит на поле; правка — на ③
+function fdReconPanel(p){const l=fdCounts(p);return `<h4>${esc(rcT('fdPlaced'))} · ${fdItems(p).length}</h4><div id="fdRecon">${l.map(([s,v])=>`<div>${fdName(s)} · ${v.length}</div>`).join('')||`<p class="mut">${esc(rcT('fdEmpty'))}</p>`}
+  <div class="rgrow"><button id="fdEdit">${esc(rcT('fdEdit'))}</button>${l.length?`<label class="rgrow"><input type="checkbox" id="fdShow" ${R.fdHidden?'':'checked'}> ${esc(rcT('onRug'))}</label>`:''}</div></div>`;}
+function fdReconBind(){$('fdEdit')&&($('fdEdit').onclick=()=>rugSetStep('patterns','field'));$('fdShow')&&($('fdShow').onchange=e=>{R.fdHidden=!e.target.checked;rugDraw();});}
 
 // v11.8: значки панели инструментов редактора ковра (как у узоров — над рабочей областью посередине)
 const RG_IC={box:'<rect x="3.5" y="4.5" width="13" height="11" rx="1" stroke-dasharray="2.4 1.6"/>',
@@ -3553,21 +4789,22 @@ function rugRender(){
       <button class="rgstep ${step==='rectify'?'on':''} ${d1?'done':''}" data-step="rectify" role="tab" aria-selected="${step==='rectify'}">${d1?'✓ ':''}${esc(rgSt('s1'))}</button>
       <button class="rgstep ${step==='structure'?'on':''} ${d2?'done':''}" data-step="structure" role="tab" aria-selected="${step==='structure'}">${d2?'✓ ':''}${esc(rgSt('s2'))}</button>
       <button class="rgstep ${step==='patterns'?'on':''} ${d3?'done':''}" data-step="patterns" role="tab" aria-selected="${step==='patterns'}">${d3?'✓ ':''}${esc(rgSt('s3'))}</button>
+      <button class="rgstep ${step==='recon'?'on':''}" data-step="recon" role="tab" aria-selected="${step==='recon'}">${esc(rgSt('s4'))}</button>
     </div>
     <span class="sp"></span>
     <span class="rgright"><span id="rgSaved" class="mut" style="font-size:11px"></span>
     ${favBtn(r.id).replace('rgfav','rgfav rgfav2')}
     <button class="sm" id="rgPassBtnTop" data-tip="Паспорт ковра (I)">${esc(rgSt('pass'))} (I)</button></span>
   </div>`;
-  const tbHtml=step==='patterns'
+  const tbHtml=step==='patterns'&&!fdMode()
     ?`${tb('rgTBox','box','Рамка: обведите элемент мышью (B). Повтор выбранного элемента — R')}${tb('rgTHand','hand','Двигать фото (H, или держите пробел)')}${ro?'':tb('rgTMagic','magic','Контур по клику (M): кликните по элементу — машина (SAM) обведёт его форму целиком. V — вариант побольше/поменьше','','SAM сегментация контура (MobileSAM/SAM)')}
       ${ro?'':`<div class="g" data-need-sel><hr>${tb('rgSamFix','contour','Обвести точно (A): рамка выбранного элемента → контур элемента целиком (SAM). Shift — всю группу повторов','','SAM уточнение контура по рамке')}${tb('rgFindRep','findrep','Найти этот элемент на фото — повторы, в других красках тоже (E)','','RepeatFinder (OpenCV + T-131 DINOv3 T-109)')}${tb('rgMotSearch','glob','Найти на других коврах каталога — точные и похожие по форме (G)','','DINOv2/v3 + ShapeIndex')}</div>`}`
-    :`${tb('rgTHand','hand','Двигать фото (H, или держите пробел)')}${tb('rgTFit','fit','Вписать ковёр в экран (F)')}${step==='structure'&&!ro?`<hr><button class="ib" id="rgTField" data-tip="Редактировать границу поля" aria-label="Редактировать границу поля">${ICON.pen}</button><button class="ib" id="rgTLayAdd" data-tip="Добавить линию слоя каймы" aria-label="Добавить линию слоя"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button><button class="ib" id="rgTLayDel" data-tip="Убрать выбранную линию слоя" aria-label="Убрать выбранную линию слоя">${ICON.eraser}</button>`:''}`;
+    :`${tb('rgTHand','hand','Двигать фото (H, или держите пробел)')}${tb('rgTFit','fit','Вписать ковёр в экран (F)')}${step==='structure'&&!ro&&R.s2!=='strips'?`<hr><button class="ib" id="rgTField" data-tip="Редактировать границу поля" aria-label="Редактировать границу поля">${ICON.pen}</button><button class="ib" id="rgTLayAdd" data-tip="Добавить линию слоя каймы" aria-label="Добавить линию слоя"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button><button class="ib" id="rgTLayDel" data-tip="Убрать выбранную линию слоя" aria-label="Убрать выбранную линию слоя">${ICON.eraser}</button>`:''}`;
   const EV=$('rgEditV');if(EV)EV.classList.toggle('step-patterns',step==='patterns'&&R.tool!=='split');
   C.innerHTML=`${stepsHtml}<div id="rgView"><div id="rgStage"><img id="rgImg" src="${rugImgSrc(r)}" draggable="false"><svg id="rgSvg"></svg></div>
     <div class="rgtb" role="toolbar" aria-label="Инструменты разметки" aria-orientation="vertical">${tbHtml}</div>
     ${step!=='rectify'&&!hasQ?`<div id="rgNeedQuad" class="rgpill" style="display:flex;gap:8px;align-items:center"><span>${esc(rgSt('needQuad'))}</span><button class="sm pri2" id="rgGoStep1">${esc(rgSt('goS1'))}</button></div>`:''}
-    <div id="rgHint" class="rgpill" hidden></div></div>${step==='structure'?'<div id="rgDock" hidden><div id="rgBands"></div></div>':''}`;
+    <div id="rgHint" class="rgpill" hidden></div></div>${step==='structure'?'<div id="rgDock" hidden><div id="rgBands"></div></div>':''}${step==='recon'||step==='structure'&&R.s2==='strips'?'<div id="rcDock" hidden></div>':''}`;
   $('rgTField')&&($('rgTField').onclick=()=>{const b=$('rgFldDraw');if(b)b.click();else stat(R.fldEd?'граница уже редактируется':'сначала поставьте 4 угла на шаге 1','warn');});
   $('rgTLayAdd')&&($('rgTLayAdd').onclick=()=>{const b=$('rgBandAdd');if(b)b.click();else stat('сначала поставьте границу поля','warn');});
   $('rgTLayDel')&&($('rgTLayDel').onclick=()=>{const b=$('rgBandRm');if(b)b.click();else stat('выберите линию слоя на ленте','warn');});
@@ -3637,10 +4874,11 @@ function rugPatLibRender(){
   if(!rugShowRej())Object.keys(groups).forEach(g=>{if(groups[g].every(([x])=>x.status==='rejected')&&!(R.sel&&(R.sel.group||R.sel.id)===g))delete groups[g];});   // v11.80
   const sg=R.sel?(R.sel.group||R.sel.id):null,ng=Object.keys(groups).length,m=R.sel&&r.marks.includes(R.sel)?R.sel:null;
   if(!R.lib)R.lib=ng?'rug':(r.composition?'ker':'all');
-  const TABS=[['rug','На ковре',ng||''],['lib','Узоры','']],inLib=R.lib!=='rug';   // T-038: Керимов / Похожие / Все — фильтр внутри одной вкладки «Узоры»
+  const TABS=[['rug','На ковре',ng||''],['lib','Узоры','']],fld=R.lib==='fld',inLib=R.lib!=='rug'&&!fld;   // T-038: Керимов / Похожие / Все — фильтр внутри одной вкладки «Узоры»
   const SCOPES=[['all','⭐ Все'],['ker','Керимов'],['shape','Похожие по форме '+aiMark('T-108+T-113 мост схем · T-109 DINOv3 LoRA · Wool MLP v1 · ShapeIndex')]];   // T-039: ⭐ — новое (классы, форма, ≈ похожие)
   let body='';
-  if(R.lib==='rug')body=`${(!rro()&&r.marks&&r.marks.length>1)?`<div class="rgrow" style="gap:4px;margin-bottom:6px;flex-wrap:wrap"><button class="sm" id="rgDedupeBtn" title="Удалить перекрывающиеся дубли рамок (IoU ≥ 0.45), оставив лучшие подтверждённые">🧹 Убрать дубли</button>${ng>1?`<button class="sm" id="rgMergeGrpBtn" title="Объединить разрозненные группы с одинаковым узором и схемой в одну группу">🔗 Склеить группы</button>`:''}</div>`:''}<div class="rgall">${Object.values(groups).map(gs=>{const[x]=gs[0];return `<div class="rgallit ${sg===(x.group||x.id)?'cur':''}" data-m="${x.id}" style="box-shadow:inset 3px 0 ${rugMarkColor(x)}"><img loading="lazy" src="/api/rugs/${encodeURIComponent(r.id)}/crop?b=${x.box.map(v=>v.toFixed(4)).join(',')}&s=80"><div><b>${x._motif?esc(x._motif.az):(x.motif_text?esc(x.motif_text):'<i class="mut">без названия</i>')}</b><small>${(RZ[x.zone]||RZ.other)[0]} · ${gs.length} · ✓ ${gs.filter(y=>y[0].status==='confirmed').length}</small></div></div>`;}).join('')||'<p class="mut emp">Элементов пока нет — обведите первый рамкой на фото.</p>'}</div>`;
+  if(fld)body='';
+  else if(R.lib==='rug')body=`${(!rro()&&r.marks&&r.marks.length>1)?`<div class="rgrow" style="gap:4px;margin-bottom:6px;flex-wrap:wrap"><button class="sm" id="rgDedupeBtn" title="Удалить перекрывающиеся дубли рамок (IoU ≥ 0.45), оставив лучшие подтверждённые">🧹 Убрать дубли</button>${ng>1?`<button class="sm" id="rgMergeGrpBtn" title="Объединить разрозненные группы с одинаковым узором и схемой в одну группу">🔗 Склеить группы</button>`:''}</div>`:''}<div class="rgall">${Object.values(groups).map(gs=>{const[x]=gs[0];return `<div class="rgallit ${sg===(x.group||x.id)?'cur':''}" data-m="${x.id}" style="box-shadow:inset 3px 0 ${rugMarkColor(x)}"><img loading="lazy" src="/api/rugs/${encodeURIComponent(r.id)}/crop?b=${x.box.map(v=>v.toFixed(4)).join(',')}&s=80"><div><b>${x._motif?esc(x._motif.az):(x.motif_text?esc(x.motif_text):'<i class="mut">без названия</i>')}</b><small>${(RZ[x.zone]||RZ.other)[0]} · ${gs.length} · ✓ ${gs.filter(y=>y[0].status==='confirmed').length}</small></div></div>`;}).join('')||'<p class="mut emp">Элементов пока нет — обведите первый рамкой на фото.</p>'}</div>`;
   else if(R.lib==='ker')body=`<div class="rgkt"><label class="mut">тип ковра<select id="rgKerType"></select></label>${r.composition&&R.kerType&&R.kerType!==r.composition&&!rro()?'<button class="sm" id="rgKerSet">сделать типом этого ковра</button>':''}</div>
       <div id="rgExp" class="rgschs"></div><span class="hint">Элементы, которые Керимов называет для этого типа ковра. Клик — обведите элемент на фото, или перетащите картинку прямо на ковёр. ✓ — уже отмечен. Тип можно сменить: сначала — типы школы этого ковра.</span>
       ${rro()||!r.composition?'':`<div class="rgrow"><button class="sm" id="rgSchAll" data-latif-ai="SchemeFind + knot_scale" data-tip="Машина ищет на фото все элементы этого типа; масштаб подбирает сама. Найденное — предложения: Tab, C / X">Найти все элементы Керимова на фото ${aiMark('SchemeFind + px/knot')}</button></div>`}`;
@@ -3649,12 +4887,13 @@ function rugPatLibRender(){
       :'<p class="mut emp">Выберите рамку на фото — здесь появятся схемы её узора и похожие по форме.</p>';
   else body=`<div id="rgLibAll" class="rgschs"></div><span class="hint">Все готовые схемы студии, поиск — в строке сверху. Клик — назначить выбранной рамке (или обвести на фото, если рамка не выбрана); можно перетащить на ковёр.</span>`;
   {const hasS=r.marks.some(x=>x.scheme&&x.status!=='rejected');   // T-038: без масштаба поиск схем слепой — просим один элемент руками
-   if(r._ks&&r._ks.lvl===2&&!hasS&&!r.knots&&!rro())body=`<div class="rgksb"><b>📏 Нет масштаба.</b> На ковре нет ни одного элемента со схемой, а в паспорте нет размера. Обведите любой элемент, который узнаёте, и выберите ему схему («Похожие» или «Керимов»): по нему машина поймёт, сколько пикселей в узле, и дальше схемы будут подбираться по размеру.</div>`+body;}
-  if(inLib)body=`<div class="rgscope" role="group" aria-label="Где искать узор">${SCOPES.map(([k,l])=>`<button class="sm ${R.lib===k?'on':''}" data-lib="${k}" aria-pressed="${R.lib===k}">${l}</button>`).join('')}</div>`+body;
-  $('rgLibTabs').innerHTML=TABS.map(([k,l,n])=>{const cur=k==='rug'?!inLib:inLib,tg=k==='rug'?'rug':(inLib?R.lib:(R.lscope||(r.composition?'ker':'all')));return `<button role="tab" data-lib="${tg}" aria-selected="${cur}" class="${cur?'cur':''}">${l}${n!==''?` <small>${n}</small>`:''}</button>`;}).join('');
-  const wireLib=b=>b.onclick=()=>{R.lib=b.dataset.lib;if(R.lib!=='rug')R.lscope=R.lib;rugLeft();};
+   if(!fld&&r._ks&&r._ks.lvl===2&&!hasS&&!r.knots&&!rro())body=`<div class="rgksb"><b>📏 Нет масштаба.</b> На ковре нет ни одного элемента со схемой, а в паспорте нет размера. Обведите любой элемент, который узнаёте, и выберите ему схему («Похожие» или «Керимов»): по нему машина поймёт, сколько пикселей в узле, и дальше схемы будут подбираться по размеру.</div>`+body;}
+  if(inLib)body=fdModeBar()+`<div class="rgscope" role="group" aria-label="Где искать узор">${SCOPES.map(([k,l])=>`<button class="sm ${R.lib===k?'on':''}" data-lib="${k}" aria-pressed="${R.lib===k}">${l}</button>`).join('')}</div>`+body;
+  $('rgLibTabs').innerHTML=TABS.map(([k,l,n])=>{const cur=(k==='rug')===(R.lib==='rug'),tg=k==='rug'?'rug':fld?'fld':(inLib?R.lib:(R.lscope||(r.composition?'ker':'all')));return `<button role="tab" data-lib="${tg}" aria-selected="${cur}" class="${cur?'cur':''}">${l}${n!==''?` <small>${n}</small>`:''}</button>`;}).join('');
+  const wireLib=b=>b.onclick=()=>{const to=b.dataset.lib;if(to!==R.lib&&(to==='fld'||fld)){R.lib=to;if(to!=='rug'&&to!=='fld')R.lscope=to;rugSetStep('patterns');return;}R.lib=to;if(R.lib!=='rug'&&R.lib!=='fld')R.lscope=R.lib;rugLeft();};
   $('rgLibTabs').querySelectorAll('[data-lib]').forEach(wireLib);   // до раннего return ниже, иначе пересозданные вкладки остаются без обработчиков
-  const B=$('rgLibBody'),st=B.dataset.lib===R.lib?B.scrollTop:0;
+  const B=$('rgLibBody'),st=B.dataset.lib===R.lib?B.scrollTop:0,SQ=E.querySelector('.rgsrch');if(SQ)SQ.hidden=fld;
+  if(fld){fdLibRender(B);B.querySelectorAll('[data-lib]').forEach(wireLib);rugTools();return;}
   const sig=R.lib==='ker'?body+'|'+R.kerType+'|'+r.composition+'|'+r.marks.map(x=>(x.scheme||'')+x.status).join(','):'';   // v11.16: вкладка «Керимов» не перерисовывается без причины (список типов мигал и не выбирался)
   if(R.lib==='ker'&&B.dataset.lib==='ker'&&B.dataset.sig===sig&&$('rgKerType')){rugTools();return;}
   B.dataset.lib=R.lib;B.dataset.sig=sig;B.innerHTML=body;B.scrollTop=st;
@@ -4078,12 +5317,15 @@ function rugViewEvents(){
   V.onmousedown=e=>{
     if(e.target.closest&&e.target.closest('.rgtb'))return;   // v11.16: кнопки панели лежат поверх фото — клик по ним не «клик по пустому месту» (снимал выбор, и «найти повторы» не срабатывало)
     const p=rugPt(e),hand=R.tool==='hand'||R.space||e.button===1||e.button===2;
+    if(fdMode()){if(fdDown(e,p)){e.preventDefault();return;}}
+    else if(rcOn()&&rugReconDown(e,p)){e.preventDefault();return;}
     if(hand){R.drag={t:'pan',sx:e.clientX,sy:e.clientY,ox:R.ox,oy:R.oy};e.preventDefault();return;}
     if(e.button!==0)return;
     const tg=e.target;
     if(tg.dataset&&tg.dataset.sh&&R.tool==='split'&&R.spSel!=null){R.drag={t:'sresize',h:tg.dataset.sh,i:R.spSel,b0:[...R.split[R.spSel]],p0:p};e.preventDefault();return;}
     if(tg.dataset&&tg.dataset.sp!=null&&R.tool==='split'){const i=+tg.dataset.sp,was=R.spSel===i;R.spSel=i;if(was)R.drag={t:'smove',i,b0:[...R.split[i]],p0:p};rugDraw();rugSide();e.preventDefault();return;}
     if(R.tool==='split'&&rro())return;
+    if(R.step==='recon'||fdMode())return;
     if(R.step==='rectify'||R.step==='structure'){if(R.fldEd&&rugRectOn()&&!rro()){
         if(tg.dataset&&tg.dataset.fnk&&tg.dataset.fni!=null){R.drag={t:'fldn',k:tg.dataset.fnk,i:+tg.dataset.fni,ed:R.fldEd};fldLoupe(true,p.u,p.v,e.clientX,e.clientY);e.preventDefault();return;}
         let fi=tg.dataset&&tg.dataset.fc!=null?+tg.dataset.fc:-1;
@@ -4114,11 +5356,12 @@ function rugViewEvents(){
     R.drag={t:e.shiftKey?'sweep':'new',p0:p,p1:p};e.preventDefault();
   };
   V.oncontextmenu=e=>e.preventDefault();
+  V.onmousemove=rcHover;V.onmouseleave=()=>{const g=$('rcHover');if(g)g.innerHTML='';};
   V.ondblclick=e=>{const tg=e.target;if(R.step==='rectify'&&R.edgeCurveEdit&&!rro()&&tg.dataset&&tg.dataset.efk&&tg.dataset.efi!=null&&R.rug.edge_fix){
     R.rug.edge_fix[tg.dataset.efk].splice(+tg.dataset.efi,1);rugDraw();rugSide();rugEdgeSave(false);e.preventDefault();}
     if((R.step==='structure'||R.step==='rectify')&&R.fldEd&&!rro()&&tg.dataset&&tg.dataset.fnk&&tg.dataset.fni!=null){
       R.fldEd[tg.dataset.fnk].splice(+tg.dataset.fni,1);rugDraw();rugFieldBox(R.rug,R.fld);e.preventDefault();}};
-  V.ondragover=e=>{if(R.dragScheme&&!rro()){e.preventDefault();V.classList.add('drop');}};V.ondragleave=()=>V.classList.remove('drop');
+  V.ondragover=e=>{if(R.dragScheme&&!rro()&&!fdMode()){e.preventDefault();V.classList.add('drop');}};V.ondragleave=()=>V.classList.remove('drop');
   V.ondrop=e=>{V.classList.remove('drop');const ds=R.dragScheme;R.dragScheme=null;if(!ds||rro())return;e.preventDefault();rugDropScheme(ds,rugPt(e));};
   window.addEventListener('mousemove',rugMove);window.addEventListener('mouseup',rugUp);
 }
@@ -4126,6 +5369,9 @@ function rugMove(e){
   const d=R.drag;if(!d||!R.on)return;
   if(d.t==='pan'){R.ox=d.ox+e.clientX-d.sx;R.oy=d.oy+e.clientY-d.sy;rugApply();return;}
   const p=rugPt(e),cl=v=>Math.max(0,Math.min(1,v));
+  if(d.t==='fdm'||d.t==='fds'||d.t==='fdbox'){fdMove(d,e,p);return;}
+  if(d.t==='rcg'){if(d.pos==null&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<3)return;   // клик по линии — только выбор
+    d.pos=d.from+(d.across?p.v-d.p0.v:p.u-d.p0.u)*d.size;rugDraw();return;}
   if(d.t==='new'||d.t==='sweep'){d.p1={x:cl(p.x),y:cl(p.y),u:p.u,v:p.v};rugDraw();return;}
   if(d.t==='lay'){if(d.L.quad)layDrag(d,p.x,p.y);else layDrag(d,cl(p.x),cl(p.y));d.moved=true;rugDraw();return;}
   if(d.t==='fldc'){const u=Math.min(.995,Math.max(.005,p.u)),v=Math.min(.995,Math.max(.005,p.v)),c=d.ed.c;
@@ -4154,6 +5400,8 @@ function rugMove(e){
 }
 function rugUp(){
   const d=R.drag;R.drag=null;if(!d||!R.on)return;
+  if(d.t==='fdm'||d.t==='fds'||d.t==='fdbox'){fdUp(d);return;}
+  if(d.t==='rcg'){if(d.pos!=null)rugReconSend({action:'guide_move',id:d.id,pos:d.pos});return;}
   if(d.t==='sweep'){const RO=rugRectOn(),A=RO?d.p0.u:d.p0.x,B=RO?d.p1.u:d.p1.x,Cq=RO?d.p0.v:d.p0.y,Dq=RO?d.p1.v:d.p1.y,x0=Math.min(A,B),x1=Math.max(A,B),y0=Math.min(Cq,Dq),y1=Math.max(Cq,Dq);
     const del=new Set(R.rug.marks.filter(m=>{if(!(m.machine&&rugUnchecked(m)))return false;const[cx,cy]=rugD(m.box[0]+m.box[2]/2,m.box[1]+m.box[3]/2);return cx>=x0&&cx<=x1&&cy>=y0&&cy<=y1;}).map(m=>m.id));
     if(del.size){R.rug.marks=R.rug.marks.filter(m=>!del.has(m.id));if(R.sel&&del.has(R.sel.id))R.sel=null;rugSaveSoon();stat('убрано машинных рамок: '+del.size+' (Shift+протяжка по области)','ok');}
@@ -4278,7 +5526,7 @@ function rugDraw(){
       h+=`<circle data-q="${i}" cx="${x}" cy="${y}" r="${rr}" fill="#ffe066" fill-opacity=".85" stroke="#000" stroke-width="${1.5/R.z}" style="cursor:move"><title>угол ковра — тяните</title></circle><circle cx="${x}" cy="${y}" r="${1.8/R.z}" fill="#000" style="pointer-events:none"/>`;});}
   }
   // Шаг 1 (в режиме выпрямленного ковра) и Шаг 2: граница поля и слои кайм на большом выпрямленном холсте
-  if((R.step==='structure'||R.step==='rectify')&&rugRectOn()){
+  if((R.step==='structure'&&!rcS2()||R.step==='rectify')&&rugRectOn()){
     const j=R.fld&&R.fld._k===fldKey(R.rug)?R.fld:null,ed=R.fldEd&&R.fldEd.rid===R.rug.id?R.fldEd:null;
     const F=(j&&j.field)||(L&&L.field);
     if(j&&j.cands&&!ed&&!F){
@@ -4326,7 +5574,9 @@ function rugDraw(){
       }
     }
   }
-  const showMarks=R.step==='patterns';
+  if(fdMode()){if(rugRectOn())h+=fdSvg();}
+  else if(rcOn()&&rugRectOn())h+=rugReconSvg();
+  const showMarks=R.step==='patterns'&&!fdMode();
   const C=rugColors(),focus=showMarks&&sel&&R.tool!=='split'&&R.dim!==false;
   // фокус: ковёр вокруг выбранного элемента и его повторов затемняется
   if(focus){const gm=rugGroup(sel);h+=`<defs><mask id="rgMask"><rect x="0" y="0" width="${R.iw}" height="${R.ih}" fill="#fff"/>${gm.map(m=>{const[x,y,w,hh]=rugPx(m.box);return `<rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="${m.id===sel.id?'#000':'#555'}"/>`;}).join('')}</mask></defs><rect x="0" y="0" width="${R.iw}" height="${R.ih}" fill="#000" opacity=".6" mask="url(#rgMask)" style="pointer-events:none"/>`;}
@@ -4378,12 +5628,13 @@ function rugSide(){
   if(R.tool==='split'){if(L)L.innerHTML='';E.dataset.step='split';rugSplitPanel(E,r);rugSbar();return;}
   if(R.step==='rectify'){if(L)L.innerHTML='';E.dataset.step='rectify';rugRectifyPanel(E,r);rugSbar();return;}
   if(R.step==='structure'){if(L)L.innerHTML='';E.dataset.step='structure';rugStructurePanel(E,r);rugSbar();return;}
+  if(R.step==='recon'){if(L)L.innerHTML='';E.dataset.step='recon';rugReconPanel(E,r);rugSbar();return;}
   if(E.dataset.step!=='patterns'||E.dataset.rug!==r.id||!$('rgPatLib')){
     E.dataset.step='patterns';E.dataset.rug=r.id;
     E.innerHTML=`<div id="rgPatLib" class="rgside-lib" style="border-top:0;padding-top:0;margin-top:0"></div>`;
   }
   const T=L||E;
-  rugSideFill(T,'mark',r);
+  if(fdMode())fdPanel(T,r);else rugSideFill(T,'mark',r);
   $('rgTbSplit')&&($('rgTbSplit').onclick=()=>rugSplitStart(R.rug));
   $('rgLatifClr')&&($('rgLatifClr').onclick=()=>{const r=R.rug;if(!r)return;const n0=r.marks.length;r.marks=r.marks.filter(x=>!(x.status==='proposed'&&(x.by==='Latif'||x.note==='Latif auto')));if(R.sel&&!r.marks.includes(R.sel))R.sel=null;rugSaveSoon();rugDraw();rugSide();stat('убрано предложений Latif: '+(n0-r.marks.length),'ok');});
   $('rgFriez')&&($('rgFriez').onclick=()=>rugFriezes(R.rug));
@@ -4766,7 +6017,7 @@ async function rugRecolorOpen(m,opts){
   const ro=r?rugRectOn():false;
   const getRbox=()=>m?(ro?rugRectBox(m.box):m.box):[0,0,1,1];
   const sameListHtml=sameMarks.length>1?`
-    <div class="rc-same-wrap">
+    <div class="rc-same-wrap" id="rcSameMarks">
       <div class="rc-same-hd">
         <b>На этом ковре · ${sameMarks.length}</b>
         <button class="sm" id="rcSelAllSame">Все</button>
@@ -5903,11 +7154,13 @@ function rugRectifyPanel(E,r){const L=r.layout,Q=L&&L.quad,qs=L&&L.quad_status,e
   $('rgQOk')&&($('rgQOk').onclick=()=>{L.quad_status='confirmed';L.quad_by=(window.ME&&ME.name)||'';const x=R.list.find(y=>y.id===r.id);if(x)x.quad='confirmed';rugSaveSoon();rugSide();rugDraw();});
 }
 function rugStructurePanel(E,r){const L=r.layout,Q=L&&L.quad,qs=L&&L.quad_status,hasF=!!(L&&L.field&&L.field.curves);
-  E.innerHTML=`<div class="rgform"><div class="rgsech"><h4>Граница поля</h4><button class="ib" id="rgStructInfo" data-tip="Работа идёт по выпрямленному ковру. Поставьте границу центрального поля, затем разметьте слои на ленте каймы под ковром. Эти зоны уйдут на экран ③ «Узоры»." aria-label="как размечать">${LUI('info',16)}</button></div>
+  if(rcS2()){rugDockShow(false);rcStripPanel(E,r);queueMicrotask(rcDock);return;}
+  E.innerHTML=`<div class="rgform">${rcModeBar()}<div class="rgsech"><h4>Граница поля</h4><button class="ib" id="rgStructInfo" data-tip="Работа идёт по выпрямленному ковру. Поставьте границу центрального поля, затем разметьте слои на ленте каймы под ковром. Эти зоны уйдут на экран ③ «Узоры»." aria-label="как размечать">${LUI('info',16)}</button></div>
     <div id="rgFld">${Q&&['confirmed','accepted','edited'].includes(qs)?'<small class="mut"><span class="spin"></span> строю ровные края и линии поля…</small>':'<small class="mut">Сначала поставьте 4 угла и нажмите «✓ углы верны» на шаге 1.</small>'}</div>
     <div id="rgLayers"></div>
     <div class="rfoot"><button class="pri" id="rgZonesX">${esc(rgSt('toS3'))}</button></div></div>`;
   $('rgZonesX').onclick=()=>rugSetStep('patterns');
+  rcModeBind(E);
   rugDockShow(hasF);
   if(Q&&['confirmed','accepted','edited'].includes(qs))rugFieldBox(r);
   if(hasF)rugBandsBox(r);
@@ -6288,6 +7541,7 @@ window.addEventListener('keydown',e=>{
   if(!$('modal').hidden)return;
   const k=kk(e);let used=true;
   if(e.code==='Space'){R.space=true;$('rgView')&&($('rgView').style.cursor='grab');$('rgSvg')&&$('rgSvg').classList.add('peek');}
+  else if(R.view==='edit'&&fdMode()&&fdKey(e,k)){}
   else if(e.key==='Escape'){if(R.view==='grid'&&R.msel&&R.msel.size){R.msel.clear();rugList();return;}if(R.view!=='edit')return;R.repeatOf=null;R.preset=null;R.joinFrom=null;if(R.tool==='zones'||R.tool==='split'){R.tool='box';R.split=null;R.spSel=null;}rugSelect(null);rugTools();rugDraw();}
   else if(R.view!=='edit'){used=false;}
   else if((e.key==='Delete'||e.key==='Backspace')&&R.tool==='split'){if(R.spSel!=null)spDel(R.spSel);}
@@ -6975,18 +8229,21 @@ function patTree(){const L=$('left');if(!L)return;S.srcOpen=S.srcOpen||new Set()
   const F=S.figures.filter(srcOk),base=Q?F.filter(f=>f.auto&&f.size&&!f.done&&!f.photo):F;
   const G=(key,title,body)=>`<details class="fg" data-pfold="${key}" ${S.fold[key]?'':'open'}><summary>${title}</summary>${body}</details>`;
   const opt=(attr,val,label,n,cur)=>`<button class="pn ${cur?'cur':''}" ${attr}="${val}"><span class="ch"></span><span class="nm">${label}</span><span class="c">${n}</span></button>`;
+  const kCounts={};for(const f of base.filter(TYPEF[S.catType||''])){const k=kGet(f).key;kCounts[k]=(kCounts[k]||0)+1}
+  const kPanel='<select id="kFamily" aria-label="Семейство узора" style="width:100%"><option value="">Все семейства</option>'+Object.entries(KF).map(([k,l])=>`<option value="${k}" ${S.kFamily===k?'selected':''}>${l} · ${kCounts[k]||0}</option>`).join('')+'</select>';
   const typeH=`<div class="ptree">${TYPEL.map(([k,l])=>opt('data-ft',k,l,base.filter(TYPEF[k]).length,(S.catType||'')===k)).join('')}</div>`;
   const diffH=`<div class="ptree">${DIFFL.map(([k,l])=>opt('data-fd',k,l,k?base.filter(f=>f.diff_est===k).length:base.length,(S.catDiff||'')===k)).join('')}</div>`;
   const stH=`<div class="ptree">${(Q?[]:[opt('data-fs','only','Принято (готово)',F.filter(f=>f.done).length,S.catOnly),opt('data-fs','auto','⚡ Не проверены (автооцифровка)',F.filter(f=>f.auto).length,S.catAuto)]).concat([opt('data-fs','rev','⚠ На пересмотр',base.filter(f=>f.review).length,S.catRev),opt('data-fs','nosite','Без привязки к сайту',base.filter(f=>!f.site_id).length,S.catNoSite)]).join('')}</div>`;
   const thr=S.qThr??0.25;
   const massH=Q?G('mass','Массовое принятие',`<div class="fl-pad"><label class="fl" data-tip="Риск = 1 − уверенность + флаги + нарушения симметрии. Ниже порога — рисунок, скорее всего, верен.">Порог риска ≤ <b id="qThrV">${thr.toFixed(2)}</b><input type="range" id="qThr" min="0.05" max="0.8" step="0.05" value="${thr}"></label><button class="sm" id="qPickAll" data-tip="выделить все карточки, которые сейчас видны (с учётом источника и фильтров)">выбрать все показанные (${qItems().length})</button> <button class="sm" id="qPickSure">выбрать надёжные (${qItems().filter(f=>qrisk(f)<=thr).length})</button></div>`):'';
-  const act=!!(S.fsrc||S.catQ||S.catType||S.catDiff||S.catRev||S.catNoSite||(!Q&&(S.catAuto||S.catOnly)));
+  const act=!!(S.kFamily||S.fsrc||S.catQ||S.catType||S.catDiff||S.catRev||S.catNoSite||(!Q&&(S.catAuto||S.catOnly)));
   L.innerHTML=`<div class="fhead"><b>Фильтры</b><span class="sp"></span><button class="lnk" id="patFReset" ${act?'':'hidden'}>сбросить всё</button></div>`+
-    G('src','Источник',srcH)+G('type','Тип рисунка',typeH)+G('diff','Сложность',diffH)+G('st','Статус и привязка',stH)+massH;
+    G('src','Источник',srcH)+G('type','Тип рисунка',typeH)+G('family','Семейство',kPanel)+G('diff','Сложность',diffH)+G('st','Статус и привязка',stH)+massH;
   const re=()=>{patTree();patRender();};
   L.querySelectorAll('[data-tog]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const k=e.dataset.tog;S.srcOpen.has(k)?S.srcOpen.delete(k):S.srcOpen.add(k);patTree();});
   L.querySelectorAll('.pn[data-src]').forEach(b=>b.onclick=()=>{const k=b.dataset.src||null,t=b.dataset.tab;
     if(t!=null){S.fsrc=k;S.ftab=t==='—'?null:t;}else if(S.fsrc===k&&S.ftab==null&&k){S.fsrc=null;}else{S.fsrc=k;S.ftab=null;if(k)S.srcOpen.add(k);}re();});
+  L.querySelector('#kFamily').onchange=e=>{S.kFamily=e.target.value;re()};
   L.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>{S.catType=b.dataset.ft;re();});
   L.querySelectorAll('[data-fd]').forEach(b=>b.onclick=()=>{S.catDiff=b.dataset.fd;re();});
   L.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{const k=b.dataset.fs,m={only:'catOnly',auto:'catAuto',rev:'catRev',nosite:'catNoSite'}[k];S[m]=!S[m];re();});

@@ -389,6 +389,8 @@ class TestRevisionCenterAndShowcase(unittest.TestCase):
             },
             "marks": [],
         }
+        self.assertFalse(SP.evaluate_rug_checklist(legacy_rug)["open_license"])
+        legacy_rug["url"] = "https://example.org/legacy-rug"
         ev = SP.evaluate_rug_checklist(legacy_rug)
         by_key = {c["key"]: c for c in ev["checklist"]}
         self.assertTrue(by_key["rect_hires"]["done"])

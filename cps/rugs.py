@@ -104,7 +104,7 @@ def heavy(fn, name="", ui=False):
     heavy_q[w] -= 1; heavy_q[r] = name
     if not ui:   # v12.13: фоновый расчёт ждёт свободную память (до 20 мин), иначе система убивает процесс
         import health as _H; t0 = time.time()
-        while _H._sys_mb()[1] < _H.GATE_MIN_AVAIL_MB and time.time() - t0 < 1200: time.sleep(15)
+        while _H.memory_low() and time.time() - t0 < 1200: time.sleep(15)
         heavy_q["since"] = int(time.time())
     else:
         heavy_q["ui_since"] = int(time.time())
@@ -6749,7 +6749,14 @@ def install(app, DATA, D_WORK):
     def shape_index():
         return SH.build_index(D_OUT, scheme_meta(), os.path.join(DATA, "motif", "shape_schemes.npz"))
 
-    threading.Thread(target=lambda: (time.sleep(5), shape_index()), daemon=True).start()   # первый раз ≈20 мс на схему, потом из кэша
+    def warm_shape_index():
+        time.sleep(5)
+        # A short-lived Studio instance may already have released its data directory.
+        if os.path.isdir(D_WORK):
+            shape_index()
+
+    if not os.environ.get("CPS_NO_SCHED"):
+        threading.Thread(target=warm_shape_index, daemon=True, name="shape-warmup").start()
 
     _nm = {"t": 0, "v": []}
 
@@ -6776,6 +6783,7 @@ def install(app, DATA, D_WORK):
         b = await request.json()
         try: x, y, w, h = [float(v) for v in b.get("box")][:4]
         except Exception: return JSONResponse({"error": "нет рамки"}, 400)
+        lim = b.get("limit"); lim = max(1, min(40, lim)) if type(lim) is int else 8     # T-160: поле отсеивает каймы — нужен запас
 
         def work():
             p = img_path(rid); a = cv2.imread(p) if p else None
@@ -6810,7 +6818,7 @@ def install(app, DATA, D_WORK):
             motifs_t109 = []
             try:
                 import wool_scheme_search as WSS
-                sch = WSS.suggest_for_shape_hint(simg, sbox, scheme_meta(), est=est, zone=zone, limit=8)
+                sch = WSS.suggest_for_shape_hint(simg, sbox, scheme_meta(), est=est, zone=zone, limit=lim)
                 mb = WSS.get_motif_bank()
                 if mb.available():
                     import element_embed as _EE
@@ -6821,7 +6829,7 @@ def install(app, DATA, D_WORK):
             except Exception:
                 sch = None
             if not sch:
-                shape_index(); sch = SH.match_schemes(crop, limit=8, est=est, zone=zone)
+                shape_index(); sch = SH.match_schemes(crop, limit=lim, est=est, zone=zone)
             for c in sch:
                 d = BYID.get(c["motif"]) if c["motif"] else None
                 if d: c.update(az=d["az"], ru=d["ru"], tr=d["tr"])
@@ -8679,6 +8687,20 @@ def install(app, DATA, D_WORK):
         "invalidate_mission_cache": _invalidate_mission_cache,
     }
     threading.Thread(target=repair_parts, daemon=True).start()   # после того как определены img_path и остальное
+    try: from . import recon as _recon
+    except ImportError: import recon as _recon
+    def _recon_rect(rid):                                        # T-157: выпрямление, к которому привязан проект реконструкции
+        if not rect_path(rid): return None
+        try:
+            with open(os.path.join(D_RECT, os.path.basename(rid) + ".q.json"), encoding="utf-8") as f: return json.load(f)
+        except (OSError, ValueError): return None
+    def _recon_image(rid):                                       # T-158: пиксели того же rect для поиска линий
+        p = rect_path(rid)
+        return cv2.imread(p) if p else None
+    try: from . import recon_schemes as _rs
+    except ImportError: import recon_schemes as _rs
+    _recon.install(app, DATA, load, _recon_rect, user, _recon_image,
+                   _rs.Catalog(D_WORK, os.path.join(HERE, "pixel_schemes_bundle_v2.json")))
     try: from . import studio_extensions as _se
     except ImportError: import studio_extensions as _se
     _se.install_extensions(app, DATA, D_WORK, load_rug=load, d_rugs=D_RUGS, img_path_fn=img_path, rect_path_fn=rect_path)
