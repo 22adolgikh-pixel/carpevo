@@ -3199,6 +3199,13 @@ def t70_recon_strips_step2_t159(pg, ctx):
     pg.screenshot(path=os.path.join(OUT, 't70_applied.png'))
     pg.reload(); pg.wait_for_timeout(1500)
     pg.goto(u + '#rug/persp_1/recon'); pg.wait_for_selector('[data-rcrep]'); pg.wait_for_timeout(1500)
+    snapshot = get()['project']
+    pg.click('#rcGridAudit')
+    pg.wait_for_selector('#rcAuditResult .rcmsg')
+    assert 't148_f02' in pg.inner_text('#rcAuditResult')
+    assert '5%' in pg.inner_text('#rcAuditResult')
+    assert pg.locator('#rcAuditResult button').count() == 0
+    assert snapshot == get()['project']
     before = {x['side']: x for x in get()['project']['repeats']}
     pg.click('[data-rcrep="%s"]' % before['right']['id']); pg.wait_for_selector('#rp_phase')
     pg.fill('#rp_phase', '7'); pg.press('#rp_phase', 'Tab'); pg.wait_for_timeout(1000)

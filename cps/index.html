@@ -4295,6 +4295,84 @@ function rcLinkDock(D,p,x,link,img,S){
 
 // предупреждения — .rcmsg: класс .hint студия прячет за значок «i»
 // варианты расчёта T-165 по сторонам: показываются, когда стороны расходятся (не усредняются)
+// T-164. Compare independent scheme families, never count generated copies as new evidence.
+function rcGridAudit(borders,marks,items,rect,placed=[]){
+  const median=a=>{const b=[...a].sort((x,y)=>x-y),i=Math.floor(b.length/2);return (b[i]+b[b.length-1-i])/2;};
+  const valid=v=>Number.isFinite(v)&&v>0;
+  const catalog=new Map(items.map(i=>[i.id,i])),groups=new Map(),seen=new Set();
+  for(const m of marks){
+    const src=catalog.get(m.scheme),a=m.angle??0;
+    if(!src||m.zone!=='field'||m.status!=='confirmed'||m.partial||!Number.isFinite(a)||a%90||!m.box)continue;
+    const x=m.box[2]*rect.w/(a%180?src.h:src.w),y=m.box[3]*rect.h/(a%180?src.w:src.h);
+    if(!valid(x)||!valid(y))continue;
+    const key=JSON.stringify([m.scheme,m.box]);
+    if(seen.has(key))continue;
+    seen.add(key);
+    if(!groups.has(m.scheme))groups.set(m.scheme,[]);
+    groups.get(m.scheme).push({x,y});
+  }
+  const axes=['x','y'];
+  const agrees=rows=>axes.every(k=>{
+    const v=rows.map(row=>row[k]),avg=v.reduce((a,b)=>a+b,0)/v.length;
+    return Math.max(...v)-Math.min(...v)<=avg*.05+1e-9;
+  });
+  const field=Array.from(groups,([id,rows])=>({id,n:rows.length,x:median(rows.map(r=>r.x)),y:median(rows.map(r=>r.y)),stable:rows.length>=2&&agrees(rows)}));
+  const pairs=field.filter(r=>r.stable);
+  // T-160 placements can veto the fit, but copies cannot establish the scale.
+  const all=[...borders,...field,...placed];
+  const conflict=all.length>1&&!agrees(all);
+  const complete=new Set(borders.map(r=>r.side)).size===4&&pairs.length>=2&&pairs.length===field.length;
+  const proposal=complete&&!conflict?axes.map(k=>Number(median([median(borders.map(r=>r[k])),median(field.map(r=>r[k]))]).toFixed(4))):null;
+  return {field,conflict,proposal};
+}
+Object.assign(RC_T.ru,{auditGrid:'Сверить сетку поля и кайм',gridDraft:'Подставить без подтверждения',gridFew:'Для оценки нужны четыре стороны и хотя бы две схемы поля с согласованными повторами.',gridSkip:'Недостаточно повторов или разброс более 5%',gridUnits:'Размер ячейки X / Y, px'});
+Object.assign(RC_T.en,{auditGrid:'Compare field and border grids',gridDraft:'Fill unconfirmed values',gridFew:'Use four sides and at least two field schemes with consistent repeats.',gridSkip:'Too few repeats or spread above 5%',gridUnits:'Cell size X / Y, px'});
+Object.assign(RC_T.az,{auditGrid:'Sahə və haşiyə şəbəkələrini müqayisə et',gridDraft:'Təsdiqsiz doldur',gridFew:'Dörd tərəf və uyğun təkrarları olan ən azı iki sahə sxemi lazımdır.',gridSkip:'Təkrar azdır və ya fərq 5%-dən çoxdur',gridUnits:'Xana ölçüsü X / Y, px'});
+function rcBindAudit(E,r,p,ro){
+  const button=E.querySelector('#rcGridAudit'),out=E.querySelector('#rcAuditResult');
+  if(!button)return;
+  button.onclick=async()=>{
+    button.disabled=true;
+    try{
+      const {items}=await api('/api/recon/schemes/index');
+      if(!button.isConnected||rcProject()!==p||!rugRectOn())return;
+      const borders=[];
+      for(const rep of rcRepeats(p)){
+        const tile=rcLink(p,rep)?.source;
+        if(tile?.kind!=='scheme'||!rep.step||rcRepStale(p,rep))continue;
+        borders.push({...rcGridCheck([rep],tile).cells[0],id:tile.id});
+      }
+      const marks=(r.marks||[]).filter(m=>m.box&&m.zone==='field'&&m.status==='confirmed'&&!m.partial)
+        .map(m=>({...m,box:rugRectBox(m.box)}));
+      const placed=(p.field_items||[]).filter(i=>!i.off&&i.rect_key===p.rect.key).map(i=>({x:i.sx,y:i.sy}));
+      const result=rcGridAudit(borders,marks,items,p.rect,placed);
+      const rows=[...borders,...result.field];
+      const locked=ro||p.scale.knots.confirmed||p.scale.t165?.field_check?.field_conflict||
+        ['x','y'].some(k=>p.scale[k].status==='confirmed'||p.scale.t165?.axes?.[k]?.side_conflict);
+      out.innerHTML='<small>'+esc(rcT('gridUnits'))+'</small>'+rows.map(v=>{
+        const name=v.side?rcT(RC_SIDES[v.side])+' '+v.id:v.id+' ×'+v.n;
+        return `<div>${esc(name)} · ${v.x.toFixed(2)} / ${v.y.toFixed(2)}${v.stable===false?' ⚠':''}</div>`;
+      }).join('')+(result.field.some(v=>!v.stable)?'<small>⚠ '+esc(rcT('gridSkip'))+'</small>':'');
+      if(!result.proposal){
+        out.innerHTML+='<p class="rcmsg">'+esc(rcT(result.conflict?'gridConflict':'gridFew'))+'</p>';
+        return;
+      }
+      const label=result.proposal.join(' / ');
+      if(locked){out.append(rcT('gridUnits')+' · '+label);return;}
+      const fill=document.createElement('button');
+      fill.textContent=rcT('gridDraft')+' · '+label;
+      fill.onclick=()=>{
+        if(rcProject()!==p||E.querySelector('[data-rcf="confirmed"]:checked'))return;
+        E.querySelectorAll('[data-rcax]').forEach((ax,i)=>{
+          ax.querySelector('[data-rcf="period_px"]').value='';
+          ax.querySelector('[data-rcf="cells_per_period"]').value='';
+          ax.querySelector('[data-rcf="px_per_cell"]').value=result.proposal[i];
+        });
+      };
+      out.append(fill);
+    }catch(e){fail(e);}finally{button.disabled=false;}
+  };
+}
 function rcT165Note(c,k){const a=c&&c.axes&&c.axes[k];if(!a||!a.side_conflict)return '';
   const o=(Array.isArray(a.options)?a.options:[]).map(v=>`${v.side||'?'}: ${v.period_px} px${v.px_per_cell?` (${v.px_per_cell} ${rcT('ppc')})`:''}`);
   return `<p class="rcmsg" data-rcopt="${k}">⚠ ${esc(rcT('sideConflict'))} ${esc(o.join(' · '))}</p>`;}
@@ -4310,12 +4388,15 @@ function rugReconPanel(E,r){
   if(!p){E.innerHTML=head+`<p class="rcmsg">${esc(rcT('none'))}</p>${ro?'':`<button class="pri" id="rcCreate">${esc(rcT('create'))}</button>`}`;
     $('rcCreate')&&($('rcCreate').onclick=()=>rugReconSend({action:'create'}));return;}
   const sc=p.scale,v=x=>x==null?'':x,dis=ro||st.rect?'disabled':'';
+  const audit=st.rect||st.layout?'':`<button id="rcGridAudit">${esc(rcT('auditGrid'))}</button><div id="rcAuditResult" aria-live="polite"></div>`;
   const ax=k=>{const a=sc[k];return `<fieldset data-rcax="${k}"><legend>${k.toUpperCase()} · ${esc(rcT(a.status))}</legend>
     ${[['period_px','period'],['cells_per_period','cells'],['px_per_cell','ppc']].map(([f,t])=>`<label style="display:grid;grid-template-columns:1fr 100px;gap:8px;align-items:center;margin:4px 0"><span>${esc(rcT(t))}</span><input type="number" min="0" step="any" data-rcf="${f}" value="${v(a[f])}" style="width:100%;min-width:0" ${dis}></label>`).join('')}
     ${rcT165Note(sc.t165,k)}<label class="rgrow"><input type="checkbox" data-rcf="confirmed" ${a.status==='confirmed'?'checked':''} ${dis}> ${esc(rcT('ok'))}</label></fieldset>`;};
   E.innerHTML=head+(st.rect||st.layout?`<p class="rcmsg" id="rcStale">⚠ ${esc(rcT(st.rect?'stRect':'stLay'))}</p>${ro?'':`<button id="rcRefresh">${esc(rcT('refresh'))}</button>`}`:'')+
     rugReconLinesPanel(p,st,ro)+rugReconRepeatPanel(p,st,ro)+`<h4>${esc(rcT('scale'))}</h4>${sc.t165&&sc.t165.field_check&&sc.t165.field_check.field_conflict?`<p class="rcmsg" id="rcFieldConflict">⚠ ${esc(rcT('fieldConflict'))}</p>`:''}${ax('x')}${ax('y')}<p class="mut">${sc.knots.confirmed?'':esc(rcT('knots'))}</p>
     ${ro?'':`<div class="rgrow"><button class="pri" id="rcSave" ${dis}>${esc(rcT('save'))}</button><button id="rcUndo" ${S.can_undo?'':'disabled'}>${esc(rcT('undo'))}</button></div>`}`;
+  E.querySelector('[data-rcax="x"]').insertAdjacentHTML('beforebegin',audit);
+  rcBindAudit(E,r,p,ro);
   $('rcRefresh')&&($('rcRefresh').onclick=()=>{if(!st.rect||confirm(rcT('refreshAsk')))rugReconSend({action:'refresh'});});
   $('rcUndo')&&($('rcUndo').onclick=()=>rugReconSend({action:'undo'}));
   rugReconLinesBind(E,p);
