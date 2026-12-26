@@ -97,14 +97,15 @@ class Catalog:
                               depth=t["depth"], period=t["period"], repeats=t["period"] < max(x["w"], x["h"])))
         return {"ok": True, "items": items, "no_matrix": missing}
 
-    def items(self, ids: List[str]) -> Dict[str, Any]:
-        """Матрицы-раппорты для показа выбранной страницы списка."""
+    def items(self, ids: List[str], full: bool = False) -> Dict[str, Any]:
+        """Матрицы-раппорты для показа выбранной страницы списка; full — матрица целиком (поле, T-160)."""
         out = []
         for fid in ids[:48]:
             x = self.get(fid)
             if x:
-                out.append({"id": x["id"], "palette": x["palette"], "tile": self._tile(x), "local": x["local"],
-                            "name": x["name"], "source": x["source"]})
+                body = {"rows": x["rows"], "w": x["w"], "h": x["h"]} if full else {"tile": self._tile(x)}
+                out.append({"id": x["id"], "palette": x["palette"], "local": x["local"],
+                            "name": x["name"], "source": x["source"], **body})
         return {"ok": True, "items": out}
 
 

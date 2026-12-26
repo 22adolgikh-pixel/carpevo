@@ -6776,6 +6776,7 @@ def install(app, DATA, D_WORK):
         b = await request.json()
         try: x, y, w, h = [float(v) for v in b.get("box")][:4]
         except Exception: return JSONResponse({"error": "нет рамки"}, 400)
+        lim = b.get("limit"); lim = max(1, min(40, lim)) if type(lim) is int else 8     # T-160: поле отсеивает каймы — нужен запас
 
         def work():
             p = img_path(rid); a = cv2.imread(p) if p else None
@@ -6810,7 +6811,7 @@ def install(app, DATA, D_WORK):
             motifs_t109 = []
             try:
                 import wool_scheme_search as WSS
-                sch = WSS.suggest_for_shape_hint(simg, sbox, scheme_meta(), est=est, zone=zone, limit=8)
+                sch = WSS.suggest_for_shape_hint(simg, sbox, scheme_meta(), est=est, zone=zone, limit=lim)
                 mb = WSS.get_motif_bank()
                 if mb.available():
                     import element_embed as _EE
@@ -6821,7 +6822,7 @@ def install(app, DATA, D_WORK):
             except Exception:
                 sch = None
             if not sch:
-                shape_index(); sch = SH.match_schemes(crop, limit=8, est=est, zone=zone)
+                shape_index(); sch = SH.match_schemes(crop, limit=lim, est=est, zone=zone)
             for c in sch:
                 d = BYID.get(c["motif"]) if c["motif"] else None
                 if d: c.update(az=d["az"], ru=d["ru"], tr=d["tr"])
