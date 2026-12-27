@@ -104,6 +104,8 @@ def _paint_border_4sided(
 ) -> None:
     """Tile a border rapport scheme along all 4 sides with mitered/rotated corners (künc)."""
     H, W = canvas.shape
+    bw_x = min(int(bw_x), W // 2)
+    bw_y = min(int(bw_y), H // 2)
     if bw_x <= 0 or bw_y <= 0:
         return
     b_mat = parse_scheme_matrix(border_scheme)
@@ -120,9 +122,9 @@ def _paint_border_4sided(
         g_bmat[b_mat == c] = g_idx
 
     sh, sw = g_bmat.shape
-    # Scale rapport vertically to fit border thickness bw_y
-    unit_h = max(4, bw_y)
-    unit_w = max(4, int(round(sw * (unit_h / max(1, sh)))))
+    # Согласуем высоту плитки точно с толщиной полосы bw_y (включая 2-3 клетки)
+    unit_h = max(1, bw_y)
+    unit_w = max(1, int(round(sw * (unit_h / max(1, sh)))))
     unit_top = _resize_nn(g_bmat, unit_w, unit_h)
 
     # Top & Bottom strips

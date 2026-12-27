@@ -14,6 +14,11 @@ except ImportError:
     import knot_scale as KS
     import provenance_check as PC
 
+try:
+    from . import recolor_etalons as RE
+except ImportError:
+    import recolor_etalons as RE
+
 SCHOOL_ORDER: Tuple[str, ...] = (
     "guba",
     "karabakh",
@@ -163,9 +168,7 @@ def save_pool(pool_path: Path, data: Dict[str, Any]) -> None:
     os.replace(tmp, pool_path)
 
 
-def load_recolor_etalon_rids(data_dir: Path, repo_root: Optional[Path] = None) -> Set[str]:
-    """Collect rug IDs that have at least one saved recolor etalon in JSONL logs."""
-    rids: Set[str] = set()
+def _recolor_paths(data_dir: Path, repo_root: Optional[Path]) -> List[Path]:
     paths = [data_dir / "recolor_etalons.jsonl"]
     if repo_root is not None:
         try:
@@ -173,26 +176,17 @@ def load_recolor_etalon_rids(data_dir: Path, repo_root: Optional[Path] = None) -
                 paths.append(repo_root / "data" / "recolor_etalons.jsonl")
         except OSError:
             pass
-    for p in paths:
-        if not p.exists():
-            continue
-        try:
-            with p.open(encoding="utf-8") as f:
-                for line in f:
-                    line = line.strip()
-                    if not line:
-                        continue
-                    try:
-                        rec = json.loads(line)
-                    except ValueError:
-                        continue
-                    rid = str(rec.get("rid") or "").strip()
-                    if rid:
-                        rids.add(rid)
-        except OSError:
-            continue
-    return rids
+    return paths
 
+
+def load_recolor_decided_pairs(data_dir: Path, repo_root: Optional[Path] = None) -> Set[Tuple[str, str]]:
+    """Пары с явным эталоном или отзывом: раскраска из карточки для них не считается."""
+    return RE.load_state(_recolor_paths(data_dir, repo_root)).decided
+
+
+def load_recolor_etalon_rids(data_dir: Path, repo_root: Optional[Path] = None) -> Set[str]:
+    """Collect rug IDs that have at least one saved recolor etalon in JSONL logs."""
+    return RE.load_state(_recolor_paths(data_dir, repo_root)).rids()
 
 def _has_layout_zones(r: Dict[str, Any]) -> bool:
     lay = r.get("layout") or {}
@@ -301,6 +295,7 @@ def evaluate_rug_checklist(
     *,
     rid: str = "",
     etalon_rids: Optional[Set[str]] = None,
+    decided_pairs: Optional[Set[Tuple[str, str]]] = None,
 ) -> Dict[str, Any]:
     """Compute the 7-point Showcase Readiness checklist for a rug card."""
     eff_rid = rid or str((r or {}).get("id") or "")
@@ -396,9 +391,8 @@ def evaluate_rug_checklist(
     recolored_marks = [
         m for m in conf_marks
         if str(m.get("scheme") or "").strip()
-        and isinstance(m.get("recolor"), dict)
-        and m["recolor"].get("rows")
-        and m["recolor"].get("palette")
+        and RE.mark_coloring(m)  # T-156: палитра проекта не даёт готовности
+        and (eff_rid, str(m.get("id") or "")) not in (decided_pairs or set())
     ]
     in_etalons = bool(etalon_rids and eff_rid in etalon_rids)
     step5_done = bool(recolored_marks or in_etalons)
@@ -484,6 +478,7 @@ def get_showcase_pool_view(
     pool_path = resolve_pool_path(data_dir, repo_root)
     pool = load_pool(pool_path)
     etalon_rids = load_recolor_etalon_rids(data_dir, repo_root)
+    decided_pairs = load_recolor_decided_pairs(data_dir, repo_root)
 
     def _load(rid: str) -> Optional[Dict[str, Any]]:
         if load_rug_fn is not None:
@@ -508,7 +503,7 @@ def get_showcase_pool_view(
         if not rid:
             continue
         r = _load(rid)
-        ev = evaluate_rug_checklist(r, rid=rid, etalon_rids=etalon_rids)
+        ev = evaluate_rug_checklist(r, rid=rid, etalon_rids=etalon_rids, decided_pairs=decided_pairs)
         if not ev["school"] and entry.get("school"):
             ev["school"] = str(entry["school"])
             ev["school_ru"] = SCHOOL_LABELS_RU.get(ev["school"], ev["school"])

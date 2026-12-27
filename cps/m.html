@@ -749,7 +749,8 @@ function showRecolor(t){
           <small class="mut">схема ${esc(t.scheme)}${t.scheme_name?' · '+esc(t.scheme_name):''}${pv.r2!=null?' · R²='+pv.r2:''}</small>
         </div>
         <div class="btns">
-          <button class="yes wide" id="rcOk">👍 В эталон</button>
+          <button class="yes wide" id="rcOk" ${pv.r2>0?'':'disabled'}>👍 В эталон</button>
+          <small class="mut" style="grid-column:1/-1;width:100%;order:-1">Эталон — только точный образец: области, контур и цвета совпадают с фото. Есть сомнения — «пропустить».</small>
           <button id="rcStudio">🎨 Поправить в Студии</button>
           <button class="no" id="rcBad">👎 Мимо</button>
           <button class="sm unk wide" id="rcSkip">пропустить</button>
@@ -769,7 +770,7 @@ function showRecolor(t){
       ctx.fillRect(x*cell,y*cell,cell,cell);
     }
   }
-  $('rcOk').onclick=()=>answer(t,'etalon',null,{mark_id:t.mark_id,scheme_id:t.scheme,box:t.box,palette:pal,rows:rows,angle:pv.rot_deg||0,flip:pv.flip_h?1:0});
+  $('rcOk').onclick=()=>confirm('Я сверил с фото. Записать в эталоны?')&&answer(t,'etalon',null,{verified:true,mark_id:t.mark_id,scheme_id:t.scheme,box:t.box,palette:pal,rows:rows,angle:pv.rot_deg||0,flip:pv.flip_h?1:0});
   $('rcStudio').onclick=()=>{window.open('/?rug='+encodeURIComponent(t.rid)+'&mark='+encodeURIComponent(t.mark_id)+'&recolor=1','_blank','noopener');};
   $('rcBad').onclick=()=>answer(t,'bad',null,{mark_id:t.mark_id,scheme_id:t.scheme});
   $('rcSkip').onclick=()=>answer(t,'skip',null,{mark_id:t.mark_id,scheme_id:t.scheme});

@@ -113,9 +113,17 @@ def make_color_fig(data):
          "palette_names": ["ağ", "zoğalı", "zoğalı 2", "qara", "sarı"],
          "palette_dyes": ["ag", "zogali", "zogali", "qara", "sari"], "palette_touched": False, "color_mode": True,
          "done": True, "meta": {"name_az": "test"}, "auto": {"mode": "color", "reviewed": True}}
-    json.dump(w, open(f'{data}/work/tc_f01.json', 'w'), ensure_ascii=False)
     w2 = dict(w, id="tc_f02", done=False, palette_dyes=["ag", "qirmizi", "zogali", "qara", "sari"])   # не принят: красители — только предложения
-    json.dump(w2, open(f'{data}/work/tc_f02.json', 'w'), ensure_ascii=False)
+    # t36 needs two named elements with PNG previews even on a clean checkout.
+    import cv2, numpy as np
+    os.makedirs(f'{data}/out', exist_ok=True)
+    for i, fig in enumerate((w, w2)):
+        fid = fig['id']
+        fig['meta'] = dict(fig['meta'], name=f'Test element {i+1}', carpet='Pirəbədil')
+        with open(f'{data}/work/{fid}.json', 'w', encoding='utf-8') as stream:
+            json.dump(fig, stream, ensure_ascii=False)
+        image = np.array([[int(ch) for ch in row] for row in fig['matrix']['rows']], dtype='uint8') * 50
+        assert cv2.imwrite(f'{data}/out/{fid}.png', np.rot90(image, i))
 
 
 def make_auto_sheet(data):
@@ -2869,7 +2877,7 @@ def t66_rug_editor_3steps(pg, ctx):
     assert not pg.is_visible('#rgLeft'), 'левый сайдбар #rgLeft должен быть скрыт на шаге 1'
     assert not pg.query_selector('#rgCenter #rgStrip'), 'нижняя лента двойников #rgStrip должна быть убрана из редактора (T-103)'
     assert pg.query_selector('#rgSide').bounding_box()['width'] >= 280, 'ширина сайдбара на шаге 1 должна быть ≥ 280 px (Figma 51:1063 — 300)'
-    assert pg.evaluate("document.querySelectorAll('#rgSteps [data-step]').length") == 3, 'в степпере должно быть 3 шага'
+    assert pg.evaluate("document.querySelectorAll('#rgSteps [data-step]').length") == 4, 'в степпере должно быть 4 шага (T-157: реконструкция)'
     assert not pg.query_selector('#rgLayAuto') and not pg.query_selector('#rgElt') and not pg.query_selector('#rgTZones'), 'старые инструменты не удалены'
     pg.evaluate("rugSetStep('patterns')"); pg.wait_for_timeout(400)
     assert pg.is_visible('#rgLeft'), 'на шаге 3 должен быть левый сайдбар элементов'
@@ -2878,6 +2886,200 @@ def t66_rug_editor_3steps(pg, ctx):
     pg.click('#rgGoStep1'); pg.wait_for_timeout(400)
     assert pg.evaluate("R.step") == 'rectify', 'кнопка перехода к шагу 1 не сработала'
     errors_ok(ctx, 't66')
+
+
+@test
+def t67_recon_tab_t157(pg, ctx):
+    """T-157: вкладка «④ Реконструкция» — создать проект, задать масштаб, после F5 всё на месте, отмена."""
+    u = ctx['url']
+    post(u + 'api/rugs/persp_1', {'layout': {'quad': [[239 / 900, 167 / 800], [624 / 900, 144 / 800], [628 / 900, 597 / 800], [325 / 900, 584 / 800]],
+                                               'quad_status': 'confirmed', 'carpet': [0, 0, 1, 1], 'bounds': [], 'rings': ['field'], 'status': 'auto',
+                                               'field': {'curves': {'left': [60] * 3, 'right': [60] * 3, 'top': [60] * 3, 'bot': [60] * 3}, 'w': 500, 'h': 700, 'status': 'confirmed'},
+                                               'bands': {'cuts': [0.5], 'rings': ['minor', 'main'], 'status': 'confirmed'}}})
+    pg.goto(u + '#rug/persp_1/recon'); pg.wait_for_timeout(2500)
+    pg.wait_for_selector('#rcCreate', timeout=8000); pg.click('#rcCreate')
+    pg.wait_for_selector('#rcSave', timeout=8000)
+    pg.fill('[data-rcax="x"] [data-rcf="period_px"]', '60'); pg.fill('[data-rcax="x"] [data-rcf="cells_per_period"]', '6')
+    pg.fill('[data-rcax="y"] [data-rcf="px_per_cell"]', '12'); pg.click('#rcSave'); pg.wait_for_timeout(900)
+    grid = "document.querySelector('[data-rcgrid=\"x\"]').getAttribute('d')"
+    d = pg.evaluate(grid)
+    pg.reload(); pg.wait_for_timeout(2500); pg.wait_for_selector('#rcSave', timeout=8000)    # сравниваем координаты на изображении, а не зум окна
+    assert pg.input_value('[data-rcax="x"] [data-rcf="px_per_cell"]') == '10', 'масштаб X не восстановился после F5'
+    assert pg.evaluate("R.step") == 'recon' and pg.evaluate(grid) == d, 'после F5 сетка сместилась'
+    pg.screenshot(path=f'{OUT}/t67_recon.png')
+    n = pg.evaluate("R.rug.marks.length")
+    bb = pg.query_selector('#rgStage').bounding_box()
+    pg.mouse.move(bb['x'] + 40, bb['y'] + 40); pg.mouse.down(); pg.mouse.move(bb['x'] + 140, bb['y'] + 140); pg.mouse.up()
+    assert pg.evaluate("R.rug.marks.length") == n, 'на вкладке реконструкции не должны создаваться рамки'
+    pg.click('#rcUndo'); pg.wait_for_timeout(900)
+    assert not pg.query_selector('[data-rcgrid]'), 'отмена не убрала масштаб'
+    # T-173: расчёт T-165 с расхождением сторон виден после F5, отмена убирает
+    d = pg.evaluate("fetch('/api/rugs/persp_1/recon').then(r=>r.json())")
+    c = json.load(open(os.path.join(HERE, 'fixtures', 't165_contract_conflict.json')))
+    c.update(rug_id='persp_1', rect_version=d['rect']['key'], image_size_px=[d['rect']['w'], d['rect']['h']])
+    post(u + 'api/rugs/persp_1/recon', {'action': 'import_t165', 'contract': c, 'base_rev': d['project']['rev']})
+    pg.reload(); pg.wait_for_timeout(2500); pg.wait_for_selector('#rcFieldConflict', timeout=8000)
+    assert pg.is_visible('[data-rcopt="x"]')
+    opt = pg.inner_text('[data-rcopt="x"]')
+    assert '10 px' in opt and '30 px' in opt, 'не показаны варианты сторон: ' + opt
+    pg.screenshot(path=f'{OUT}/t67_t165.png')
+    pg.click('#rcUndo'); pg.wait_for_timeout(900)
+    assert not pg.query_selector('#rcFieldConflict'), 'отмена не убрала расчёт'
+    errors_ok(ctx, 't67')
+
+
+@test
+def t68_recon_guides_t158(pg, ctx):
+    """T-158: линии кайм на «④ Реконструкция» — поиск, ручное добавление, перенос, фиксация, удаление, F5, отмена."""
+    u = ctx['url']
+    post(u + 'api/rugs/persp_1', {'layout': {'quad': [[239 / 900, 167 / 800], [624 / 900, 144 / 800], [628 / 900, 597 / 800], [325 / 900, 584 / 800]],
+                                               'quad_status': 'confirmed', 'carpet': [0, 0, 1, 1], 'bounds': [], 'rings': ['field'], 'status': 'auto',
+                                               'field': {'curves': {'left': [80] * 3, 'right': [80] * 3, 'top': [90] * 3, 'bot': [90] * 3}, 'w': 500, 'h': 700, 'status': 'confirmed'},
+                                               'bands': {'cuts': [0.5], 'rings': ['minor', 'main'], 'status': 'confirmed'}}})
+    get = lambda: pg.evaluate("fetch('/api/rugs/persp_1/recon').then(r=>r.json())")
+    pg.goto(u + '#rug/persp_1/recon'); pg.reload(); pg.wait_for_timeout(2500)
+    d = get()
+    if not d['project']:
+        pg.click('#rcCreate')
+    elif d['stale']['rect'] or d['stale']['layout']:
+        pg.once('dialog', lambda x: x.accept()); pg.click('#rcRefresh')
+    pg.wait_for_selector('#rcSearch', timeout=8000)
+    mine = lambda: [g for g in get()['project']['guides'] if not g['removed']]
+
+    def screen(v_img, u_img=0.5):
+        return pg.evaluate("([u,v])=>{const b=document.getElementById('rgView').getBoundingClientRect();"
+                           "return [b.left+R.ox+u*R.iw*R.z, b.top+R.oy+v*R.ih*R.z]}", [u_img, v_img])
+    h = get()['project']['rect']['h']
+    marks = pg.evaluate("R.rug.marks.length")
+    pg.click('#rcAdd'); x, y = screen(20 / h); pg.mouse.click(x, y); pg.wait_for_timeout(900)
+    g = mine()[0]
+    assert g['side'] == 'top' and abs((g['lo'] + g['hi']) / 2 - 20) <= 2, g
+    x, y = screen((g['lo'] + g['hi']) / 2 / h); _, y1 = screen(40 / h)
+    pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x, y1, steps=5); pg.mouse.up(); pg.wait_for_timeout(900)
+    g = mine()[0]
+    assert abs((g['lo'] + g['hi']) / 2 - 40) <= 2, ('перенос', g)
+    row = f'[data-rcl="{g["id"]}"]'
+    pg.click(row + ' [data-rcact="lock"]'); pg.wait_for_timeout(900)
+    assert mine()[0]['locked'] and pg.is_disabled(row + ' [data-rcact="del"]')
+    pg.click('#rcSearch'); pg.wait_for_timeout(2000)
+    assert mine() == [dict(g, locked=True)], 'повторный поиск изменил ручную линию'
+    before = get()['project']
+    assert before['candidates'] is not None
+    pg.reload(); pg.wait_for_timeout(2500); pg.wait_for_selector(row, timeout=8000)
+    assert get()['project'] == before and pg.query_selector(f'line[data-rcg="{g["id"]}"]')
+    pg.screenshot(path=f'{OUT}/t68_guides.png')
+    pg.check('#rcOrig'); pg.wait_for_timeout(300)
+    assert not pg.query_selector('#rcOverlay') and not pg.query_selector('line[data-rcg]'), 'оригинал: наложение осталось'
+    pg.uncheck('#rcOrig')
+    pg.click(row + ' [data-rcact="lock"]'); pg.wait_for_timeout(900)
+    pg.click(row + ' [data-rcact="del"]'); pg.wait_for_timeout(900)
+    assert not mine()
+    pg.click('#rcUndo'); pg.wait_for_timeout(900)
+    assert mine()[0]['id'] == g['id'], 'отмена не вернула линию'
+    assert pg.evaluate("R.rug.marks.length") == marks, 'на вкладке реконструкции не должны создаваться рамки'
+    errors_ok(ctx, 't68')
+
+
+@test
+def t69_recon_repeat_t159(pg, ctx):
+    """T-159, этап 1: полоса между двумя ручными линиями — разворот, выбор раппорта, повтор, шаг/фаза/зеркало, F5, отмена."""
+    u = ctx['url']
+    post(u + 'api/rugs/persp_1', {'layout': {'quad': [[239 / 900, 167 / 800], [624 / 900, 144 / 800], [628 / 900, 597 / 800], [325 / 900, 584 / 800]],
+                                               'quad_status': 'confirmed', 'carpet': [0, 0, 1, 1], 'bounds': [], 'rings': ['field'], 'status': 'auto',
+                                               'field': {'curves': {'left': [80] * 3, 'right': [80] * 3, 'top': [90] * 3, 'bot': [90] * 3}, 'w': 500, 'h': 700, 'status': 'confirmed'},
+                                               'bands': {'cuts': [0.5], 'rings': ['minor', 'main'], 'status': 'confirmed'}}})
+    get = lambda: pg.evaluate("fetch('/api/rugs/persp_1/recon').then(r=>r.json())")
+    send = lambda b: pg.evaluate("b=>fetch('/api/rugs/persp_1/recon').then(r=>r.json()).then(d=>fetch('/api/rugs/persp_1/recon',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...b,base_rev:d.project?d.project.rev:0})})).then(r=>r.json())", b)
+    pg.goto(u + '#rug/persp_1/recon'); pg.reload(); pg.wait_for_timeout(2500)
+    d = get()
+    if not d['project']:
+        d = send({'action': 'create'})
+    elif d['stale']['rect'] or d['stale']['layout']:
+        d = send({'action': 'refresh'})
+    for x in d['project']['repeats']:
+        send({'action': 'repeat_delete', 'id': x['id']})
+    for x in d['project']['guides']:
+        if not x['removed']:
+            send({'action': 'guide_lock', 'id': x['id'], 'locked': False}); send({'action': 'guide_delete', 'id': x['id']})
+    w, h = d['rect']['w'], d['rect']['h']
+    ids = {}
+    for side, size in (('top', h), ('right', w), ('bottom', h), ('left', w)):
+        for pos in (20, 70):
+            d = send({'action': 'guide_add', 'side': side, 'pos': pos if side in ('top', 'left') else size - pos})
+            ids.setdefault(side, []).append(d['project']['guides'][-1]['id'])
+    guides = d['project']['guides']
+    marks = pg.evaluate("R.rug.marks.length")
+    card = pg.evaluate("fetch('/api/rugs/persp_1').then(r=>r.json()).then(r=>JSON.stringify([r.layout,r.marks]))")
+    pg.reload(); pg.wait_for_selector('#rcUnroll', timeout=10000); pg.wait_for_timeout(1000)
+
+    # разворот: внешний край сверху, s по часовой стрелке; обратный поворот кладёт полосу на прежнее место
+    check = """([side])=>{const p=R.recon.d.project,x=rcCur(p),img=document.getElementById('rgImg'),k=img.naturalWidth/p.rect.w;
+      const full=rcCanvas(p.rect.w,p.rect.h),f=full.getContext('2d');f.drawImage(img,0,0,full.width,full.height);
+      const s=rcStrip(img,p,x),g=s.getContext('2d');let err=0,n=0;
+      for(let i=1;i<20;i++)for(let j=1;j<5;j++){const sx=Math.round((s.width-1)*i/20),dy=Math.round((s.height-1)*j/5);
+        const px={top:[x.a0+sx,x.d0+dy],bottom:[x.a1-1-sx,x.d1-1-dy],right:[x.d1-1-dy,x.a0+sx],left:[x.d0+dy,x.a1-1-sx]}[side];
+        const a=g.getImageData(sx,dy,1,1).data,b=f.getImageData(Math.round(px[0]),Math.round(px[1]),1,1).data;
+        err+=Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2]);n++;}
+      return err/n/3;}"""
+    for side in ('top', 'right', 'bottom', 'left'):
+        pg.select_option('#rcSide', side); pg.wait_for_timeout(200); pg.click('#rcUnroll'); pg.wait_for_selector('#rpSrc'); pg.wait_for_timeout(900)
+        x = get()['project']['repeats'][-1]
+        assert x['side'] == side and sorted(x['guides']) == ids[side], x
+        err = pg.evaluate(check, [side])
+        assert err < 12, ('разворот', side, err)
+        if side != 'top':
+            pg.click(f'[data-rcrep="{x["id"]}"] [data-rcrepdel]'); pg.wait_for_timeout(700)
+
+    # выбор на ковре: клик между двумя линиями верха открывает уже созданную полосу, не плодя копию
+    pg.click(f'[data-rcrep]'); pg.wait_for_selector('#rpSrc'); pg.wait_for_timeout(900)
+    pg.click('#rp_close'); pg.wait_for_timeout(400)
+    pg.click('#rcPick'); pg.wait_for_timeout(200)
+    pt = pg.evaluate("v=>{const b=document.getElementById('rgView').getBoundingClientRect();return [b.left+R.ox+0.5*R.iw*R.z,b.top+R.oy+v*R.ih*R.z]}", 45 / h)
+    pg.mouse.click(*pt); pg.wait_for_selector('#rpSrc'); pg.wait_for_timeout(900)
+    reps = lambda: get()['project']['repeats']
+    assert len(reps()) == 1
+    r = reps()[0]; L = r['a1'] - r['a0']
+
+    box = pg.locator('#rpSrc').bounding_box(); sc = box['width'] / L; y = box['y'] + box['height'] / 2
+    pg.mouse.move(box['x'] + 100 * sc, y); pg.mouse.down(); pg.mouse.move(box['x'] + 160 * sc, y, steps=6); pg.mouse.up(); pg.wait_for_timeout(900)
+    r = reps()[0]
+    assert abs(r['start'] - 100) < 2 and abs(r['end'] - 160) < 2 and abs(r['step'] - (r['end'] - r['start'])) < 0.02, r
+
+    def put(sel, v):
+        pg.fill(sel, str(v)); pg.dispatch_event(sel, 'change'); pg.wait_for_timeout(900)
+    put('#rp_start', 100); put('#rp_end', 160); put('#rp_step', 75); put('#rp_phase', 10)
+    pg.select_option('#rp_mirror', 'alternate'); pg.wait_for_timeout(900)
+    r = reps()[0]
+    assert (r['start'], r['end'], r['step'], r['phase'], r['mirror']) == (100, 160, 75, 10, 'alternate'), r
+
+    # копия k=0 стоит в start+phase, соседняя (k=1) — через шаг и отражена
+    err = pg.evaluate("""()=>{const p=R.recon.d.project,x=rcCur(p),img=document.getElementById('rgImg'),s=rcStrip(img,p,x),l=rcLayer(s,x);
+      const a=s.getContext('2d'),b=l.getContext('2d');let e0=0,e1=0,n=0;const y=Math.floor(s.height/2);
+      for(let i=2;i<58;i+=3){const src=a.getImageData(100+i,y,1,1).data,c0=b.getImageData(110+i,y,1,1).data,c1=b.getImageData(185+59-i,y,1,1).data;
+        for(let k=0;k<3;k++){e0+=Math.abs(src[k]-c0[k]);e1+=Math.abs(src[k]-c1[k]);}n+=3;}
+      return [e0/n,e1/n,b.getImageData(110+67,y,1,1).data[3]];}""")
+    assert err[0] < 6 and err[1] < 6 and err[2] == 0, ('копии/зеркало/зазор', err)
+
+    rev = get()['project']['rev']
+    pg.evaluate("const o=document.getElementById('rp_op');o.value='0.35';o.dispatchEvent(new Event('input'));o.dispatchEvent(new Event('change'))")
+    pg.wait_for_timeout(900)
+    assert get()['project']['view'][r['id']] == 0.35 and pg.get_attribute('#rcRepImg', 'opacity') == '0.35'
+    before = get()['project']
+    assert before['rev'] == rev + 1
+    pg.reload(); pg.wait_for_selector(f'[data-rcrep="{r["id"]}"]', timeout=10000); pg.wait_for_timeout(800)
+    pg.click(f'[data-rcrep="{r["id"]}"]'); pg.wait_for_selector('#rpSrc'); pg.wait_for_timeout(1200)
+    assert get()['project'] == before and pg.input_value('#rp_step') == '75' and pg.input_value('#rp_op') == '0.35'
+    pg.screenshot(path=f'{OUT}/t69_repeat.png')
+    pg.check('#rcOrig'); pg.wait_for_timeout(300)
+    assert not pg.query_selector('#rcRepImg'), 'оригинал: повтор остался на ковре'
+    pg.uncheck('#rcOrig'); pg.wait_for_timeout(300)
+    pg.click('#rp_undo'); pg.wait_for_timeout(900)
+    assert reps()[0]['mirror'] == 'none' and get()['project']['view'][r['id']] == 0.35
+
+    assert get()['project']['guides'] == guides, 'ручная разметка изменилась'
+    assert pg.evaluate("R.rug.marks.length") == marks
+    assert pg.evaluate("fetch('/api/rugs/persp_1').then(r=>r.json()).then(r=>JSON.stringify([r.layout,r.marks]))") == card, 'карточка изменилась'
+    errors_ok(ctx, 't69')
 
 
 def main():
@@ -2917,6 +3119,261 @@ def main():
         else: shutil.rmtree(tmp, ignore_errors=True)
     print(f'\nпрошло {ok}, упало {fail}. Скриншоты: cps/tests/out/')
     sys.exit(1 if fail else 0)
+
+
+
+@test
+def t70_recon_strips_step2_t159(pg, ctx):
+    """T-159 на шаге ②: подсветка и выбор полосы, схема из каталога, предпросмотр четырёх сторон, применить, F5, ④, фаза одной стороны, отмена."""
+    u = ctx['url']
+    post(u + 'api/rugs/persp_1', {'layout': {'quad': [[239 / 900, 167 / 800], [624 / 900, 144 / 800], [628 / 900, 597 / 800], [325 / 900, 584 / 800]],
+                                               'quad_status': 'confirmed', 'carpet': [0, 0, 1, 1], 'bounds': [], 'rings': ['field'], 'status': 'auto',
+                                               'field': {'curves': {'left': [80] * 3, 'right': [80] * 3, 'top': [90] * 3, 'bot': [90] * 3}, 'w': 500, 'h': 700, 'status': 'confirmed'},
+                                               'bands': {'cuts': [0.5], 'rings': ['minor', 'main'], 'status': 'confirmed'}}})
+    get = lambda: pg.evaluate("fetch('/api/rugs/persp_1/recon').then(r=>r.json())")
+    send = lambda b: pg.evaluate("b=>fetch('/api/rugs/persp_1/recon').then(r=>r.json()).then(d=>fetch('/api/rugs/persp_1/recon',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...b,base_rev:d.project?d.project.rev:0})})).then(r=>r.json())", b)
+    pg.goto(u + '#rug/persp_1/structure'); pg.reload(); pg.wait_for_timeout(2500)
+    d = get()
+    if not d['project']:
+        d = send({'action': 'create'})
+    elif d['stale']['rect'] or d['stale']['layout']:
+        d = send({'action': 'refresh'})
+    for x in d['project']['repeats']:
+        send({'action': 'repeat_delete', 'id': x['id']})
+    for x in d['project']['guides']:
+        if not x['removed']:
+            send({'action': 'guide_lock', 'id': x['id'], 'locked': False}); send({'action': 'guide_delete', 'id': x['id']})
+    w, h = d['rect']['w'], d['rect']['h']
+    for side, size in (('top', h), ('right', w), ('bottom', h), ('left', w)):
+        for pos in (20, 60):
+            d = send({'action': 'guide_add', 'side': side, 'pos': pos if side in ('top', 'left') else size - pos})
+    card = pg.evaluate("fetch('/api/rugs/persp_1').then(r=>r.json()).then(r=>JSON.stringify([r.layout,r.marks]))")
+    pg.reload(); pg.wait_for_selector('[data-s2mode="strips"]', timeout=10000)
+    pg.goto(u + '#rug/persp_1/structure/strips')
+    pg.reload()
+    pg.wait_for_selector('#s2Lines', timeout=10000); pg.wait_for_timeout(1500)
+    at = lambda X, Y: pg.evaluate("([X,Y])=>{const p=R.recon.d.project,b=document.getElementById('rgView').getBoundingClientRect();return [b.left+R.ox+X/p.rect.w*R.iw*R.z,b.top+R.oy+Y/p.rect.h*R.ih*R.z];}", [X, Y])
+    pg.mouse.move(*at(w / 2, 40))
+    assert pg.evaluate("document.querySelectorAll('#rcHover rect').length") == 1, 'подсветка полосы'
+    pg.mouse.click(*at(w / 2, 40)); pg.wait_for_selector('#s2Q')
+    # семейства по ширине (классификатор Керимова), фильтры и поиск по исправленному номеру книги
+    pg.wait_for_selector('#s2List [data-scheme]')
+    fit = pg.get_attribute('[data-fit]', 'data-fit').split()
+    shown = pg.evaluate("[...document.querySelectorAll('#s2List [data-scheme]')].map(d=>d.dataset.family)")
+    assert shown and set(shown) <= set(fit), (fit, shown)
+    pg.fill('#s2Q', '147.2'); pg.wait_for_selector('#s2List [data-scheme="t148_f02"]')
+    assert pg.evaluate("document.querySelectorAll('#s2List [data-scheme]').length") == 1
+    pg.fill('#s2Q', 't148_f02'); pg.wait_for_selector('[data-scheme="t148_f02"]'); pg.click('[data-scheme="t148_f02"]')
+    pg.wait_for_selector('#s2All'); pg.click('#s2All')
+    pg.check('#s2CapCorners')
+    caps = {x['side']: x for x in pg.evaluate("rcDraft(rcProject()).sides")}
+    guides = {g['id']: g for g in d['project']['guides']}
+    for edge in ('top', 'bottom'):
+        # Захватываем внешнюю направляющую целиком, включая её толщину.
+        assert caps[edge]['a0'] == guides[caps['left']['a']]['lo']
+        assert caps[edge]['a1'] == guides[caps['right']['b']]['hi']
+    for edge in ('left', 'right'):
+        assert caps[edge]['a0'] == caps['top']['d1'] and caps[edge]['a1'] == caps['bottom']['d0']
+    pg.uncheck('#s2Turns')
+    assert pg.is_disabled('#s2CapCorners')
+    pg.check('#s2Turns')
+    pg.uncheck('#s2CapCorners')
+    pg.evaluate("R.periodInfo={pitch:48,cycle:192}")
+    pg.fill('#s2P', '48'); pg.press('#s2P', 'Tab')
+    assert '192 px' in pg.inner_text('#s2CycleInfo')
+    pg.fill('#s2P', '47'); pg.press('#s2P', 'Tab')
+    assert not pg.inner_text('#s2CycleInfo')
+    pg.fill('#s2P', '48'); pg.press('#s2P', 'Tab')
+    assert '48' in pg.inner_text('#s2Measured')
+    pg.click('#s2Cut')
+    assert '44.71' in pg.inner_text('#s2Natural')  # 38 px × 20 / 17
+    assert '44.7 px' in pg.inner_text('[data-scheme="t148_f02"]')
+    pg.click('#s2Measured')
+    assert pg.evaluate('rcDraft(rcProject()).sides.every(s=>s.step===48)')
+    assert 'X 2.40 / Y 2.24' in pg.inner_text('#s2Scale')
+    assert '5%' in pg.inner_text('#s2GridWarning')
+    pg.click('#s2Natural')
+    assert not pg.inner_text('#s2GridWarning')
+    assert pg.evaluate('rcDraft(rcProject()).link.source.depth===17 && R.src2.scheme.tile.depth===25')
+    pg.fill('#s2Trim0', '21')
+    assert pg.is_disabled('#s2Apply')
+    pg.click('#s2Whole')
+    assert pg.evaluate('rcDraft(rcProject()).link.source.depth===25')
+    pg.click('#s2Cut')
+    pg.fill('#s2Pitch', '1')
+    assert pg.is_disabled('#s2Apply')
+    pg.fill('#s2Pitch', '47.5')
+    assert pg.evaluate("rcDraft(rcProject()).sides.every(s=>s.step===47.5)")
+    pg.click('#s2Natural')
+    assert pg.evaluate("rcDraft(rcProject()).sides[0].step!==47.5")
+    pg.fill('#s2Pitch', '47.5')
+    assert pg.evaluate("document.querySelectorAll('#rgSvg image[data-rcdraft]').length") == 4, 'предпросмотр четырёх сторон'
+    assert not get()['project']['repeats'], 'предпросмотр не сохраняет'
+    pg.click('#s2Apply'); pg.wait_for_selector('#rp_phase'); pg.wait_for_timeout(500)
+    p = get()['project']
+    assert all(x['step']==47.5 for x in p['repeats'])
+    assert len(p['repeats']) == 4 and p['links'][0]['source']['id'] == 't148_f02'
+    assert p['links'][0]['source']['trim']==[4,4] and len(p['links'][0]['source']['rows'])==17
+    by_side = {x['side']: x for x in p['repeats']}
+    for side, lo, hi in [('top','left','right'),('bottom','left','right'),('left','top','bottom'),('right','top','bottom')]:
+        assert by_side[side]['a0']==by_side[lo]['d1'] and by_side[side]['a1']==by_side[hi]['d0']
+    pg.screenshot(path=os.path.join(OUT, 't70_applied.png'))
+    pg.reload(); pg.wait_for_timeout(1500)
+    pg.goto(u + '#rug/persp_1/recon'); pg.wait_for_selector('[data-rcrep]'); pg.wait_for_timeout(1500)
+    snapshot = get()['project']
+    pg.click('#rcGridAudit')
+    pg.wait_for_selector('#rcAuditResult .rcmsg')
+    assert 't148_f02' in pg.inner_text('#rcAuditResult')
+    assert '5%' in pg.inner_text('#rcAuditResult')
+    assert pg.locator('#rcAuditResult button').count() == 0
+    assert snapshot == get()['project']
+    before = {x['side']: x for x in get()['project']['repeats']}
+    pg.click('[data-rcrep="%s"]' % before['right']['id']); pg.wait_for_selector('#rp_phase')
+    pg.fill('#rp_phase', '7'); pg.press('#rp_phase', 'Tab'); pg.wait_for_timeout(1000)
+    after = {x['side']: x for x in get()['project']['repeats']}
+    assert after['right']['phase'] == 7 and all(after[s] == before[s] for s in ('top', 'bottom', 'left'))
+    pg.click('#rp_edit'); pg.wait_for_selector('#s2Canvas'); pg.wait_for_timeout(1000)
+    assert pg.evaluate("[R.step,R.s2,R.sel2.side]") == ['structure', 'strips', 'right']
+    pg.click('#rp_undo'); pg.wait_for_timeout(1000)
+    assert {x['side']: x for x in get()['project']['repeats']} == before
+    assert pg.evaluate("fetch('/api/rugs/persp_1').then(r=>r.json()).then(r=>JSON.stringify([r.layout,r.marks]))") == card
+    pg.click('[data-s2mode="layers"]'); pg.wait_for_selector('#rgBands .rgband', timeout=15000)   # прежние слои на месте
+
+
+@test
+def t71_field_editor_t160(pg, ctx):
+    """T-160: ③ «Поле» — поиск без кайм, схема поверх фото, перенос/размер/поворот/отражение, пара и повтор, своя палитра, отмена, F5, ④ вместе с каймой."""
+    u = ctx['url']
+    get = lambda: pg.evaluate("fetch('/api/rugs/persp_1/recon').then(r=>r.json())")
+    send = lambda b: pg.evaluate("b=>fetch('/api/rugs/persp_1/recon').then(r=>r.json()).then(d=>fetch('/api/rugs/persp_1/recon',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...b,base_rev:d.project?d.project.rev:0})})).then(r=>r.json())", b)
+    post(u + 'api/rugs/persp_1', {'layout': {'quad': [[239 / 900, 167 / 800], [624 / 900, 144 / 800], [628 / 900, 597 / 800], [325 / 900, 584 / 800]],
+                                               'quad_status': 'confirmed', 'carpet': [0, 0, 1, 1], 'bounds': [], 'rings': ['field'], 'status': 'auto',
+                                               'field': {'curves': {'left': [80] * 3, 'right': [80] * 3, 'top': [90] * 3, 'bot': [90] * 3}, 'w': 500, 'h': 700, 'status': 'confirmed'},
+                                               'bands': {'cuts': [0.5], 'rings': ['minor', 'main'], 'status': 'confirmed'}}})
+    pg.goto(u + '#rug/persp_1/patterns/field'); pg.reload(); pg.wait_for_selector('#fdPanel'); pg.wait_for_selector('#fdCount', timeout=30000); pg.wait_for_timeout(1000)
+    if pg.query_selector('#rcCreate'):
+        pg.click('#rcCreate'); pg.wait_for_selector('#fdTotal')
+    d = get()
+    if d['stale']['rect'] or d['stale']['layout']:
+        send({'action': 'refresh'})
+    for x in list(d['project']['field_items']):
+        send({'action': 'field_delete', 'id': x['id']})
+    for x in d['project']['links']:
+        send({'action': 'link_delete', 'id': x['id']})
+    if not any(not g['removed'] and g['side'] == 'top' for g in get()['project']['guides']):
+        for pos in (20, 60):
+            send({'action': 'guide_add', 'side': 'top', 'pos': pos})
+    top = sorted((g for g in get()['project']['guides'] if g['side'] == 'top' and not g['removed'] and g['rect_key'] == d['rect']['key']), key=lambda g: g['lo'])
+    r = send({'action': 'link_apply', 'source': {'kind': 'scheme', 'id': 't148_f02'}, 'sides': [{'a': top[0]['id'], 'b': top[1]['id']}]})
+    assert r.get('ok'), r
+    pg.reload(); pg.wait_for_selector('#fdTotal'); pg.wait_for_selector('#fdCount', timeout=30000); pg.wait_for_timeout(1200)
+    keep = ('guides', 'repeats', 'links', 'frame', 'scale')
+    base = get()['project']
+    card = pg.evaluate("fetch('/api/rugs/persp_1').then(r=>r.json()).then(r=>JSON.stringify([r.layout,r.marks]))")
+    scheme = pg.evaluate("fetch('/api/recon/schemes?full=1&ids=t113_f01').then(r=>r.text())")
+    fx, fy, fw, fh = base['frame']['field']
+    at = lambda X, Y: pg.evaluate("([X,Y])=>{const p=R.recon.d.project,b=document.getElementById('rgView').getBoundingClientRect();return [b.left+R.ox+X/p.rect.w*R.iw*R.z,b.top+R.oy+Y/p.rect.h*R.ih*R.z];}", [X, Y])
+    idle = lambda: (pg.evaluate("(async()=>{fdFlush();await R.fdChain;})()"), pg.wait_for_timeout(200))
+    items = lambda: get()['project']['field_items']
+    count = lambda: int(pg.inner_text('#fdCount'))
+
+    # поиск: каймы скрыты и посчитаны; номер Керимова, название, тема, форма, размер в узлах
+    assert not pg.evaluate("fdFound().list.some(i=>KEDGE.includes(kGet(i).key))"), 'каймы в обычном поиске поля'
+    pg.fill('#fdQ', 't148_f02'); assert count() == 0 and pg.inner_text('#fdEdge') == '1'
+    pg.click('#fdEdgeT'); assert count() == 1; pg.click('#fdEdgeT')
+    pg.fill('#fdQ', '113.1'); assert count() == 1 and pg.query_selector('[data-fdc="t113_f01"]')
+    pg.fill('#fdQ', 'göl'); assert count() >= 1 and pg.evaluate("fdFound().list.every(i=>/gol/.test(kGet(i).search))")
+    pg.fill('#fdQ', ''); whole = count()
+    pg.select_option('#fdTheme', 'k:med'); assert 0 < count() < whole and pg.evaluate("fdFound().list.every(i=>kGet(i).key==='med')")
+    pg.select_option('#fdTheme', '')
+    shape = pg.evaluate("(()=>{const f=R.ssh.fig,i=fdFound().list.find(v=>f[v.id]);return i?f[i.id]:''})()")
+    if shape:
+        pg.select_option('#fdShape', shape); assert 0 < count() < whole and pg.evaluate("s=>fdFound().list.every(i=>R.ssh.fig[i.id]===s)", shape); pg.select_option('#fdShape', '')
+    for k, v in (('w0', 65), ('w1', 65), ('h0', 75), ('h1', 75)):
+        pg.fill(f'[data-fdn="{k}"]', str(v))
+    assert pg.evaluate("fdFound().list.some(i=>i.id==='t113_f01')&&fdFound().list.every(i=>[i.w,i.h].sort().join()==='65,75')"), 'размер в узлах, любая ориентация'
+    pg.click('#fdReset'); pg.wait_for_timeout(300); assert count() == whole
+
+    # размещение кликом: вне поля нельзя, внутри — центром в точку, верхний левый угол на сетке
+    def pick(q, fid):
+        pg.fill('#fdQ', q); pg.wait_for_selector(f'[data-fdc="{fid}"]'); pg.wait_for_timeout(500); pg.click(f'[data-fdc="{fid}"] canvas'); pg.wait_for_selector('#fdArm')
+    pick('113.1', 't113_f01'); pg.mouse.click(*at(fx / 2, fy + fh / 2)); idle(); assert not items(), 'схема встала вне поля'
+    cx, cy = fx + fw * .3, fy + fh * .25
+    pg.mouse.click(*at(cx, cy)); pg.wait_for_selector('#fdItem'); idle()
+    x = items()[0]; w, h = 75 * x['sx'], 65 * x['sy']
+    on_grid = lambda v: abs((v['x'] - fx) / v['sx'] - round((v['x'] - fx) / v['sx'])) < .01 and abs((v['y'] - fy) / v['sy'] - round((v['y'] - fy) / v['sy'])) < .01
+    assert abs(x['x'] + w / 2 - cx) <= x['sx'] and abs(x['y'] + h / 2 - cy) <= x['sy'] and on_grid(x), x
+    # перенос мышью — по сетке, без привязки — точно
+    def drag(a, b, sel=None):
+        if sel: q = pg.locator(sel).bounding_box(); p0 = (q['x'] + q['width'] / 2, q['y'] + q['height'] / 2)
+        else: p0 = at(*a)
+        t = at(*b); pg.mouse.move(*p0); pg.mouse.down(); pg.mouse.move((p0[0] + t[0]) / 2, (p0[1] + t[1]) / 2, steps=3); pg.mouse.move(*t, steps=3); live = pg.evaluate("R.fdLive&&JSON.parse(JSON.stringify(R.fdLive))"); pg.mouse.up(); idle(); return live
+    drag((cx, cy), (cx + 11, cy + 17)); y = items()[0]; assert y['x'] > x['x'] and y['y'] > x['y'] and on_grid(y)
+    drag((cx + 11, cy + 17), (fx - 200, cy)); y = items()[0]; assert abs(y['x'] + w / 2 - fx) <= x['sx'], 'центр не выходит за поле'
+    pg.click('#rcUndo'); idle()
+    # угол меняет размер пропорционально, противоположный угол на месте
+    y = items()[0]; drag(None, (y['x'] + w * .8, y['y'] + h * .8), '[data-fdh="br"]'); z = items()[0]
+    assert abs(z['sx'] / y['sx'] - z['sy'] / y['sy']) < .001 and .7 < z['sx'] / y['sx'] < .9 and (z['x'], z['y']) == (y['x'], y['y']), (y, z)
+    # поворот вокруг центра (вместе с размером клетки), отражение, стрелки одной записью
+    mid = lambda v: (v['x'] + (65 if v['angle'] % 180 else 75) * v['sx'] / 2, v['y'] + (75 if v['angle'] % 180 else 65) * v['sy'] / 2)
+    pg.click('[data-fdt="r"]'); pg.click('[data-fdt="fx"]'); idle(); q = items()[0]
+    assert (q['angle'], q['flip']) == (270, 1) and max(abs(a - b) for a, b in zip(mid(q), mid(z))) < .01, q
+    pg.click('[data-fdt="fx"]'); pg.click('[data-fdt="l"]'); idle(); q = items()[0]; assert (q['angle'], q['flip']) == (0, 0) and abs(q['sx'] - z['sx']) < .001
+    pg.evaluate("document.activeElement.blur()"); rev = get()['project']['rev']
+    for _ in range(3): pg.keyboard.press('ArrowDown')
+    idle(); v = items()[0]; assert get()['project']['rev'] == rev + 1 and v['y'] > q['y'] + 2 * q['sy'] - .01 and on_grid(v), (q, v)
+
+    # пара и повтор; предпросмотр в браузере совпадает с расчётом сервера, исходная схема одна
+    pg.fill('[data-fdg="sx"]', '0.8'); pg.press('[data-fdg="sx"]', 'Tab'); idle(); pg.fill('[data-fdg="sy"]', '0.8'); pg.press('[data-fdg="sy"]', 'Tab'); idle()
+    pg.select_option('#fdAxis', 'v'); pg.fill('[data-fds="count"]', '3'); pg.fill('[data-fds="dy"]', '110'); pg.check('#fdAlt'); pg.click('#fdSetGo'); idle()
+    l = items(); assert len(l) == 6 and len({i['set'] for i in l}) == 1 and len(get()['project']['field_sources']) == 1
+    ax = get()['project']['field_sets'][0]['ax']
+    for k in range(3):
+        a, b = (next(i for i in l if (i['k'], i['m']) == (k, m)) for m in (0, 1))
+        assert abs(a['x'] + 60 + b['x'] - 2 * ax) < .01 and a['y'] == b['y'] and a['flip'] != b['flip'] and a['flip'] == k % 2
+    b = next(i for i in l if (i['k'], i['m']) == (1, 1)); c = (b['x'] + 30, b['y'] + 26)
+    pg.mouse.click(*at(*c)); idle(); live = drag(c, (c[0] - 9, c[1] + 6)); l2 = items()
+    assert len(live) == 6 and all(abs(live[i['id']][k] - i[k]) < .001 for i in l2 for k in ('x', 'y', 'sx', 'sy', 'angle', 'flip')), 'предпросмотр ≠ сохранённое'
+    # только этот: остальные на месте; своя палитра одного экземпляра
+    pg.click('[data-fdscope="one"]'); idle(); b = next(i for i in l2 if i['id'] == b['id']); drag((b['x'] + 30, b['y'] + 26), (b['x'] + 30, b['y'] + 40)); l3 = items()
+    assert [i['id'] for i, j in zip(l2, l3) if i != j] == [b['id']] and next(i for i in l3 if i['id'] == b['id'])['own']
+    pg.evaluate("const i=document.querySelector('[data-fdpal=\"0\"]');i.value='#123456';i.dispatchEvent(new Event('change'))"); idle(); l4 = items()
+    assert [i['id'] for i in l4 if i['palette']] == [b['id']] and next(i for i in l4 if i['id'] == b['id'])['palette'][0] == '#123456'
+    assert get()['project']['field_sources'][0]['palette'][0] != '#123456', 'палитра экземпляра попала в копию схемы'
+    pg.click('#fdPhotoPal'); idle(); assert next(i for i in items() if i['id'] == b['id'])['palette'][0] != '#123456'
+    pg.evaluate("const o=document.getElementById('fdOp');o.value='0.4';o.dispatchEvent(new Event('input'));o.dispatchEvent(new Event('change'))"); idle()
+    assert get()['project']['view'][b['id']] == .4 and pg.get_attribute(f'[data-fdimg="{b["id"]}"]', 'opacity') == '0.4'
+    pg.click('#fdBack'); idle(); assert not next(i for i in items() if i['id'] == b['id'])['own']
+    pg.screenshot(path=f'{OUT}/t71_field.png')
+
+    # F5 — то же самое; отмена клавишей; чужие рамки, каймы и сама схема не тронуты
+    before = get()['project']; pg.reload(); pg.wait_for_selector('#fdTotal'); pg.wait_for_timeout(1500)
+    assert get()['project'] == before and pg.evaluate("[R.step,R.lib]") == ['patterns', 'fld'] and pg.inner_text('#fdTotal') == '6'
+    pg.keyboard.press('Control+z'); idle(); assert next(i for i in items() if i['id'] == b['id'])['own']
+    pg.keyboard.press('Tab'); pg.keyboard.press('x'); pg.keyboard.press('c')
+    assert pg.evaluate("fetch('/api/rugs/persp_1').then(r=>r.json()).then(r=>JSON.stringify([r.layout,r.marks]))") == card, 'карточка изменилась'
+    assert all(get()['project'][k] == base[k] for k in keep), 'каймы изменились'
+    assert pg.evaluate("fetch('/api/recon/schemes?full=1&ids=t113_f01').then(r=>r.text())") == scheme, 'исходная схема изменилась'
+
+    # по форме на фото: рамка обрезается полем, схема встаёт точно в рамку
+    pg.route('**/shape_hint', lambda r: r.fulfill(json={'schemes': [{'id': 't148_f02', 'score': .9, 'angle': 0, 'flip': 0}, {'id': 't106_f01', 'score': .8, 'angle': 90, 'flip': 1}]}))
+    pg.click('#fdReset'); pg.click('button#fdArea'); drag((fx + 5, fy + fh - 90), (fx + 85, fy + fh + 60)); pg.wait_for_function("R.fdHits"); pg.wait_for_timeout(500)
+    assert count() == 1 and pg.inner_text('#fdEdge') == '1'
+    n = len(items()); pg.click('[data-fdc="t106_f01"] canvas'); pg.wait_for_selector('#fdItem'); idle(); pg.unroute('**/shape_hint'); g = items()[-1]
+    assert len(items()) == n + 1 and (g['angle'], g['flip']) == (90, 1) and abs(g['x'] - fx - 5) < 1.5 and abs(g['y'] + 41 * g['sy'] - fy - fh) < 1.5, g
+    pg.keyboard.press('Delete'); idle(); assert len(items()) == n
+
+    # ④: поле и кайма вместе; оттуда — обратно в поле; обычные «Узоры» работают как прежде
+    pg.click('[data-step="recon"]'); pg.wait_for_selector('#fdRecon'); pg.wait_for_timeout(1200)
+    assert pg.evaluate("[document.querySelectorAll('#fdLayer [data-fdimg]').length,document.querySelectorAll('#rcRepeat image').length]") == [6, 1]
+    pg.screenshot(path=f'{OUT}/t71_recon.png')
+    pg.uncheck('#fdShow'); assert not pg.query_selector('#fdLayer'); pg.check('#fdShow')
+    pg.click('#fdEdit'); pg.wait_for_selector('#fdTotal')
+    pg.click('[data-fdmode="fdFrames"]'); pg.wait_for_selector('#rgSide .rgscope'); assert pg.evaluate("[fdMode(),R.tool]") == [False, 'box']
+    pg.click('[data-fdmode="fdTab"]'); pg.wait_for_selector('#fdForm'); assert pg.evaluate("document.querySelectorAll('#rgLibTabs [role=tab]').length") == 2
+    pg.click('#rgLibTabs [data-lib="rug"]'); pg.wait_for_timeout(500)
+    assert pg.evaluate("[R.lib,R.tool,!!document.getElementById('rgTBox'),!!document.getElementById('fdLayer')]") == ['rug', 'box', True, False]
+    errors_ok(ctx, 't71')
 
 
 @test

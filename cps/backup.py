@@ -7,6 +7,8 @@
 # и делает коммит, только если что-то изменилось. История изменений — в GitHub.
 # Сканы, кропы и картинки data/out в GitHub НЕ идут: репозиторий публичный,
 # а сканы книг защищены авторским правом (кропы и out пересобираются из work).
+# data/recon (T-157: проекты реконструкции с авторами и историей) тоже НЕ идёт: пока владелец не решил
+# иначе, их копируют приватно — cps/tools/recon_backup.py (T-174).
 import os, shutil, subprocess, threading, time
 
 REPO = os.environ.get("CPS_BACKUP_REPO", "22adolgikh-pixel/carpevo")

@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+
+from PIL import Image
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -91,7 +93,13 @@ class TestStudioExtensionsRouterT067(unittest.TestCase):
                 "file_name": "guba_01.jpg",
                 "source_id": "azcarpetmuseum",
                 "layout": {"field": {"x": 0.2, "y": 0.2, "w": 0.6, "h": 0.6}},
+                "marks": [{"id": "m1", "box": [0.3, 0.3, 0.2, 0.2], "status": "confirmed", "scheme": "t001_f01"}],
             }), encoding="utf-8")
+            # T-156: эталону нужны фото с кропом и существующая схема
+            (data_dir / "rug_img").mkdir(exist_ok=True)
+            Image.new("RGB", (400, 400), (150, 40, 40)).save(data_dir / "rug_img" / "r100.jpg")
+            (work_dir / "t001_f01.json").write_text(json.dumps({
+                "id": "t001_f01", "matrix": {"w": 2, "h": 2, "rows": ["01", "10"]}, "palette": ["#fff", "#111"]}), encoding="utf-8")
 
             app = FastAPI()
             studio_extensions.install_extensions(app, str(data_dir), str(work_dir), d_rugs=str(rugs_dir))
@@ -131,16 +139,28 @@ class TestStudioExtensionsRouterT067(unittest.TestCase):
             self.assertEqual(fr.status_code, 200)
             self.assertIn("truncated_count", fr.json())
 
-            # T-088, T-089 routes respond cleanly (200 with numpy+PIL, 501 if deps absent in slim venv)
-            ws = client.post("/api/rugs/r100/wool_suggest", json={"box": [0.3, 0.3, 0.2, 0.2], "emb_768": [0.01] * 768})
-            self.assertIn(ws.status_code, (200, 501))
+            # T-088: exercise the real endpoint with a tiny deterministic bank.
+            from unittest.mock import patch
+            import numpy as np
+            from cps import wool_scheme_search as wss
+
+            path = Path(td) / 'bank.npz'
+            np.savez(path, ids=np.array(['fixture']), bank=np.ones((1, 1, 768), dtype=np.float32))
+            with patch.object(wss, 'get_searcher', return_value=wss.WoolSchemeSearcher(path)):
+                ws = client.post("/api/rugs/r100/wool_suggest", json={"box": [0.3, 0.3, 0.2, 0.2], "emb_768": [0.01] * 768})
+                self.assertEqual(ws.status_code, 200)
+                self.assertEqual(ws.json()['count'], 1)
+            with patch.object(wss, 'get_searcher', return_value=wss.WoolSchemeSearcher(Path(td)/'missing', Path(td)/'missing2')):
+                ws = client.post("/api/rugs/r100/wool_suggest", json={})
+                self.assertEqual(ws.status_code, 503)
+                self.assertEqual(ws.json()['error'], 'wool_mlp_bank_missing')
             rb = client.post("/api/rugs/r100/refine_box", json={"box": [0.3, 0.3, 0.2, 0.2], "scheme_id": "missing_id"})
             self.assertIn(rb.status_code, (404, 501))
 
             # T-097 recolor ML export & T-101 auto_decompose & /roadmap
             rs = client.post(
                 "/api/rugs/r100/recolor_save",
-                json={"scheme": "t001_f01", "rows": ["01", "10"], "palette": ["#fff", "#111"], "who": "tester"},
+                json={"scheme": "t001_f01", "mark_id": "m1", "verified": True, "rows": ["01", "10"], "palette": ["#ffffff", "#111111"], "who": "tester"},
             )
             self.assertEqual(rs.status_code, 200)
             self.assertTrue(rs.json()["saved"])
